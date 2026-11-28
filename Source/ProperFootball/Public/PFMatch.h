@@ -127,6 +127,8 @@ struct FPFPlayer
 	// v0.10 presentation (PFPresent.cpp): what is drawn between actions. PresClip/PresT/PlantT/PrevSpeed are drawing only
 	// (advanced per frame, never read by the sim); bRestAdded marks an action whose rest hold was added (sim)
 	FName PresClip; float PresT = 9.f;   // the kick that just ended: its follow-through finishes drawing while he stands or jogs
+	float PresT0 = 0.f;                  // v0.10.1: PresT when the kick's lock ended (the follow-through draws at any speed for 0.15 s)
+	uint8 LocoBand = 255; float BandT = 0.f;   // v0.10.1 (P8): the locomotion take drawn (0 walk, 1 run, 2 sprint, 3 dribble) and how long, with hysteresis
 	float PlantT = 0.f, PrevSpeed = 0.f; // a brake / plant pose after a fast run stops
 	bool bRestAdded = false;
 	float AIThink = 0;
@@ -257,6 +259,7 @@ public:
 	static constexpr float GoalEnd = 9.7f;
 	bool InReplay() const { return ReplayIdx >= 0; }
 	void PresentTick(float Dt);      // per drawn frame: brake poses, follow-through clocks, the replay recorder
+	bool AnimDrill(float Dt);        // v0.10.1 -pfanimdrill: a scripted player for sprite A/B footage; true while it runs (no match step)
 	struct FSnap { TArray<FPFPlayer> P; FPFBall Ball; bool bKeeperHands = false; float T = 0; };
 	TArray<FSnap> Replay;            // ring of snapshots (30 Hz, about 4 s), recorded while drawing open play
 	int32 ReplayHead = 0, ReplayN = 0, ReplayIdx = -1; float RecAcc = 0, ReplayClock = 0;
@@ -498,6 +501,7 @@ private:
 	EPFDir ScreenDir(FVector2D WorldDir) const;
 	FName PoseFor(const FPFPlayer& Pl) const;
 	// v0.10 presentation (PFPresent.cpp)
+	int32 WantSlot(const FPFPlayer& Pl, const FPFSpriteSet& S) const;   // v0.10.1: the facing slot Draw will start from (its view hysteresis)
 	FName PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bHandled) const;   // timelines, follow-throughs, rests, transitions
 	void GoalStart(int32 ScoringTeam, bool bOwnGoal);   // from Goal(): the celebration cast and the sequence clock
 	void GoalScene(float Dt, const FPFPadInput& Pad);  // EPFPhase::Goal, every step

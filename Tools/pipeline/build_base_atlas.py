@@ -63,8 +63,11 @@ def strip_ball(im):
         xs = [p[0] for p in comp]; ys = [p[1] for p in comp]
         w, h = max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
         if not (5 <= len(comp) <= 120 and 3 <= w <= 13 and 3 <= h <= 13 and 0.5 <= w / h <= 2.0): continue
-        if kit.WIDE and sum(px[q][0] - px[q][2] for q in comp) / len(comp) > 40: continue   # v0.10: warm = a lit knee or calf, not a ball (it left gaps in the legs)
         cy = (min(ys) + max(ys)) / 2
+        # v0.10: warm = a lit knee or calf, not a ball (it left gaps in the legs). v0.10.1 (fable P1): the dribble's
+        # skin-pink and warm-white balls measure 42-49 too, so a round 5-10 px blob at foot level goes whatever its warmth
+        foot_round = cy > top + 0.72 * hgt and 5 <= w <= 10 and 5 <= h <= 10 and 0.7 <= w / h <= 1.4 and len(comp) >= 0.4 * w * h
+        if kit.WIDE and not foot_round and sum(px[q][0] - px[q][2] for q in comp) / len(comp) > 40: continue
         cx = (min(xs) + max(xs)) / 2; wid = bb[2] - bb[0]
         dense = len(comp) >= 0.4 * w * h and 4 <= w <= 10 and 4 <= h <= 10
         round_ball = len(comp) >= 0.4 * w * h and 6 <= w <= 13 and 6 <= h <= 13 and 0.7 <= w / h <= 1.4   # a ball anywhere (held to the chest)

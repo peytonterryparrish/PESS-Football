@@ -62,6 +62,16 @@ bool FPFSpriteSet::Load(const FString& InId)
 		{
 			const TSharedPtr<FJsonObject>& O = KV.Value->AsObject();
 			FPFAnim A; A.N = O->GetIntegerField(TEXT("n")); A.Dt = O->GetNumberField(TEXT("dt")); A.bLoop = O->GetBoolField(TEXT("loop")); A.Ev = O->GetIntegerField(TEXT("ev"));
+			// v0.10.1: per-direction contact frames and the directions the take may be drawn in
+			const TSharedPtr<FJsonObject>* ED;
+			if (O->TryGetObjectField(TEXT("ev_dir"), ED))
+			{
+				bLegacy = false;
+				for (const auto& E : (*ED)->Values) { const int32 Sl = SlotOf(FString(*E.Key)); if (Sl >= 0) A.EvDir.Add(Sl, int32(E.Value->AsNumber())); }
+			}
+			const TArray<TSharedPtr<FJsonValue>>* OK;
+			if (O->TryGetArrayField(TEXT("dirs_ok"), OK))
+				for (const TSharedPtr<FJsonValue>& V : *OK) { const int32 Sl = SlotOf(V->AsString()); if (Sl >= 0) A.OkSlots.Add(Sl); }
 			if (A.N > 0) Anims.Add(FName(*KV.Key), A);
 		}
 	for (const auto& KV : Anims)
@@ -83,6 +93,16 @@ bool FPFSpriteSet::Load(const FString& InId)
 		if (Sl >= 0) { Have.FindOrAdd(FName(*Pose)).AddUnique(Sl); AllSlots.Add(Sl); }
 	}
 	DirStep = (AllSlots.Contains(2) || AllSlots.Contains(4) || AllSlots.Contains(8) || AllSlots.Contains(10)) ? 30.f : 45.f;
+	// v0.10.1: an approved take's frames resolve only over the directions it may be drawn in (dirs_ok), if any of them is drawn
+	for (auto& KV : Have)
+	{
+		FString PS = KV.Key.ToString(), An, Fn;
+		if (!PS.Split(TEXT("_f"), &An, &Fn, ESearchCase::CaseSensitive, ESearchDir::FromEnd) || !Fn.IsNumeric()) continue;
+		const FPFAnim* A = Anims.Find(FName(*An));
+		if (!A || !A->OkSlots.Num()) continue;
+		TArray<int32> Ok = KV.Value.FilterByPredicate([A](int32 Sl) { return A->OkSlots.Contains(Sl); });
+		if (Ok.Num()) KV.Value = Ok;
+	}
 	for (const auto& KV : Have)
 	{
 		TArray<FName>& R = Resolved.Add(KV.Key); TArray<uint8>& RS = ResolvedSlot.Add(KV.Key);
@@ -92,6 +112,20 @@ bool FPFSpriteSet::Load(const FString& InId)
 			int32 Best = KV.Value[0], BestD = 99;
 			for (int32 Sl : KV.Value) { const int32 Dd = FMath::Min((Sl - k + 24) % 24, (k - Sl + 24) % 24); if (Dd < BestD || (Dd == BestD && Sl > Best)) { BestD = Dd; Best = Sl; } }
 			R[k] = FName(*FString::Printf(TEXT("%s/%s"), DirName(EPFDir(Best)), *KV.Key.ToString())); RS[k] = uint8(Best);
+		}
+	}
+	// v0.10.1: per slot, the contact frame of the direction drawn and how far off it is
+	for (auto& KV : Anims)
+	{
+		FPFAnim& A = KV.Value;
+		A.EvAt.Init(A.Ev, 24); A.OffAt.Init(0, 24);
+		const TArray<uint8>* RS = ResolvedSlot.Find(AnimFrame(KV.Key, 0));
+		if (!RS) continue;
+		for (int32 k = 0; k < 24; ++k)
+		{
+			const int32 Sl = (*RS)[k];
+			if (const int32* E = A.EvDir.Find(Sl)) A.EvAt[k] = FMath::Clamp(*E, 0, A.N - 1);
+			A.OffAt[k] = 15 * FMath::Min((Sl - k + 24) % 24, (k - Sl + 24) % 24);
 		}
 	}
 	UE_LOG(LogPF, Log, TEXT("PF sprite set %s: %d frames, %d poses, %d hand anchors, %d-direction art, %d approved animations"), *Id, Frames.Num(), Poses.Num(), Hands.Num(), DirStep < 40.f ? 12 : 8, Anims.Num());
@@ -119,6 +153,22 @@ const FPFAnim* FPFSpriteSet::FindAnim(FName Action, int32 Seed, FName* OutName) 
 			return Anims.Find(N);
 		}
 	return nullptr;
+}
+
+int32 FPFSpriteSet::EvFor(FName Anim, int32 Slot) const
+{
+	const FPFAnim* A = Anims.Find(Anim);
+	if (!A) return -1;
+	const int32 k = ((Slot % 24) + 24) % 24;
+	return A->EvAt.IsValidIndex(k) ? A->EvAt[k] : A->Ev;
+}
+
+int32 FPFSpriteSet::DirOff(FName Anim, int32 Slot) const
+{
+	const FPFAnim* A = Anims.Find(Anim);
+	if (!A) return 0;
+	const int32 k = ((Slot % 24) + 24) % 24;
+	return A->OffAt.IsValidIndex(k) ? A->OffAt[k] : 0;
 }
 
 const FVector2D* FPFSpriteSet::HandAt(EPFDir Dir, FName Pose) const

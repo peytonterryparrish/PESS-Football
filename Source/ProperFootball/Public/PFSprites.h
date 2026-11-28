@@ -27,6 +27,13 @@ struct FPFAnim
 	float Dt = 0.1f;
 	bool bLoop = false;
 	int32 Ev = -1;
+	// v0.10.1 (fable_sprite_diagnosis P3/P4): the contact frame per direction drawn ("ev_dir") and the directions the take
+	// may be drawn in ("dirs_ok", mirrors included; empty = all). Filled per slot after resolving: EvAt[k] = the contact
+	// frame of the direction slot k draws, OffAt[k] = degrees between slot k and that direction.
+	TMap<int32, int32> EvDir;
+	TSet<int32> OkSlots;
+	TArray<int32> EvAt;
+	TArray<int32> OffAt;
 };
 
 struct FPFSpriteSet
@@ -47,6 +54,11 @@ struct FPFSpriteSet
 	TMap<FName, FPFAnim> Anims;   // v0.9.9: approved animations by name ("run", "header_02", ...)
 	TMap<FName, TArray<FName>> AnimTakes;   // several approved takes of one action: "header" -> header_02, header_16
 
+	bool bLegacy = true;          // v0.10.1: an atlas built before per-direction contact frames (the v0.10.0 copy for the A/B)
+	// v0.10.1: the contact frame of Anim as drawn for slot Slot (0..23), and how far (degrees) that drawn direction is
+	// from the slot (0 when the take is drawn in it or a direction next to it)
+	int32 EvFor(FName Anim, int32 Slot) const;
+	int32 DirOff(FName Anim, int32 Slot) const;
 	// the approved animation for an action (one of its takes, chosen by Seed), or null
 	const FPFAnim* FindAnim(FName Action, int32 Seed, FName* OutName) const;
 	static FName AnimFrame(FName Anim, int32 I) { return FName(*FString::Printf(TEXT("%s_f%02d"), *Anim.ToString(), I)); }

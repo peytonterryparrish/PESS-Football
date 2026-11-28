@@ -97,6 +97,46 @@ def rotate(img, degrees, seed=0, tag=""):
     out = to_img(r["image"])
     return out.crop(((s - img.width) // 2, (s - img.height) // 2, (s - img.width) // 2 + img.width, (s - img.height) // 2 + img.height))
 
+def rotate_named(img, frm, to, seed=0, tag=""):
+    """turn a figure from one named direction to another (e.g. east -> south) with /rotate"""
+    s = 128 if max(img.size) > 64 else 64
+    if max(img.size) > 128: raise ValueError("rotate: image over 128 px")
+    cv = Image.new("RGBA", (s, s), (0, 0, 0, 0)); ox, oy = (s - img.width) // 2, (s - img.height) // 2; cv.paste(img, (ox, oy), img)
+    t0 = time.time()
+    r = _req("POST", "/rotate", {"image_size": {"width": s, "height": s}, "from_image": b64img(cv), "from_direction": frm, "to_direction": to,
+                                 "from_view": "low top-down", "to_view": "low top-down", "seed": seed})
+    _log({"path": "/rotate", "tag": tag, "sync": True, "s": round(time.time() - t0, 1)})
+    return to_img(r["image"]).crop((ox, oy, ox + img.width, oy + img.height))
+
+def turn_frame12(img, base, d12, seed=0, tag=""):
+    """an approved frame drawn from `base` ("east" or "south") seen from 12-direction view d12, pose kept: the named
+    turn to south/north first, then the verified 30/60 degree steps (south +30/+60, east -30, north +30)"""
+    if d12 == base: return img
+    named = {}
+    def nm(to):
+        if to == base: return img
+        if to not in named: named[to] = lone(rotate_named(img, base, to, seed, tag))
+        return named[to]
+    if d12 in ("south", "east", "north"): return nm(d12)
+    src, deg = {"a030": ("south", 30), "a060": ("south", 60), "a120": ("east", -30), "a150": ("north", 30)}[d12]
+    return lone(rotate(nm(src), deg, seed, tag))
+
+def destalk(img):
+    """cut a thin stalk (and whatever sits on it) above the head: the /rotate step sometimes grows a 1-2 px line with a
+    blob on top out of the crown. Rows from the top are dropped until the head proper (6 rows in a row at least 4 px
+    wide) begins."""
+    px = img.load(); W, H = img.size
+    widths = [sum(1 for x in range(W) if px[x, y][3] >= 100) for y in range(H)]
+    ys = [y for y in range(H) if widths[y]]
+    if not ys: return img
+    for y in range(ys[0], ys[-1]):
+        if all(widths[y + k] >= 4 for k in range(6) if y + k < H):
+            if y > ys[0]:
+                for yy in range(ys[0], y):
+                    for x in range(W): px[x, yy] = (0, 0, 0, 0)
+            break
+    return img
+
 def lone(img, max_px=80):
     """drop small detached islands (stray pixels, lines, a drawn ball) next to the figure; islands bigger than max_px are
     kept (a limb the model drew a pixel apart)"""

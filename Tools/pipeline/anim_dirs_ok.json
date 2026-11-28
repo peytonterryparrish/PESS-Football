@@ -1,0 +1,11 @@
+{
+ "_note": "v0.10.1: the drawn directions each approved take may be shown in (mirrors follow: a030 also allows a330, east west, and so on). An anim not listed may be drawn everywhere. The game uses the nearest allowed direction; a kick more than 60 degrees from one falls back to the v0.9.8 8-direction poses, a sprint or dribble with none within 15 degrees falls back to the run. Started from fable_sprite_diagnosis P2/P4; re-add a direction once its take is regenerated clean. v0.10.1 lead review: shot, pass, volley, tackle, header, chest, sprint, run, walk, dribble regenerated with direction-named prompts and checked by eye in all 7 drawn directions; only the a150 throw-in (a bar held overhead) stays out.",
+ "throwin": [
+  "south",
+  "a030",
+  "a060",
+  "east",
+  "a120",
+  "north"
+ ]
+}

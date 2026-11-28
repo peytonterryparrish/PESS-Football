@@ -16,14 +16,31 @@ CAND = os.path.join(ROOT, "ArtWork", "anim_candidates"); OUT = os.path.join(ROOT
 TURN = {"south": ("south", 0), "a030": ("south", 30), "a060": ("south", 60), "east": ("east", 0), "a120": ("east", -30),
         "a150": ("north", 30), "north": ("north", 0)}
 
+def clean_turn(im, deg, tag):
+    """turn by deg; /rotate sometimes grows a stick out of the head, which makes the figure taller than the source, so
+    re-roll the seed until the height matches (within 3 px)"""
+    h0 = im.getbbox()[3] - im.getbbox()[1]; best = None
+    for seed in (5, 11, 23, 37, 51, 67, 83, 97):
+        r = pl.lone(pl.rotate(im, deg, seed=seed, tag=tag)); bb = r.getbbox()
+        if not bb: continue
+        dh = (bb[3] - bb[1]) - h0
+        if best is None or dh < best[0]: best = (dh, r)
+        if dh <= 3: break
+    return best[1]
+
 def start_frame(action, d12):
     """the take's first frame, seen from direction d12"""
     body, src, loop, fc, canvas, dt, take, var = SPEC[action]
     base, deg = TURN[d12]
     if src.startswith("rot_"): s2 = "rot_" + base
     else: s2 = base + "/" + src.split("/")[1]
-    turn = (lambda im: pl.lone(pl.rotate(im, deg, seed=5, tag=f"appr_turn_{action}_{d12}"))) if deg else None
-    return first_frame(body, s2, canvas, action, turn)
+    turn = (lambda im: clean_turn(im, deg, f"appr_turn_{action}_{d12}")) if deg else None
+    im = first_frame(body, s2, canvas, action, turn)
+    # no ball in the start frame either, or PixelLab carries it through the whole take
+    import debake_ball as _db
+    sys.path.insert(0, os.path.join(ROOT, "Tools", "pipeline")); import build_base_atlas as _BB
+    im, _ = _db.clean(im); im, _ = _BB.strip_ball(im)
+    return pl.lone(im)
 
 def one(action, take, d12, key=None):
     m = json.load(open(os.path.join(CAND, action, take, "meta.json")))

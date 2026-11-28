@@ -359,7 +359,10 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 				// outfield body and one keeper body until the new art is approved. -pfbody=X -pfkeeperbody=Y pick others,
 				// -pfbody=mixed brings back the five bodies.
 				{ static FString FB = TEXT("N01"), FK = TEXT("NK1"); static bool bRd = false; if (!bRd) { bRd = true; FParse::Value(FCommandLine::Get(), TEXT("pfbody="), FB); FParse::Value(FCommandLine::Get(), TEXT("pfkeeperbody="), FK); if (FB == TEXT("mixed")) { FB.Reset(); FK.Reset(); } }
-				  if (!Pl.bKeeper && !FB.IsEmpty()) Want = FB; if (Pl.bKeeper && !FK.IsEmpty()) Want = FK; }
+				  if (!Pl.bKeeper && !FB.IsEmpty()) Want = FB; if (Pl.bKeeper && !FK.IsEmpty()) Want = FK;
+				  // v0.10.1 sprite A/B: -pfbodyab draws the home side with the v0.10.0 atlas copy (<body>_v100), the away side as built
+				  static const bool bAB = FParse::Param(FCommandLine::Get(), TEXT("pfbodyab"));
+				  if (bAB && t == 0 && FPaths::FileExists(PF::DataPath(FString::Printf(TEXT("GameData/Sprites/%s_v100.json"), *Want)))) Want += TEXT("_v100"); }
 				const bool bHave = FPaths::FileExists(PF::DataPath(FString::Printf(TEXT("GameData/Sprites/%s.json"), *Want)));
 				Pl.SpriteSet = SpriteFor(bHave ? Want : (Pl.bKeeper ? FString(TEXT("BK1")) : FString(TEXT("B01"))));
 			}
@@ -669,6 +672,13 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	static const bool bAuto = FParse::Param(FCommandLine::Get(), TEXT("pfautopad"));
 	FPFPadInput Pad = bAuto ? AutoPad(Dt) : PadIn;
 	SetPieceDemo(Dt, Pad);   // v0.10 -pfrestart=<kind>: set-piece captures (PFSetPiece.cpp)
+	if (AnimDrill(Dt)) return;   // v0.10.1 -pfanimdrill: the scripted sprite drill (PFPresent.cpp; it runs PresentTick itself)
+	// v0.10.1 test hook: -pfquitat=S quits after S real seconds (match recordings)
+	{
+		static float QuitAt = -1.f, QT = 0.f;
+		if (QuitAt < 0.f) { QuitAt = 0.f; FParse::Value(FCommandLine::Get(), TEXT("pfquitat="), QuitAt); }
+		QT += Dt; if (QuitAt > 0.f && QT > QuitAt) FPlatformMisc::RequestExit(false);
+	}
 	if (bAuto)
 	{
 		// playtest log: how long a loose ball keeps rolling (owner: "it should not keep rolling forever")
@@ -3791,7 +3801,11 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 				// which take: a dive by its direction, everything else by the player (each man has his own header, his own celebration)
 				const int32 Seed = Pl.Act == EPFAct::Dive ? int32(FMath::Abs(Pl.DiveDir.X * 977.f + Pl.DiveDir.Y * 613.f)) + Pl.Index : Pl.Index;
 				FName Take;
-				if (const FPFAnim* A = AS->FindAnim(*AN, Seed, &Take))
+				const FPFAnim* A = AS->FindAnim(*AN, Seed, &Take);
+				// v0.10.1 (fable P4): a take not drawn within 60 degrees of his facing (dirs_ok) is not used: the clip's own
+				// v0.9.8 8-direction poses are drawn instead (shot_a_*, pass_*, header, tackle_*)
+				if (A && Pl.Act == EPFAct::Clip && AS->DirOff(Take, WantSlot(Pl, *AS)) > 60) A = nullptr;
+				if (A)
 				{
 					if (Pl.Act == EPFAct::Celebrate && Pl.Clip == TEXT("celebrate"))
 						return FPFSpriteSet::AnimFrame(Take, int32(Pl.ActT / FMath::Max(0.05f, A->Dt)) % A->N);
@@ -3831,7 +3845,13 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 	// v0.9.9: while a shot is charged he holds the approved shot's wind-up (just before contact)
 	if (Pl.bCharging)
 	{
-		if (AS && !bOldAnims) if (const FPFAnim* A = AS->Anims.Find(TEXT("shot"))) if (A->Ev > 0) return FPFSpriteSet::AnimFrame(TEXT("shot"), FMath::Max(0, A->Ev - 2));
+		// v0.10.1 (fable P3): the top of the back swing, Ev-3 of the direction drawn (v0.10.0 held Ev-2 of south's Ev: a stance)
+		if (AS && !bOldAnims) if (const FPFAnim* A = AS->Anims.Find(TEXT("shot"))) if (A->Ev > 0)
+		{
+			if (AS->bLegacy) return FPFSpriteSet::AnimFrame(TEXT("shot"), FMath::Max(0, A->Ev - 2));
+			const int32 Sl = WantSlot(Pl, *AS);
+			if (AS->DirOff(TEXT("shot"), Sl) <= 60) return FPFSpriteSet::AnimFrame(TEXT("shot"), FMath::Max(0, AS->EvFor(TEXT("shot"), Sl) - 3));
+		}
 		return TEXT("shot_a_plant");
 	}
 	// distance-driven cycles: the feet stay planted because frames advance with ground covered
@@ -3839,8 +3859,20 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 	// v0.9.9: the owner's approved cycles (walk, run, sprint, dribble), one full two-step cycle per Gait unit
 	if (AS && !bOldAnims && AS->Anims.Contains(TEXT("run")))
 	{
-		const bool bSpr = Pl.bSprint && S > Pl.A.MaxSpeed * 0.9f && !Pl.bKeeper;
-		const TCHAR* Nm = S < 2.2f ? TEXT("walk") : (Ball.Owner == Pl.Index && S < 5.5f) ? TEXT("dribble") : bSpr ? TEXT("sprint") : TEXT("run");
+		const TCHAR* Nm;
+		if (AS->bLegacy || Pl.LocoBand > 3)
+		{
+			const bool bSpr = Pl.bSprint && S > Pl.A.MaxSpeed * 0.9f && !Pl.bKeeper;
+			Nm = S < 2.2f ? TEXT("walk") : (Ball.Owner == Pl.Index && S < 5.5f) ? TEXT("dribble") : bSpr ? TEXT("sprint") : TEXT("run");
+		}
+		else
+		{
+			// v0.10.1 (P8): the band PresentTick chose with hysteresis; a sprint or dribble take with no direction allowed
+			// within 15 degrees (dirs_ok: the hands-up sprint from behind) draws the run instead
+			static const TCHAR* Band[4] = { TEXT("walk"), TEXT("run"), TEXT("sprint"), TEXT("dribble") };
+			Nm = Band[Pl.LocoBand];
+			if (Pl.LocoBand >= 2 && AS->DirOff(Nm, WantSlot(Pl, *AS)) > 15) Nm = TEXT("run");
+		}
 		if (const FPFAnim* A = AS->Anims.Find(Nm)) return FPFSpriteSet::AnimFrame(Nm, FMath::Min(A->N - 1, int32(Ph * A->N)));
 	}
 	if (S < 2.2f)

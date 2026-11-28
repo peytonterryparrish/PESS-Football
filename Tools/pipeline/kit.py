@@ -54,9 +54,9 @@ def kit_region(c, min_sat=0.45, max_hue=28):
     if best == "trim" and not (285 <= h <= 315 and s > 0.40): return None
     return best
 
-def shade_index(c, region):
+def shade_index(c, region, vshift=0.0):
     ramp = [hsv(hx(x))[2] for x in TEMPLATE[region]]
-    v = hsv(c)[2]
+    v = hsv(c)[2] + vshift
     return min(range(4), key=lambda i: abs(ramp[i] - v))
 
 # ---------- source idle -> template kit ----------
@@ -98,8 +98,10 @@ def char_palette(img):
         if c[3] > 0 and kit_region(c[:3]) is None: cols.add(c[:3])
     return sorted(cols)
 
-def snap_frame(img, palette, alpha_cut=128):
-    """Clamp a generated frame: hard alpha, kit -> key colours, rest -> nearest character palette colour."""
+def snap_frame(img, palette, alpha_cut=128, vshift=None):
+    """Clamp a generated frame: hard alpha, kit -> key colours, rest -> nearest character palette colour.
+    v0.10.1: vshift {region: dv} moves a region's brightness before it is snapped to the four shades (build_anim_atlas
+    normalises each take so its median shirt pixel lands on the middle shade, P7)."""
     img = img.convert("RGBA"); px = img.load(); W, H = img.size
     stats = {"kit": 0, "other": 0, "maxdist": 0}
     for y in range(H):
@@ -108,7 +110,7 @@ def snap_frame(img, palette, alpha_cut=128):
             if a < alpha_cut: px[x, y] = (0, 0, 0, 0); continue
             reg = kit_region((r, g, b))
             if reg:
-                i = shade_index((r, g, b), reg)
+                i = shade_index((r, g, b), reg, (vshift or {}).get(reg, 0.0))
                 px[x, y] = (REGION_CODE[reg], SHADES[i], 1, 255); stats["kit"] += 1
             else:
                 best = min(palette, key=lambda p: (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2)

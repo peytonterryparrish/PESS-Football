@@ -26,21 +26,42 @@ namespace PFPresentNS
 	// Pre/PreT: the wind-up, seconds each (clip time); they must add up to the clip's event time in PFClips (the ball
 	// leaves on contact; checked once at start-up). Hold: the contact frame (the take's Ev). PostDt: each later frame.
 	// The follow-through keeps drawing after the clip's lock ends (FPFPlayer::PresClip) while he stands or jogs.
-	struct FKickMap { const TCHAR* Clip; const TCHAR* Action; int32 NPre; int32 Pre[4]; float PreT[4]; float Hold; float PostDt; };
+	// v0.10.1 (fable_sprite_diagnosis P3): Pre frames are offsets from the take's contact frame Ev (per drawn direction,
+	// FPFSpriteSet::EvFor), so the frames before the ball leaves are the back swing and the ball leaves on the strike; never
+	// below Ev-3 (the standing lead-in of the takes is skipped). Atlases without per-direction contact frames (the v0.10.0
+	// copy, -pfbodyab) keep the v0.10.0 table with absolute frames (bAbs), so the A/B's B side plays as it did.
+	struct FKickMap { const TCHAR* Clip; const TCHAR* Action; int32 NPre; int32 Pre[4]; float PreT[4]; float Hold; float PostDt; bool bAbs; };
 	static const FKickMap Kicks[] = {
-		{ TEXT("pass"),   TEXT("pass"),   2, { 3, 4 },    { 0.03f, 0.03f },        0.07f, 0.07f },   // tap: 0.06 to the ball, 0.34 visible
-		{ TEXT("shot"),   TEXT("shot"),   2, { 3, 4 },    { 0.06f, 0.06f },        0.08f, 0.07f },   // the charge already held f03; 0.60 visible
-		{ TEXT("lob"),    TEXT("shot"),   2, { 3, 4 },    { 0.03f, 0.03f },        0.07f, 0.08f },
-		{ TEXT("volley"), TEXT("volley"), 0, { 0 },       { 0.f },                 0.08f, 0.08f },   // struck on arrival (no time for a wind-up)
-		{ TEXT("header"), TEXT("header"), 3, { 1, 2, 3 }, { 0.03f, 0.03f, 0.04f }, 0.10f, 0.07f },
+		{ TEXT("pass"),   TEXT("pass"),   2, { -2, -1 },     { 0.03f, 0.03f },        0.07f, 0.07f, false },   // back swing 0.06 s, strike held 0.07
+		{ TEXT("shot"),   TEXT("shot"),   3, { -3, -2, -1 }, { 0.04f, 0.04f, 0.04f }, 0.08f, 0.07f, false },   // back swing 0.12 s (the charge held Ev-3)
+		{ TEXT("lob"),    TEXT("shot"),   2, { -2, -1 },     { 0.03f, 0.03f },        0.07f, 0.08f, false },
+		{ TEXT("volley"), TEXT("volley"), 0, { 0 },          { 0.f },                 0.08f, 0.08f, false },   // struck on arrival (no time for a wind-up)
+		{ TEXT("header"), TEXT("header"), 3, { -3, -2, -1 }, { 0.03f, 0.03f, 0.04f }, 0.10f, 0.07f, false },
 	};
-	const FKickMap* FindKick(FName Clip) { for (const FKickMap& K : Kicks) if (Clip == FName(K.Clip)) return &K; return nullptr; }
-
-	int32 KickFrame(const FKickMap& K, const FPFAnim& A, float T, bool& bDone)
+	static const FKickMap OldKicks[] = {   // v0.10.0, for legacy atlases
+		{ TEXT("pass"),   TEXT("pass"),   2, { 3, 4 },    { 0.03f, 0.03f },        0.07f, 0.07f, true },
+		{ TEXT("shot"),   TEXT("shot"),   2, { 3, 4 },    { 0.06f, 0.06f },        0.08f, 0.07f, true },
+		{ TEXT("lob"),    TEXT("shot"),   2, { 3, 4 },    { 0.03f, 0.03f },        0.07f, 0.08f, true },
+		{ TEXT("volley"), TEXT("volley"), 0, { 0 },       { 0.f },                 0.08f, 0.08f, true },
+		{ TEXT("header"), TEXT("header"), 3, { 1, 2, 3 }, { 0.03f, 0.03f, 0.04f }, 0.10f, 0.07f, true },
+	};
+	const FKickMap* FindKick(FName Clip, bool bLegacy = false)
 	{
-		const int32 Ev = A.Ev >= 0 ? FMath::Min(A.Ev, A.N - 1) : A.N / 2;
+		for (const FKickMap& K : (bLegacy ? OldKicks : Kicks)) if (Clip == FName(K.Clip)) return &K;
+		return nullptr;
+	}
+	constexpr int32 KickMaxOff = 60;        // a kick drawn more than this many degrees off its facing uses the 8-direction poses
+	constexpr float FollowAnySpeed = 0.15f; // the follow-through draws at any speed this long after the lock ends
+
+	int32 KickFrame(const FKickMap& K, const FPFAnim& A, int32 EvIn, float T, bool& bDone)
+	{
+		const int32 Ev = EvIn >= 0 ? FMath::Min(EvIn, A.N - 1) : A.Ev >= 0 ? FMath::Min(A.Ev, A.N - 1) : A.N / 2;
 		float Acc = 0.f;
-		for (int32 i = 0; i < K.NPre; ++i) { Acc += K.PreT[i]; if (T < Acc) return FMath::Clamp(K.Pre[i], 0, Ev); }
+		for (int32 i = 0; i < K.NPre; ++i)
+		{
+			Acc += K.PreT[i];
+			if (T < Acc) return K.bAbs ? FMath::Clamp(K.Pre[i], 0, Ev) : FMath::Clamp(Ev + K.Pre[i], FMath::Max(0, Ev - 3), Ev);
+		}
 		const float U = T - Acc;
 		if (U < K.Hold) return Ev;
 		const int32 F = Ev + 1 + int32((U - K.Hold) / FMath::Max(0.03f, K.PostDt));
@@ -117,15 +138,17 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		return NAME_None;
 	}
 	// kicks: wind-up, contact held, follow-through at the take's pace
+	const int32 Slot = WantSlot(Pl, S);
 	if (Pl.Act == EPFAct::Clip)
-		if (const FKickMap* K = FindKick(Pl.Clip))
+		if (const FKickMap* K = FindKick(Pl.Clip, S.bLegacy))
 		{
 			FName Take;
 			if (const FPFAnim* A = S.FindAnim(K->Action, Pl.Index, &Take))
-			{
-				bool bDone = false;
-				return Frame(Take, KickFrame(*K, *A, Pl.ActT * Pl.A.AnimRate, bDone));
-			}
+				if (S.DirOff(Take, Slot) <= KickMaxOff)   // else PoseFor draws the clip's 8-direction poses
+				{
+					bool bDone = false;
+					return Frame(Take, KickFrame(*K, *A, S.EvFor(Take, Slot), Pl.ActT * Pl.A.AnimRate, bDone));
+				}
 		}
 	// a keeper's dive and an outfielder's fall: flight, down, get-up, settle
 	if ((Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero()) || Pl.Act == EPFAct::Fall)
@@ -179,20 +202,27 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		bHandled = true; return FName(Tr.Still);
 	}
 	// the pad's pass being held: the leg winds up with the bar (f02 after 0.08 s, f03 after 0.20 s)
+	// v0.10.1: Ev-3 then Ev-2 of the direction drawn (the wind-up's first frame is Ev-2, so the release carries on from it)
 	if (bPassCharging && ChargeOwner == Pl.Index && Ball.Owner == Pl.Index && Spd < 3.f && PassHoldT >= 0.08f)
 		if (const FPFAnim* A = S.Anims.Find(TEXT("pass")))
-			return Frame(TEXT("pass"), FMath::Min(A->N - 1, PassHoldT >= 0.20f ? 3 : 2));
-	// a kick's follow-through finishing while he stands or jogs
-	if (!Pl.PresClip.IsNone() && Spd < 2.5f && !Pl.bCharging)
-		if (const FKickMap* K = FindKick(Pl.PresClip))
+		{
+			if (S.bLegacy) return Frame(TEXT("pass"), FMath::Min(A->N - 1, PassHoldT >= 0.20f ? 3 : 2));
+			if (S.DirOff(TEXT("pass"), Slot) <= KickMaxOff)
+				return Frame(TEXT("pass"), FMath::Clamp(S.EvFor(TEXT("pass"), Slot) - (PassHoldT >= 0.20f ? 2 : 3), 0, A->N - 1));
+		}
+	// a kick's follow-through finishing while he stands or jogs; v0.10.1: at any speed for the first 0.15 s after the lock
+	// (a passer on the move used to snap to the run cycle before his leg had swung)
+	if (!Pl.PresClip.IsNone() && (Spd < 2.5f || (!S.bLegacy && Pl.PresT - Pl.PresT0 < FollowAnySpeed)) && !Pl.bCharging)
+		if (const FKickMap* K = FindKick(Pl.PresClip, S.bLegacy))
 		{
 			FName Take;
 			if (const FPFAnim* A = S.FindAnim(K->Action, Pl.Index, &Take))
-			{
-				bool bDone = false;
-				const int32 F = KickFrame(*K, *A, Pl.PresT, bDone);
-				if (!bDone) return Frame(Take, F);
-			}
+				if (S.DirOff(Take, Slot) <= KickMaxOff)
+				{
+					bool bDone = false;
+					const int32 F = KickFrame(*K, *A, S.EvFor(Take, Slot), Pl.PresT, bDone);
+					if (!bDone) return Frame(Take, F);
+				}
 		}
 	// a fast run braking to a stand: the plant
 	if (Pl.PlantT > 0.f && Spd < 2.2f)
@@ -209,7 +239,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 void FPFMatch::OnActEnd(FPFPlayer& Pl)
 {
 	// the follow-through keeps drawing from where the clip's lock ended
-	if (Pl.Act == EPFAct::Clip) { Pl.PresClip = Pl.Clip; Pl.PresT = Pl.ActT * Pl.A.AnimRate; }
+	if (Pl.Act == EPFAct::Clip) { Pl.PresClip = Pl.Clip; Pl.PresT = Pl.ActT * Pl.A.AnimRate; Pl.PresT0 = Pl.PresT; }
 	else Pl.PresClip = NAME_None;
 	Pl.bRestAdded = false;
 }
@@ -235,6 +265,20 @@ void FPFMatch::PresentTick(float Dt)
 		if (Pl.Act == EPFAct::None && Pl.PrevSpeed > 5.f && S < 1.2f && Ball.Owner != Pl.Index) Pl.PlantT = FindTrans(TEXT("stop")).T;
 		if (Pl.Act != EPFAct::None) Pl.PlantT = 0.f;
 		Pl.PrevSpeed = S;
+		// v0.10.1 (P8): which locomotion take is drawn, with hysteresis so a man hovering at a threshold does not flip
+		// between two takes every frame: walk/run at 2.2 m/s and dribble/run at 5.5 m/s +-0.3; sprint in at 0.90 of top
+		// speed (sprint held), out at 0.80, and a sprint/run switch only after 0.25 s in the take
+		{
+			const uint8 B = Pl.LocoBand; const float Top = Pl.A.MaxSpeed;
+			const bool bOwn = Ball.Owner == Pl.Index;
+			uint8 NB;
+			if (B == 0 ? S < 2.5f : S < 1.9f) NB = 0;
+			else if (bOwn && (B == 3 ? S < 5.8f : S < 5.2f)) NB = 3;
+			else NB = (!Pl.bKeeper && Pl.bSprint && S > Top * (B == 2 ? 0.80f : 0.90f)) ? 2 : 1;
+			if (B != 255 && NB != B && ((B == 1 && NB == 2) || (B == 2 && NB == 1)) && Pl.BandT < 0.25f) NB = B;
+			if (NB != B) { Pl.LocoBand = NB; Pl.BandT = 0.f; }
+			else Pl.BandT += Ds;
+		}
 	}
 	if (Phase != EPFPhase::Goal) { GoalT = -1.f; ReplayIdx = -1; FadeA = FMath::Max(0.f, FadeA - Dt * 4.f); }
 	// test hook: -pfkeeperdrill=S every S seconds of open play a shot from the edge of the box at a corner of the home goal
@@ -599,4 +643,147 @@ bool PFPresent::DrawGoalOverlay(UCanvas* C, const FPFMatch& M, float U, float& O
 	}
 	if (M.FadeA > 0.f) PRect(C, 0, 0, W, H, FLinearColor(0, 0, 0, FMath::Clamp(M.FadeA, 0.f, 1.f)));
 	return bCard;
+}
+
+// ------------------------------------------------------------------------------------------------ v0.10.1 sprite helpers
+int32 FPFMatch::WantSlot(const FPFPlayer& Pl, const FPFSpriteSet& S) const
+{
+	// = Draw: the facing's slot, or the view drawn last frame while the facing is within 12 degrees past half-way to the next
+	int32 Sl = int32(ScreenDir(Pl.Facing));
+	if (Pl.DrawDir < 24)
+	{
+		const FVector2D Sd = Proj.DirToScreen(Pl.Facing);
+		const float A = FMath::RadiansToDegrees(FMath::Atan2(Sd.X, Sd.Y));
+		if (FMath::Abs(FMath::FindDeltaAngleDegrees(Pl.DrawDir * 15.f, A)) < S.DirStep * 0.5f + 12.f) Sl = Pl.DrawDir;
+	}
+	return Sl;
+}
+
+// test hook: -pfanimdrill puts one player through a fixed routine on an empty pitch (identical on every run, so the sprite
+// A/B compares like with like): in each of the 12 drawn facings a walk, run, sprint and dribble, then a running pass and a
+// charged shot facing east, south-east, south and north. Each part is captured as its own burst (rec_<part>_<frame>.png,
+// 12 fps; Tools/pipeline/rec_gifs.py), and every ball release is logged with the frame drawn and the take's strike frame
+// (PFDRILL lines). -pfbody=N01_v100 draws it with the v0.10.0 atlas. Quits when done.
+bool FPFMatch::AnimDrill(float Dt)
+{
+	static int32 On = -1;
+	if (On < 0) On = FParse::Param(FCommandLine::Get(), TEXT("pfanimdrill")) ? 1 : 0;
+	if (!On || P.Num() < 2) return false;
+	struct FSeg { int32 Ang; bool bKicks; };
+	static TArray<FSeg> Segs;
+	static int32 Seg = -1, Fr = 0, Who = -1, Stage = 0; static float T = 0.f, Shot = 0.f, Wait = 2.0f, StrikeAt = -1.f;
+	if (Segs.Num() == 0)
+	{
+		for (int32 a = 0; a < 360; a += 30) Segs.Add({ a, false });
+		for (int32 a : { 90, 45, 0, 180 }) Segs.Add({ a, true });
+	}
+	// a world direction drawn at screen angle Ang (0 = down the screen, 90 = right)
+	auto WorldFor = [this](float Ang) -> FVector2D
+	{
+		FVector2D Best(1, 0); float BestD = 1e9f;
+		for (int32 i = 0; i < 1440; ++i)
+		{
+			const float R = FMath::DegreesToRadians(i * 0.25f); const FVector2D W(FMath::Cos(R), FMath::Sin(R));
+			const FVector2D Sd = Proj.DirToScreen(W);
+			const float D = FMath::Abs(FMath::FindDeltaAngleDegrees(FMath::RadiansToDegrees(FMath::Atan2(Sd.X, Sd.Y)), Ang));
+			if (D < BestD) { BestD = D; Best = W; }
+		}
+		return Best;
+	};
+	if (Who < 0)
+	{
+		for (const FPFPlayer& Q : P) if (!Q.bKeeper && Q.Team == 0) { Who = Q.Index; break; }
+		Phase = EPFPhase::Play; SetBanner(TEXT(""), 0);
+	}
+	FPFPlayer& D = P[Who];
+	for (FPFPlayer& Q : P)
+		if (Q.Index != Who) { Q.Pos = FVector2D(-45.f + (Q.Index % 11) * 1.5f, Q.Team ? 31.f : -31.f); Q.Vel = FVector2D::ZeroVector; Q.Act = EPFAct::None; Q.Wish = FVector2D::ZeroVector; }
+	if (Wait > 0.f) { Wait -= Dt; D.Pos = FVector2D::ZeroVector; D.Vel = FVector2D::ZeroVector; CamCenter = Proj.ToAtlas(FVector(0, 0, 0)); PresentTick(Dt); return true; }
+	if (Seg >= Segs.Num()) { static float Q = 0.f; Q += Dt; if (Q > 1.f) FPlatformMisc::RequestExit(false); return true; }
+	// fixed time per captured frame (identical footage whatever the frame rate), the script stepped at 120 Hz
+	const float Step = 1.f / 16.f, Ds = Step * GameSpeed;
+	const int32 NS = FMath::Max(1, FMath::RoundToInt(Ds * 120.f)); const float H = Ds / NS;
+	for (int32 s = 0; s < NS; ++s)
+	{
+		if (Seg < 0 || Stage == 9)
+		{
+			if (Seg >= 0 && s > 0) break;   // a new part starts on a new captured frame
+			++Seg; T = 0.f; Fr = 0; Stage = 0; Shot = 0.f;
+			if (Seg >= Segs.Num()) return true;
+			D.Pos = FVector2D::ZeroVector; D.Vel = FVector2D::ZeroVector; D.Act = EPFAct::None; D.PresClip = NAME_None; D.bCharging = false; D.LocoBand = 255;
+			D.Facing = WorldFor(float(Segs[Seg].Ang)); D.DrawDir = 255;
+			UE_LOG(LogPF, Display, TEXT("PFDRILL seg %d %s facing %d"), Seg, Segs[Seg].bKicks ? TEXT("kicks") : TEXT("loco"), Segs[Seg].Ang);
+		}
+		const FSeg& G = Segs[Seg];
+		const FVector2D F = WorldFor(float(G.Ang));
+		T += H;
+		float Want = 0.f; bool bBall = false; D.bSprint = false;
+		if (!G.bKicks)
+		{
+			// walk 0.7 s, run 0.9 s, sprint 1.1 s, dribble 1.2 s, then a stop
+			if (T < 0.7f) Want = 1.5f;
+			else if (T < 1.6f) Want = D.A.MaxSpeed * 0.75f;
+			else if (T < 2.7f) { Want = D.A.MaxSpeed * D.A.SprintMul; D.bSprint = true; }
+			else if (T < 3.9f) { Want = 4.0f; bBall = true; }
+			else if (T < 4.3f) Want = 0.f;
+			else Stage = 9;
+		}
+		else
+		{
+			// dribble 0.9 s, a running pass, jog on, take the ball again, charge 0.35 s, a running shot, stop
+			if (Stage == 0) { Want = 3.5f; bBall = true; if (T > 0.9f) { Stage = 1; StartClip(D, TEXT("pass"), EPFKick::None); StrikeAt = -1.f; } }
+			else if (Stage == 1) { Want = 2.8f; bBall = !D.bEventFired; if (D.Act == EPFAct::None && T > 2.0f) Stage = 2; }
+			else if (Stage == 2) { Want = 3.0f; bBall = true; if (T > 2.6f) { Stage = 3; D.bCharging = true; } }
+			else if (Stage == 3) { Want = 2.5f; bBall = true; if (T > 2.95f) { D.bCharging = false; Stage = 4; StartClip(D, TEXT("shot"), EPFKick::None); StrikeAt = -1.f; } }
+			else if (Stage == 4) { Want = 1.8f; bBall = !D.bEventFired; if (D.Act == EPFAct::None) { Stage = 5; Shot = T; } }
+			else if (Stage == 5) { Want = 0.f; if (T > Shot + 0.6f) Stage = 9; }
+		}
+		D.Facing = F;
+		D.Vel = F * Want;
+		D.Pos += D.Vel * H;
+		if (Want > 0.35f) { const float Vr = Want / HeightScale; D.Gait += (Want < 2.2f ? 1.2f : FMath::Clamp(Vr / (0.8f + 0.44f * Vr), 1.3f, 1.95f)) * H; }
+		// the clip: the ball leaves on the clip's event (as MovePlayers), the follow-through after the lock (OnActEnd)
+		if (D.Act == EPFAct::Clip)
+		{
+			D.ActT += H;
+			const FPFClip& C = PFClips::Get(D.Clip);
+			int32 Idx = 0; C.At(D.ActT * D.A.AnimRate, &Idx);
+			const FPFSpriteSet& S = Sets[D.SpriteSet];
+			FName Take; const FKickMap* K = FindKick(D.Clip, S.bLegacy); const FPFAnim* A = K ? S.FindAnim(K->Action, D.Index, &Take) : nullptr;
+			const int32 Sl = WantSlot(D, S);
+			const FName Pose = PoseFor(D);
+			// the strike frame: the take's contact frame for this direction (or, for the 8-direction fallback, the clip's strike pose)
+			const int32 Ev = A ? (S.bLegacy ? A->Ev : S.EvFor(Take, Sl)) : -1;
+			const bool bStrike = (A && Pose == FPFSpriteSet::AnimFrame(Take, Ev)) || Pose.ToString().Contains(TEXT("strike"));
+			if (bStrike && StrikeAt < 0.f) StrikeAt = D.ActT * D.A.AnimRate;
+			if (!D.bEventFired && C.EventIndex >= 0 && Idx >= C.EventIndex)
+			{
+				D.bEventFired = true;
+				const float Rel = D.ActT * D.A.AnimRate;
+				UE_LOG(LogPF, Display, TEXT("PFDRILL release %s facing %d slot %d off %d: pose %s, strike frame %s, ball leaves at %.3f s, strike first drawn at %s s"),
+					*D.Clip.ToString(), G.Ang, Sl, A ? S.DirOff(Take, Sl) : -1, *Pose.ToString(), A ? *FPFSpriteSet::AnimFrame(Take, Ev).ToString() : TEXT("-"), Rel,
+					StrikeAt >= 0.f ? *FString::Printf(TEXT("%.3f"), StrikeAt) : TEXT("(not yet)"));
+				Ball.Owner = -1; Ball.Vel = FVector(F * (D.Clip == TEXT("shot") ? 22.f : 13.f), D.Clip == TEXT("shot") ? 1.5f : 0.f);
+			}
+			if (D.bEventFired && StrikeAt >= 0.f && StrikeAt > 0.f && Stage < 9)
+			{
+				static FName Logged; static float LoggedAt = -1.f;
+				if (Logged != D.Clip || LoggedAt != StrikeAt) { Logged = D.Clip; LoggedAt = StrikeAt; UE_LOG(LogPF, Display, TEXT("PFDRILL strike %s first drawn at %.3f s"), *D.Clip.ToString(), StrikeAt); }
+			}
+			if (D.ActT >= D.ActLen) { OnActEnd(D); D.Act = EPFAct::None; }
+		}
+		if (bBall) { Ball.Owner = Who; Ball.Pos = FVector(D.Pos + F * 0.55f, 0.11f); Ball.Vel = FVector(D.Vel, 0); Ball.Roll += Want * H; }
+		else if (Ball.Owner == Who) Ball.Owner = -1;
+		if (Ball.Owner < 0)
+		{
+			Ball.Pos += Ball.Vel * H; Ball.Vel.Z -= 13.f * H;
+			if (Ball.Pos.Z < 0.11f) { Ball.Pos.Z = 0.11f; Ball.Vel.Z = 0.f; }
+			Ball.Vel.X *= FMath::Exp(-H * 0.8f); Ball.Vel.Y *= FMath::Exp(-H * 0.8f); Ball.Roll += FVector2D(Ball.Vel.X, Ball.Vel.Y).Size() * H;
+		}
+	}
+	PresentTick(Step);
+	CamCenter = Proj.ToAtlas(FVector(D.Pos.X, D.Pos.Y, 0));
+	// capture: every frame, one burst per part (rec_<part>_<frame>.png, 16 per drill second at x1 game speed)
+	if (Seg < Segs.Num()) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("rec_%03d_%03d.png"), Seg, Fr++), false, false);
+	return true;
 }
