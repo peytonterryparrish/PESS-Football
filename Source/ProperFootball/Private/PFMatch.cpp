@@ -2668,6 +2668,7 @@ void FPFMatch::StartClip(FPFPlayer& Pl, FName Clip, EPFKick Kick)
 	const FPFClip& C = PFClips::Get(Clip);
 	Pl.Act = EPFAct::Clip; Pl.Clip = Clip; Pl.ActT = 0; Pl.ActLen = C.Length() / Pl.A.AnimRate;
 	Pl.PendingKick = Kick; Pl.bEventFired = false;
+	Pl.KickKind = Kick; Pl.KickAnim = NAME_None; Pl.TurnT = 0.f;
 	// v0.10 bug pass: a parried dive cut short by a restart (PlaceForRestart clears Act without OnActEnd) left bRestAdded set,
 	// and his next dive was timed and drawn as a parry (PresentPose: the short get-up) even when he missed it
 	Pl.bRestAdded = false;
@@ -2681,6 +2682,7 @@ void FPFMatch::MovePlayers(float Dt)
 		// actions
 		if (Pl.Act != EPFAct::None)
 		{
+			if (Pl.Act == EPFAct::Clip && Pl.KickAnim.IsNone()) Pl.KickAnim = ChooseKickAnim(Pl);   // its aim and target are set by now
 			Pl.ActT += Dt;
 			const FPFClip& C = PFClips::Get(Pl.Clip);
 			if (!Pl.bEventFired && C.EventIndex >= 0)
@@ -2901,6 +2903,7 @@ void FPFMatch::FireKick(FPFPlayer& Pl)
 	else if (Pl.PendingKick == EPFKick::Through && bPadThroughFixed) PendThroughT = PadThroughT;
 	if (Pl.CrossPeak >= 0.f && Pl.PendingKick == EPFKick::Lob) Aim = Pl.KickAim;   // v0.10: a cross goes where it was aimed (the man's run is led already)
 	Kick(Pl, Pl.PendingKick, Aim, Pl.KickPower, Pl.KickTarget);
+	if (Pl.PendingKick == EPFKick::Shot) BlockReact(Pl, Aim);
 	if (bSPLaunch) SetPieceLaunch(Pl);   // v0.10: the pad's set piece flies as its arrow, height and bar asked
 	Pl.PendingKick = EPFKick::None;
 }
@@ -3794,14 +3797,19 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 			{ TEXT("celebrate"), TEXT("celebrate") }, { TEXT("chest"), TEXT("chest") }, { TEXT("throwin"), TEXT("throwin") },
 			{ TEXT("gk_dive_low_R"), TEXT("gk_dive_low") }, { TEXT("gk_dive_low_L"), TEXT("gk_dive_low") }, { TEXT("gk_dive_high_R"), TEXT("gk_dive_high") },
 			{ TEXT("gk_dive_high_L"), TEXT("gk_dive_high") }, { TEXT("gk_catch"), TEXT("gk_catch") }, { TEXT("gk_catch_high"), TEXT("gk_high") },
-			{ TEXT("gk_pickup"), TEXT("gk_scoop") }, { TEXT("gk_throw"), TEXT("gk_throw") }, { TEXT("slide"), TEXT("slide") }, { TEXT("gk_punt"), TEXT("gk_punt") } };
+			{ TEXT("gk_pickup"), TEXT("gk_scoop") }, { TEXT("gk_throw"), TEXT("gk_throw") }, { TEXT("slide"), TEXT("slide") }, { TEXT("gk_punt"), TEXT("gk_punt") },
+			{ TEXT("block"), TEXT("block") } };
+		// v0.10.2: the round-3 retakes the owner picked replace the first goal kick and punt where the body has them
+		static const TMap<FName, FName> Newer = { { TEXT("gk_goalkick"), TEXT("gk_goalkick2") }, { TEXT("gk_punt"), TEXT("gk_punt2") } };
 		if (AS && !bOldAnims)
 			if (const FName* AN = ClipAnim.Find(Pl.Clip))
 			{
 				// which take: a dive by its direction, everything else by the player (each man has his own header, his own celebration)
 				const int32 Seed = Pl.Act == EPFAct::Dive ? int32(FMath::Abs(Pl.DiveDir.X * 977.f + Pl.DiveDir.Y * 613.f)) + Pl.Index : Pl.Index;
 				FName Take;
-				const FPFAnim* A = AS->FindAnim(*AN, Seed, &Take);
+				const FPFAnim* A = nullptr;
+				if (const FName* NW = Newer.Find(*AN)) A = AS->FindAnim(*NW, Seed, &Take);
+				if (!A) A = AS->FindAnim(*AN, Seed, &Take);
 				// v0.10.1 (fable P4): a take not drawn within 60 degrees of his facing (dirs_ok) is not used: the clip's own
 				// v0.9.8 8-direction poses are drawn instead (shot_a_*, pass_*, header, tackle_*)
 				if (A && Pl.Act == EPFAct::Clip && AS->DirOff(Take, WantSlot(Pl, *AS)) > 60) A = nullptr;
@@ -4417,6 +4425,9 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (PS.EndsWith(TEXT("L")) && Set.Has(TEXT("run_contactL"))) Pose = TEXT("run_contactL");
 		}
 		EPFDir DrawDir = ScreenDir(Pl.Facing);
+		// v0.10.2: the turn-back take is drawn from the way he was running before he turned (the take turns him round itself)
+		const bool bTurnTake = It.Kind == 0 && Pl.TurnT > 0.f && Pose.ToString().StartsWith(TEXT("turn_")) && Pose.ToString().Contains(TEXT("_f"));
+		if (bTurnTake) DrawDir = ScreenDir(Pl.TurnFrom);
 		// v0.9.2: hold the drawn view until the facing is clearly in the next one (12 degrees past the boundary)
 		if (It.Kind == 0)
 		{
@@ -4425,7 +4436,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			const float A = FMath::RadiansToDegrees(FMath::Atan2(Sd.X, Sd.Y));
 			// v0.9.8: DrawDir is the slot of the direction actually drawn; keep it until the facing is 12 degrees past
 			// the half-way line to the next drawn direction (45 or 30 degrees apart)
-			if (PW.DrawDir < 24)
+			if (PW.DrawDir < 24 && !bTurnTake)
 			{
 				const float Dd = FMath::Abs(FMath::FindDeltaAngleDegrees(PW.DrawDir * 15.f, A));
 				if (Dd < Set.DirStep * 0.5f + 12.f) DrawDir = EPFDir(PW.DrawDir);
@@ -4452,7 +4463,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		UMaterialInstanceDynamic* Mid = MidFor(SpriteMat, Pl.SpriteSet, Kit);
 		FVector2D UV0 = F.UV0, UV1 = F.UV1;
 		if (F.bFlip) Swap(UV0.X, UV1.X);
-		if (It.Kind == 0 && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && Pose.ToString().StartsWith(TEXT("gk_dive_")) && Pose.ToString().Contains(TEXT("_f")))
+		if (It.Kind == 0 && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (Pose.ToString().StartsWith(TEXT("gk_dive_")) || Pose.ToString().StartsWith(TEXT("gk_getup"))) && Pose.ToString().Contains(TEXT("_f")))
 		{
 			// v0.9.9: the owner's approved dive, drawn as it was approved (front-on, diving to screen-left = his right);
 			// a dive to screen-right is the same take mirrored. The game moves him; the art carries the height.

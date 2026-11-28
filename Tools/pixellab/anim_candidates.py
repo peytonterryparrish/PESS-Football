@@ -86,6 +86,10 @@ SPEC = {
                ["ball tucked into his chest", "ball held out in front with both gloves", "relaxed walk, ball in one hand at his side then both", "looking up the pitch as he walks"]),
  "gk_getup":  ("NK1", "raw12:south/gk_dive_low/f10", False, 10, 160, 0.1, "goalkeeper lying on his side on the grass after a dive, facing the camera: stays down a moment, pushes up onto one knee, then stands back up into his ready stance",
                ["frustrated, slow to get up", "springs straight back up", "rolls and rises onto one knee first", "pushes up with both hands"]),
+ "slide3":    ("N01", "east/run_contactR", False, 12, 160, 0.07, "feet-first slide, seen from the side: he runs to the right, sits down on his hip and skids along the grass with his boots leading, one leg straight out in front, leaning back on one hand (Tools/pixellab/slide3.py: two in three takes are keyed to a generated slide pose)",
+               ["long fast skid on the hip", "low and late, leg fully stretched", "short sharp slide, arm out for balance"]),
+ "slide4":    ("N01", "rot_east", False, 12, 96, 0.07, "feet-first slide drawn on a hand-laid skeleton (Tools/pixellab/slide4.py): he drops onto his hip and slides with the lead leg straight and flat along the grass in front, boot first, trailing leg folded under, leaning back on one hand",
+               ["skeleton-keyed slide"]),
  "throwin":   ("N01", "rot_east", False, 10, 96, 0.1, "throw-in, side view: both hands bring the ball behind his head with back arched, both feet down, throw forward, arms finish straight out in front, but draw no ball",
                ["long throw, big arch", "short throw, quick", "step-in throw"]),
  "celebrate": ("N01", "rot_south", False, 12, 96, 0.12, "goal celebration facing the camera",
@@ -118,7 +122,7 @@ SPEC = {
                ["measured steps back, then an accelerating run-up", "relaxed back-pedal, then a powerful strike", "short sharp steps back, arms wide on the kick",
                 "slow deliberate walk back, confident run-up", "big plant, follow-through carries him forward"]),
 }
-FIGX = {"gk_goalkick2": 0.62, "corner": 0.4, "slide2": 0.25, "gk_punt2": 0.35, "gk_goalkick": 0.62, "slide": 0.3, "fall": 0.35}
+FIGX = {"slide3": 0.25, "gk_goalkick2": 0.62, "corner": 0.4, "slide2": 0.25, "gk_punt2": 0.35, "gk_goalkick": 0.62, "slide": 0.3, "fall": 0.35}
 COUNT = {"gk_dive_low": 15, "gk_dive_high": 15}
 
 def first_frame(body, src, canvas, action="", turn=None):

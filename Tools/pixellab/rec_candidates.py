@@ -18,8 +18,8 @@ TITLE = {"idle": "Idle", "walk": "Walk", "run": "Run", "sprint": "Sprint", "drib
          "gk_goalkick": "Keeper goal kick", "dribble2": "Dribble, more takes", "pass_short": "Short pass", "pass_long": "Long driven pass",
          "through_ball": "Through ball", "cross": "Cross", "corner": "Corner kick", "jockey": "Jockeying (defending)", "block": "Shot block",
          "getup": "Getting up off the ground", "stop": "Stopping from a run", "turn": "Turning back", "gk_goalkick2": "Keeper goal kick, more takes",
-         "gk_hold_walk": "Keeper walking with the ball", "gk_getup": "Keeper getting up after a dive", "slide2": "Slide tackle, new takes", "gk_punt2": "Keeper punt, new takes"}
-GROUP = [("Round 3: on the ball", ["dribble2", "pass_short", "pass_long", "through_ball", "cross", "corner"]),
+         "gk_hold_walk": "Keeper walking with the ball", "gk_getup": "Keeper getting up after a dive", "slide3": "Slide tackle, feet first", "slide4": "Slide tackle, feet first (lead leg along the grass)", "slide2": "Slide tackle, new takes", "gk_punt2": "Keeper punt, new takes"}
+GROUP = [("New: feet-first slide tackles", ["slide4"]), ("Round 3: on the ball", ["dribble2", "pass_short", "pass_long", "through_ball", "cross", "corner"]),
          ("Round 3: defending", ["jockey", "block"]), ("Round 3: goalkeeper", ["gk_goalkick2", "gk_hold_walk", "gk_getup"]),
          ("Round 3: transitions", ["getup", "stop", "turn"]),
          ("New takes: your first 20 were all No", ["slide2", "gk_punt2"]), ("Moving", ["idle", "walk", "run", "sprint", "dribble"]), ("Goalkeeper dives", ["gk_dive_low", "gk_dive_high"]),
@@ -52,7 +52,7 @@ def gif(d, out):
 
 if __name__ == "__main__":
     os.makedirs(os.path.join(OUT, "img"), exist_ok=True)
-    if ROUND3: GROUP = [g for g in GROUP if g[0].startswith(("Round 3", "New takes"))]
+    if ROUND3: GROUP = [g for g in GROUP if g[0].startswith(("Round 3", "New takes", "New:"))]
     else: GROUP = [g for g in GROUP if not g[0].startswith("Round 3")]
     secs = []; n = 0
     for gname, acts in GROUP:

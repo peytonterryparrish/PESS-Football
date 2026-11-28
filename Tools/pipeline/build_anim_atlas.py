@@ -23,16 +23,19 @@ import anim_gate as AG, anim_ev as AE
 
 RAW12 = os.path.join(ROOT, "ArtWork", "raw_12"); RAWN = os.path.join(ROOT, "ArtWork", "raw_base_n"); OUTD = os.path.join(ROOT, "GameData", "Sprites")
 CELL, COLS = 96, 42
+COLS_WIDE = 84   # v0.10.2: the round-3 picks need ~2000 more cells; 8064 px wide (the runtime texture is transient, 16384 max)
 # old cycles the approved animations replace (their cells are dropped to keep the atlas under 4096 px)
 DROPS = {"run": ("run_", "runa_", "runb_", "runr_"), "sprint": ("sprint_", "sprinta_", "sprintr_"), "dribble": ("dribble_", "dribblea_", "dribbler_"), "walk": ("walk_",)}
 # contact frame as a fraction of the clip when it can't be measured (kicks use the frame where the body is widest)
 EV = {"pass": None, "shot": None, "volley": None, "gk_goalkick": None, "gk_punt": None, "header": 0.5, "tackle": 0.45, "throwin": 0.55,
       "gk_throw": 0.55, "gk_dive_low": 0.35, "gk_dive_high": 0.35, "gk_catch": 0.4, "gk_high": 0.45, "gk_scoop": 0.4, "chest": 0.4,
-      "fall": 0.3, "gk_punch": 0.45}
+      "fall": 0.3, "gk_punch": 0.45,
+      # v0.10.2 round-3 picks: kicks at the widest frame; a block at its stretch
+      "through": None, "cross": None, "corner": None, "gk_goalkick2": None, "gk_punt2": None, "block": 0.45}
 
 DIRS_OK = os.path.join(ROOT, "Tools", "pipeline", "anim_dirs_ok.json")
 EV_TAB = os.path.join(ROOT, "Tools", "pipeline", "anim_ev.json")   # by-eye contact frames, valid while the take's seed matches
-LOCO_KICK = ("walk", "run", "sprint", "dribble", "pass", "shot", "volley")
+LOCO_KICK = ("walk", "run", "sprint", "dribble", "pass", "shot", "volley", "through", "cross", "corner")
 PIVOT_ROW = 88
 
 def shirt_shift(frames, dark=0.42):
@@ -105,7 +108,7 @@ def contact(frames, anim):
     for k in (anim, base, "_".join(anim.split("_")[:-1])):
         if k in EV and EV[k] is not None: return int(round(EV[k] * (len(frames) - 1)))
         if k in EV:   # widest frame in the second half-ish: the kicking leg at full extension
-            lo = len(frames) // 4 if k != "gk_goalkick" else len(frames) // 2
+            lo = len(frames) // 4 if k not in ("gk_goalkick", "gk_goalkick2", "corner") else len(frames) // 2
             ws = [(im.getbbox()[2] - im.getbbox()[0]) if im.getbbox() else 0 for im in frames]
             return max(range(lo, len(frames)), key=lambda i: ws[i])
     return -1
@@ -185,6 +188,7 @@ def build(bid):
         b = anim.rsplit("_", 1)
         ok = ok_tab.get(anim) or (ok_tab.get(b[0]) if len(b) == 2 and b[1].isdigit() else None)
         if ok: a["dirs_ok"] = sorted(set(ok) | {m for m, src in pl.MIRROR12.items() if src in ok})
+    COLS = globals()["COLS"] if (len(cells) + 41) // 42 * CELL <= 4096 else COLS_WIDE
     rows = (len(cells) + COLS - 1) // COLS
     atlas = Image.new("RGBA", (COLS * CELL, rows * CELL), (0, 0, 0, 0)); frames = {}
     for i, (key, im) in enumerate(cells):

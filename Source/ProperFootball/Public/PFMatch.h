@@ -129,7 +129,11 @@ struct FPFPlayer
 	FName PresClip; float PresT = 9.f;   // the kick that just ended: its follow-through finishes drawing while he stands or jogs
 	float PresT0 = 0.f;                  // v0.10.1: PresT when the kick's lock ended (the follow-through draws at any speed for 0.15 s)
 	uint8 LocoBand = 255; float BandT = 0.f;   // v0.10.1 (P8): the locomotion take drawn (0 walk, 1 run, 2 sprint, 3 dribble) and how long, with hysteresis
-	float PlantT = 0.f, PrevSpeed = 0.f; // a brake / plant pose after a fast run stops
+	float PlantT = 0.f, PrevSpeed = 0.f; // a brake / plant pose after a fast run stops (PrevSpeed: his recent top speed, decaying)
+	// v0.10.2 (round 3 picks): which approved kick take a clip draws (pass_short, pass_long, through_ball, cross, corner;
+	// chosen on the clip's first tick, kept through the follow-through; "-" = the clip's own), and the turn-back
+	EPFKick KickKind = EPFKick::None; FName KickAnim;
+	float TurnT = 0.f; FVector2D TurnRef = FVector2D(1, 0), TurnFrom = FVector2D(1, 0);
 	bool bRestAdded = false;
 	float AIThink = 0;
 	float FeintT = 0;          // skill move in progress (s left)
@@ -505,7 +509,10 @@ private:
 	FName PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bHandled) const;   // timelines, follow-throughs, rests, transitions
 	void GoalStart(int32 ScoringTeam, bool bOwnGoal);   // from Goal(): the celebration cast and the sequence clock
 	void GoalScene(float Dt, const FPFPadInput& Pad);  // EPFPhase::Goal, every step
-	void OnActEnd(FPFPlayer& Pl);                       // an action's clip ran out: rest holds, follow-through
+	void OnActEnd(FPFPlayer& Pl);
+	FName ChooseKickAnim(const FPFPlayer& Pl) const;   // v0.10.2: the approved kick take for this clip, or "-"
+	void BlockReact(const FPFPlayer& Shooter, FVector2D Aim);   // v0.10.2: defenders in the shot's path throw a block
+	int32 TurnCount = 0;                                // v0.10.2: turn-backs drawn (sim log)                       // an action's clip ran out: rest holds, follow-through
 	void OnDiveTouch(FPFPlayer& K, bool bHeld);         // a diving keeper got to the ball (held or parried): his time down
 	bool DrawReplaySwap(bool bIn);                      // Draw: swap the replay frame in (and back out)
 	UMaterialInstanceDynamic* MidFor(UMaterialInterface* M, int32 Set, const FPFKit* Kit);

@@ -33,6 +33,7 @@ def start_frame(action, d12):
     body, src, loop, fc, canvas, dt, take, var = SPEC[action]
     base, deg = TURN[d12]
     if src.startswith("rot_"): s2 = "rot_" + base
+    elif src.startswith("raw12:"): s2 = "raw12:" + base + "/" + src[6:].split("/", 1)[1]
     else: s2 = base + "/" + src.split("/")[1]
     turn = (lambda im: clean_turn(im, deg, f"appr_turn_{action}_{d12}")) if deg else None
     im = first_frame(body, s2, canvas, action, turn)
@@ -52,15 +53,19 @@ def one(action, take, d12, key=None):
         json.dump({"take": take, "seed": m["seed"], "loop": m["loop"], "dt": m["dt"], "frames": len(glob.glob(os.path.join(d, "f*.png"))), "approved": True}, open(os.path.join(d, "take.json"), "w"))
         return action, d12, "approved frames"
     ff = start_frame(action, d12)
-    side = {"south": "facing the camera", "north": "seen from behind", "east": "side view facing right"}.get(d12, "three-quarter view")
-    prompt = m["prompt"] if d12 == TURN_SRC(action) else m["prompt"].replace("seen from the side", side).replace("side view", side).replace("facing the camera", side)
+    prompt = view_prompt(m["prompt"], action, d12)
     prompt += os.environ.get("PF_EXTRA", "")   # e.g. ". Empty hands: draw no ball at all." for a regeneration
     body = {"first_frame": pl.b64img(ff), "action": prompt[:1000], "frame_count": SPEC[action][3], "seed": m["seed"] + int(os.environ.get("PF_SEED_OFF", "0")), "no_background": True}
     if m["loop"]: body["last_frame"] = pl.b64img(ff)
     for attempt in range(3):
         r = pl.run_job("/animate-with-text-v3", body, tag=f"appr_{action}_{d12}")
         ims = [clean(pl.to_img(x), m["body"]) for x in r["images"]]
-        if not qa(action, ims): break
+        bad = qa(action, ims)
+        if not bad and m["body"] != "NK1":   # v0.10.2: a ball PixelLab drew anyway, or hands thrown up, is a re-roll too
+            import regen_dirs as RD
+            sc, why = RD.score(ims, action); bad = ",".join(why) if sc >= 20 else ""
+        if not bad: break
+        print("  re-roll", action, d12, bad, flush=True)
         body["seed"] += 1000
     os.makedirs(d, exist_ok=True)
     for k, im in enumerate(ims): im.save(os.path.join(d, "f%02d.png" % k))
@@ -69,7 +74,19 @@ def one(action, take, d12, key=None):
 
 def TURN_SRC(action):
     src = SPEC[action][1]
+    if src.startswith("raw12:"): src = src[6:]
     return src[4:] if src.startswith("rot_") else src.split("/")[0]
+
+def view_prompt(prompt, action, d12):
+    """v0.10.2: the direction named the way regen_dirs does it (the old "three-quarter view" let kicks go the wrong way),
+    plus that action's motion rule (no ball, hands low when running)"""
+    import regen_dirs as RD
+    v = RD.VIEW[d12]
+    p = prompt.replace("side view facing right", v).replace("side view", v).replace("facing the camera", v).replace("seen from the side", v)
+    if v not in p: p = p.replace(": ", ": " + v + "; ", 1)
+    a = action.split("_")[0]
+    rule = RD.RULE_LOCO if action in ("jockey", "stop", "turn", "gk_hold_walk") else RD.RULE_THROW if a == "throwin" else         " Draw no ball anywhere, the game draws its own ball." if action.startswith("gk_") else RD.RULE_KICK
+    return p + rule
 
 if __name__ == "__main__":
     # picks.json: {action: [take, ...]}; several takes of one action become <action>_<take> (mixed in game)
@@ -77,7 +94,7 @@ if __name__ == "__main__":
     jobs = []
     for a in acts:
         takes = picks[a] if isinstance(picks[a], list) else [picks[a]]
-        dirs = ["south"] if a.startswith("gk_dive") else pl.DRAWN12    # dives are drawn front-on and mirrored for every facing
+        dirs = ["south"] if a.startswith(("gk_dive", "gk_getup")) else pl.DRAWN12    # dives are drawn front-on and mirrored for every facing
         for t in takes:
             for d in dirs: jobs.append((a, t, d, a if len(takes) == 1 else f"{a}_{t}"))
     print(len(jobs), "jobs", flush=True)

@@ -7,7 +7,7 @@ import math
 import numpy as np
 
 ANGLE = {"south": 0, "a030": 30, "a060": 60, "east": 90, "a120": 120, "a150": 150, "north": 180}
-KICK_ANIMS = ("pass", "shot", "volley")
+KICK_ANIMS = ("pass", "shot", "volley", "through", "cross", "corner")
 
 def boots(im):
     """the two boots: dark (non-kit) blobs in the lower part of the body, [(x, y_sole, n)] lowest sole first"""
@@ -47,4 +47,5 @@ def estimate(frames, d, anim, side=None):
     if hi <= lo: return min(n - 1, max(0, n // 2))
     r = [reach(frames[i], d) for i in range(n)]
     top = max(r[lo:hi + 1])
+    if top <= 0: return max(range(lo, hi + 1), key=lambda i: r[i])   # v0.10.2: no reach measured (all negative): the least bad
     return next(i for i in range(lo, hi + 1) if r[i] >= 0.95 * top)   # the strike: the first frame near the furthest reach
