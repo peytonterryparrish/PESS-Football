@@ -80,14 +80,15 @@ namespace PFPresentNS
 	struct FRest { float Lie, GetUp, Stand; };
 	static const FRest DiveMissed = { 0.70f, 0.40f, 0.15f }, DiveParried = { 0.35f, 0.25f, 0.15f }, DiveHeld = { 0.60f, 0.25f, 0.20f }, FallRest = { 0.80f, 0.40f, 0.10f };
 	static constexpr float FallFlight = 0.25f;
+	static constexpr float TurnLen = 0.45f;   // v0.10.2: the approved turn-back take, played over this long
 	static constexpr float SlideRestAt = 0.44f, SlideRest = 0.25f;   // a missed slide lies flat this much longer (clip time)
 
 	// ---- transitions between locomotion and actions: a dedicated approved take first (when the lead's round lands), else
 	// the still that exists today
 	struct FTrans { const TCHAR* When; const TCHAR* Anims[2]; const TCHAR* Still; float T; };
 	static const FTrans Trans[] = {
-		{ TEXT("stop"),  { TEXT("trans_stop"), TEXT("stop") }, TEXT("turn_plant"), 0.12f },   // a fast run brakes to a stand
-		{ TEXT("carry"), { TEXT("gk_carry"), nullptr },        TEXT("gk_hold_ball"), 0.f },   // a keeper walking with the ball
+		{ TEXT("stop"),  { TEXT("stop"), TEXT("trans_stop") }, TEXT("turn_plant"), 0.50f },   // a fast run brakes to a stand (v0.10.2: the approved stop takes over 0.5 s)
+		{ TEXT("carry"), { TEXT("gk_hold_walk"), TEXT("gk_carry") }, TEXT("gk_hold_ball"), 0.f },   // a keeper walking with the ball (v0.10.2: approved)
 	};
 	const FTrans& FindTrans(const TCHAR* When) { for (const FTrans& T : Trans) if (FCString::Strcmp(T.When, When) == 0) return T; return Trans[0]; }
 
@@ -143,7 +144,10 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		if (const FKickMap* K = FindKick(Pl.Clip, S.bLegacy))
 		{
 			FName Take;
-			if (const FPFAnim* A = S.FindAnim(K->Action, Pl.Index, &Take))
+			const FPFAnim* A = nullptr;
+			if (!Pl.KickAnim.IsNone() && Pl.KickAnim != TEXT("-")) { A = S.FindAnim(Pl.KickAnim, Pl.Index, &Take); if (A && S.DirOff(Take, Slot) > KickMaxOff) A = nullptr; }
+			if (!A) A = S.FindAnim(K->Action, Pl.Index, &Take);
+			if (A)
 				if (S.DirOff(Take, Slot) <= KickMaxOff)   // else PoseFor draws the clip's 8-direction poses
 				{
 					bool bDone = false;
@@ -170,7 +174,14 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 				const float GetUp0 = Len - R.GetUp - R.Stand, Stand0 = Len - R.Stand;
 				if (T < Fl) return Frame(Take, Spread(G->Start, G->Land, T / Fl));
 				if (T < GetUp0) return Frame(Take, Spread(G->Land, G->GetUp - 1, (T - Fl) / FMath::Max(0.05f, GetUp0 - Fl)));
-				if (T < Stand0) return Frame(Take, Spread(G->GetUp, A->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
+				if (T < Stand0)
+				{
+					// v0.10.2: a keeper who missed it gets up with one of the owner's get-up takes (drawn front-on like the dive)
+					FName GT;
+					if (bDive && !bHeld && !Pl.bRestAdded) if (const FPFAnim* GA = S.FindAnim(TEXT("gk_getup"), Pl.Index, &GT))
+						return Frame(GT, Spread(0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
+					return Frame(Take, Spread(G->GetUp, A->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
+				}
 				// settle: a keeper with the ball hugs it (the catch take's last frame), else his ready stance; a fallen man stands
 				if (bHeld) if (const FPFAnim* C = S.Anims.Find(TEXT("gk_catch"))) return Frame(TEXT("gk_catch"), C->N - 1);
 				if (bDive && S.Anims.Contains(TEXT("gk_ready"))) return Frame(TEXT("gk_ready"), 0);
@@ -195,7 +206,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		const FTrans& Tr = FindTrans(TEXT("carry"));
 		if (Spd > 0.35f)
 		{
-			for (const TCHAR* An : Tr.Anims) if (An) if (const FPFAnim* A = S.Anims.Find(An)) return Frame(An, FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N)));
+			for (const TCHAR* An : Tr.Anims) { FName Tk; if (An) if (const FPFAnim* A = S.FindAnim(An, Pl.Index, &Tk)) return Frame(Tk, FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N))); }
 			bHandled = true; return FName(Tr.Still);
 		}
 		if (HoldT < 0.6f) if (const FPFAnim* C = S.Anims.Find(TEXT("gk_catch"))) return Frame(TEXT("gk_catch"), C->N - 1);
@@ -216,7 +227,10 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		if (const FKickMap* K = FindKick(Pl.PresClip, S.bLegacy))
 		{
 			FName Take;
-			if (const FPFAnim* A = S.FindAnim(K->Action, Pl.Index, &Take))
+			const FPFAnim* A = nullptr;
+			if (!Pl.KickAnim.IsNone() && Pl.KickAnim != TEXT("-")) { A = S.FindAnim(Pl.KickAnim, Pl.Index, &Take); if (A && S.DirOff(Take, Slot) > KickMaxOff) A = nullptr; }
+			if (!A) A = S.FindAnim(K->Action, Pl.Index, &Take);
+			if (A)
 				if (S.DirOff(Take, Slot) <= KickMaxOff)
 				{
 					bool bDone = false;
@@ -224,12 +238,28 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 					if (!bDone) return Frame(Take, F);
 				}
 		}
+	// v0.10.2: turning back on himself at speed (the approved turn take, drawn from the way he was running: Draw)
+	if (Pl.TurnT > 0.f)
+	{
+		FName Tk;
+		if (const FPFAnim* A = S.FindAnim(TEXT("turn"), Pl.Index, &Tk)) return Frame(Tk, Spread(0, A->N - 1, 1.f - Pl.TurnT / TurnLen));
+	}
+	// v0.10.2: a defender jockeying the man on the ball (side-on, on his toes) when he is close and not running flat out
+	if (!Pl.bKeeper && Ball.Owner >= 0 && Ball.Owner != Pl.Index && P[Ball.Owner].Team != Pl.Team && Spd < 4.f && !P[Ball.Owner].bKeeper
+		&& FVector2D::Distance(Pl.Pos, P[Ball.Owner].Pos) < 4.5f)
+	{
+		FName Tk;
+		if (const FPFAnim* A = S.FindAnim(TEXT("jockey"), Pl.Index, &Tk)) return Frame(Tk, int32(Pl.PresT / FMath::Max(0.05f, A->Dt)) % A->N);
+	}
 	// a fast run braking to a stand: the plant
 	if (Pl.PlantT > 0.f && Spd < 2.2f)
 	{
 		const FTrans& Tr = FindTrans(TEXT("stop"));
 		for (const TCHAR* An : Tr.Anims)
-			if (An) if (const FPFAnim* A = S.Anims.Find(An)) return Frame(An, Spread(0, A->N - 1, 1.f - Pl.PlantT / FMath::Max(0.01f, Tr.T)));
+		{
+			FName Tk;
+			if (An) if (const FPFAnim* A = S.FindAnim(An, Pl.Index, &Tk)) return Frame(Tk, Spread(0, A->N - 1, 1.f - Pl.PlantT / FMath::Max(0.01f, Tr.T)));
+		}
 		if (S.Has(Tr.Still)) { bHandled = true; return FName(Tr.Still); }
 	}
 	return NAME_None;
@@ -262,9 +292,17 @@ void FPFMatch::PresentTick(float Dt)
 		const float S = Pl.Vel.Size();
 		Pl.PresT += Ds * Pl.A.AnimRate;
 		Pl.PlantT = FMath::Max(0.f, Pl.PlantT - Ds);
-		if (Pl.Act == EPFAct::None && Pl.PrevSpeed > 5.f && S < 1.2f && Ball.Owner != Pl.Index) Pl.PlantT = FindTrans(TEXT("stop")).T;
+		// v0.10.2: his recent top speed decays (8 m/s each second), so a stop spread over a few frames still reads as a stop
+		if (Pl.Act == EPFAct::None && Pl.PrevSpeed > 5.f && S < 1.2f && Ball.Owner != Pl.Index && Pl.PlantT <= 0.f) { Pl.PlantT = FindTrans(TEXT("stop")).T; Pl.PrevSpeed = S; }
 		if (Pl.Act != EPFAct::None) Pl.PlantT = 0.f;
-		Pl.PrevSpeed = S;
+		Pl.PrevSpeed = FMath::Max(S, Pl.PrevSpeed - Ds * 8.f);
+		// v0.10.2: a turn back on himself at pace (his facing swung past 120 degrees from where he was heading ~0.3 s ago)
+		Pl.TurnT = FMath::Max(0.f, Pl.TurnT - Ds);
+		if (Pl.Act != EPFAct::None || Ball.Owner == Pl.Index) Pl.TurnT = 0.f;
+		else if (Pl.TurnT <= 0.f && S > 3.f && FVector2D::DotProduct(Pl.Facing, Pl.TurnRef) < -0.5f && Sets.IsValidIndex(Pl.SpriteSet)
+			&& !bOldAnims && Sets[Pl.SpriteSet].FindAnim(TEXT("turn"), 0, nullptr))
+		{ Pl.TurnT = TurnLen; Pl.TurnFrom = Pl.TurnRef; ++TurnCount; }
+		Pl.TurnRef = PSafeN(FMath::Lerp(Pl.TurnRef, Pl.Facing, 1.f - FMath::Exp(-Ds / 0.3f)), Pl.Facing);
 		// v0.10.1 (P8): which locomotion take is drawn, with hysteresis so a man hovering at a threshold does not flip
 		// between two takes every frame: walk/run at 2.2 m/s and dribble/run at 5.5 m/s +-0.3; sprint in at 0.90 of top
 		// speed (sprint held), out at 0.80, and a sprint/run switch only after 0.25 s in the take
@@ -786,4 +824,41 @@ bool FPFMatch::AnimDrill(float Dt)
 	// capture: every frame, one burst per part (rec_<part>_<frame>.png, 16 per drill second at x1 game speed)
 	if (Seg < Segs.Num()) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("rec_%03d_%03d.png"), Seg, Fr++), false, false);
 	return true;
+}
+
+// ------------------------------------------------------------------------------------------------ v0.10.2 round 3 picks
+// which of the owner's kick takes a clip draws: a pass by its kind and length, a lofted ball as the corner, the cross or a
+// long pass. The clip keeps its timing (the ball leaves on its event); only the frames change. "-" = the clip's own take.
+FName FPFMatch::ChooseKickAnim(const FPFPlayer& Pl) const
+{
+	const FVector2D To = Pl.KickTarget >= 0 && P.IsValidIndex(Pl.KickTarget) ? P[Pl.KickTarget].Pos : Pl.KickAim;
+	const float Dist = FVector2D::Distance(To, Pl.Pos);
+	if (Pl.Clip == TEXT("pass"))
+	{
+		if (Pl.KickKind == EPFKick::Through) return TEXT("through_ball");
+		if (Pl.KickKind == EPFKick::Pass) return Dist > 22.f ? TEXT("pass_long") : TEXT("pass_short");
+	}
+	if (Pl.Clip == TEXT("lob"))
+	{
+		if (Restart == EPFRestart::Corner && RestartTaker == Pl.Index) return TEXT("corner");
+		if (Pl.CrossPeak >= 0.f || (Pl.KickKind == EPFKick::Lob && FMath::Abs(Pl.Pos.Y) > PHalfWid - 16.f && FMath::Abs(To.X) > PHalfLen - 18.f)) return TEXT("cross");
+		if (Pl.KickKind == EPFKick::Lob || Pl.KickKind == EPFKick::Clear) return TEXT("pass_long");
+	}
+	return TEXT("-");
+}
+
+void FPFMatch::BlockReact(const FPFPlayer& Sh, FVector2D Aim)
+{
+	const FVector2D Dir = PSafeN(Aim - Sh.Pos);
+	int32 Done = 0;
+	for (FPFPlayer& D : P)
+	{
+		if (Done >= 2) break;
+		if (D.Team == Sh.Team || D.bKeeper || D.bSentOff || D.Act != EPFAct::None) continue;
+		const FVector2D R = D.Pos - Sh.Pos;
+		const float Along = FVector2D::DotProduct(R, Dir), Off = FMath::Abs(R.X * Dir.Y - R.Y * Dir.X);
+		if (Along < 1.f || Along > 9.f || Off > 2.2f) continue;
+		D.Facing = PSafeN(-R, D.Facing);   // he turns to the shot as he throws his leg across
+		StartClip(D, TEXT("block")); ++Done;
+	}
 }

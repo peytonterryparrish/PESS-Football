@@ -1,5 +1,40 @@
 # Changelog
 
+## v0.10.2 (2026-11-28): round 3 picks in the game, feet-first slides to pick
+
+The owner marked round 3. Every take marked Best is now built in all 12 directions and played in matches. The owner rejected every slide take as a head-first dive, so there are new feet-first takes to pick.
+
+**Round 3 picks in the game (39 takes, 12 directions each)**
+- **Passes:** a ground pass under 22 m plays one of the 2 short-pass takes; a longer pass plays one of the 3 long driven passes; a through ball plays the through-ball take.
+- **Crosses and corners:** a cross from the wing plays one of the 3 cross takes, a corner one of the 7 corner takes, and any other lofted ball a long pass. The ball still leaves on the clip's strike; each take's strike frame is measured per direction.
+- **Shot blocks:** up to two defenders standing in a shot's path (1–9 m out, within 2.2 m of its line) throw one of the 10 block takes.
+- **Jockeying:** a defender within 4.5 m of the man on the ball, below 4 m/s, jockeys side-on.
+- **Stopping:** a run braking from above 5 m/s plays one of the 2 stop takes over 0.5 s.
+- **Turning back:** when a player turns back on himself at speed (more than 120 degrees within about 0.3 s), the turn take plays from the direction he was running.
+- **Keeper:**
+  - Goal kicks use the new goal-kick take, punts the 2 new punt takes, and walking with the ball the carry walk.
+  - After a missed dive, the keeper gets up with one of the 5 get-up takes, now 0.7 s.
+- **How each direction was drawn:** the prompt names the direction he faces, and any direction with a drawn ball or raised hands was re-rolled automatically. The direction the owner approved keeps the exact approved frames.
+- **Bigger atlas:** the outfield sheet is now 8064 px wide. The build gate also covers the new kicks.
+
+**Feet-first slide tackles (23 takes to pick)**
+- **Why the earlier takes failed:**
+  - The first set read "tackle" as a head-first dive.
+  - A second, text-keyed set had him sitting with the lead leg kicked up in the air, and the owner rejected it too.
+- **How the new ones are drawn:**
+  - Every frame is posed on a skeleton laid out by hand (`Tools/pixellab/slide4.py`), and PixelLab only paints the player onto it.
+  - **The sequence:** run in, plant, drop onto the left hip, then slide with the lead leg straight and flat along the grass in front, boot first. The trailing leg is folded flat under him, he leans back on his left hand, and his right arm is up for balance.
+  - **Checked on stick figures before generating:** the hip is 5 cm off the grass and the lead boot 2 cm.
+  - Six variations of lean, arm and tuck.
+- **Where to pick:** the takes are at the top of the round 3 gallery. Slides keep the current art until one is picked.
+- **Cleanup:** a ball painted at the boot in 332 frames of the produced directions was found by colour and inpainted out (`Tools/pixellab/inpaint_feet.py`). Balls painted into the keeper's hands in 33 frames of his carry walk, punts and goal kick were inpainted too, since the game draws its own.
+
+**Checks**
+- **Build gate:** passes on every frame of the new kicks, jockey, stop and turn.
+- **20-match sim:** 2.40 goals a match, 14.4 shots, 0 stuck.
+- **Live match:** screenshots of a match show every player drawn from the new 8064 px sheet.
+- **Cost:** about $65 on PixelLab across v0.10.1 and v0.10.2 (balance $270.45, from $335.86 after v0.10.0).
+
 ## v0.10.1 (2026-11-28): clean sprites, real kicks, steady runs
 
 The owner saw a second ball on players' feet in some directions, players raising their hands while running, and shots and passes that didn't read. A Fable advisor recorded matches and went through every frame. These are its findings and the fixes.

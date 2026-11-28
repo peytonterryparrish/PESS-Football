@@ -1,0 +1,16 @@
+{
+ "action": "slide4",
+ "body": "N01",
+ "first": "rot_east",
+ "loop": false,
+ "frames": 12,
+ "dt": 0.07,
+ "prompt": "retro 16-bit footballer, blue shirt, green shorts, red socks, black boots, sliding feet first along the grass: sliding on his hip with his leading leg straight out in front along the ground, boot first. Empty grass: no ball anywhere",
+ "seed": 4692,
+ "var": {
+  "lean": 42,
+  "flat": 87,
+  "tuck": 35,
+  "arm": 55
+ }
+}

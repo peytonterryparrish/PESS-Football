@@ -21,6 +21,7 @@ OUTD = os.path.join(ROOT, "GameData", "Sprites")
 DRAWN = ["south", "a030", "a060", "east", "a120", "a150", "north"]
 LOCO = ["walk", "run", "sprint", "dribble"]
 KICKS = ["pass", "shot", "volley"]
+KICKS3 = ["pass_short", "pass_long", "through_ball", "cross", "corner", "jockey", "stop", "turn"]   # v0.10.2 round-3 picks
 E8 = np.ones((3, 3), bool)
 
 def masks(im):
@@ -110,7 +111,8 @@ def gate_cells(cells, anims):
         d, n = key.split("/")
         if d not in DRAWN or "_f" not in n: continue
         an = n.rsplit("_f", 1)[0]
-        if an not in LOCO + KICKS: continue
+        b = an.rsplit("_", 1)[0] if an.split("_")[-1].isdigit() else an   # v0.10.2: several takes (pass_short_01)
+        if an not in LOCO + KICKS and b not in LOCO + KICKS + KICKS3: continue
         ok = anims.get(an, {}).get("dirs_ok")
         if ok and d not in ok: continue
         a, op, key_, light, skin = masks(im)
