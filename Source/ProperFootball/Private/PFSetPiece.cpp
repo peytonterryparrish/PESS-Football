@@ -447,7 +447,7 @@ void FPFMatch::SetPieceHands()
 	bSPHandsDone = true;
 	for (FPFSpriteSet& S : Sets)
 	{
-		if (S.Id != TEXT("N01")) continue;
+		if (!S.Id.StartsWith(TEXT("N01"))) continue;   // v0.10.1: the v0.10.0 copy (-pfbodyab) too
 		for (const FHandRow& R : HandsF04) { const FName K(*FString::Printf(TEXT("%s/throwin_f04"), R.Dir)); if (!S.Hands.Contains(K)) S.Hands.Add(K, FVector2D(R.X, R.Y)); }
 		for (const FHandRow& R : HandsF05) { const FName K(*FString::Printf(TEXT("%s/throwin_f05"), R.Dir)); if (!S.Hands.Contains(K)) S.Hands.Add(K, FVector2D(R.X, R.Y)); }
 	}

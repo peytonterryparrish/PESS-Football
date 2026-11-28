@@ -1,5 +1,45 @@
 # Changelog
 
+## v0.10.1 (2026-11-28): clean sprites, real kicks, steady runs
+
+The owner saw a second ball on players' feet in some directions, players raising their hands while running, and shots and passes that didn't read. A Fable advisor recorded matches and went through every frame. These are its findings and the fixes.
+
+**No balls on the sprites**
+- **Dribble:** the generated directions had a ball painted in. A v0.10 rule that spared "lit knees" let warm-coloured balls through.
+  - That rule is narrowed: a round blob at foot level is always removed.
+  - The dribble was redrawn in five directions with prompts that never mention a ball (naming the football made PixelLab draw one).
+  - Leftover cream specks at boot level were removed.
+- **Throw-in:** the ball held overhead was inpainted out; the game draws its own ball in his hands. The 150-degree throw-in (a bar held overhead) is no longer used; the nearest good direction is drawn.
+- **New build gate:** `Tools/pipeline/anim_gate.py` now fails the build if any frame has a ball-like blob or a detached piece. It passes with 0 flagged frames.
+- **Round 3 takes:** balls drawn at the feet in 96 frames (passes, crosses, corners, dribbles) were inpainted out. The gallery was re-recorded.
+
+**Runs**
+- **Hands over the head:** the sprint from behind and the 120-degree sprint ran with arms overhead. Every broken direction of run, sprint, walk and dribble was regenerated:
+  - **Prompt:** "arms bent at ninety degrees, close to the ribs, hands never above the shoulders", naming the way he faces.
+  - **Picking:** three to five tries each, scored automatically and checked by eye.
+- **The 60-degree stick:** the stick above the head in the 60-degree run, walk and sprint came from PixelLab's turn step. Turns are now re-rolled until the figure is no taller than the original.
+- **No flicker between run and sprint:** sprint starts at 90% of top speed and stops at 80%, held at least 0.25 s. Walk/run and dribble/run switch with ±0.3 m/s of slack.
+- **Feet on one ground line:** feet now sit on the same line in every direction. They differed by up to 8 px, so players hopped when they turned.
+- **Shirt shade:** it now matches across directions; a white kit turned grey in one view.
+
+**Shots and passes**
+- **The ball leaves on the strike:** before, it left from a crouch about 0.3 s before the leg swung, because the contact frame was taken from one direction for all seven. Each direction now has its own contact frame.
+- **Visible wind-up:** the back-swing frames lead into it, and a charged shot holds the top of the back-swing.
+- **Follow-through:** it plays for at least 0.15 s even when he's moving.
+- **Regenerated directions:** every direction of shot, pass, volley, tackle, header, chest control and throw-in that kicked the wrong way or broke apart was regenerated, with the facing named in the prompt. The headers are now jumps with arms out for balance, not star jumps.
+
+**A/B**
+- **Switches:** `-pfbodyab` draws the home side with the v0.10.0 art and rules and the away side with v0.10.1. `-pfanimdrill` runs one player through every direction and kick.
+- **Measured:**
+
+| | v0.10.0 | v0.10.1 |
+|---|---|---|
+| Balls on frames | 11 | 0 |
+| Ground-line spread | 8 px | 0 |
+| Ball release vs strike frame | 0.14–0.29 s early | on the frame |
+
+- **Sim:** 20 matches, 2.05 goals a match, none stuck.
+
 ## v0.10.0 (2026-11-28): slower game, attacking runs, cross bar, set-piece aiming, keeper handling, goal show, finished stadium, 27 bug fixes, round 3 of animations
 
 **Pace**
