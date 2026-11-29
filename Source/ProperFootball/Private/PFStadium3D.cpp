@@ -168,6 +168,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	auto Code = [](const FLinearColor& C) { return FColor(uint8(FMath::Clamp(C.R, 0.f, 1.f) * 255), uint8(FMath::Clamp(C.G, 0.f, 1.f) * 255), uint8(FMath::Clamp(C.B, 0.f, 1.f) * 255), 255); };
 	auto Luma = [](const FColor& C) { return (C.R * 0.3f + C.G * 0.59f + C.B * 0.11f) / 255.f; };
 	FColor Seat = Code(HomeShirt), Trim = Code(HomeTrim);
+	ScarfA = FLinearColor(Code(HomeShirt)); ScarfB = FLinearColor(Code(HomeTrim));   // v0.10.3: the scarves held up at a goal
 	if (Luma(Seat) > 0.7f) Seat = (Luma(Trim) < 0.55f && Luma(Trim) > 0.08f) ? Trim : FColor(64, 76, 104);
 	if (Luma(Seat) < 0.08f) Seat = FColor(58, 60, 70);
 	{ const float L = Luma(Seat) * 255.f; Seat = FColor(uint8(FMath::Lerp(L, float(Seat.R), 0.85f)), uint8(FMath::Lerp(L, float(Seat.G), 0.85f)), uint8(FMath::Lerp(L, float(Seat.B), 0.85f)), 255); }
@@ -398,6 +399,12 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 					Fa.bBack = S.bBack ? 1 : 0;
 					Fa.bFlag = (!S.bBack && Rng.Unit() < S.FlagRate) ? 1 : 0;
 					Fa.Hash = Rng.Next();
+					{
+						// v0.10.3: where he sits on the ground, his row, and which stand (fans' heat, flags and the goal ripple)
+						const FVector Gw = F.At(FVector(U, R.W + 0.44f, 0.f));
+						Fa.G = FVector2f(Gw.X, Gw.Y); Fa.Row = uint8(FMath::Min(k, 255));
+						Fa.Stand = FMath::Abs(Gw.X) > 54.f && FMath::Abs(Gw.Y) < 36.f ? (Gw.X < 0 ? 2 : 3) : (Gw.Y > 0 ? 0 : 1);
+					}
 					FOp Op; Op.Kind = KFan;
 					Op.Idx = Fans.Add(Fa);
 					const float Sp = AtlasPerSpritePx;
@@ -926,10 +933,41 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 		int32 React = 0;
 		if (Crowd.Mood != 0 && FanRows >= 8 && (Hh >> 28) < 13)
 			React = Crowd.Mood > 0 ? (F.Side == Crowd.Team ? 1 : -1) : (F.Side == Crowd.Team ? -1 : 0);
-		const bool bStand = React != 0 || (Crowd.bGoal && (Hh >> 28) < 11);
+		// v0.10.3 (P2.16): a goal's cheer ripples out from behind that goal at 20 m/s
+		const float MoodAge = Crowd.MoodLen - Crowd.T;
+		if (!Crowd.bOld && React > 0 && Crowd.GoalX != 0.f && MoodAge < FVector2f::Distance(F.G, FVector2f(Crowd.GoalX * 52.5f, 0.f)) / 20.f) React = 0;
+		bool bStand = React != 0 || (Crowd.bGoal && (Hh >> 28) < 11);
 		int32 Row = bStand && FanRows >= 2 ? 1 : 0;
 		if (React > 0) { static const int32 Seq[] = { 2, 3, 4, 3 }; Row = Seq[(int32((Crowd.T + (Hh >> 20 & 7) * 0.05f) * 7.f)) % 4]; }
-		if (React < 0) { const float Tn = (Crowd.Mood > 0 ? 5.f : 2.f) - Crowd.T; Row = Tn < 0.25f ? 5 : Tn < 1.2f + ((Hh >> 24) & 3) * 0.2f ? 6 : 7; }
+		if (React < 0 && Crowd.bOld) { const float Tn = (Crowd.Mood > 0 ? 5.f : 2.f) - Crowd.T; Row = Tn < 0.25f ? 5 : Tn < 1.2f + ((Hh >> 24) & 3) * 0.2f ? 6 : 7; }
+		else if (React < 0)
+		{
+			// v0.10.3 (screenshot fixes 2/3): the "no!" frames were in step across the stand (0.2 s of spread), and from behind or
+			// on fan 0 (arms straight out) the hands-on-head frames read as a T-pose. Each fan starts up to 0.6 s apart, only
+			// half go to the head at all (the rest drop it into their hands), and fan 0 and the back views never use those frames.
+			const float Tn = MoodAge - ((Hh >> 12) & 15) * 0.04f;
+			const bool bHead = F.Fi != 0 && !F.bBack && ((Hh >> 24) & 1);
+			Row = Tn < 0.f ? 1 : (bHead && Tn < 0.2f) ? 5 : (bHead && Tn < 0.7f + ((Hh >> 24) & 6) * 0.12f) ? 6 : 7;
+		}
+		if (React == 0 && !Crowd.bOld && FanRows >= 3)
+		{
+			// v0.10.3 (fable_iss_advice_v3 P1.2, ISS: they never stand still): some fans are always up pumping both arms (two
+			// frames, 0.7 s a cycle, each on his own offset) - 1 in 7 when calm, 1 in 4 at mid, 1 in 2 when loud; at loud the
+			// front two rows of the stand nearest the ball get up too; the near-touchline stand's front two rows always stand
+			const int32 Every = Crowd.Heat > 0.75f ? 2 : Crowd.Heat > 0.25f ? 4 : 7;
+			const bool bPump = (Hh % uint32(Every)) == 0;
+			const bool bNearUp = F.Stand == 1 && F.Row < 2;
+			bool bHotRow = false;
+			if (Crowd.Heat > 0.75f && F.Row < 2)
+			{
+				const float Df = 34.f - Crowd.BallG.Y, Dn = Crowd.BallG.Y + 34.f, Dw = Crowd.BallG.X + 52.5f, De = 52.5f - Crowd.BallG.X;
+				const float Mn = FMath::Min(FMath::Min(Df, Dn), FMath::Min(Dw, De));
+				const int32 Near = Mn == Df ? 0 : Mn == Dn ? 1 : Mn == Dw ? 2 : 3;
+				bHotRow = F.Stand == Near;
+			}
+			if (bPump || bNearUp || bHotRow) { bStand = true; Row = 1; }
+			if (bPump) Row = (int32(Crowd.Time / 0.35f + ((Hh >> 8) & 7) * 0.29f) & 1) ? 2 : 1;
+		}
 		Row = FMath::Min(Row, FanRows - 1);
 		if (F.bBack) Row += FanRows;
 		const float Hop = (bStand && React >= 0) ? FMath::RoundToFloat(FMath::Max(0.f, Bob * ((Hh & 3) == 0 ? 1.f : -1.f)) * 2.f) * FanScale : 0.f;
@@ -952,6 +990,32 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 			// the rest of the pole down to his hand
 			FVector2D V0, V1; TileUV(MFlag, Fr / 4.f, 0.f, Fr / 4.f + 2.f / 96.f, 1.f, V0, V1);
 			Rect(FVector2D(Q0.X, Q1.Y), FVector2D(Q0.X + FMath::Max(1.f, FMath::RoundToFloat(2.f * FanScale)), FMath::RoundToFloat(Hand.Y)), V0, V1, Col);
+		}
+		// v0.10.3 (fable_iss_advice_v3 P2.16): at a goal the scorers' end flies big flags (3x, 4 frames at 8 Hz, about every
+		// 10 m along its second row) and its front rows hold scarves overhead in the club's colours
+		if (!Crowd.bOld && Crowd.bGoal && Crowd.GoalX != 0.f && React > 0 && (F.Stand == 2 || F.Stand == 3) && FMath::Sign(F.G.X) == Crowd.GoalX && Tiles.IsValidIndex(MFlag))
+		{
+			if (F.Row == 1 && FMath::Abs(FMath::Frac((F.G.Y + 45.f) / 10.f) - 0.5f) < 0.03f)
+			{
+				const int32 Fr = (int32(Crowd.Time * 8.f + (Hh & 3)) & 3);
+				const FVector2D Hand(Anchor.X + 9.f * FanScale, Anchor.Y - 70.f * FanScale - Hop);
+				const FVector2D Q0(FMath::RoundToFloat(Hand.X - 1.f * FanScale), FMath::RoundToFloat(Hand.Y - 60.f * FanScale));
+				const FVector2D Q1(Q0.X + FMath::RoundToFloat(72.f * FanScale), Q0.Y + FMath::RoundToFloat(48.f * FanScale));
+				FVector2D U0, U1; TileUV(MFlag, Fr / 4.f, 0.f, (Fr + 1) / 4.f, 1.f, U0, U1);
+				Rect(Q0, Q1, U0, U1, Col);
+				FVector2D V0, V1; TileUV(MFlag, Fr / 4.f, 0.f, Fr / 4.f + 2.f / 96.f, 1.f, V0, V1);
+				Rect(FVector2D(Q0.X, Q1.Y), FVector2D(Q0.X + FMath::Max(1.f, FMath::RoundToFloat(3.f * FanScale)), FMath::RoundToFloat(Anchor.Y - 30.f * FanScale)), V0, V1, Col);
+			}
+			if (F.Row < 2 && F.Side == 0 && (Hh & 3) != 0)
+			{
+				// a scarf bar over the raised hands: two px strips, shirt over trim, swaying a pixel
+				const float Sw = FMath::RoundToFloat(FMath::Sin(Crowd.Time * 6.f + (Hh & 7)) * FanScale);
+				const float Y0 = FMath::RoundToFloat(Anchor.Y - 78.f * FanScale - Hop);
+				const float X0 = FMath::RoundToFloat(Anchor.X - 16.f * FanScale + Sw), X1 = FMath::RoundToFloat(Anchor.X + 16.f * FanScale + Sw);
+				const float T = FMath::Max(1.f, FMath::RoundToFloat(2.f * FanScale));
+				Rect(FVector2D(X0, Y0), FVector2D(X1, Y0 + T), WUV, WUV, Crowd.Light * ScarfA);
+				Rect(FVector2D(X0, Y0 + T), FVector2D(X1, Y0 + 2.f * T), WUV, WUV, Crowd.Light * ScarfB);
+			}
 		}
 	}
 	if (Tris.Num())

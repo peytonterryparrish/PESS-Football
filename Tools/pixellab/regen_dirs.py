@@ -16,7 +16,7 @@ import kit, build_base_atlas as BB
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 RAW12 = os.path.join(ROOT, "ArtWork", "raw_12"); CAND = os.path.join(ROOT, "ArtWork", "anim_candidates")
-AUD = os.path.join(ROOT, "ArtWork", "audit_v101")
+AUD = os.environ.get("PF_AUD") or os.path.join(ROOT, "ArtWork", "audit_v101")
 VIEW = {"south": "he faces the viewer and moves straight down the picture, toward the viewer",
         "a030": "three-quarter front view: he faces down and to the right of the picture and moves down-right",
         "a060": "he faces right and a little toward the viewer, moving right and slightly down the picture",
@@ -68,10 +68,12 @@ def one(body, anim, d12, tries):
     if a == "dribble":   # naming the football makes PixelLab draw one: describe the steps only
         prompt = prompt.replace("dribbling a football in place", "running in place with short quick steps and little touches of the foot, as when dribbling").replace(", but draw no ball", "")
     prompt += RULE_LOCO if a in LOCO else RULE_HEAD if a == "header" else RULE_THROW if a == "throwin" else RULE_KICK if a in KICK else " Draw no ball."
-    ff = start_frame(act, d12)
+    # v0.10.3: a repaired start frame (face / waist inpainted) can be supplied: $PF_START/<body>_<act>_<dir>.png
+    sf = os.path.join(os.environ.get("PF_START", ""), f"{body}_{act}_{d12}.png")
+    ff = Image.open(sf).convert("RGBA") if os.environ.get("PF_START") and os.path.exists(sf) else start_frame(act, d12)
     best = None
     for t in range(tries):
-        body_ = {"first_frame": pl.b64img(ff), "action": prompt[:1000], "frame_count": SPEC[act][3], "seed": cm["seed"] + 7000 + 131 * t, "no_background": True}
+        body_ = {"first_frame": pl.b64img(ff), "action": prompt[:1000], "frame_count": SPEC[act][3], "seed": cm["seed"] + 7000 + int(os.environ.get("PF_SEED_OFF", "0")) + 131 * t, "no_background": True}
         if cm["loop"]: body_["last_frame"] = pl.b64img(ff)
         try: r = pl.run_job("/animate-with-text-v3", body_, tag=f"regen_{anim}_{d12}_{t}")
         except Exception as e: print("FAILED", anim, d12, t, str(e)[:160], flush=True); continue

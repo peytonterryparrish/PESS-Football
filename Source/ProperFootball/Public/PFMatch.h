@@ -73,6 +73,7 @@ struct FPFTeamSetup
 	TArray<FPFPlayerSetup> XI;
 	bool bHuman = false;
 	FString BadgePath;
+	bool bGenNames = false;   // v0.10.3 (E03): the names were generated (friendlies): the match may change one to keep surnames unique
 };
 
 struct FPFMatchSetup
@@ -152,6 +153,7 @@ struct FPFPlayer
 	// its target, time left, and the cool-down before he may start another
 	uint8 AtkRun = 0; FVector2D AtkRunTo = FVector2D::ZeroVector; float AtkRunT = 0.f, AtkRunCool = 0.f, AtkRunAge = 0.f;
 	float CrossPeak = -1.f, CrossZa = 1.7f;   // v0.10: the cross being struck: its peak height and the height it reaches the target at (-1 = an ordinary lob)
+	int32 Goals = 0;   // v0.10.3: goals he has scored this match (the goal show's "KENYON  2 GOALS")
 };
 
 struct FPFBall
@@ -248,6 +250,7 @@ public:
 	// ---- v0.10 presentation (PFPresent.cpp): the goal sequence, the replay, rests and transitions
 	float GoalT = -1.f;              // sim seconds into the goal sequence (-1: none); the HUD draws the letters and score off it
 	int32 GoalTeam = -1, GoalScorer = -1, GoalMinute = 0, GoalCeleb = 0;
+	int32 CelebLead = -1;            // v0.10.3 (E05): who leads the celebration run (the scorer; for an own goal the attacker nearest the ball)
 	int32 GoalScoreWas[2] = { 0, 0 };   // the score before this goal (the HUD ticks the scorers' digit up)
 	FString GoalWho;                 // "23' SURNAME"
 	FVector2D GoalRunTo = FVector2D::ZeroVector;
@@ -258,9 +261,50 @@ public:
 	static constexpr float GoalLettersEnd = 2.3f;
 	static constexpr float GoalScore0 = 2.3f;
 	static constexpr float GoalScoreEnd = 4.3f;
-	static constexpr float GoalReplay0 = 6.0f;
-	static constexpr float GoalFade0 = 9.4f;
-	static constexpr float GoalEnd = 9.7f;
+	// v0.10.3 (fable_iss_advice_v3 P1.5): the replay shows the build-up - the last 5 s at 1x, then its final 1.2 s again
+	// at 0.5x - so the show runs about 12.7 s (was 9.7: 2.4 s of replay at 0.7x); still skippable after 1.5 s
+	static constexpr float GoalReplay0 = 6.0f;   // v0.10.3 (play test E05): a second more of the live celebration (was 5.0)
+	static constexpr float GoalReplayFull = 5.0f;
+	static constexpr float GoalReplaySlow = 1.2f;
+	static constexpr float GoalReplaySlowRate = 0.5f;
+	static constexpr float GoalFade0 = GoalReplay0 + GoalReplayFull + GoalReplaySlow / GoalReplaySlowRate;
+	static constexpr float GoalEnd = GoalFade0 + 0.3f;
+	FString GoalTally;               // v0.10.3: "KENYON  2 GOALS" under the letters
+	// ---- v0.10.3 atmosphere (PFAtmos.cpp; fable_iss_advice_v3): -pfoldatmos restores the v0.10.2 crowd, HUD and whistle
+	static inline bool bOldAtmos = false;
+	static inline float CloseBeatSet = 0.45f;
+	static inline float CloseBeatUnset = 0.65f;   // v0.10.3 (P2.13): an AI shot inside 12 m beats a set / unset keeper
+	// crowd heat: 0 calm, 0.5 mid, 1 loud (ISS: a three-level bed that follows the attack); the flow fades the crowd
+	// loops to it, the fans read it
+	float CrowdHeat = 0.f;
+	float HeatShotT = 0.f, HeatZoneT = 0.f, HeatSaveT = 0.f, HeatHoldT = 0.f, HeatMidT = 0.f;   // timers (s left)
+	float SaveTagT = 0.f; int32 SaveTagBy = -1;   // "SAVE!" in small letters by the keeper (replaces the dark box)
+	float ClapAt = -1.f;                          // a delayed applause one-shot (after the woodwork)
+	float AddedT = 0.f, AddedRoll = 0.f;          // hidden stoppage time this half (s), and its random part
+	float BannerAge = 0.f;                        // seconds the current banner text has been up (letters fly in)
+	float AtmosTime = 0.f;                        // real seconds since the match began (fans, flashing)
+	static int64 HeatDiag[8];                     // sim: 0 open-play ms, 1 loud ms, 2 bursts, 3 near misses, 4 calm gaps, 5 calm gap ms
+	static TArray<float> HeatBursts;              // sim: each loud burst's length (median)
+	float HeatBurstT = 0.f, HeatGapT = 0.f; bool bHeatWasLoud = false;
+	void UpdateHeat(float Dt);
+	float HalfLenNow() const;                     // the half's length with its hidden added time
+	float ClockLeft() const;                      // HUD: real seconds left on the count-down clock (0 in added time)
+	// v0.10.3 (play test E10): the match minute the banners, events and the HUD's minute tag all use: "67'", and in the
+	// half's added time "45+1'" / "90+2'" (the count-down clock sits at 0:00 then)
+	FString MinuteLabel() const;
+	int32 HalfNum() const { return Half; }
+	float PhaseTime() const { return PhaseT; }
+	bool InAddedTime() const { return Phase != EPFPhase::PreKick && HalfT >= Setup.HalfSeconds; }
+	bool LastMinuteChase(int32 Team) const;       // this side is one goal down in the last 30 s of the match
+	void NearMiss(const FVector& At);             // a shot just past the post or over the bar (NearMissBy: the shooter)
+	int32 NearMissBy = -1;
+	void Woodwork();                              // the post or the bar: a freeze, a kick of the camera, applause after the ooh
+	void HalfTimeScene(float Dt, const FPFPadInput& Pad);
+	void FullTimeScene(float Dt);
+	void BlowHalf();                              // the whistle at the end of a half (both the open-play and goal-show paths)
+	FString ResultLine;                           // full time: "ARSENAL WIN" / "DRAW"
+	bool bResultSet = false;
+	PF::FRng AtmosRng;                            // added time and other presentation dice (the match's own stream is untouched)
 	bool InReplay() const { return ReplayIdx >= 0; }
 	void PresentTick(float Dt);      // per drawn frame: brake poses, follow-through clocks, the replay recorder
 	bool AnimDrill(float Dt);        // v0.10.1 -pfanimdrill: a scripted player for sprite A/B footage; true while it runs (no match step)
@@ -271,6 +315,8 @@ public:
 	bool bFinished = false;
 	bool bQuit = false;        // left from the pause menu (career: the rest is simulated)
 	FVector2D CamCenter;       // atlas px
+	FVector2D CamVel = FVector2D::ZeroVector;   // v0.10.3 (E08): the camera's pan velocity (atlas px / real s), speed-capped and eased
+	bool bCamInReplay = false;                  // the camera was on the replay last frame (its first frame is a cut)
 	static float CamZoom;
 	// test diagnostics: 0 shots, 1 shot dist sum (dm), 2 saves (dive+standing), 3 AI tackles tried, 4 won, 5 slides, 6 lost on cut, 7 passes, 8 intercept/loose pickups, 9 shots inside 12 m
 	static int64 Diag[64];   // (v0.10 bug pass: 48 own goals, 49 goals last touched by a keeper - they used to be added into 6 and 7 as x1000 / x100000, which made the per-match "lost on cut" and "passes" read 150 and 725)
@@ -431,6 +477,8 @@ private:
 	int32 LastShotTeam = -1;
 
 	int32 SpriteFor(const FString& Id);
+	void RefereeChangeKit();                  // v0.10.3 (play test E01): officials' shirts recoloured when a side's kit is dark
+	int32 RefKit = 0;                         // 0 black (the art), 1 yellow, 2 green, 3 red
 	int32 ClubSpriteFor(const FString& Id);   // no stand-in: -1 when that club set isn't built
 	int32 AttackDir(int32 Team) const;    // +1 attacks +x
 	FVector2D GoalCentre(int32 Team, bool bOpponents) const;
@@ -490,6 +538,14 @@ private:
 	bool OurPassInFlight(int32 Team) const;
 	float AtkFreeT[2] = { 0.f, 0.f }, AtkPlanT[2] = { 0.f, 0.f };
 	FVector2D FormationSpot(const FPFPlayer& Pl) const;
+	// v0.10.3 (play test E09): a slow shuffle of a couple of metres round a man's place (each his own phase), sim seconds DriftT
+	float DriftT = 0.f;
+	FVector2D ShapeDrift(const FPFPlayer& Pl) const
+	{
+		if (bOldAtmos) return FVector2D::ZeroVector;
+		const float T = DriftT, I = float(Pl.Index);
+		return FVector2D(FMath::Sin(T * 0.45f + I * 1.7f) * 2.0f + FMath::Sin(T * 0.19f + I * 0.6f) * 1.3f, FMath::Cos(T * 0.37f + I * 2.3f) * 1.8f);
+	}
 	void Goal(int32 ScoringTeam);
 	void Foul(FPFPlayer& Offender, FPFPlayer& Victim, bool bIndirect = false);
 	bool InOwnBox(int32 Team, FVector2D Pos) const;          // inside that team's own penalty area
@@ -518,6 +574,21 @@ private:
 	UMaterialInstanceDynamic* MidFor(UMaterialInterface* M, int32 Set, const FPFKit* Kit);
 	void SetBanner(const FString& S, float T = 1.6f)
 	{
+		// v0.10.3 (fable_iss_advice_v3 P1.4): no dark SAVE! box over the players; small letters by the keeper instead
+		if (S == TEXT("SAVE!") && !bOldAtmos)
+		{
+			SaveTagT = 0.8f; SaveTagBy = -1; float Bd = 1e9f;
+			for (const FPFPlayer& K : P) if (K.bKeeper && !K.bSentOff) { const float D = FVector2D::DistSquared(K.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)); if (D < Bd) { Bd = D; SaveTagBy = K.Index; } }
+			if (!(CrowdMood != 0 && CrowdT > 1.f && Phase == EPFPhase::Goal)) { CrowdMood = -1; CrowdTeam = LastShotTeam >= 0 ? LastShotTeam : 0; CrowdT = 2.f; }
+			return;
+		}
+		// v0.10.3 (P1.6, ISS): fouls and cards hold 2 s, throw-ins, corners and goal kicks 1 s
+		if (!bOldAtmos)
+		{
+			if (S == TEXT("FOUL!") || S.Contains(TEXT("CARD"))) T = FMath::Max(T, 2.f);
+			else if (S == TEXT("THROW IN") || S == TEXT("CORNER KICK") || S == TEXT("GOAL KICK")) T = 1.f;
+		}
+		if (S != Banner || BannerT <= 0.f) BannerAge = 0.f;
 		Banner = S; BannerT = T;
 		// v0.9 crowd: a save or the woodwork makes the shooting side's fans clutch their heads (not over a goal cheer)
 		if ((S == TEXT("SAVE!") || S == TEXT("POST!") || S == TEXT("CROSSBAR!")) && !(CrowdMood != 0 && CrowdT > 1.f && Phase == EPFPhase::Goal))

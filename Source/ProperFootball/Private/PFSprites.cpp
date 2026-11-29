@@ -30,7 +30,9 @@ bool FPFSpriteSet::Load(const FString& InId)
 	const TArray<TSharedPtr<FJsonValue>>& Sz = J->GetArrayField(TEXT("size"));
 	AtlasPx = FVector2D(Sz[0]->AsNumber(), Sz[1]->AsNumber());
 	// kit-keyed atlases must keep raw 8-bit codes, so they load as linear textures; the material decodes sRGB itself
-	Atlas = PF::LoadTexture(J->GetStringField(TEXT("atlas")), !bKitKeyed);
+	TArray<uint8> Px; int32 PxW = 0, PxH = 0;
+	if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), Px, PxW, PxH)) return false;
+	Atlas = PF::MakeTexture(Px, PxW, PxH, !bKitKeyed);
 	if (!Atlas) return false;
 	const TSharedPtr<FJsonObject>& F = J->GetObjectField(TEXT("frames"));
 	for (const auto& KV : F->Values)
@@ -43,10 +45,42 @@ bool FPFSpriteSet::Load(const FString& InId)
 		Fr.UV1 = FVector2D((X + Cell) / AtlasPx.X, (Y + Cell) / AtlasPx.Y);
 		Fr.bFlip = A.Num() > 2 && A[2]->AsNumber() > 0.5;
 		Fr.bValid = true;
+		// v0.10.3 (play test S08: "the referee floats 15-20 px above his shadow"): a locomotion frame's lowest opaque row is
+		// put on the pivot. Walks, jogs and stands fully (officials' runs too); a player's run, sprint or dribble keeps up to
+		// 2 px of its bounce.
+		{
+			FString D0, Ps;
+			Key.Split(TEXT("/"), &D0, &Ps);
+			const bool bOfficial = Kind == TEXT("official") || Kind == TEXT("coach");
+			const bool bWalk = Ps.StartsWith(TEXT("walk")) || Ps.StartsWith(TEXT("idle")) || Ps.StartsWith(TEXT("jog"));
+			const bool bRun = Ps.StartsWith(TEXT("run")) || Ps.StartsWith(TEXT("sprint")) || Ps.StartsWith(TEXT("dribble")) || Ps.StartsWith(TEXT("jockey"));
+			if (bWalk || bRun)
+			{
+				const int32 X0 = int32(X), Y0 = int32(Y);
+				int32 Bottom = -1;
+				for (int32 yy = Cell - 1; yy >= 0 && Bottom < 0; --yy)
+				{
+					const int32 Row = Y0 + yy;
+					if (Row < 0 || Row >= PxH) continue;
+					for (int32 xx = 0; xx < Cell; ++xx)
+					{
+						const int32 Col = X0 + xx;
+						if (Col >= 0 && Col < PxW && Px[(int64(Row) * PxW + Col) * 4 + 3] > 96) { Bottom = yy; break; }
+					}
+				}
+				if (Bottom >= 0)
+				{
+					const int32 Up = int32(Pivot.Y) - Bottom;   // > 0: the feet are above the pivot
+					const int32 Keep = (bRun && !bOfficial) ? 2 : 0;
+					Fr.Lift = int8(FMath::Clamp(Up - Keep, 0, 24));
+				}
+			}
+		}
 		Frames.Add(FName(*Key), Fr);
 		FString Dir, Pose;
 		if (Key.Split(TEXT("/"), &Dir, &Pose)) Poses.Add(FName(*Pose));
 	}
+	if (Kind == TEXT("official")) { Raw = MoveTemp(Px); RawW = PxW; RawH = PxH; }
 	// v0.8: hand anchors (Tools/pipeline/hand_anchors.py), so a held ball is drawn in the gloves
 	// v0.9.4: officials and managers never hold the ball and have no anchors: only look when the file is there (no log warning)
 	const FString HandsRel = FString::Printf(TEXT("GameData/Sprites/%s_hands.json"), *Id);

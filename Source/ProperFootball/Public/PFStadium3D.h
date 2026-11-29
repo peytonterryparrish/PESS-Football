@@ -23,6 +23,13 @@ struct FPFCrowdView
 	float Clock = 0.f;
 	FLinearColor Light = FLinearColor::White;
 	FString Screen1, Screen2;   // e.g. "CRA 1-0 MHF", "23:41"
+	// v0.10.3 (fable_iss_advice_v3 P1.2, P2.16): the crowd never stands still
+	float Heat = 0.f;           // 0 calm, 0.5 mid, 1 loud (FPFMatch::CrowdHeat)
+	float Time = 0.f;           // real seconds (Clock is match minutes)
+	float MoodLen = 2.f;        // how long this Mood lasts from its start (T counts down from it)
+	float GoalX = 0.f;          // the end the goal went in at (-1 / +1), 0 none
+	FVector2D BallG = FVector2D::ZeroVector;   // the ball on the ground (the stand nearest it gets up when it is loud)
+	bool bOld = false;          // -pfoldatmos: the v0.10.2 crowd
 };
 
 class FPFStadium3D
@@ -64,7 +71,9 @@ private:
 	// screen's live face or a standing sprite (Idx into Fans / Screens / Sprites)
 	struct FOp { FVector2f P[4]; FVector2f UV[4]; FVector2f Lo, Hi; FLinearColor Col; int32 Idx = -1; uint8 N = 4; uint8 Kind = KFace; };
 	struct FTile { int32 X = 0, Y = 0, W = 1, H = 1; };
-	struct FFan { FVector2f Hip, Feet; uint8 Fi = 0; uint8 bBack = 0; uint8 Side = 0; uint8 bFlag = 0; uint32 Hash = 0; };
+	// v0.10.3: G = his seat on the ground (metres), Row = 0 for the front row, Stand = 0 far, 1 near, 2 west end, 3 east end
+	struct FFan { FVector2f Hip, Feet; uint8 Fi = 0; uint8 bBack = 0; uint8 Side = 0; uint8 bFlag = 0; uint32 Hash = 0; FVector2f G = FVector2f::ZeroVector; uint8 Row = 0; uint8 Stand = 0; };
+	FLinearColor ScarfA = FLinearColor::White, ScarfB = FLinearColor::Black;   // v0.10.3: the home club's colours (scarves held up at a goal)
 	struct FScreen { FVector2f O, U, V; };          // the face: O + U * (col / cols) + V * (row / rows), atlas pixels
 	struct FSprite { FVector2f Feet; int32 Tile = 0; bool bFlip = false; uint32 Hash = 0; };
 	enum ELayer { LGround, LStands, LNear, LNum };

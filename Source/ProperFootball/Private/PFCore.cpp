@@ -44,19 +44,24 @@ namespace PF
 		return Obj;
 	}
 
-	UTexture2D* LoadTexture(const FString& Rel, bool bSRGB, bool bSmooth)
+	bool LoadPngRaw(const FString& Rel, TArray<uint8>& Raw, int32& Wd, int32& Ht)
 	{
 		TArray<uint8> Bytes;
 		if (!FFileHelper::LoadFileToArray(Bytes, *DataPath(Rel)))
 		{
 			UE_LOG(LogPF, Warning, TEXT("PF missing png %s"), *Rel);
-			return nullptr;
+			return false;
 		}
 		IImageWrapperModule& IWM = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
 		TSharedPtr<IImageWrapper> W = IWM.CreateImageWrapper(EImageFormat::PNG);
-		TArray<uint8> Raw;
-		if (!W.IsValid() || !W->SetCompressed(Bytes.GetData(), Bytes.Num()) || !W->GetRaw(ERGBFormat::BGRA, 8, Raw)) return nullptr;
-		const int32 Wd = W->GetWidth(), Ht = W->GetHeight();
+		if (!W.IsValid() || !W->SetCompressed(Bytes.GetData(), Bytes.Num()) || !W->GetRaw(ERGBFormat::BGRA, 8, Raw)) return false;
+		Wd = W->GetWidth(); Ht = W->GetHeight();
+		return true;
+	}
+
+	UTexture2D* MakeTexture(const TArray<uint8>& Raw, int32 Wd, int32 Ht, bool bSRGB, bool bSmooth)
+	{
+		if (Raw.Num() < Wd * Ht * 4) return nullptr;
 		UTexture2D* T = UTexture2D::CreateTransient(Wd, Ht, PF_B8G8R8A8);
 		if (!T) return nullptr;
 		T->Filter = bSmooth ? TF_Bilinear : TF_Nearest;
@@ -65,10 +70,17 @@ namespace PF
 		T->LODGroup = bSmooth ? TEXTUREGROUP_UI : TEXTUREGROUP_Pixels2D;
 		T->AddressX = TA_Clamp; T->AddressY = TA_Clamp;
 		void* Dst = T->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE);
-		FMemory::Memcpy(Dst, Raw.GetData(), Raw.Num());
+		FMemory::Memcpy(Dst, Raw.GetData(), Wd * Ht * 4);
 		T->GetPlatformData()->Mips[0].BulkData.Unlock();
 		T->UpdateResource();
 		return T;
+	}
+
+	UTexture2D* LoadTexture(const FString& Rel, bool bSRGB, bool bSmooth)
+	{
+		TArray<uint8> Raw; int32 Wd = 0, Ht = 0;
+		if (!LoadPngRaw(Rel, Raw, Wd, Ht)) return nullptr;
+		return MakeTexture(Raw, Wd, Ht, bSRGB, bSmooth);
 	}
 }
 

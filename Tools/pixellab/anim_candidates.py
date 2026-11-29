@@ -90,6 +90,8 @@ SPEC = {
                ["long fast skid on the hip", "low and late, leg fully stretched", "short sharp slide, arm out for balance"]),
  "slide4":    ("N01", "rot_east", False, 12, 96, 0.07, "feet-first slide drawn on a hand-laid skeleton (Tools/pixellab/slide4.py): he drops onto his hip and slides with the lead leg straight and flat along the grass in front, boot first, trailing leg folded under, leaning back on one hand",
                ["skeleton-keyed slide"]),
+ "slide5":    ("N01", "rot_east", False, 12, 96, 0.07, "feet-first slide on a hand-laid skeleton (Tools/pixellab/slide5.py): he sits down onto his hip, torso upright, and skids along the grass with the lead leg straight out in front, boot first, one hand planted by his hip, the other arm forward",
+               ["sitting slide"]),
  "throwin":   ("N01", "rot_east", False, 10, 96, 0.1, "throw-in, side view: both hands bring the ball behind his head with back arched, both feet down, throw forward, arms finish straight out in front, but draw no ball",
                ["long throw, big arch", "short throw, quick", "step-in throw"]),
  "celebrate": ("N01", "rot_south", False, 12, 96, 0.12, "goal celebration facing the camera",
