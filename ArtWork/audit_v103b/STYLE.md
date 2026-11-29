@@ -201,3 +201,13 @@ Crop: the base rotation, then 4 frames of the take as it was before this pass.
 | 157 | NK1 | a030 | gk_goalkick2 | old a030 face | left: the derived redraw clipped the feet and turned away; the face redraw gave a cartoon head on 2 frames | [crop](crops/157_NK1_a030_gk_goalkick2.png) |
 | 158 | NK1 | a060 | gk_goalkick | old a060 face | redrawn (round 2): derived skeleton, faces a060 throughout | [crop](crops/158_NK1_a060_gk_goalkick.png) |
 | 159 | NK1 | a060 | gk_goalkick2 | old a060 face | left: same as gk_goalkick2 a030 | [crop](crops/159_NK1_a060_gk_goalkick2.png) |
+
+## v0.10.4: the 5 leftovers fixed
+
+All five "Still off" takes are now replaced. Details, sheets and spend are in `ArtWork/audit_v104/NOTES.md`, and the originals are in `ArtWork/audit_v104/orig/`.
+
+- **corner_08 / corner_12 a150:** the on-style redraws were kept, with each raised fist inpainted to an open empty hand and the boot remnants cleaned.
+- **corner_17 a030:** the on-style redraw `base_s303_nb` was used, with its two boot balls inpainted out. This also gets rid of the old take's light patch, knee smudge and blotched face.
+- **NK1 gk_goalkick2 a030/a060:** skeleton redraw from the repaired base, with the direction word "south" in place of "south-east". This stops the turned-away start. Picked s514 (a030) and s515 (a060). Same 17 frames, same motion.
+
+The full atlas chain was rebuilt, and `anim_gate` gives 0 bad frames for N01 and NK1. PixelLab spend was $10.75.

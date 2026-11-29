@@ -41,6 +41,13 @@ float4 acc = 0;
             else if (region < 2.5) base = Shorts;
             else if (region < 3.5) base = Socks;
             else base = ShirtB;
+            // v0.10.4 (play test S11/S13): the art's shade bands were applied in full to every kit, so white socks went
+            // grey (most sock pixels sit in the 0.78 band, the far leg in 0.55) and a dark redcurrant shirt went brown.
+            // Shadows now ease off on light kits (white keeps a soft cool shade), and a very dark kit is lifted towards
+            // the menu jersey's tone, hue kept.
+            float lum = dot(base, float3(0.299, 0.587, 0.114));
+            if (lum > 0.001 && lum < 0.3) base = base * min(0.3 / lum, 1.35);
+            if (m < 1.0) m = 1.0 - (1.0 - m) * lerp(0.7, 0.4, smoothstep(0.55, 0.9, lum));
             s = saturate(base * m);
         }
         // kit-keyed atlases are stored as raw sRGB codes: decode to linear here

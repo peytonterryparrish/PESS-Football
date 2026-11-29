@@ -1477,24 +1477,22 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		FLinearColor ClkCol = FLinearColor::White;
 		if (bNew)
 		{
-			// v0.10.3 (fable_iss_advice_v3 P1.3, screenshot fix 11): the half counts down in real seconds; the last 10 s are
-			// red, and at 0:00 it holds there in red, blinking at 2 Hz, while the hidden added time plays out
-			const float Left = M.ClockLeft();
-			const int32 L = FMath::CeilToInt(Left);
-			Clk = FString::Printf(TEXT("%d:%02d"), L / 60, L % 60);
-			const FLinearColor Red(1.f, 0.35f, 0.1f);
-			if (L <= 0 && M.Phase != EPFPhase::PreKick) ClkCol = FMath::Fmod(M.AtmosTime, 0.5f) < 0.3f ? Red : FLinearColor(1.f, 0.35f, 0.1f, 0.25f);
+			// v0.10.4 (play test N03: "two clocks", a 1:02 count-down over a 27' minute tag that meant different things):
+			// one clock, the match time counting up like a broadcast. It stops at 45:00 / 90:00 and the hidden added time
+			// shows beside it as "+N" in orange, blinking; the last 10 real seconds of normal time are red.
+			const float MC = M.MatchClock;   // already held at 45:00 / 90:00 through added time
+			Clk = FString::Printf(TEXT("%02d:%02d"), FMath::FloorToInt(MC), FMath::FloorToInt(FMath::Fmod(MC, 1.f) * 60.f));
+			const FLinearColor Red(1.f, 0.35f, 0.1f), Orange(1.f, 0.55f, 0.2f);
+			const int32 L = FMath::CeilToInt(M.ClockLeft());
+			if (M.InAddedTime())
+			{
+				const FString Ml = M.MinuteLabel();   // "90+2'"
+				int32 Plus = 0; if (Ml.FindChar(TCHAR('+'), Plus)) Clk += TEXT(" ") + Ml.Mid(Plus).LeftChop(1);
+				ClkCol = FMath::Fmod(M.AtmosTime, 0.5f) < 0.3f ? Orange : FLinearColor(1.f, 0.55f, 0.2f, 0.45f);
+			}
 			else if (L <= 10 && M.Phase != EPFPhase::PreKick) ClkCol = Red;
 		}
 		Outlined(Clk, CX, CY, 1.1f, ClkCol, EPFAlign::Right);
-		// v0.10.3 (play test E10: "the clock counts down ... but the banners and half-time sheet use match minutes"): the
-		// count-down stays (fable_iss_advice_v3 P1.3); under it the match minute every banner and event uses, and in added
-		// time "+N" ("90+1'") while play runs on at 0:00
-		if (bNew && M.Phase != EPFPhase::PreKick)
-		{
-			const bool bAdded = M.InAddedTime();
-			Outlined(M.MinuteLabel(), CX, CY + FontScore.Line * TextSc(1.1f) + 4 * U, 0.85f, bAdded ? FLinearColor(1.f, 0.55f, 0.2f) : FLinearColor(0.85f, 0.88f, 0.95f), EPFAlign::Right);
-		}
 		// v0.10 bug fix: the face sat a fixed 170 px left of the edge, a wide gap from the smaller 720p digits
 		const float IX = CX - TextW(Clk, 1.1f) - R - O - 14 * U, IY = CY + FontScore.Line * TextSc(1.1f) * 0.5f;
 		Box(C, IX - R - O, IY - R - O, 2 * (R + O), 2 * (R + O), FLinearColor(0.05f, 0.04f, 0.1f, 0.9f));

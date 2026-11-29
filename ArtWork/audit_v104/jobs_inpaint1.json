@@ -1,0 +1,210 @@
+[
+{
+"name": "c08",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_08/base_s301",
+"f": 3,
+"box": [
+66,
+58,
+78,
+74
+],
+"desc": "his raised arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c08",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_08/base_s301",
+"f": 4,
+"box": [
+62,
+49,
+76,
+63
+],
+"desc": "his raised arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c08",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_08/base_s301",
+"f": 5,
+"box": [
+64,
+46,
+75,
+60
+],
+"desc": "his raised arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c08",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_08/base_s301",
+"f": 6,
+"box": [
+64,
+45,
+76,
+58
+],
+"desc": "his raised arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c08",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_08/base_s301",
+"f": 7,
+"box": [
+66,
+50,
+77,
+62
+],
+"desc": "his raised arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c08",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_08/base_s301",
+"f": 8,
+"box": [
+70,
+58,
+81,
+72
+],
+"desc": "his raised arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c08",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_08/base_s301",
+"f": 9,
+"box": [
+70,
+69,
+84,
+83
+],
+"desc": "his arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c08",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_08/base_s301",
+"f": 11,
+"box": [
+82,
+87,
+93,
+101
+],
+"desc": "the dark brown boot at the end of his red sock, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c12",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_12/base_s301_nb",
+"f": 5,
+"box": [
+57,
+69,
+73,
+81
+],
+"desc": "his arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c12",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_12/base_s301_nb",
+"f": 6,
+"box": [
+61,
+64,
+74,
+79
+],
+"desc": "his arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c12",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_12/base_s301_nb",
+"f": 7,
+"box": [
+62,
+54,
+74,
+66
+],
+"desc": "his raised arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c12",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_12/base_s301_nb",
+"f": 8,
+"box": [
+66,
+45,
+78,
+58
+],
+"desc": "his raised arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c12",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_12/base_s301_nb",
+"f": 10,
+"box": [
+73,
+70,
+86,
+81
+],
+"desc": "his arm ends in an open empty hand: flat palm and fingers in light skin tone, nothing held, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c12",
+"src": "ArtWork/audit_v103b/tries/N01/a150/corner_12/base_s301_nb",
+"f": 12,
+"box": [
+72,
+79,
+89,
+95
+],
+"desc": "his raised red sock and dark brown boot, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c17",
+"src": "ArtWork/audit_v103b/tries/N01/a030/corner_17/base_s303_nb",
+"f": 11,
+"box": [
+67,
+103,
+85,
+121
+],
+"desc": "his red sock and dark brown boot planted on the ground, plain transparent background around it",
+"body": "N01"
+},
+{
+"name": "c17",
+"src": "ArtWork/audit_v103b/tries/N01/a030/corner_17/base_s303_nb",
+"f": 12,
+"box": [
+78,
+95,
+96,
+111
+],
+"desc": "the dark brown boot at the end of his red sock, plain transparent background around it",
+"body": "N01"
+}
+]

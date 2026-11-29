@@ -1,0 +1,20 @@
+== N01
+baked-ball frames (all 7 drawn dirs): 0; loose-blob frames: 0
+gate (dirs_ok only): 0 frames
+  ground walk     {'south': 88, 'a030': 88, 'a060': 88, 'east': 88, 'a120': 88, 'a150': 88, 'north': 88}  spread 0
+  ground run      {'south': 88, 'a030': 88, 'a060': 88, 'east': 88, 'a120': 88, 'a150': 88, 'north': 88}  spread 0
+  ground sprint   {'south': 88, 'a030': 88, 'a060': 88, 'east': 88, 'a120': 88, 'a150': 88, 'north': 88}  spread 0
+  ground dribble  {'south': 88, 'a030': 88, 'a060': 88, 'east': 88, 'a120': 88, 'a150': 88, 'north': 88}  spread 0
+  ground pass     {'south': 88, 'a030': 88, 'a060': 88, 'east': 88, 'a120': 88, 'a150': 88, 'north': 88}  spread 0
+  ground shot     {'south': 88, 'a030': 88, 'a060': 88, 'east': 88, 'a120': 88, 'a150': 88, 'north': 88}  spread 0
+  ground volley   {'south': 88, 'a030': 88, 'a060': 88, 'east': 88, 'a120': 88, 'a150': 88, 'north': 88}  spread 0
+  shirt dark% walk     {'south': 40, 'a030': 31, 'a060': 33, 'east': 43, 'a120': 45, 'a150': 40, 'north': 46}  spread 15
+  shirt dark% run      {'south': 49, 'a030': 26, 'a060': 25, 'east': 50, 'a120': 32, 'a150': 45, 'north': 41}  spread 25
+  shirt dark% sprint   {'south': 40, 'a030': 35, 'a060': 34, 'east': 29, 'a120': 29, 'a150': 37, 'north': 43}  spread 14
+  shirt dark% dribble  {'south': 48, 'a030': 43, 'a060': 29, 'east': 38, 'a120': 39, 'a150': 37, 'north': 48}  spread 19
+  shirt dark% pass     {'south': 46, 'a030': 42, 'a060': 31, 'east': 42, 'a120': 48, 'a150': 37, 'north': 47}  spread 17
+  shirt dark% shot     {'south': 41, 'a030': 40, 'a060': 29, 'east': 44, 'a120': 45, 'a150': 37, 'north': 48}  spread 19
+  shirt dark% volley   {'south': 45, 'a030': 42, 'a060': 30, 'east': 43, 'a120': 34, 'a150': 43, 'north': 38}  spread 15
+  hands-up run: 8 frames: a030/run_f04, east/run_f01, east/run_f02, east/run_f03, east/run_f04, east/run_f05, east/run_f06, a120/run_f04
+  hands-up sprint: 11 frames: east/sprint_f00, east/sprint_f01, east/sprint_f02, east/sprint_f03, east/sprint_f04, east/sprint_f05, a120/sprint_f00, a120/sprint_f01, a120/sprint_f02, a120/sprint_f03, a120/sprint_f04
+  hands-up dribble: 6 frames: east/dribble_f02, east/dribble_f03, east/dribble_f04, a120/dribble_f02, a120/dribble_f03, a120/dribble_f04
