@@ -141,6 +141,9 @@ if (!inside)
     }
     if (green < 4) return float4(0, 0, 0, 0);
 }
+// v0.10.3 (fable_iss_advice_v3 section 3, fix 9): the run-off outside the lines is one flat colour, not mown stripes, so
+// the byline and the goal stand out and the photographers stand off the pitch (Light.y = 1: -pfoldatmos, the old look)
+bool runoff = !inside && Light.y < 0.5;
 // clustered speckle: three octaves of a hashed block value
 float v = 0;
 [unroll] for (int k = 0; k < 3; k++)
@@ -153,12 +156,14 @@ float v = 0;
     v += w * float(h & 65535u) / 65535.0;
 }
 // mowing stripes: narrow bands across the pitch, about 0.4 of a player's drawn height wide (as ISS Deluxe)
-bool bandA = frac((g.x + 52.5) / 1.0) < 0.5;
+// v0.10.3 (fix 8): a light-dark pair is 2 m (was 1 m: 34 pairs across the screen shimmered behind the small players)
+bool bandA = frac((g.x + 52.5) / (Light.y < 0.5 ? 2.0 : 1.0)) < 0.5;
 // palette sampled from ISS Deluxe footage (dominant grass colours: 160,216,80 and 140,180,58)
 float3 base  = bandA ? float3(160, 216, 78) : float3(140, 182, 58);
 float3 dark  = bandA ? float3(140, 186, 62) : float3(120, 160, 46);
 float3 light = bandA ? float3(176, 230, 96) : float3(156, 202, 72);
 float3 col = v < 0.33 ? dark : (v > 0.69 ? light : base);
+if (runoff) col = v < 0.2 ? float3(112, 146, 62) : float3(120, 156, 66);
 // markings (the pitch is symmetric in both axes): distances in metres to each line centre
 float ax = abs(g.x), ay = abs(g.y);
 float L = 52.44, Wd = 33.94;
@@ -181,12 +186,12 @@ if (d < 0.06) col = v < 0.2 ? float3(204, 210, 198) : float3(240, 242, 234);
 float hv; { int2 qi = int2(q) + int2(91000, 37000); uint h = uint(qi.x) * 2246822519u + uint(qi.y) * 3266489917u; h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12; hv = float(h & 1023u) / 1023.0; }
 // blades: short streaks running across the stripes catch the light differently on each mowing pass
 float blade = frac(sin(dot(floor(g * float2(5.0, 1.6)), float2(12.9898, 78.233))) * 43758.5453);
-col *= 1.0 + (blade - 0.5) * (bandA ? 0.07 : 0.05);
+if (!runoff) col *= 1.0 + (blade - 0.5) * (bandA ? 0.07 : 0.05);
 // wear: bare, flattened turf in the goalmouths and round the centre spot
 float wear = 0.0;
 wear = max(wear, saturate(1.0 - length(float2((ax - 49.0) / 4.5, ay / 6.5))));
 wear = max(wear, 0.6 * saturate(1.0 - length(g) / 4.0));
-if (hv < wear * 0.55) col = lerp(col, float3(150, 140, 92), 0.45 + 0.25 * v);
+if (!runoff && hv < wear * 0.55) col = lerp(col, float3(150, 140, 92), 0.45 + 0.25 * v);
 // depth: a touch brighter near the camera (the near touchline) and darker toward the far stand
 float depth = saturate((g.y + 34.0) / 68.0);
 float Lgt = lerp(1.05, 0.9, depth);
@@ -197,8 +202,18 @@ if (lx < 1.5)
 {
     float reach = lx < 0.5 ? 7.0 + 1.5 * sin(g.x * 0.05) : 17.0 + 3.0 * sin(g.x * 0.04);
     float edge = (34.0 - g.y) - reach;                       // < 0 inside the shadow
-    float sh = saturate(0.5 - edge / 2.5);                   // 2.5 m dithered penumbra
-    if (hv < sh) { Lgt *= lx < 0.5 ? 0.8 : 0.9; col *= float3(0.9, 0.95, 1.08); shade = true; }   // shade is cooler than sunlight
+    if (Light.y > 0.5)
+    {
+        float sh = saturate(0.5 - edge / 2.5);                   // 2.5 m dithered penumbra
+        if (hv < sh) { Lgt *= lx < 0.5 ? 0.8 : 0.9; col *= float3(0.9, 0.95, 1.08); shade = true; }   // shade is cooler than sunlight
+    }
+    else
+    {
+        // v0.10.3 (fix 10): a hard-edged band with one 0.6 m checker-dithered step at its edge, 28% darker (the random
+        // 2.5 m penumbra read as a smooth gradient, the only non-pixel-art thing in the frame)
+        bool inSh = edge < -0.6 || (edge < 0.0 && frac((q.x + q.y) * 0.5) < 0.25);
+        if (inSh) { Lgt *= lx < 0.5 ? 0.72 : 0.85; col *= float3(0.92, 0.96, 1.06); shade = true; }
+    }
 }
 else
 {

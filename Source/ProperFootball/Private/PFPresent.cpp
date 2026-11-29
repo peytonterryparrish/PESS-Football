@@ -78,7 +78,9 @@ namespace PFPresentNS
 	const FGround* FindGround(FName Anim) { for (const FGround& G : Grounds) if (Anim == FName(G.Anim)) return &G; return nullptr; }
 	// the rests: seconds down, getting up (the take's last frames), and settling (a stand pose) - Fable's table, owner "about 1 s"
 	struct FRest { float Lie, GetUp, Stand; };
-	static const FRest DiveMissed = { 0.70f, 0.40f, 0.15f }, DiveParried = { 0.35f, 0.25f, 0.15f }, DiveHeld = { 0.60f, 0.25f, 0.20f }, FallRest = { 0.80f, 0.40f, 0.10f };
+	// v0.10.3 (play test E04): a held dive lies on the ball 0.6 s, then gets up with the owner's get-up take over 0.55 s
+	// (was 0.25 s of the dive take's last frames), then stands hugging it
+	static const FRest DiveMissed = { 0.70f, 0.40f, 0.15f }, DiveParried = { 0.35f, 0.25f, 0.15f }, DiveHeld = { 0.60f, 0.55f, 0.20f }, FallRest = { 0.80f, 0.40f, 0.10f };
 	static constexpr float FallFlight = 0.25f;
 	static constexpr float TurnLen = 0.45f;   // v0.10.2: the approved turn-back take, played over this long
 	static constexpr float SlideRestAt = 0.44f, SlideRest = 0.25f;   // a missed slide lies flat this much longer (clip time)
@@ -123,7 +125,14 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		if (Pl.Clip == TEXT("celeb_run") || (Pl.Clip == TEXT("celeb_wait") && Spd > 0.5f))
 			if (const FPFAnim* A = S.Anims.Find(Spd > 6.5f && S.Anims.Contains(TEXT("sprint")) ? TEXT("sprint") : TEXT("run")))
 				return Frame(Spd > 6.5f && S.Anims.Contains(TEXT("sprint")) ? FName(TEXT("sprint")) : FName(TEXT("run")), FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N)));
-		if (Pl.Clip == TEXT("celeb_wait"))
+		// v0.10.3 (E05): team-mates jogging over or back, and the beaten side walking back with their heads down
+		if ((Pl.Clip == TEXT("celeb_jog") || Pl.Clip == TEXT("dejected_walk")) && Spd > 0.3f)
+		{
+			const TCHAR* Nm = Spd < 2.2f ? TEXT("walk") : TEXT("run");
+			if (const FPFAnim* A = S.Anims.Find(Nm)) return Frame(Nm, FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N)));
+		}
+		if (Pl.Clip == TEXT("dejected_walk")) { bHandled = true; return FName(TEXT("hands_on_head")); }
+		if (Pl.Clip == TEXT("celeb_wait") || Pl.Clip == TEXT("celeb_jog"))
 			if (const FPFAnim* A = S.Anims.Find(TEXT("idle"))) return Frame(TEXT("idle"), int32(FMath::Max(0.f, Pl.ActT + 2.f) / FMath::Max(0.05f, A->Dt)) % A->N);
 		if (Pl.Clip == TEXT("celebrate"))
 		{
@@ -176,9 +185,10 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 				if (T < GetUp0) return Frame(Take, Spread(G->Land, G->GetUp - 1, (T - Fl) / FMath::Max(0.05f, GetUp0 - Fl)));
 				if (T < Stand0)
 				{
-					// v0.10.2: a keeper who missed it gets up with one of the owner's get-up takes (drawn front-on like the dive)
+					// v0.10.2: a keeper who missed it gets up with one of the owner's get-up takes (drawn front-on like the dive);
+					// v0.10.3 (E04): so does one who held it (land, lie, get up, then stand with it)
 					FName GT;
-					if (bDive && !bHeld && !Pl.bRestAdded) if (const FPFAnim* GA = S.FindAnim(TEXT("gk_getup"), Pl.Index, &GT))
+					if (bDive && !Pl.bRestAdded) if (const FPFAnim* GA = S.FindAnim(TEXT("gk_getup"), Pl.Index, &GT))
 						return Frame(GT, Spread(0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
 					return Frame(Take, Spread(G->GetUp, A->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
 				}
@@ -278,9 +288,17 @@ void FPFMatch::OnDiveTouch(FPFPlayer& K, bool bHeld)
 {
 	// held: down on the ball 0.60, kneel 0.25, stand hugging it 0.20; parried: down 0.35, scramble 0.25, up 0.15
 	// (missed: the clip's own length, 0.70 down and a 0.55 get-up after the flight)
-	const FRest& R = bHeld ? DiveHeld : DiveParried;
+	static const FRest DiveHeldOld = { 0.60f, 0.25f, 0.20f };   // -pfoldatmos: v0.10.2's timing (the A/B sim stays exact)
+	const FRest& R = bHeld ? (bOldAtmos ? DiveHeldOld : DiveHeld) : DiveParried;
 	K.ActLen = FMath::Max(K.ActT, PDiveFlight(K)) + R.Lie + R.GetUp + R.Stand;
 	K.bRestAdded = !bHeld;
+	// v0.10.3 (fable_iss_advice_v3 P1.4): a diving save is an event - a beat's freeze; a parry keeps the crowd up while the
+	// rebound is live, a catch gets a round of applause (and the crowd settles as he holds it)
+	if (!bOldAtmos)
+	{
+		HitStop = FMath::Max(HitStop, 0.05f);
+		if (bHeld) Sfx.Add(TEXT("crowd_clap")); else HeatSaveT = 2.f;
+	}
 }
 
 // ------------------------------------------------------------------------------------------------ per drawn frame
@@ -377,7 +395,7 @@ void FPFMatch::PresentTick(float Dt)
 			}
 			if (Phase == EPFPhase::Goal && NG < Want)
 			{
-				static const float At[] = { 0.35f, 0.6f, 1.0f, 1.6f, 2.0f, 2.7f, 3.4f, 4.5f, 5.5f, 6.5f, 7.6f, 8.6f, 9.5f };
+				static const float At[] = { 0.35f, 0.6f, 1.0f, 1.6f, 2.0f, 2.7f, 3.4f, 4.5f, 5.5f, 6.5f, 7.6f, 8.6f, 9.5f, 10.6f, 11.6f, 12.5f };   // v0.10.3: the longer replay
 				for (int32 k = 0; k < UE_ARRAY_COUNT(At); ++k)
 					if (GoalShotT < At[k] && PhaseT >= At[k]) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ps_goal_%02d_%02d.png"), NG, k), false, false);
 				GoalShotT = PhaseT;
@@ -387,7 +405,7 @@ void FPFMatch::PresentTick(float Dt)
 	}
 	// the replay recorder: 40 snapshots a second of open play (and the first moments after the ball goes in)
 	static const float RecHz = 40.f;
-	static const int32 Cap = 170;
+	static const int32 Cap = 250;   // v0.10.3: 6.25 s (the replay shows 5 s of build-up; was 170, 4.25 s)
 	ReplayClock += Ds;
 	const bool bRec = Phase == EPFPhase::Play || (Phase == EPFPhase::Goal && PhaseT < 0.6f);
 	if (!bRec) { if (Phase != EPFPhase::Goal) ReplayN = 0; return; }
@@ -423,37 +441,57 @@ void FPFMatch::GoalStart(int32 ScoringTeam, bool bOwnGoal)
 	GoalMinute = FMath::Max(1, FMath::CeilToInt(MatchClock));
 	FString Sur = GoalScorer >= 0 ? P[GoalScorer].Setup.Name : FString(TEXT("OWN GOAL"));
 	{ FString L, R; if (GoalScorer >= 0 && Sur.Split(TEXT(" "), &L, &R, ESearchCase::IgnoreCase, ESearchDir::FromEnd)) Sur = R; }
-	GoalWho = FString::Printf(TEXT("%d'  %s"), GoalMinute, *Sur.ToUpper());
+	GoalWho = FString::Printf(TEXT("%s  %s"), *MinuteLabel(), *Sur.ToUpper());   // v0.10.3 (E10): the HUD's minute tag reads the same
+	// v0.10.3 (fable_iss_advice_v3 P1.5, ISS "Gomez 1 GOAL"): his surname and his tally under the letters
+	if (GoalScorer >= 0) { const int32 G = ++P[GoalScorer].Goals; GoalTally = FString::Printf(TEXT("%s  %d GOAL%s"), *Sur.ToUpper(), G, G == 1 ? TEXT("") : TEXT("S")); }
+	else GoalTally = TEXT("OWN GOAL");
 	GoalCeleb = int32(Score[0] * 7 + Score[1] * 13 + GoalMinute * 3);
 	HitStop = FMath::Max(HitStop, 0.12f);   // real seconds: the net bulges, everything holds a beat
 	bGoalSkippable = false; ReplayIdx = -1; FadeA = 0.f;
 	for (FPFPlayer& Pl : P) { Pl.PresClip = NAME_None; Pl.PlantT = 0.f; }
-	// the scorer runs off toward the near corner of the pitch (12 m or so), arms up, and celebrates there
-	if (GoalScorer >= 0)
+	// v0.10.3 (play test E05: "for the whole 2 s after a goal the scorer and his team-mates stand still near the six-yard
+	// box"): the run used to stop after 12 m (about 2 s, under the GOAL letters), only one or two mates reached him before
+	// the replay, and everyone else froze. Now the scorer (or, for an own goal, the attacker nearest the ball) sprints to the
+	// nearest corner flag, or to the near touchline in front of the crowd when the flag is far; the three nearest mates chase
+	// and mob him; the rest of his side jog over or back; the beaten side holds its heads and then walks slowly back.
+	CelebLead = GoalScorer;
+	if (CelebLead < 0)
 	{
-		FPFPlayer& S = P[GoalScorer];
-		const FVector2D Corner(FMath::Sign(S.Pos.X) * (PHalfLen - 2.f), -(PHalfWid - 2.f));   // the touchline nearer the camera
-		const FVector2D Dir = PSafeN(Corner - S.Pos, FVector2D(0, -1));
-		GoalRunTo = S.Pos + Dir * FMath::Min(12.f, (float)FVector2D::Distance(Corner, S.Pos));
-		GoalRunTo.X = FMath::Clamp(GoalRunTo.X, -PHalfLen + 1.f, PHalfLen - 1.f); GoalRunTo.Y = FMath::Clamp(GoalRunTo.Y, -PHalfWid + 1.f, PHalfWid - 1.f);
+		float Bd = 1e9f;
+		for (const FPFPlayer& Q : P) if (Q.Team == ScoringTeam && !Q.bKeeper && !Q.bSentOff) { const float D = FVector2D::DistSquared(Q.Pos, PV2(Ball.Pos)); if (D < Bd) { Bd = D; CelebLead = Q.Index; } }
+	}
+	if (CelebLead >= 0)
+	{
+		FPFPlayer& S = P[CelebLead];
+		const float Sy = FMath::Abs(S.Pos.Y) > 4.f ? FMath::Sign(S.Pos.Y) : -1.f;   // central: the near (camera) side
+		const FVector2D Flag(FMath::Sign(S.Pos.X + 0.01f) * (PHalfLen - 2.5f), Sy * (PHalfWid - 2.5f));
+		FVector2D To = Flag;
+		if (FVector2D::Distance(Flag, S.Pos) > 28.f) To = FVector2D(S.Pos.X * 0.8f, -(PHalfWid - 2.f));   // far from the flag: to the crowd on the near touchline
+		const FVector2D Dir = PSafeN(To - S.Pos, FVector2D(0, -1));
+		GoalRunTo = S.Pos + Dir * FMath::Min(30.f, (float)FVector2D::Distance(To, S.Pos));
+		GoalRunTo.X = FMath::Clamp(GoalRunTo.X, -PHalfLen + 1.5f, PHalfLen - 1.5f); GoalRunTo.Y = FMath::Clamp(GoalRunTo.Y, -PHalfWid + 1.5f, PHalfWid - 1.5f);
 		S.Act = EPFAct::Celebrate; S.Clip = TEXT("celeb_run"); S.ActT = 0.f; S.ActLen = 99.f; S.PendingKick = EPFKick::None; S.bCharging = false;
-		// the four nearest team-mates chase him and gather round
+		// the three nearest team-mates chase him and mob him; the others jog over (within 30 m) or head back to their half
 		TArray<int32> Mates;
-		for (const FPFPlayer& Q : P) if (Q.Team == ScoringTeam && Q.Index != GoalScorer && !Q.bKeeper && !Q.bSentOff) Mates.Add(Q.Index);
+		for (const FPFPlayer& Q : P) if (Q.Team == ScoringTeam && Q.Index != CelebLead && !Q.bKeeper && !Q.bSentOff) Mates.Add(Q.Index);
 		Mates.Sort([&](int32 A, int32 B) { return FVector2D::DistSquared(P[A].Pos, S.Pos) < FVector2D::DistSquared(P[B].Pos, S.Pos); });
-		for (int32 k = 0; k < Mates.Num() && k < 4; ++k)
+		for (int32 k = 0; k < Mates.Num(); ++k)
 		{
 			FPFPlayer& Q = P[Mates[k]];
-			Q.Act = EPFAct::Celebrate; Q.Clip = TEXT("celeb_wait"); Q.ActT = -(0.35f + 0.2f * k); Q.ActLen = 99.f; Q.PendingKick = EPFKick::None; Q.bCharging = false;
+			Q.Act = EPFAct::Celebrate; Q.ActLen = 99.f; Q.PendingKick = EPFKick::None; Q.bCharging = false;
+			if (k < 3) { Q.Clip = TEXT("celeb_wait"); Q.ActT = -(0.25f + 0.2f * k); }
+			else { Q.Clip = TEXT("celeb_jog"); Q.ActT = -(0.4f + 0.15f * (k % 4)); Q.bRestAdded = FVector2D::Distance(Q.Pos, S.Pos) < 30.f; }   // bRestAdded here: joins the group (else heads back)
 		}
 	}
-	// the beaten side: the keeper and the two nearest defenders hold their heads
-	TArray<int32> Beat;
-	for (const FPFPlayer& Q : P) if (Q.Team != ScoringTeam && !Q.bSentOff && !Q.bKeeper) Beat.Add(Q.Index);
-	Beat.Sort([&](int32 A, int32 B) { return FVector2D::DistSquared(P[A].Pos, PV2(Ball.Pos)) < FVector2D::DistSquared(P[B].Pos, PV2(Ball.Pos)); });
+	// the beaten side: the keeper (once up from his dive) and the outfielders hold their heads, staggered, then walk back slowly
 	for (FPFPlayer& Q : P)
-		if (Q.Team != ScoringTeam && !Q.bSentOff && Q.Act != EPFAct::Dive && Q.Act != EPFAct::Fall && (Q.bKeeper || (Beat.Num() > 0 && Q.Index == Beat[0]) || (Beat.Num() > 1 && Q.Index == Beat[1])))   // a beaten keeper stays down first
-		{ Q.Act = EPFAct::Celebrate; Q.Clip = TEXT("dejected"); Q.ActT = 0.f; Q.ActLen = 99.f; Q.Vel = FVector2D::ZeroVector; Q.PendingKick = EPFKick::None; }
+		if (Q.Team != ScoringTeam && !Q.bSentOff && Q.Act != EPFAct::Dive && Q.Act != EPFAct::Fall)
+		{
+			const float Near = FVector2D::Distance(Q.Pos, PV2(Ball.Pos));
+			Q.Act = EPFAct::Celebrate; Q.Clip = TEXT("dejected"); Q.ActLen = 99.f; Q.PendingKick = EPFKick::None; Q.bCharging = false;
+			Q.ActT = -(Q.Index % 4) * 0.12f - (Near > 25.f ? 0.6f : 0.f);   // a beat before the far ones react
+			Q.Vel *= 0.3f;
+		}
 }
 
 void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
@@ -468,42 +506,67 @@ void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
 	for (int32 i = 0; i < 4; ++i) { const float L = GoalLetters0 + 0.12f * i + 0.15f; if (T0 < L && GoalT >= L) { ShakeT = 0.f; ShakeAmp = 4.f; } }
 	if (T0 < GoalScore0 + 0.3f && GoalT >= GoalScore0 + 0.3f) Sfx.Add(TEXT("crowd_goal"));   // the roar swells as the score ticks up
 	BallPhysics(Dt);
-	const FVector2D ScorerPos = P.IsValidIndex(GoalScorer) ? P[GoalScorer].Pos : PV2(Ball.Pos);
+	const FVector2D ScorerPos = P.IsValidIndex(CelebLead) ? P[CelebLead].Pos : PV2(Ball.Pos);
+	// walking / jogging at Speed toward To (draws the locomotion takes: Gait advances with MovePlayers' cadence); true = there
+	auto MoveTo = [&](FPFPlayer& Pl, FVector2D To, float Speed, float Stop) -> bool
+	{
+		const FVector2D D = To - Pl.Pos; const float Dist = D.Size();
+		if (Dist < Stop) { Pl.Vel *= FMath::Exp(-Dt * 8.f); Pl.Pos += Pl.Vel * Dt; return true; }
+		const FVector2D Dir = PSafeN(D);
+		const float Want = Speed * FMath::Clamp(Dist / 1.5f, 0.3f, 1.f);
+		const float Cur = Pl.Vel.Size();
+		const float Sp = Cur < Want ? FMath::Min(Want, Cur + 12.f * Dt) : FMath::Max(Want, Cur - 10.f * Dt);
+		Pl.Vel = Dir * Sp; Pl.Pos += Pl.Vel * Dt;
+		Pl.Facing = PSafeN(FMath::Lerp(Pl.Facing, Dir, FMath::Min(1.f, Dt * 8.f)), Dir);
+		const float Vr = Sp / HeightScale;
+		Pl.Gait += (Sp < 2.2f ? 1.2f : FMath::Clamp(Vr / (0.8f + 0.44f * Vr), 1.3f, 1.95f)) * Dt;
+		return false;
+	};
 	for (FPFPlayer& Pl : P)
 	{
 		if (Pl.bSentOff) continue;
 		if (Pl.Act != EPFAct::Celebrate)
 		{
-			Pl.Vel *= FMath::Exp(-Dt * 6.f); Pl.Pos += Pl.Vel * Dt;
 			if (Pl.Act != EPFAct::None)
 			{
+				Pl.Vel *= FMath::Exp(-Dt * 6.f); Pl.Pos += Pl.Vel * Dt;
 				Pl.ActT += Dt;
 				if (Pl.ActT > Pl.ActLen)
 				{
 					OnActEnd(Pl); Pl.Act = EPFAct::None;
-					// the beaten keeper, up from his dive, holds his head
-					if (Pl.bKeeper && Pl.Team != GoalTeam) { Pl.Act = EPFAct::Celebrate; Pl.Clip = TEXT("dejected"); Pl.ActT = 0.f; Pl.ActLen = 99.f; }
+					// the beaten keeper (or a fallen defender), up from the ground, holds his head
+					if (Pl.Team != GoalTeam) { Pl.Act = EPFAct::Celebrate; Pl.Clip = TEXT("dejected"); Pl.ActT = 0.f; Pl.ActLen = 99.f; }
 				}
 			}
+			else if (Pl.bKeeper && Pl.Team == GoalTeam)
+			{
+				// the scorers' keeper walks back to his line, then turns to the play
+				const FVector2D Line(-AttackDir(Pl.Team) * (PHalfLen - 1.5f), 0.f);
+				if (MoveTo(Pl, Line, 1.6f, 1.f)) Pl.Facing = FVector2D(AttackDir(Pl.Team), 0);
+			}
+			else { Pl.Vel *= FMath::Exp(-Dt * 6.f); Pl.Pos += Pl.Vel * Dt; }
 			continue;
 		}
 		Pl.ActT += Dt;
-		const bool bScorer = Pl.Index == GoalScorer;
+		const bool bLead = Pl.Index == CelebLead;
 		if (Pl.Clip == TEXT("celeb_wait") && Pl.ActT >= 0.f) Pl.Clip = TEXT("celeb_run");
 		if (Pl.Clip == TEXT("celeb_run"))
 		{
 			FVector2D To = GoalRunTo;
-			if (!bScorer)
+			if (!bLead)
 			{
-				const float Ang = Pl.Index * 2.4f;   // each mate his own place round the scorer
-				To = ScorerPos + FVector2D(FMath::Cos(Ang), FMath::Sin(Ang) * 0.6f) * 1.1f;
+				// each chaser his own place round the scorer (a tight mob, under a metre), aimed a little ahead of him
+				const float Ang = Pl.Index * 2.4f;
+				const FVector2D Ahead = P.IsValidIndex(CelebLead) ? P[CelebLead].Vel * 0.35f : FVector2D::ZeroVector;
+				To = ScorerPos + Ahead + FVector2D(FMath::Cos(Ang), FMath::Sin(Ang) * 0.6f) * 0.9f;
 			}
 			const FVector2D D = To - Pl.Pos; const float Dist = D.Size();
-			const float Want = (bScorer ? 6.2f : 7.f) * FMath::Clamp(Dist / 2.f, 0.25f, 1.f);
-			if ((bScorer && (Dist < 0.5f || Pl.ActT > 2.8f)) || (!bScorer && Dist < 0.45f))
+			const float Want = (bLead ? 7.6f : 8.4f) * FMath::Clamp(Dist / 2.f, 0.25f, 1.f);
+			const bool bLeadDone = !P.IsValidIndex(CelebLead) || P[CelebLead].Clip == TEXT("celebrate");
+			if ((bLead && (Dist < 0.5f || Pl.ActT > 4.3f)) || (!bLead && Dist < 0.6f && bLeadDone))
 			{
-				Pl.Clip = TEXT("celebrate"); Pl.ActT = bScorer ? 0.f : 0.1f * (Pl.Index % 5);
-				if (!bScorer) Pl.Facing = PSafeN(ScorerPos - Pl.Pos, Pl.Facing);
+				Pl.Clip = TEXT("celebrate"); Pl.ActT = bLead ? 0.f : 0.1f * (Pl.Index % 5);
+				if (!bLead) Pl.Facing = PSafeN(ScorerPos - Pl.Pos, Pl.Facing);
 				else Pl.Facing = FVector2D(0, -1);   // to the camera
 				continue;
 			}
@@ -513,20 +576,60 @@ void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
 			Pl.Vel = Dir * Sp; Pl.Pos += Pl.Vel * Dt; Pl.Facing = Dir;
 			Pl.Gait += (Sp < 2.2f ? 1.2f : FMath::Clamp(Sp / 3.f, 1.3f, 2.3f)) * Dt;
 		}
+		else if (Pl.Clip == TEXT("celeb_jog"))
+		{
+			if (Pl.ActT < 0.f) { Pl.Vel *= FMath::Exp(-Dt * 6.f); Pl.Pos += Pl.Vel * Dt; continue; }
+			if (Pl.bRestAdded)
+			{
+				// joins the group: jogs to 3-5 m from it, then celebrates facing it
+				const float Ang = Pl.Index * 1.9f;
+				const FVector2D To = ScorerPos + FVector2D(FMath::Cos(Ang), FMath::Sin(Ang) * 0.7f) * (3.f + (Pl.Index % 3));
+				if (MoveTo(Pl, To, 4.2f, 0.6f)) { Pl.Clip = TEXT("celebrate"); Pl.ActT = 0.15f * (Pl.Index % 4); Pl.Facing = PSafeN(ScorerPos - Pl.Pos, Pl.Facing); }
+			}
+			else
+			{
+				// too far to join: jogs back toward his own half
+				const FVector2D To(-AttackDir(Pl.Team) * FMath::Clamp(FMath::Abs(Pl.Pos.X) * 0.5f, 6.f, 25.f), Pl.Pos.Y * 0.85f);
+				MoveTo(Pl, To, 2.6f, 0.8f);
+			}
+		}
+		else if (Pl.Clip == TEXT("dejected") || Pl.Clip == TEXT("dejected_walk"))
+		{
+			// the beaten side: hands on head for a moment (staggered), then a slow walk back toward halfway, stopping now and
+			// then with his hands on his head again
+			const float HoldFor = Pl.bKeeper ? 2.2f : 1.1f + 0.25f * (Pl.Index % 4);
+			if (Pl.ActT < HoldFor) { Pl.Clip = TEXT("dejected"); Pl.Vel *= FMath::Exp(-Dt * 6.f); Pl.Pos += Pl.Vel * Dt; continue; }
+			const bool bPause = FMath::Fmod(Pl.ActT - HoldFor + Pl.Index * 0.7f, 4.5f) > 3.4f;
+			Pl.Clip = bPause ? TEXT("dejected") : TEXT("dejected_walk");
+			const FVector2D To = Pl.bKeeper ? FVector2D(-AttackDir(Pl.Team) * (PHalfLen - 1.2f), 0.f)
+				: FVector2D(-AttackDir(Pl.Team) * FMath::Clamp(FMath::Abs(Pl.Pos.X) * 0.45f, 8.f, 30.f), Pl.Pos.Y * 0.8f);
+			if (bPause) { Pl.Vel *= FMath::Exp(-Dt * 8.f); Pl.Pos += Pl.Vel * Dt; }
+			else if (MoveTo(Pl, To, Pl.bKeeper ? 1.0f : 1.25f, 0.8f)) Pl.Clip = TEXT("dejected");
+		}
 		else
 		{
 			Pl.Vel *= FMath::Exp(-Dt * 8.f); Pl.Pos += Pl.Vel * Dt;
-			if (!bScorer && Pl.Team == GoalTeam && P.IsValidIndex(GoalScorer)) { Pl.Facing = PSafeN(ScorerPos - Pl.Pos, Pl.Facing); }
+			if (!bLead && Pl.Team == GoalTeam && P.IsValidIndex(CelebLead)) { Pl.Facing = PSafeN(ScorerPos - Pl.Pos, Pl.Facing); }
 		}
 	}
-	// the replay: the last 2.4 s of play at 0.7x, from the recorder (drawn only; the sim never reads it)
+	// the mob keeps its shape round the scorer (no man standing inside him)
+	if (P.IsValidIndex(CelebLead))
+		for (FPFPlayer& A : P)
+		{
+			if (A.Index == CelebLead || A.Act != EPFAct::Celebrate || A.Team != GoalTeam || A.Clip != TEXT("celebrate")) continue;
+			const FVector2D D = A.Pos - ScorerPos; const float L = D.Size();
+			if (L < 0.6f) A.Pos = ScorerPos + PSafeN(D, FVector2D(FMath::Cos(A.Index * 2.4f), FMath::Sin(A.Index * 2.4f))) * 0.6f;
+		}
+	// the replay, from the recorder (drawn only; the sim never reads it). v0.10.3 (fable_iss_advice_v3 P1.5): the last
+	// 5 s at 1x - the build-up, not just the finish - then the final 1.2 s again at 0.5x (was 2.4 s at 0.7x)
 	ReplayIdx = -1;
 	if (PhaseT >= GoalReplay0 && PhaseT < GoalFade0 && ReplayN > 4 && Replay.Num())
 	{
 		const int32 Cap = Replay.Num();
 		auto At = [&](int32 i) -> FSnap& { return Replay[((ReplayHead - ReplayN + i) % Cap + Cap) % Cap]; };
-		const float TEnd = At(ReplayN - 1).T, TStart = FMath::Max(At(0).T, TEnd - 2.4f);
-		const float Clock = TStart + (PhaseT - GoalReplay0) * 0.7f;
+		const float TEnd = At(ReplayN - 1).T, TStart = FMath::Max(At(0).T, TEnd - GoalReplayFull);
+		const float U = PhaseT - GoalReplay0, Full = TEnd - TStart;
+		const float Clock = U < Full ? TStart + U : FMath::Max(TStart, TEnd - GoalReplaySlow) + (U - Full) * GoalReplaySlowRate;
 		if (Clock > TEnd) PhaseT = GoalFade0;
 		else
 		{
@@ -539,16 +642,13 @@ void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
 	if (PhaseT >= GoalEnd)
 	{
 		GoalT = -1.f; ReplayIdx = -1; ReplayN = 0; FadeA = 1.f;
-		for (FPFPlayer& Pl : P) if (Pl.Act == EPFAct::Celebrate) { Pl.Act = EPFAct::None; Pl.Vel = FVector2D::ZeroVector; }
+		for (FPFPlayer& Pl : P) if (Pl.Act == EPFAct::Celebrate) { Pl.Act = EPFAct::None; Pl.Vel = FVector2D::ZeroVector; Pl.bRestAdded = false; }
 		PlaceForKickoff(KickoffTeam);
 		CamCenter = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, 0.f));
 		// v0.10 bug pass: a goal in the half's added seconds used to cut to a kick-off that was taken and whistled up at once
 		// (the half-time check runs on the first step of play); the whistle goes now, as the show ends
-		if (HalfT >= Setup.HalfSeconds)
-		{
-			if (Half == 1) { Phase = EPFPhase::HalfTime; PhaseT = 0; SetBanner(TEXT("HALF TIME"), 3.f); Sfx.Add(TEXT("whistle_long")); }
-			else { Phase = EPFPhase::FullTime; PhaseT = 0; SetBanner(TEXT("FULL TIME"), 3.f); Sfx.Add(TEXT("whistle_three")); }
-		}
+		if (HalfT >= HalfLenNow()) BlowHalf();   // v0.10.3: with the half's hidden added time
+		else if (!bOldAtmos) HeatMidT = 30.f;     // v0.10.3 (P1.1): the crowd stays up (mid) for 30 s after the kick-off
 	}
 }
 
@@ -630,8 +730,8 @@ bool PFPresent::DrawGoalOverlay(UCanvas* C, const FPFMatch& M, float U, float& O
 	bool bCard = false;
 	if (M.InReplay())
 	{
-		// REPLAY, top-left, blinking at 2 Hz
-		if (FMath::Fmod(T, 0.5f) < 0.32f) PixelText(C, TEXT("REPLAY"), 40 * U + PixelTextWidth(TEXT("REPLAY"), 7 * U) * 0.5f, 40 * U, 7 * U, FLinearColor(0.85f, 0.85f, 0.88f), FLinearColor(0.35f, 0.35f, 0.4f), FLinearColor(0, 0, 0, 0.6f));
+		// REPLAY, blinking at 2 Hz; v0.10.3 (play test E13): top-right, where the clock sits in play (the score stays top-left)
+		if (FMath::Fmod(T, 0.5f) < 0.32f) PixelText(C, TEXT("REPLAY"), W - 40 * U - PixelTextWidth(TEXT("REPLAY"), 7 * U) * 0.5f, 40 * U, 7 * U, FLinearColor(0.85f, 0.85f, 0.88f), FLinearColor(0.35f, 0.35f, 0.4f), FLinearColor(0, 0, 0, 0.6f));
 	}
 	else if (T >= 0.f)
 	{
@@ -655,7 +755,9 @@ bool PFPresent::DrawGoalOverlay(UCanvas* C, const FPFMatch& M, float U, float& O
 				if (A >= 1.f && A < 1.35f) { Sx = 1.15f; Sy = 0.85f; }   // squash on landing
 				const float Cx = W * 0.5f - Total * 0.5f + i * Step + 2.5f * Px + Fly * (1.f + 0.25f * i);
 				const float Cy = Y0 + 3.5f * Px;
-				const FLinearColor Face = bFlash ? White : Gold;
+				FLinearColor Face = bFlash ? White : Gold;
+				// v0.10.3 (fable_iss_advice_v3 P1.5, ISS cycles the hue): the faces cycle gold - white - orange at 6 Hz
+				if (!FPFMatch::bOldAtmos) { const FLinearColor Cyc[3] = { Gold, White, FLinearColor(1.f, 0.55f, 0.12f) }; Face = Cyc[(int32(T * 6.f) + i) % 3]; }
 				const float Al = FMath::Clamp(A * 1.5f, 0.f, 1.f);
 				PixelText(C, L[i], Cx, Cy - 3.5f * Px * Sy, Px, FLinearColor(Face.R, Face.G, Face.B, Al), FLinearColor(Orange.R, Orange.G, Orange.B, Al), FLinearColor(Navy.R, Navy.G, Navy.B, Navy.A * Al), Sx, Sy);
 			}
@@ -663,12 +765,18 @@ bool PFPresent::DrawGoalOverlay(UCanvas* C, const FPFMatch& M, float U, float& O
 		// the score, the scorers' digit ticking up with a pop
 		if (T >= FPFMatch::GoalScore0 && T < FPFMatch::GoalScoreEnd && M.GoalTeam >= 0)
 		{
-			const float SPx = FMath::RoundToFloat(H * 0.16f / 7.f);
-			const bool bNew = T >= FPFMatch::GoalScore0 + 0.3f;
+			// v0.10.3 (play test E06): the new score from the card's first frame (it showed the old one for 0.3 s, then ticked);
+			// the scorers' digit still pops. (E11: "the big numerals sit over the goalmouth"): smaller (11% of the height, was
+			// 16%), in the top band (12%, was 21%), and it fades after a second, so the celebration under it can be seen
+			const bool bOld = FPFMatch::bOldAtmos;
+			const float SPx = FMath::RoundToFloat(H * (bOld ? 0.16f : 0.11f) / 7.f);
+			const bool bNew = !bOld || T >= FPFMatch::GoalScore0 + 0.3f;
 			const int32 S0 = bNew ? M.Score[0] : M.GoalScoreWas[0], S1 = bNew ? M.Score[1] : M.GoalScoreWas[1];
-			const float Pop = bNew ? 1.f + 0.4f * FMath::Clamp(1.f - (T - FPFMatch::GoalScore0 - 0.3f) / 0.18f, 0.f, 1.f) : 1.f;
-			const float In = FMath::Clamp((T - FPFMatch::GoalScore0) / 0.12f, 0.f, 1.f);
-			const float Yc = H * 0.21f;   // v0.10 bug fix: above the celebration (was 0.40, over the scorer)
+			const float PopT = bOld ? FPFMatch::GoalScore0 + 0.3f : FPFMatch::GoalScore0 + 0.1f;
+			const float Pop = (bNew && T >= PopT) ? 1.f + 0.4f * FMath::Clamp(1.f - (T - PopT) / 0.18f, 0.f, 1.f) : 1.f;
+			const float Fade = bOld ? 1.f : FMath::Clamp(1.f - (T - FPFMatch::GoalScore0 - 1.2f) / 0.5f, 0.f, 1.f);
+			const float In = FMath::Clamp((T - FPFMatch::GoalScore0) / 0.12f, 0.f, 1.f) * Fade;
+			const float Yc = H * (bOld ? 0.21f : 0.12f);   // v0.10 bug fix: above the celebration (was 0.40, over the scorer)
 			const FLinearColor Face(1, 1, 1, In), Side(Blue.R, Blue.G, Blue.B, In), Sh(0, 0, 0.1f, 0.7f * In);
 			const float Gap = 9.f * SPx;
 			PixelText(C, TEXT("-"), W * 0.5f + SPx * 0.5f, Yc - 3.5f * SPx, SPx, Face, Side, Sh);
@@ -676,7 +784,7 @@ bool PFPresent::DrawGoalOverlay(UCanvas* C, const FPFMatch& M, float U, float& O
 			PixelText(C, FString::FromInt(S0), W * 0.5f - Gap, Yc - 3.5f * SPx * P0, SPx, Face, Side, Sh, P0, P0);
 			PixelText(C, FString::FromInt(S1), W * 0.5f + Gap, Yc - 3.5f * SPx * P1, SPx, Face, Side, Sh, P1, P1);
 			OutNameY = Yc + 5.f * SPx;
-			bCard = true;
+			bCard = Fade > 0.35f;   // the scorer's name goes with the card
 		}
 	}
 	if (M.FadeA > 0.f) PRect(C, 0, 0, W, H, FLinearColor(0, 0, 0, FMath::Clamp(M.FadeA, 0.f, 1.f)));

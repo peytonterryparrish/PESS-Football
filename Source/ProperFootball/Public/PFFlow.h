@@ -66,6 +66,15 @@ public:
 	UPROPERTY() TMap<FName, TObjectPtr<class USoundBase>> Sounds;
 	UPROPERTY() TObjectPtr<class UAudioComponent> Music;
 	FName MusicName;
+	// v0.10.3 (fable_iss_advice_v3 P1.1, P2.8): the crowd bed follows the match's heat - the loop at three levels with a
+	// brighter roar cross-faded in when it is loud - and a chant layer (our own synthesised loops) in the calm spells
+	UPROPERTY() TObjectPtr<class UAudioComponent> CrowdHi;
+	UPROPERTY() TObjectPtr<class UAudioComponent> Chant;
+	float HeatMix = 0.f, CalmT = 0.f, ChantT = 0.f, ChantGap = 12.f;
+	EPFPhase PrevMatchPhase = EPFPhase::PreKick;
+	class USoundBase* FindSound(FName Name);
+	void CrowdMix(float Dt, const FPFMatch& M);
+	void StopCrowdLayers();
 	void StartFriendly();
 	void RunCareerTest(int32 Seasons);
 	void RunMatchTest(int32 N);
@@ -102,6 +111,7 @@ public:
 private:
 	void DrawTitle(UCanvas* C);
 	void DrawMatchHUD(UCanvas* C, const FPFMatch& M);
+	void DrawMatchStats(UCanvas* C, const FPFMatch& M, const FString& Title, float A);   // v0.10.3: half-time and full-time table
 	void DrawDots(UCanvas* C, const FPFMatch& M);
 	void DrawBackground(UCanvas* C, float Dim = 0.f);
 	void PickBackground(const FString& Collection = TEXT(""));

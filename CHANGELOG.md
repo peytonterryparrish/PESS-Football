@@ -1,5 +1,118 @@
 # Changelog
 
+## v0.10.3: atmosphere, fans, a more exciting match, one art style and the feet-first slide
+
+The owner asked for "the atmosphere more fun, the fans more fun, the match to feel a little bit more exhilarating". A Fable advisor studied a full ISS Deluxe match, including its sound, for the first time (`fable_iss_advice_v3`). We took design only: no ISS art, sound or music is used. `-pfoldatmos` brings back the v0.10.2 crowd, HUD, grass and whistle for A/B (with it the sim gives v0.10.2's numbers exactly).
+
+**The crowd follows the attack**
+- **Three crowd levels:** the match now has a crowd heat of calm, mid or loud.
+  - **Loud:** the attacking side has the ball (or the last touch) within 30 m of the goal line. It also goes loud for 1.5 s after any shot, for 2 s after a parry or a shot off the woodwork, at corners and at free kicks within 30 m, and for the whole goal show.
+  - **Mid:** for 30 s after a goal's kick-off, while a penalty is waited on, while the clock shows 0:00, and in the last 30 s of a half with one goal or less between the sides.
+  - **Calm:** 0.5 s after the keeper catches it, and at any other whistle.
+  - **No flicker:** loud stays on 2.5 s after the ball leaves the zone, and a swell lasts at least 3 s.
+- **Sound:** the crowd loop plays at 0.45, 0.7 or 0.9 of its old level. A new brighter, denser roar (`crowd_roar_loop`) fades in on top when it is loud. The mix moves 2.5 a second up and 1.5 a second down.
+- **Sim:** loud 43% of open play (ISS 40%; target 35–45%), 28 swells a match, median swell 3.7 s, mean calm gap 7.4 s. New log line: `PFSIM crowd`. Tuning switches: `-pfheatzone=` and `-pfheatexit=`.
+- **Chants:** in calm spells (calm for 3 s, then a restart or 20–40 s), one of three loops starts at about half the calm level: claps on a 0.55 s beat with a drum, a low horn drone, or a sung "oh-oh". It fades out in 0.4 s when the crowd goes loud and never plays during a goal.
+  - When the home side leads, chants come twice as often and last 1.5x longer.
+  - When a side is one goal down in the last 30 s, the clap chant plays 15% faster.
+- **New sounds:** all synthesised by `Tools/ue/synth_audio.py`. The roar is our own PixelLab crowd loop layered and brightened, plus synthesised voices. The others are `crowd_clap` (a 2.5 s round of applause), `chant_clap_loop`, `chant_horn_loop` and `chant_ohoh_loop`. They are imported to `/Game/PF/Audio` and the loops loop seamlessly.
+
+**Fans that never stand still**
+- **Pumping arms:** some fans always stand pumping both arms, two frames on a 0.7 s cycle, each on his own offset: 1 in 7 when calm, 1 in 4 at mid, 1 in 2 when loud.
+- **Standing rows:** when it is loud, the front two rows of the stand nearest the ball get up. The near-touchline stand's front two rows always stand.
+- **No more T-pose (screenshot fixes 2/3):** the "no!" frames are staggered up to 0.6 s per fan, and only half the fans go hands-on-head (the rest drop their head into their hands). Fan 0, whose arms-straight-out frame read as a T, and the back views never use those frames.
+- **At a goal:**
+  - The cheer ripples out from behind that goal at 20 m/s.
+  - The scorers' end flies big flags (3x size, 4 frames at 8 Hz, about every 10 m along its second row).
+  - Its front rows hold scarves overhead in the club's colours.
+  - The party lasts 9 s (was 5).
+
+**Near misses and saves are events**
+- **Near miss:** a shot past the post by under 4 m, or under 1.5 m over the bar, gets a crowd "ooh", the shooting side's fans clutch their heads, the shooter holds his head for 1 s, the camera shakes 3 px, and the crowd stays loud through the whistle (0.5 a match in the sim).
+- **Post or bar:** a 0.06 s freeze, a 6 px shake, and applause 1.5 s after the "ooh".
+- **Diving save:** a 0.05 s freeze. A catch gets applause; a parry keeps the crowd loud for 2 s while the rebound is live.
+- **No more dark SAVE! box:** it is now small "SAVE!" letters rising over the keeper for 0.8 s.
+
+**Clock and added time**
+- **Count-down clock:** the clock counts down each half in real seconds (`2:30`). The last 10 s are red. At 0:00 it holds in red, blinking at 2 Hz. The big screen counts down with it.
+- **Hidden added time:** +3 s a goal, +2 s a booking, +1.5 s any other foul. That total is held to 6–25 s (for a 150 s half), then 0–6 s of chance is added. The existing "let the attack finish" rule (8 s at most) still applies after that.
+- The goal card keeps match minutes ("67'").
+
+**Banners**
+- **Full-width band:** banners are a translucent blue-grey band across the screen, 8% of its height, centred 38% down. The letters fly in from the right 40 ms apart.
+- **Flashing:** FOUL, cards and PENALTY flash red/purple at 2 Hz.
+- **How long they stay:** fouls and cards 2 s; throw-ins, corners and goal kicks 1 s.
+
+**Goal show**
+- **Scorer and tally:** the scorer's name and his tally ("ASHCROFT  1 GOAL") sit under the GOAL letters from 0.6 s.
+- **Colours:** the letters cycle gold, white and orange at 6 Hz.
+- **Longer replay:** the last 5 s at 1x, so you see the build-up, then the final 1.2 s again at 0.5x (was 2.4 s at 0.7x). The recorder now keeps 6.25 s and the radar stays on.
+- **Length:** the show runs 12.7 s (was 9.7) and can still be skipped after 1.5 s. The crowd stays loud throughout, then at mid for 30 s.
+
+**Half-time and full-time scenes**
+- **Half-time:** "HALF TIME" for 2 s, then the players walk off toward the tunnel side for 4 s with the HUD hidden, a fade, and the first half's stats over the dimmed ground. A button skips it after 7.5 s; it ends by itself at 11 s. The pitch fades up for the second half.
+- **Full-time:** "FULL TIME" for 3 s, the score on the band for 2 s, then "<TEAM> WIN" or "DRAW" for 1.5 s.
+  - The winners celebrate and the losers hold their heads, and the camera eases to the winners.
+  - The home crowd roars if the home side won, and groans if it lost.
+  - The result table is now drawn over the final scene, dimmed, instead of a menu backdrop, and each side's scorers list scrolls when it has more than four.
+
+**The match**
+- **More goals from close chances:** an AI shot struck inside 12 m on target now beats the keeper outright 45% of the time, or 65% when he isn't set (moving, mid-action, or off the shot's line). Long shots are unchanged. Tuning switches: `-pfbeatset=` and `-pfbeatunset=`.
+- **Keeper holds longer:** the keeper now holds a catch 2.5–4 s before releasing it (was 1.4–2.6), so the crowd has a calm spell between swells.
+- **Last-minute push:** a side one goal down in the last 30 s pushes its shape 5 m higher, and the crowd stays at least at mid.
+
+**Screenshot fixes**
+- **1: rating numbers:** the numbers over players' heads are off in matches. Ratings stay on the name band.
+- **4: throw-in official:** the assistant stands 2.5 m along the line from the throw-in taker, not on his spot. Officials now keep moving during restarts.
+- **6: top-left score:** the score fades to 35% when a player runs under it. "57 OVR 68" moved to the pre-match card.
+- **7: radar:** the radar is 12.5% of the screen height (was 19%) and at most 31% of its width (was 36%).
+- **8: mowing stripes:** one light-dark pair is now 2 m (was 1 m).
+- **9: run-off:** the grass outside the lines is one flat, darker green.
+- **10: stand shadow:** a hard-edged band with one 0.6 m checker-dithered step, 28% darker (it was a soft 2.5 m gradient). This is in `M_PFPitch`, rebuilt from `Tools/ue/make_assets.py` (pitch material only).
+
+**Play test v1.0.3b fixes (`ArtWork/playtest_v103b_review/REVIEW.md`)**
+- **E05 goal celebrations:** the scorer (for an own goal, the attacker nearest the ball) sprints up to 30 m to the nearest corner flag, or to the near touchline in front of the crowd when the flag is far. The three nearest team-mates chase and mob him in their own celebrate takes, the rest of his side jog over (within 30 m) or head back, and his keeper walks back to his line. The beaten side hold their heads (staggered), then walk slowly back, stopping now and then with hands on head. Before, the run stopped after 12 m under the GOAL letters, only one or two mates reached him, and everyone else froze. The live part of the show is 1 s longer (replay from 6 s).
+- **E04 keeper dive:** a diving keeper is no longer handed the standing high-catch clip mid-air (that was the upright pop). A held dive lands, lies on the ball for 0.6 s, gets up with the owner's `gk_getup` take over 0.55 s, then stands hugging it.
+- **E09 off-ball play:** a third defender closes the carrier in the passing lane to his nearest team-mate, the cover man sits 5.5 m goal-side (was 7), and a marker tracks a runner flat out. Players in their place shuffle a couple of metres (each on his own slow cycle), so nobody stands still for long. At throw-ins, goal kicks and free kicks the side taking it spreads into its shape on the ball, and everyone jogs there at up to 0.75 of their pace (was 0.6).
+- **E08 camera:** pans are capped at 900 px/s at 1080p (up to 1.4x only while the ball is about to leave the screen), with eased speed changes of at most 2,600 px/s each second. A ball in the air is framed between where it is and where it lands; a rolling one is led by 0.45 s. The goal replay cuts to its first frame, then pans under the same cap.
+- **E01 referee kit clash:** when either side's shirt is dark, the officials' black shirts are recoloured at load to yellow (green if a side wears yellow, red if both). Hair, skin, shorts and socks are unchanged. Test hook: `-pfrefkit=1|2|3`.
+- **S08 floating referee:** the officials' run cycle never advanced, so every running frame was `run_contactR`, whose east/west view is drawn 16 px off the ground. They now step through the cycle, and every locomotion frame is lowered so its lowest pixel sits on the pivot (players' runs keep up to 2 px of bounce). This also fixes the camera-facing player frames that floated.
+- **E06 / E11 score:** the HUD and the goal card show the new score from the moment the ball goes in. The card is smaller (11% of the height, was 16%), sits in the top band, and fades after about 1 s so the celebration can be seen.
+- **E02 score plate:** a dark translucent plate with stepped corners sits behind the top-left badges and score.
+- **E10 clock:** the count-down stays (as chosen in the ISS study above). Under it, a small match-minute tag ("67'") uses the same minute as the goal card, events and half-time sheet. In added time it reads "45+1'" / "90+2'" in orange while the clock holds at 0:00, and goals and red cards in added time are logged that way.
+- **E03 names:** friendly squads draw names from their club's own seed, so clubs no longer share the same few. There are no repeated surnames in a squad or in a match. Real players' surnames are gone (Vidic, Petrov, Bellamy, Costa, Rossi) and the pool is about twice as big.
+- **E13 replay:** the score stays on screen through the replay. REPLAY moved to the top right.
+- **Not done:** E07 (empty goal in a replay): not confirmed in live play. E12 (HUD over the bottom of the pitch): not in scope. Career squads keep their saved names, so two players in one career match can still share a surname.
+
+**Checks**
+- **20-match sim:**
+  - **Before:** 2.40 goals a match, 14.4 shots, 0 stuck.
+  - **After:** 2.75 goals, 13.9 shots, 0 stuck; crowd loud 43%.
+  - **After the play-test fixes:** 2.90 goals, 16.6 shots, 0 stuck; crowd loud 46%.
+- **Test hook:** `-pfhalflen=S` sets the friendly's half length (for clock, half-time and full-time captures).
+- **Not done:** voice calls (item 9). Anything that needs new sprite art.
+
+**The feet-first slide (owner's pick)**
+- The owner's Best from the new slide page (slide5 take 21): he runs in, plants, sits down onto his hip with his torso upright and skids boot first, the lead leg straight out along the grass, one hand planted by his hip. It is drawn on a hand-laid skeleton (`Tools/pixellab/slide5.py`) and is side-on only (the game draws slides east or west).
+- In game the slide starts at the take's drop (frame 3 of 12), so the run-in doesn't flash past; the skid holds for most of the tackle.
+- The turf thrown up by slides and keeper landings drew as pale grey-white specks (its colours were linear values); it is now dark turf green and earth brown.
+
+**One art style in every direction (owner: "the art style starts to change... on some of the different directions")**
+- A style audit measured and eyeballed all 445 approved takes against each direction's base rotation (`ArtWork/audit_v103b/STYLE.md`, sheets in `sheets/`).
+- The root cause: the a030 and a060 base rotations (and their mirrors) had a blank pale face and a red eye bar on both bodies, and every take in those directions started from them. Their faces were redrawn on PixelLab.
+- 154 takes were redrawn in the base style. Mostly they were repainted on the take's own skeleton from the repaired base frame, so motion, timing and contact frames are kept. Facing faults (north and a150 kicks turning side-on, a030/a060 kicks swinging back) were redrawn from the approved east take's motion turned to the view. The cartoon heads, dark eye bands, lime shorts and flat skin of the earlier regenerations are gone.
+- Pink-red key leaks on hands, knees and white shirts were recoloured, and the dejected hands-on-head shirt no longer draws maroon. 10 single frames were repaired (arm smears, ghost legs, a ball in the hand).
+- Still off (5): corner_17 a030, corner_08/12 a150 (a raised fist reads as a ball), and the keeper's gk_goalkick2 a030/a060 (kept as before).
+
+**Play test (12 matches, about 3 hours of AI v AI with recorded bursts)**
+- First pass, 8 matches (`ArtWork/playtest_v103b_review/REVIEW.md`): 26 findings, fixed as listed above and below. Second pass on the fixed build, 5 matches (`REVIEW2.md`): the pink kit leak, floating referee, keeper dive, score plate, replay score and missing keeper are confirmed fixed, and the celebration, score update and goal card were checked live with `-pfpresshots`.
+- The top-left score now fades only to 70% under a passing player (35% made it unreadable once it had a plate).
+- `Tools/ue/playtest.sh` retries a match whose editor hangs at start-up (it happened while other heavy jobs ran).
+- Sim, 20 matches: 2.90 goals and 16.6 shots a match, 0 stuck (v0.10.2: 2.40 goals).
+- Not fixed yet: the free-kick wall stands in single file, there are two clocks (count-down and minute tag), white socks read grey on the far leg, and Arsenal's red draws maroon.
+
+**PixelLab:** $91.71 this round ($270.45 → $178.74): the slide pages, the sprite audit, the style pass and its second round.
+
 ## v0.10.2 (2026-11-28): round 3 picks in the game, feet-first slides to pick
 
 The owner marked round 3. Every take marked Best is now built in all 12 directions and played in matches. The owner rejected every slide take as a head-first dive, so there are new feet-first takes to pick.

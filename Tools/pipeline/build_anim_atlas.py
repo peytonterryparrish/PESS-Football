@@ -31,7 +31,8 @@ EV = {"pass": None, "shot": None, "volley": None, "gk_goalkick": None, "gk_punt"
       "gk_throw": 0.55, "gk_dive_low": 0.35, "gk_dive_high": 0.35, "gk_catch": 0.4, "gk_high": 0.45, "gk_scoop": 0.4, "chest": 0.4,
       "fall": 0.3, "gk_punch": 0.45,
       # v0.10.2 round-3 picks: kicks at the widest frame; a block at its stretch
-      "through": None, "cross": None, "corner": None, "gk_goalkick2": None, "gk_punt2": None, "block": 0.45}
+      "through": None, "cross": None, "corner": None, "gk_goalkick2": None, "gk_punt2": None, "block": 0.45,
+      "slide": 0.42}   # v0.10.3: the owner's feet-first slide (slide5 take 21), side-on only
 
 DIRS_OK = os.path.join(ROOT, "Tools", "pipeline", "anim_dirs_ok.json")
 EV_TAB = os.path.join(ROOT, "Tools", "pipeline", "anim_ev.json")   # by-eye contact frames, valid while the take's seed matches

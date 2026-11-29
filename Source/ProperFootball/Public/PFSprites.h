@@ -17,6 +17,9 @@ struct FPFFrame
 	FVector2D UV1 = FVector2D::ZeroVector;   // bottom-right
 	bool bFlip = false;
 	bool bValid = false;
+	// v0.10.3 (play test S08): sprite pixels the drawn feet sit above the pivot in a locomotion frame (the referee's
+	// run frames were baked up to 16 px high); Draw lowers the frame by this much so the feet meet the shadow
+	int8 Lift = 0;
 };
 
 // v0.9.9: an approved animation (Tools/pipeline/build_anim_atlas.py): frames "<anim>_fNN", played at Dt a frame,
@@ -45,6 +48,7 @@ struct FPFSpriteSet
 	FVector2D Pivot = FVector2D(48, 88);   // feet, in cell pixels
 	FVector2D AtlasPx = FVector2D(1, 1);
 	bool bKitKeyed = false;       // kit pixels carry key colours that the sprite material recolours
+	TArray<uint8> Raw; int32 RawW = 0, RawH = 0;   // v0.10.3: officials keep their decoded atlas (the referee's change kit)
 	TMap<FName, FPFFrame> Frames; // "dir/pose"
 	TSet<FName> Poses;
 	TMap<FName, FVector2D> Hands; // v0.8: "dir/pose" -> ball centre in cell pixels for ball-in-hands frames (<id>_hands.json)

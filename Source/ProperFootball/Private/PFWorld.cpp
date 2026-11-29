@@ -79,12 +79,23 @@ namespace PFWorld
 			TEXT("Lee"), TEXT("Marcus"), TEXT("Neil"), TEXT("Paul"), TEXT("Rob"), TEXT("Ryan"), TEXT("Scott"), TEXT("Shaun"), TEXT("Steve"), TEXT("Tom"), TEXT("Wayne"), TEXT("Ade"),
 			TEXT("Kofi"), TEXT("Luis"), TEXT("Marek"), TEXT("Nico"), TEXT("Olly"), TEXT("Rio"), TEXT("Sol"), TEXT("Tony"), TEXT("Zak"), TEXT("Callum"), TEXT("Dean"), TEXT("Ellis"), TEXT("Femi"),
 			TEXT("Harvey"), TEXT("Ian"), TEXT("Jonjo"), TEXT("Kev"), TEXT("Lenny"), TEXT("Mo"), TEXT("Nathan"), TEXT("Phil"), TEXT("Reece"), TEXT("Stuart"), TEXT("Theo"), TEXT("Vince"), TEXT("Wes") };
+		// v0.10.3 (play test E03: "Petrov, Vidic, Pickering, Rowntree and Underhill appear for nearly every club ... Vidic is a
+		// real player's name"): real footballers' surnames are out (Vidic, Petrov, Bellamy, Costa, Rossi) and the pool is about
+		// twice as big (fictional, mostly northern English); FriendlyTeam draws each club's names from its own seed
 		static const TCHAR* Last[] = { TEXT("Ashworth"), TEXT("Bramley"), TEXT("Calloway"), TEXT("Danbury"), TEXT("Ellison"), TEXT("Fenwick"), TEXT("Gristwood"), TEXT("Hartigan"), TEXT("Ingleby"),
 			TEXT("Jessop"), TEXT("Kettering"), TEXT("Lomax"), TEXT("Marlow"), TEXT("Netherton"), TEXT("Okafor"), TEXT("Pemberton"), TEXT("Quarmby"), TEXT("Rowntree"), TEXT("Sowerby"), TEXT("Thwaite"),
-			TEXT("Underhill"), TEXT("Varley"), TEXT("Whitlock"), TEXT("Yardley"), TEXT("Ashcroft"), TEXT("Bellamy"), TEXT("Crowther"), TEXT("Dunmore"), TEXT("Eastwood"), TEXT("Fairclough"),
+			TEXT("Underhill"), TEXT("Varley"), TEXT("Whitlock"), TEXT("Yardley"), TEXT("Ashcroft"), TEXT("Crowther"), TEXT("Dunmore"), TEXT("Eastwood"), TEXT("Fairclough"),
 			TEXT("Garside"), TEXT("Holroyd"), TEXT("Illingworth"), TEXT("Kenyon"), TEXT("Lister"), TEXT("Mensah"), TEXT("Norcross"), TEXT("Oduya"), TEXT("Pickering"), TEXT("Radcliffe"),
-			TEXT("Shacklock"), TEXT("Tranter"), TEXT("Walmsley"), TEXT("Adeyemi"), TEXT("Brennan"), TEXT("Costa"), TEXT("Duffy"), TEXT("Haddock"), TEXT("Kowalski"), TEXT("Lindqvist"),
-			TEXT("Mbeki"), TEXT("Novak"), TEXT("O'Rourke"), TEXT("Petrov"), TEXT("Rossi"), TEXT("Sandoval"), TEXT("Tiernan"), TEXT("Vidic"), TEXT("Wainwright"), TEXT("Akinola"), TEXT("Byrne") };
+			TEXT("Shacklock"), TEXT("Tranter"), TEXT("Walmsley"), TEXT("Adeyemi"), TEXT("Brennan"), TEXT("Duffy"), TEXT("Haddock"), TEXT("Kowalski"), TEXT("Lindqvist"),
+			TEXT("Mbeki"), TEXT("Novak"), TEXT("O'Rourke"), TEXT("Sandoval"), TEXT("Tiernan"), TEXT("Wainwright"), TEXT("Akinola"), TEXT("Byrne"),
+			TEXT("Ackroyd"), TEXT("Allerton"), TEXT("Appleyard"), TEXT("Birtwistle"), TEXT("Blenkinsop"), TEXT("Bottomley"), TEXT("Brearley"), TEXT("Cawthorne"), TEXT("Clegg"),
+			TEXT("Cottam"), TEXT("Dewhurst"), TEXT("Drabble"), TEXT("Entwistle"), TEXT("Fothergill"), TEXT("Gaukroger"), TEXT("Greenhalgh"), TEXT("Haworth"), TEXT("Hepworth"),
+			TEXT("Horsfall"), TEXT("Ibbotson"), TEXT("Kershaw"), TEXT("Lightfoot"), TEXT("Lumb"), TEXT("Midgley"), TEXT("Mottram"), TEXT("Murgatroyd"), TEXT("Nuttall"),
+			TEXT("Oldroyd"), TEXT("Ormerod"), TEXT("Pilling"), TEXT("Pollard"), TEXT("Quayle"), TEXT("Ramsbottom"), TEXT("Rishworth"), TEXT("Scargill"), TEXT("Sutcliffe"),
+			TEXT("Tattersall"), TEXT("Thistlethwaite"), TEXT("Turton"), TEXT("Uttley"), TEXT("Wadsworth"), TEXT("Whiteley"), TEXT("Wolstenholme"), TEXT("Ackerley"), TEXT("Bancroft"),
+			TEXT("Crabtree"), TEXT("Fawcett"), TEXT("Gledhill"), TEXT("Halliwell"), TEXT("Holgate"), TEXT("Inskip"), TEXT("Jowett"), TEXT("Kitching"), TEXT("Mellor"),
+			TEXT("Naylor"), TEXT("Ogden"), TEXT("Priestley"), TEXT("Raistrick"), TEXT("Sedgwick"), TEXT("Shuttleworth"), TEXT("Thackray"), TEXT("Adewale"), TEXT("Balogun"),
+			TEXT("Mwangi"), TEXT("Osei"), TEXT("Quigley"), TEXT("Rourke"), TEXT("Tolan"), TEXT("Varga"), TEXT("Zelenko") };
 		const FString L = Last[R.Int(UE_ARRAY_COUNT(Last))];
 		const FString F = First[R.Int(UE_ARRAY_COUNT(First))];
 		return bFull ? F + TEXT(" ") + L : FString::Printf(TEXT("%c. %s"), F[0], *L);
@@ -168,11 +179,19 @@ namespace PFWorld
 		const int32 Base = 46 + C.Tier * 6;    // tier 1 ~52, tier 5 ~76
 		const TArray<FString>& OS = OutfieldSprites();
 		const TArray<FString>& KS = KeeperSprites();
+		// v0.10.3 (play test E03): the names come from the club's own seed (the same squad names every match; no surname twice
+		// in the squad), not the match's (which gave every club the same few); FPFMatch::Init keeps them unique across both sides
+		PF::FRng NameR(uint64(GetTypeHash(C.Slug.IsEmpty() ? C.Name : C.Slug)) * 2654435761ull + 97);
+		T.bGenNames = true;
+		TSet<FString> Used;
+		auto Sur = [](const FString& N) { FString L, R; return N.Split(TEXT(" "), &L, &R, ESearchCase::IgnoreCase, ESearchDir::FromEnd) ? R : N; };
 		for (int32 i = 0; i < 11; ++i)
 		{
 			FPFPlayerSetup P;
 			P.Role = Roles[i]; P.Slot = Slots[i]; P.Number = i + 1;
-			P.Name = RandomName(R);
+			P.Name = RandomName(NameR);
+			for (int32 k = 0; k < 40 && Used.Contains(Sur(P.Name)); ++k) P.Name = RandomName(NameR);
+			Used.Add(Sur(P.Name));
 			P.Stats = RollStats(R, Base + R.Int(25) - 12, P.Role);   // v0.9.2: a real spread inside a squad (+-12)
 			P.Sprite = P.Role == EPFRole::GK ? (KS.Num() ? KS[R.Int(KS.Num())] : (OS.Num() ? OS[0] : TEXT("O01"))) : (OS.Num() ? OS[R.Int(OS.Num())] : TEXT("O01"));
 			T.XI.Add(P);
