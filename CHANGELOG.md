@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.10.4: one clock, a proper wall, true kit colours, the last off-style takes
+
+**One clock.** v0.10.3 showed a count-down (1:02) over a match-minute tag (27'), two times that meant different things. Now there is one clock: the match time counting up like a broadcast ("67:12"). It holds at 45:00 / 90:00 through the hidden added time, with "+N" beside it in blinking orange ("90:00 +2"); the last 10 real seconds of normal time are red. The stadium's big screen shows the same time.
+
+**Free-kick wall.** The wall stood 0.62 m apart on one line and drew on screen as a single-file "totem" with stacked heads. Now the men stand 0.95 m apart, every other one half a step deeper, each turned slightly towards the ball, so each body reads on its own.
+
+**Kit colours** (the sprite material, `Tools/ue/make_assets.py`):
+- **White socks:** most sock pixels sit in the art's 0.78 shade band and the far leg in the 0.55 band, so white socks drew grey. Shadows now ease off on light kits, so white keeps only a soft shade.
+- **Dark kits:** a very dark kit is lifted towards its menu-jersey tone, keeping the hue. Kerrsden's 2005-06 redcurrant (the Arsenal slot) drew dark brown and now reads wine red.
+- **Mid-tone kits** are shaded a little less hard too.
+
 ## v0.10.3: atmosphere, fans, a more exciting match, one art style and the feet-first slide
 
 The owner asked for "the atmosphere more fun, the fans more fun, the match to feel a little bit more exhilarating". A Fable advisor studied a full ISS Deluxe match, including its sound, for the first time (`fable_iss_advice_v3`). We took design only: no ISS art, sound or music is used. `-pfoldatmos` brings back the v0.10.2 crowd, HUD, grass and whistle for A/B (with it the sim gives v0.10.2's numbers exactly).

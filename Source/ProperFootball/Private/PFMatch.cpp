@@ -645,8 +645,10 @@ void FPFMatch::PlaceForRestart()
 			for (int32 i = 0; i < N && i < Cand.Num(); ++i)
 			{
 				FPFPlayer& W = P[Cand[i]];
-				W.Pos = RestartSpot + Dir * 9.2f + Lat * ((i - (N - 1) * 0.5f) * 0.62f);
-				W.Facing = -Dir; W.Vel = FVector2D::ZeroVector; W.Wish = FVector2D::ZeroVector;
+				// v0.10.4 (play test N02: the wall drew as a single-file "totem", heads stacked): spread wider across the line
+				// to goal and stagger every other man half a step deeper, so each body reads on its own on screen
+				W.Pos = RestartSpot + Dir * (9.2f + (i & 1) * 0.45f) + Lat * ((i - (N - 1) * 0.5f) * 0.95f);
+				W.Facing = SafeN(-Dir + Lat * ((i - (N - 1) * 0.5f) * 0.12f), -Dir); W.Vel = FVector2D::ZeroVector; W.Wish = FVector2D::ZeroVector;
 				Wall.Add(W.Index);
 			}
 		}
@@ -4354,8 +4356,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		const bool bScoreWas = GoalT >= 0.f && GoalT < GoalScore0 + 0.3f;   // v0.10 bug fix: in step with the HUD's score card
 		CrowdV.Screen1 = FString::Printf(TEXT("%s %d-%d %s"), *Setup.Home.Short.Left(3), bScoreWas ? GoalScoreWas[0] : Score[0], bScoreWas ? GoalScoreWas[1] : Score[1], *Setup.Away.Short.Left(3));
 		CrowdV.Screen2 = FString::Printf(TEXT("%02d:%02d"), FMath::FloorToInt(MatchClock), FMath::FloorToInt(FMath::Fmod(MatchClock, 1.f) * 60.f));
-		// v0.10.3: the screen counts down with the HUD; the crowd's heat, time and the goal's end for the fans
-		if (!bOldAtmos) { const int32 L = FMath::CeilToInt(ClockLeft()); CrowdV.Screen2 = FString::Printf(TEXT("%d:%02d"), L / 60, L % 60); }
+		// v0.10.4: the screen shows the same match time as the HUD (one clock, play test N03); the crowd's heat and time for the fans
 		CrowdV.Heat = CrowdHeat; CrowdV.Time = AtmosTime; CrowdV.bOld = bOldAtmos;
 		CrowdV.MoodLen = CrowdMood > 0 ? (bOldAtmos ? 5.f : 9.f) : 2.f;
 		CrowdV.GoalX = (Phase == EPFPhase::Goal && GoalTeam >= 0) ? float(AttackDir(GoalTeam)) : 0.f;

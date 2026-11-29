@@ -1,0 +1,29 @@
+N01 cells 487 atlas (1920, 2400) takes {'south/run': 0, 'south/sprint_walk': 0, 'south/dribble': 0, 'south/tackle': 0, 'south/kick': 0, 'south/misc': 0, 'south/arc_kick': 0, 'south/real_run': 0, 'south/real_sprint': 0, 'south/real_dribble': 0, 'south-east/run': 0, 'south-east/sprint_walk': 0, 'south-east/dribble': 0, 'south-east/tackle': 0, 'south-east/kick': 0, 'south-east/misc': 0, 'south-east/arc_kick': 0, 'south-east/real_run': 0, 'south-east/real_sprint': 0, 'south-east/real_dribble': 0, 'east/run': 0, 'east/sprint_walk': 0, 'east/dribble': 0, 'east/tackle': 0, 'east/kick': 0, 'east/misc': 0, 'east/arc_slide': 0, 'east/arc_kick': 0, 'east/real_run': 0, 'east/real_sprint': 0, 'east/real_dribble': 0, 'north-east/run': 0, 'north-east/sprint_walk': 0, 'north-east/dribble': 0, 'north-east/tackle': 0, 'north-east/kick': 0, 'north-east/misc': 0, 'north-east/arc_kick': 0, 'north-east/real_run': 0, 'north-east/real_sprint': 0, 'north-east/real_dribble': 0, 'north/run': 0, 'north/sprint_walk': 0, 'north/dribble': 0, 'north/tackle': 0, 'north/kick': 0, 'north/misc': 0, 'north/arc_kick': 0, 'north/real_run': 0, 'north/real_sprint': 0, 'north/real_dribble': 0}
+NK1 cells 174 atlas (1920, 864) takes {'south/gk_stand': 0, 'south/gk_dist': 0, 'south/gk_move': 0, 'south/gk_push': 0, 'south-east/gk_stand': 0, 'south-east/gk_dist': 0, 'south-east/gk_move': 0, 'east/gk_stand': 0, 'east/gk_dist': 0, 'east/gk_move': 0, 'north-east/gk_stand': 0, 'north-east/gk_dist': 0, 'north-east/gk_move': 0, 'north/gk_stand': 0, 'north/gk_dist': 0, 'north/gk_move': 0}
+N01 cells 3990 atlas (8064, 4608) anims {'block_00': (9, 4), 'block_06': (9, 4), 'block_07': (9, 4), 'block_10': (9, 4), 'block_12': (9, 4), 'block_13': (9, 4), 'block_14': (9, 4), 'block_15': (9, 4), 'block_21': (9, 4), 'block_24': (9, 4), 'celebrate_01': (13, -1), 'celebrate_04': (13, -1), 'celebrate_05': (13, -1), 'celebrate_06': (13, -1), 'celebrate_07': (13, -1), 'celebrate_12': (13, -1), 'celebrate_13': (13, -1), 'chest': (9, 3), 'corner_00': (15, 10), 'corner_08': (15, 11), 'corner_10': (15, 10), 'corner_12': (15, 13), 'corner_17': (15, 13), 'corner_21': (15, 11), 'corner_22': (15, 9), 'cross_05': (11, 5), 'cross_06': (11, 9), 'cross_24': (11, 9), 'dribble': (8, -1), 'fall': (13, 4), 'header_02': (9, 4), 'header_16': (9, 4), 'idle': (8, -1), 'jockey': (8, -1), 'pass': (9, 7), 'pass_long_07': (11, 8), 'pass_long_20': (11, 9), 'pass_long_21': (11, 7), 'pass_short_01': (9, 5), 'pass_short_04': (9, 6), 'run': (8, -1), 'shot': (11, 9), 'sprint': (6, -1), 'stop_10': (9, -1), 'stop_22': (9, -1), 'tackle': (9, 4), 'through_ball': (9, 7), 'throwin': (11, 6), 'turn': (9, -1), 'volley': (9, 6), 'walk': (8, -1), 'slide': (12, 5)}
+  ev corner_00 {'south': 13, 'a030': 13, 'a060': 13, 'east': 10, 'a120': 13, 'a150': 7, 'north': 7} dirs_ok all
+  ev corner_08 {'south': 7, 'a030': 7, 'a060': 12, 'east': 11, 'a120': 13, 'a150': 11, 'north': 11} dirs_ok all
+  ev corner_10 {'south': 13, 'a030': 13, 'a060': 5, 'east': 10, 'a120': 13, 'a150': 13, 'north': 13} dirs_ok all
+  ev corner_12 {'south': 13, 'a030': 13, 'a060': 5, 'east': 13, 'a120': 13, 'a150': 12, 'north': 12} dirs_ok all
+  ev corner_17 {'south': 13, 'a030': 13, 'a060': 12, 'east': 13, 'a120': 12, 'a150': 9, 'north': 9} dirs_ok all
+  ev corner_21 {'south': 13, 'a030': 13, 'a060': 13, 'east': 11, 'a120': 12, 'a150': 12, 'north': 12} dirs_ok all
+  ev corner_22 {'south': 10, 'a030': 10, 'a060': 8, 'east': 9, 'a120': 13, 'a150': 11, 'north': 11} dirs_ok all
+  ev cross_05 {'south': 8, 'a030': 8, 'a060': 9, 'east': 5, 'a120': 7, 'a150': 8, 'north': 8} dirs_ok all
+  ev cross_06 {'south': 9, 'a030': 9, 'a060': 9, 'east': 9, 'a120': 8, 'a150': 8, 'north': 8} dirs_ok all
+  ev cross_24 {'south': 9, 'a030': 9, 'a060': 8, 'east': 9, 'a120': 9, 'a150': 9, 'north': 9} dirs_ok all
+  ev header_02 {'south': 4, 'a030': 4, 'a060': 4, 'east': 4, 'a120': 4, 'a150': 4, 'north': 4} dirs_ok all
+  ev header_16 {'south': 4, 'a030': 4, 'a060': 4, 'east': 4, 'a120': 4, 'a150': 4, 'north': 4} dirs_ok all
+  ev pass {'south': 7, 'a030': 7, 'a060': 7, 'east': 7, 'a120': 7, 'a150': 6, 'north': 6} dirs_ok all
+  ev pass_long_07 {'south': 9, 'a030': 9, 'a060': 9, 'east': 8, 'a120': 3, 'a150': 9, 'north': 9} dirs_ok all
+  ev pass_long_20 {'south': 6, 'a030': 6, 'a060': 6, 'east': 9, 'a120': 9, 'a150': 9, 'north': 9} dirs_ok all
+  ev pass_long_21 {'south': 9, 'a030': 9, 'a060': 4, 'east': 7, 'a120': 9, 'a150': 9, 'north': 9} dirs_ok all
+  ev pass_short_01 {'south': 7, 'a030': 7, 'a060': 3, 'east': 5, 'a120': 7, 'a150': 6, 'north': 6} dirs_ok all
+  ev pass_short_04 {'south': 4, 'a030': 4, 'a060': 3, 'east': 6, 'a120': 7, 'a150': 7, 'north': 7} dirs_ok all
+  ev shot {'south': 9, 'a030': 9, 'a060': 9, 'east': 9, 'a120': 8, 'a150': 7, 'north': 8} dirs_ok all
+  ev through_ball {'south': 6, 'a030': 6, 'a060': 6, 'east': 7, 'a120': 6, 'a150': 7, 'north': 7} dirs_ok all
+  ev volley {'south': 7, 'a030': 7, 'a060': 6, 'east': 6, 'a120': 5, 'a150': 5, 'north': 5} dirs_ok all
+NK1 cells 1127 atlas (4032, 2592) anims {'gk_catch': (9, 3), 'gk_dive_high_00': (15, 5), 'gk_dive_high_07': (15, 5), 'gk_dive_high_08': (15, 5), 'gk_dive_high_12': (15, 5), 'gk_dive_low': (15, 5), 'gk_getup_00': (11, -1), 'gk_getup_03': (11, -1), 'gk_getup_09': (11, -1), 'gk_getup_13': (11, -1), 'gk_getup_14': (11, -1), 'gk_goalkick': (17, 16), 'gk_goalkick2': (17, 16), 'gk_high': (9, 4), 'gk_hold_walk': (8, -1), 'gk_punch': (9, 4), 'gk_punt2_17': (11, 10), 'gk_punt2_18': (11, 9), 'gk_ready': (8, -1), 'gk_scoop': (9, 3), 'gk_throw': (9, 4)}
+N01: 84 animation hand anchors
+N01_v100: 84 animation hand anchors
+NK1: 1534 animation hand anchors
+NK1_v100: 915 animation hand anchors
