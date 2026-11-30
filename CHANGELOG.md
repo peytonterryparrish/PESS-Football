@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.11.0: English football, new menus, mods
+
+**92 English clubs in four divisions.** From the owner's NOV 28 art pack: Premier League 20, Championship 24, League One 24, League Two 24, each club with its new badge (`GameData/Badges/C001-C092`) and the four league emblems (`GameData/Leagues`). Clubs carry the pack's made-up names (no real club names appear on screen), invented cities and grounds, and kit colours from the pack's mapping. Promotion and relegation run 3/3/4 between the divisions. Rebuild the data with `Tools/pipeline/build_clubs_92.py`.
+
+**Manager career.** Every club now starts with a 24-player squad of made-up players (`GameData/Squads`). Starting a career offers **Starting squads** or **Random regens**, then a club picker with a tab per league (or a random club). Career mode stays endless: players retire and regens take their places. Careers saved before v0.11 won't load (save version 3).
+
+**Mods.** A `Mods` folder next to the game (or `-pfmods=<dir>`) overrides any club's name, short name, badge, kit colours, city, ground, league and starting squad without rebuilding. Broken files are logged and skipped. The guide is `MODDING.md`, with examples in `docs/mod_examples`.
+
+**New menus in the ISS Deluxe style.** Every front-end screen was rebuilt with the owner's UI art (`GameData/UI/nov28`, `Source/ProperFootball/Private/PFMenuKit.cpp`): title, main menu, friendly team select (P1 / CPU cards), options, pre-match, pause, full time, and every career screen. The manager hub follows a classic manager-mode layout: menu column, budget and board panel, next match card, team strength bars, last 5 results, inbox and a scrolling results ticker. `-pfmenushots` saves a screenshot of every screen (`ArtWork/menus_v011`).
+
+**Fixtures:** clubs alternate home and away. The old rule gave a club every first-half league game at home, or every one away. Now no club plays more than 2 home or away games in a row.
+
+**New player model (in progress):** 40 PixelLab takes per action are being made for character 1 of the new pack (45 field-player and keeper actions) and shown to the owner for approval. The match still uses the old player sprites until the approved takes are in.
+
 ## v0.10.5: a fair race, and a 2-hour play test
 
 **The other side no longer runs away from you.** The owner: "the other team is way faster and sprinting really hard ... It's really hard to play." There were three causes:

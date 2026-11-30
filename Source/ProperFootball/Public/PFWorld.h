@@ -8,18 +8,43 @@ struct FPFKitSet { FPFKit Home, Away, Keeper1, Keeper2; };
 
 struct FPFClub
 {
-	FString Id, Slug, Name, Short;
+	FString Id, Slug, Name, Short;   // Slug: the art key (fans, stadium plate); never shown
 	int32 Tier = 1;               // prestige 1..5
-	FString OrigDivision;         // 2005-06 placement (sets the starting division)
+	int32 League = 4;             // v0.11: 1 Premier Division .. 4 League Two (sets the career's starting division)
 	FPFKitSet Kits;
 	FString Badge, BadgeSmall, JerseyHome, JerseyAway;
 	FString Stadium;              // stadium art slug
+	FString City, StadiumName;    // v0.11: shown in career (moddable)
 };
+
+// v0.11: the four leagues (GameData/Leagues/leagues.json, moddable)
+struct FPFLeague { FString Id, Name, Short, Emblem; };
+
+// v0.11: one player of a club's starting squad (GameData/Squads/<id>.json or Mods/Squads/<id>.json), validated
+struct FPFSquadPlayer
+{
+	FString Name;
+	EPFRole Role = EPFRole::MID;
+	int32 Age = 24;
+	int32 Number = 0;             // 0 = give him a free shirt
+	FString Nationality;          // a region name (PFRegionName), "" = England
+	int32 Potential = -1;         // -1 = the game decides from age
+	FPFStats Stats;               // complete: missing fields are rolled from "overall" (or the club's level)
+};
+struct FPFSquadFile { FString Formation; TArray<FPFSquadPlayer> Players; FString Source; };
 
 namespace PFWorld
 {
-	const TArray<FPFClub>& Clubs();
+	// v0.11 modding: the user's Mods folder (packaged: next to the game's exe; editor/uncooked runs: <project>/Mods;
+	// -pfmods=<dir> overrides). Mods/clubs.json, Mods/leagues.json, Mods/Badges/<id>.png, Mods/Leagues/L<n>.png and
+	// Mods/Squads/<id>.json override the shipped data per club id. See MODDING.md.
+	FString ModsDir();
+	const TArray<FPFClub>& Clubs();   // shipped clubs with the user's mods merged in (by id)
 	const FPFClub* FindClub(const FString& Id);
+	const TArray<FPFLeague>& Leagues();   // 4 entries
+	// a club's starting squad: the mod file if valid, else the shipped one; false when neither gives 11+ players with a keeper.
+	// BaseOvr is the level used for players given without stats.
+	bool LoadSquad(const FString& ClubId, int32 BaseOvr, FPFSquadFile& Out);
 	FLinearColor Hex(const FString& H);
 	// Generated names: English-inspired, fictional.
 	FString RandomName(PF::FRng& R, bool bFull = false);

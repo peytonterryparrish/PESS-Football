@@ -113,4 +113,7 @@ def ui():
     print("ui sprites", n, "backgrounds", len(bgs))
 
 if __name__ == "__main__":
-    clubs(); font("type_score_glyph", "score"); font("type_squad_glyph", "squad"); ball(); ui()
+    # v0.11: the clubs, badges, leagues and squads come from Tools/pipeline/build_clubs_92.py (the 92-club NOV28 pack);
+    # clubs() (the 93 clubs of 2005-06) would overwrite them, so it only runs when asked: build_data.py --old-clubs
+    if "--old-clubs" in sys.argv: clubs()
+    font("type_score_glyph", "score"); font("type_squad_glyph", "squad"); ball(); ui()

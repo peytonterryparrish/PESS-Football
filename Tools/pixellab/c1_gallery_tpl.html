@@ -1,0 +1,128 @@
+<title>Superstar 96 Animation Casting</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: a casting board. Every take plays on its own patch of striped pitch and gets No / Yes / Best. */
+:root{--bg:#eef1ea;--card:#ffffff;--fg:#17201a;--muted:#5d6a60;--line:#d5dcd3;--grass:#3d7d3f;--grass2:#367238;--yes:#1f7a3a;--no:#b23a2e;--best:#a87200;--on:#ffffff;--accent:#1d5f8a;--claret:#7a2338;
+--disp:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121813;--card:#1b231d;--fg:#e6ece6;--muted:#97a59a;--line:#2c3a2f;--yes:#3fae60;--no:#e0604f;--best:#e0a72a;--on:#0d120e;--accent:#6fb3e0;--claret:#d0687f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121813;--card:#1b231d;--fg:#e6ece6;--muted:#97a59a;--line:#2c3a2f;--yes:#3fae60;--no:#e0604f;--best:#e0a72a;--on:#0d120e;--accent:#6fb3e0;--claret:#d0687f;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:30px}
+h1,h2,h3{font-family:var(--disp);text-wrap:balance;margin:0}
+h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.1}
+h2{font-size:1.5rem;color:var(--claret)}
+h3{font-size:1.15rem}
+p{margin:0;max-width:68ch;color:var(--muted)}
+.lab{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.count{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.85rem}
+.cy{color:var(--yes)}.cn{color:var(--no)}.cb{color:var(--best)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+button{font:inherit;cursor:pointer}
+.f{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:4px 12px;font-size:.85rem}
+.f[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.status{font-size:.8rem;color:var(--muted)}
+section{display:grid;gap:12px;scroll-margin-top:64px}
+.head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.done{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.done.ok{color:var(--best)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.nav{display:grid;gap:8px}
+.nav div{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.88rem}
+.nav a{color:var(--accent)}
+.nav a.ok{color:var(--best);font-weight:600}
+.c{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:grid}
+.c.v-yes{border-color:var(--yes);box-shadow:0 0 0 1px var(--yes)}
+.c.v-best{border-color:var(--best);box-shadow:0 0 0 2px var(--best)}
+.c.v-no canvas{opacity:.25}
+.pitch{background:repeating-linear-gradient(90deg,var(--grass) 0 24px,var(--grass2) 24px 48px);display:grid;place-items:center;aspect-ratio:1;max-width:100%}
+.pitch canvas{width:100%;height:auto;image-rendering:pixelated}
+.meta{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;gap:4px}
+.id{font-family:var(--mono);font-size:.8rem}
+.vb{display:flex;gap:3px}
+.vb button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:5px;padding:2px 6px;font-size:.72rem}
+.vb button:focus-visible,.f:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vb .y[aria-pressed="true"]{background:var(--yes);border-color:var(--yes);color:var(--on)}
+.vb .n[aria-pressed="true"]{background:var(--no);border-color:var(--no);color:var(--on)}
+.vb .b[aria-pressed="true"]{background:var(--best);border-color:var(--best);color:var(--on)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.how div{border-left:3px solid var(--line);padding-left:12px;display:grid;gap:2px}
+.how b{font-family:var(--disp)}
+.speed{display:flex;gap:6px;align-items:center;font-size:.85rem}
+@media (prefers-reduced-motion:no-preference){.c{transition:box-shadow .15s,border-color .15s}}
+</style>
+<div class="wrap">
+<header style="display:grid;gap:12px">
+<span class="lab">Superstar 96 · new player model · character 1</span>
+<h1>Pick the animations for the game</h1>
+<p>%%N%% PixelLab takes across %%ACTIONS%% actions for character 1 and his keeper. Each one starts from your own pose for that action and plays at game speed. Only takes marked <b>Best</b> go into the match engine. Mark two Bests on an action and the game gets both and mixes them. <b>Yes</b> and <b>No</b> are optional. Marks save as you go.</p>
+<div class="how">
+<div><b>One direction shown</b><span class="status">Each take is drawn facing the way your pose faces. Your Best is then drawn in all 12 directions and shown to you again before it goes in.</span></div>
+<div><b>Your kit as drawn</b><span class="status">Claret and sky blue as you made him. The game recolours the kit for each club afterwards.</span></div>
+<div><b>No ball drawn</b><span class="status">The game draws its own ball, so takes are made without one.</span></div>
+</div>
+<nav class="nav" id="nav"></nav>
+</header>
+<div class="bar">
+<span class="count" id="count"></span>
+<span class="status" id="status">Connecting…</span>
+<label class="speed" for="spd">Speed <select id="spd"><option value="1">Game speed</option><option value="0.5">Half speed</option><option value="0.25">Quarter speed</option></select></label>
+<div class="filters" role="group" aria-label="Show">
+<button class="f" data-f="all" aria-pressed="true">All</button>
+<button class="f" data-f="todo" aria-pressed="false">Actions without a Best</button>
+<button class="f" data-f="best" aria-pressed="false">Best only</button>
+</div>
+</div>
+<div id="board" style="display:grid;gap:34px"><p>Loading takes…</p></div>
+</div>
+<script>
+const votes={};let db=null,filter="all",speed=1,DATA=[];
+const $=s=>document.querySelector(s);
+const VALID=new Set(["yes","no","best"]);
+const sheets={},live=new Set();
+const tid=(a,n)=>a+"_"+String(n).padStart(2,"0");
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+ const groups=[["Field player",DATA.filter(d=>!d.keeper)],["Goalkeeper",DATA.filter(d=>d.keeper)]];
+ $("#nav").innerHTML=groups.map(([g,L])=>`<div><span class="lab">${g}</span>${L.map(d=>`<a href="#s-${d.a}" id="n-${d.a}">${esc(d.label)}</a>`).join("")}</div>`).join("");
+ $("#board").innerHTML=groups.map(([g,L])=>`<div style="display:grid;gap:28px"><h2>${g}</h2>${L.map(d=>`<section id="s-${d.a}" data-a="${d.a}"><div class="head"><h3>${esc(d.label)}</h3><span class="done" id="d-${d.a}"></span><span class="lab">${d.takes.length} takes${d.loop?" · loops":""}</span></div><div class="grid">${d.takes.map((t,r)=>{const id=tid(d.a,t.n);return `<div class="c" id="c-${id}" data-id="${id}" data-a="${d.a}"><div class="pitch"><canvas width="${d.cell}" height="${d.cell}" data-a="${d.a}" data-r="${r}" data-f="${t.f}" aria-label="${esc(d.label)} take ${t.n}"></canvas></div><div class="meta"><span class="id">#${t.n}</span><span class="vb"><button class="n" data-v="no" aria-pressed="false">No</button><button class="y" data-v="yes" aria-pressed="false">Yes</button><button class="b" data-v="best" aria-pressed="false">Best</button></span></div></div>`}).join("")}</div></section>`).join("")}</div>`).join("");
+ const io=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target;if(e.isIntersecting){live.add(c);load(c.dataset.a)}else live.delete(c)}),{rootMargin:"300px"});
+ document.querySelectorAll("canvas[data-a]").forEach(c=>io.observe(c));
+ paint();
+}
+function load(a){if(sheets[a])return;const im=new Image();sheets[a]=im;im.src="sheets/"+a+".png"}
+function tick(t){
+ for(const c of live){const d=DATA.find(x=>x.a===c.dataset.a),im=sheets[d.a];if(!im||!im.complete||!im.naturalWidth)continue;
+  const n=+c.dataset.f,hold=d.loop?0:4,k=Math.floor(t/1000/(d.dt/speed))%(n+hold),f=Math.min(k,n-1);
+  if(c._f===f&&c._im===im)continue;c._f=f;c._im=im;
+  const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.clearRect(0,0,d.cell,d.cell);x.drawImage(im,f*d.cell,+c.dataset.r*d.cell,d.cell,d.cell,0,0,d.cell,d.cell);}
+ requestAnimationFrame(tick)}
+function paint(){let y=0,n=0,b=0,t=0;
+ document.querySelectorAll('.c[data-id]').forEach(el=>{const v=votes[el.dataset.id]||"";t++;
+  if(v==="yes")y++;if(v==="no")n++;if(v==="best")b++;
+  el.className="c"+(v?" v-"+v:"");
+  el.querySelectorAll('.vb button').forEach(bt=>bt.setAttribute('aria-pressed',String(bt.dataset.v===v)));
+  el.hidden=filter==="best"&&v!=="best";});
+ let acts=0;DATA.forEach(d=>{const nb=d.takes.filter(t=>votes[tid(d.a,t.n)]==="best").length;if(nb)acts++;
+  const s=$("#d-"+d.a);if(s){s.textContent=nb?(nb>1?nb+" Bests":"Best picked"):"no Best yet";s.className="done"+(nb?" ok":"")}
+  const a=$("#n-"+d.a);if(a)a.className=nb?"ok":"";
+  const sec=$("#s-"+d.a);if(sec)sec.hidden=filter==="todo"&&nb>0;});
+ $('#count').innerHTML=`<span class="cb">${acts} of ${DATA.length} actions have a Best</span> · <span class="cb">${b} best</span> · <span class="cy">${y} yes</span> · <span class="cn">${n} no</span>`;}
+document.addEventListener('click',async e=>{
+ const f=e.target.closest('.f');if(f){filter=f.dataset.f;document.querySelectorAll('.f').forEach(x=>x.setAttribute('aria-pressed',String(x===f)));paint();return}
+ const bt=e.target.closest('.vb button');if(!bt)return;
+ const id=bt.closest('.c').dataset.id;const v=votes[id]===bt.dataset.v?"":bt.dataset.v;
+ votes[id]=v;paint();
+ if(db){try{await db.doc("picks/"+id).set({v,at:Date.now()});$('#status').textContent="Saved";}catch(err){$('#status').textContent="Not saved: this view can't write. Marks stay on this screen.";}}
+});
+$("#spd").addEventListener("change",e=>{speed=+e.target.value});
+fetch("data.json").then(r=>r.json()).then(d=>{DATA=d;render();requestAnimationFrame(tick)}).catch(()=>{$("#board").innerHTML="<p>The takes didn't load. Reload the page.</p>"});
+(async()=>{const t=setTimeout(()=>{$('#status').textContent="Marks stay on this screen only (no connection)."},10000);
+ try{db=await window.claude?.use?.("db");}catch(e){db=null}
+ if(!db){clearTimeout(t);$('#status').textContent="Marks stay on this screen only.";return}
+ db.collection("picks").onSnapshot(s=>{clearTimeout(t);s.docs.forEach(d=>{const v=d.data().v;votes[d.id]=VALID.has(v)?v:"";});paint();$('#status').textContent="Marks save automatically";},
+  ()=>{clearTimeout(t);$('#status').textContent="Couldn't load saved marks. New marks stay on this screen."});
+})();
+</script>

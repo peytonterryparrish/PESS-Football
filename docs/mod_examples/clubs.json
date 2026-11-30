@@ -1,0 +1,34 @@
+{
+  "clubs": [
+    {
+      "id": "C001",
+      "name": "Hollowbridge Athletic",
+      "short": "HBA",
+      "city": "Hollowbridge",
+      "stadium_name": "Kestrel Park",
+      "tier": 5,
+      "kits": {
+        "home": {
+          "shirt": "#C8102E",
+          "trim": "#FFFFFF",
+          "shorts": "#FFFFFF",
+          "socks": "#C8102E",
+          "pattern": "solid"
+        },
+        "away": {
+          "shirt": "#FFD100",
+          "trim": "#1D428A",
+          "shorts": "#1D428A",
+          "socks": "#FFD100",
+          "pattern": "vertical"
+        }
+      }
+    },
+    {
+      "id": "C092",
+      "name": "Stroudwick Town",
+      "badge": "my_new_badge.png",
+      "league": 4
+    }
+  ]
+}

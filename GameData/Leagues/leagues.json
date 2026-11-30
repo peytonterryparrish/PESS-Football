@@ -1,0 +1,30 @@
+[
+ {
+  "id": "L1",
+  "name": "Premier Division",
+  "short": "PREM",
+  "emblem": "GameData/Leagues/L1.png",
+  "emblem_small": "GameData/Leagues/L1_80.png"
+ },
+ {
+  "id": "L2",
+  "name": "The Championship",
+  "short": "CHAMP",
+  "emblem": "GameData/Leagues/L2.png",
+  "emblem_small": "GameData/Leagues/L2_80.png"
+ },
+ {
+  "id": "L3",
+  "name": "League One",
+  "short": "L1",
+  "emblem": "GameData/Leagues/L3.png",
+  "emblem_small": "GameData/Leagues/L3_80.png"
+ },
+ {
+  "id": "L4",
+  "name": "League Two",
+  "short": "L2",
+  "emblem": "GameData/Leagues/L4.png",
+  "emblem_small": "GameData/Leagues/L4_80.png"
+ }
+]

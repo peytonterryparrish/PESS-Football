@@ -25,6 +25,11 @@ echo "UAT exit $RC ($(( $(date +%s) - T0 )) s)"
 grep -a -E "Error:|error C|BUILD FAILED|BUILD SUCCESSFUL|AutomationTool exiting" "$LOG" | tail -8
 [ $RC -ne 0 ] && exit $RC
 mv "$OUT.staging/Windows" "$OUT" && rm -rf "$OUT.staging"
+# v0.11 modding: the guide beside the exe, and an empty Mods folder (the game reads <exe dir>/Mods) with examples it never reads
+cp "$REPO/MODDING.md" "$OUT/MODDING.md"
+mkdir -p "$OUT/Mods/_examples"
+cp -r "$REPO/docs/mod_examples/." "$OUT/Mods/_examples/"
+printf 'Put your mod files here (clubs.json, leagues.json, Badges\\, Leagues\\, Squads\\). See ..\\MODDING.md.\r\nThe _examples folder is never read: copy what you want out of it.\r\n' > "$OUT/Mods/README.txt"
 du -sh "$OUT"
 (cd "$(dirname "$OUT")" && rm -f "$(basename "$OUT").zip" && powershell.exe -NoProfile -Command "Compress-Archive -Path '$(cygpath -w "$OUT")\\*' -DestinationPath '$(cygpath -w "$OUT").zip' -CompressionLevel Optimal")
 ls -la "$OUT.zip"

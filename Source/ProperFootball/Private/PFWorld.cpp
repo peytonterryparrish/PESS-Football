@@ -1,6 +1,8 @@
 #include "PFWorld.h"
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 namespace PFWorld
 {
@@ -11,24 +13,135 @@ namespace PFWorld
 		return FLinearColor(C.R / 255.f, C.G / 255.f, C.B / 255.f, 1.f);
 	}
 
-	static int32 PatternOf(const FString& S)
+	// ------------------------------------------------------------------------------------------------ v0.11 modding
+	FString ModsDir()
 	{
+		static FString Dir;
+		if (!Dir.IsEmpty()) return Dir;
+		FString Over;
+		if (FParse::Value(FCommandLine::Get(), TEXT("pfmods="), Over) && !Over.IsEmpty()) Dir = FPaths::ConvertRelativePathToFull(Over);
+#if WITH_EDITOR
+		else Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Mods"));   // editor / uncooked runs
+#else
+		else Dir = FPaths::ConvertRelativePathToFull(FPaths::RootDir() / TEXT("Mods"));      // packaged: beside ProperFootball.exe
+#endif
+		FPaths::NormalizeDirectoryName(Dir);
+		UE_LOG(LogPF, Log, TEXT("PF mods folder: %s%s"), *Dir, FPaths::DirectoryExists(Dir) ? TEXT("") : TEXT(" (not present)"));
+		return Dir;
+	}
+
+	static bool ParseHex(const FString& In, FLinearColor& Out)
+	{
+		FString H = In.TrimStartAndEnd();
+		if (H.StartsWith(TEXT("#"))) H.RightChopInline(1);
+		if (H.Len() != 6) return false;
+		for (TCHAR Ch : H) if (!FChar::IsHexDigit(Ch)) return false;
+		Out = Hex(H);
+		return true;
+	}
+
+	static int32 PatternOf(const FString& In, bool& bValid)
+	{
+		const FString S = In.TrimStartAndEnd().ToLower();
+		bValid = true;
 		if (S == TEXT("vertical") || S == TEXT("stripes")) return 1;
 		if (S == TEXT("hoops") || S == TEXT("horizontal")) return 2;
 		if (S == TEXT("halves")) return 3;
+		// older art packs' patterns ("panel", "sleeves", ...) draw plain
+		bValid = S == TEXT("solid") || S == TEXT("plain") || S == TEXT("panel") || S == TEXT("sleeves") || S == TEXT("pinstripes") || S == TEXT("sash") || S == TEXT("quarters");
 		return 0;
 	}
 
-	static FPFKit KitFrom(const TSharedPtr<FJsonObject>& O)
+	static void MergeKit(FPFKit& K, const TSharedPtr<FJsonObject>& O, const FString& Ctx)
 	{
-		FPFKit K;
-		if (!O.IsValid()) return K;
-		K.Shirt = Hex(O->GetStringField(TEXT("shirt")));
-		K.Trim = Hex(O->GetStringField(TEXT("trim")));
-		K.Shorts = Hex(O->GetStringField(TEXT("shorts")));
-		K.Socks = Hex(O->GetStringField(TEXT("socks")));
-		K.Pattern = PatternOf(O->GetStringField(TEXT("pattern")));
-		return K;
+		if (!O.IsValid()) return;
+		struct FField { const TCHAR* Key; FLinearColor FPFKit::* M; };
+		static const FField Fields[] = { { TEXT("shirt"), &FPFKit::Shirt }, { TEXT("trim"), &FPFKit::Trim }, { TEXT("shorts"), &FPFKit::Shorts }, { TEXT("socks"), &FPFKit::Socks } };
+		for (const FField& F : Fields)
+		{
+			FString V;
+			if (!O->TryGetStringField(F.Key, V)) continue;
+			FLinearColor Cc;
+			if (ParseHex(V, Cc)) K.*F.M = Cc;
+			else UE_LOG(LogPF, Warning, TEXT("PF mod %s: %s \"%s\" is not a #RRGGBB colour, ignored"), *Ctx, F.Key, *V);
+		}
+		FString P;
+		if (O->TryGetStringField(TEXT("pattern"), P))
+		{
+			bool bOk = true;
+			const int32 Pat = PatternOf(P, bOk);
+			if (bOk) K.Pattern = Pat;
+			else UE_LOG(LogPF, Warning, TEXT("PF mod %s: pattern \"%s\" unknown (solid, vertical, hoops, halves), ignored"), *Ctx, *P);
+		}
+	}
+
+	// a badge / emblem image: a readable PNG, roughly square, 32..1024 px
+	static bool ValidBadge(const FString& Abs, FString& Why)
+	{
+		if (!FPaths::FileExists(Abs)) { Why = TEXT("file not found"); return false; }
+		if (!Abs.EndsWith(TEXT(".png"), ESearchCase::IgnoreCase)) { Why = TEXT("not a .png"); return false; }
+		TArray<uint8> Raw; int32 W = 0, H = 0;
+		if (!PF::LoadPngRaw(Abs, Raw, W, H) || W <= 0 || H <= 0) { Why = TEXT("not a readable PNG"); return false; }
+		if (W < 32 || H < 32 || W > 1024 || H > 1024) { Why = FString::Printf(TEXT("%dx%d px (must be 32 to 1024, 256x256 recommended)"), W, H); return false; }
+		if (FMath::Abs(W - H) > FMath::Max(2, FMath::Max(W, H) / 20)) { Why = FString::Printf(TEXT("%dx%d px is not square"), W, H); return false; }
+		return true;
+	}
+
+	static FString ModImage(const FString& Sub, const FString& File)
+	{
+		if (File.IsEmpty()) return FString();
+		return FPaths::IsRelative(File) ? ModsDir() / Sub / File : File;
+	}
+
+	// fields a club entry may carry (the shipped clubs.json and the user's Mods/clubs.json share them)
+	static void ApplyClub(FPFClub& Cl, const TSharedPtr<FJsonObject>& O, bool bMod)
+	{
+		const FString Ctx = bMod ? FString::Printf(TEXT("clubs.json %s"), *Cl.Id) : Cl.Id;
+		auto Text = [&](const TCHAR* Key, FString& Dst, int32 MinLen, int32 MaxLen)
+		{
+			FString V;
+			if (!O->TryGetStringField(Key, V)) return;
+			V.TrimStartAndEndInline();
+			if (V.Len() >= MinLen && V.Len() <= MaxLen) Dst = V;
+			else UE_LOG(LogPF, Warning, TEXT("PF mod %s: %s \"%s\" must be %d to %d characters, ignored"), *Ctx, Key, *V, MinLen, MaxLen);
+		};
+		auto Int = [&](const TCHAR* Key, int32& Dst, int32 Lo, int32 Hi)
+		{
+			double V = 0;
+			if (!O->TryGetNumberField(Key, V)) return;
+			if (V >= Lo && V <= Hi) Dst = FMath::RoundToInt(V);
+			else UE_LOG(LogPF, Warning, TEXT("PF mod %s: %s %g must be %d to %d, ignored"), *Ctx, Key, V, Lo, Hi);
+		};
+		Text(TEXT("name"), Cl.Name, 1, 32);
+		Text(TEXT("short"), Cl.Short, 2, 4); Cl.Short.ToUpperInline();
+		Text(TEXT("city"), Cl.City, 1, 32);
+		Text(TEXT("stadium_name"), Cl.StadiumName, 1, 32);
+		Int(TEXT("tier"), Cl.Tier, 1, 5);
+		Int(TEXT("league"), Cl.League, 1, 4);
+		const TSharedPtr<FJsonObject>* K;
+		if (O->TryGetObjectField(TEXT("kits"), K))
+		{
+			const TSharedPtr<FJsonObject>* Kk;
+			if ((*K)->TryGetObjectField(TEXT("home"), Kk)) MergeKit(Cl.Kits.Home, *Kk, Ctx + TEXT(" home"));
+			if ((*K)->TryGetObjectField(TEXT("away"), Kk)) MergeKit(Cl.Kits.Away, *Kk, Ctx + TEXT(" away"));
+			if ((*K)->TryGetObjectField(TEXT("keeper1"), Kk)) MergeKit(Cl.Kits.Keeper1, *Kk, Ctx + TEXT(" keeper1"));
+			if ((*K)->TryGetObjectField(TEXT("keeper2"), Kk)) MergeKit(Cl.Kits.Keeper2, *Kk, Ctx + TEXT(" keeper2"));
+		}
+		if (!bMod)
+		{
+			O->TryGetStringField(TEXT("slug"), Cl.Slug); O->TryGetStringField(TEXT("stadium"), Cl.Stadium);
+			O->TryGetStringField(TEXT("badge"), Cl.Badge); O->TryGetStringField(TEXT("badge_small"), Cl.BadgeSmall);
+			O->TryGetStringField(TEXT("jersey_home"), Cl.JerseyHome); O->TryGetStringField(TEXT("jersey_away"), Cl.JerseyAway);
+			return;
+		}
+		FString B;
+		if (O->TryGetStringField(TEXT("badge"), B) && !B.IsEmpty())
+		{
+			FString Why;
+			const FString Abs = ModImage(TEXT("Badges"), B);
+			if (ValidBadge(Abs, Why)) { Cl.Badge = Abs; Cl.BadgeSmall = Abs; }
+			else UE_LOG(LogPF, Warning, TEXT("PF mod %s: badge %s: %s - keeping the shipped badge"), *Ctx, *B, *Why);
+		}
 	}
 
 	const TArray<FPFClub>& Clubs()
@@ -39,20 +152,58 @@ namespace PFWorld
 		if (!J.IsValid()) return C;
 		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("items")))
 		{
-			const TSharedPtr<FJsonObject>& O = V->AsObject();
+			const TSharedPtr<FJsonObject> O = V->AsObject();
+			if (!O.IsValid()) continue;
 			FPFClub Cl;
-			Cl.Id = O->GetStringField(TEXT("id")); Cl.Slug = O->GetStringField(TEXT("slug"));
-			Cl.Name = O->GetStringField(TEXT("name")); Cl.Short = O->GetStringField(TEXT("short"));
-			Cl.Tier = O->GetIntegerField(TEXT("tier")); Cl.OrigDivision = O->GetStringField(TEXT("division_2005_06"));
-			const TSharedPtr<FJsonObject>& K = O->GetObjectField(TEXT("kits"));
-			Cl.Kits.Home = KitFrom(K->GetObjectField(TEXT("home"))); Cl.Kits.Away = KitFrom(K->GetObjectField(TEXT("away")));
-			Cl.Kits.Keeper1 = KitFrom(K->GetObjectField(TEXT("keeper1"))); Cl.Kits.Keeper2 = KitFrom(K->GetObjectField(TEXT("keeper2")));
-			Cl.Badge = O->GetStringField(TEXT("badge")); Cl.BadgeSmall = O->GetStringField(TEXT("badge_small"));
-			Cl.JerseyHome = O->GetStringField(TEXT("jersey_home")); Cl.JerseyAway = O->GetStringField(TEXT("jersey_away"));
-			Cl.Stadium = O->GetStringField(TEXT("stadium"));
+			Cl.Id = O->GetStringField(TEXT("id"));
+			ApplyClub(Cl, O, false);
 			C.Add(Cl);
 		}
 		UE_LOG(LogPF, Log, TEXT("PF clubs loaded: %d"), C.Num());
+		// ---- the user's mods, merged by club id
+		const FString Dir = ModsDir();
+		TArray<int32> LeagueBefore; for (const FPFClub& Cl : C) LeagueBefore.Add(Cl.League);
+		int32 Edited = 0, Badges = 0;
+		const FString ClubsMod = Dir / TEXT("clubs.json");
+		if (FPaths::FileExists(ClubsMod))
+		{
+			TSharedPtr<FJsonObject> M = PF::LoadJson(ClubsMod);
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (!M.IsValid()) { UE_LOG(LogPF, Warning, TEXT("PF mod clubs.json could not be read (check the JSON: commas, quotes, brackets) - using the shipped clubs")); }
+			else if (!M->TryGetArrayField(TEXT("clubs"), Arr) && !M->TryGetArrayField(TEXT("items"), Arr)) { UE_LOG(LogPF, Warning, TEXT("PF mod clubs.json has no \"clubs\" list - ignored")); }
+			else for (const TSharedPtr<FJsonValue>& V : *Arr)
+			{
+				const TSharedPtr<FJsonObject>* O;
+				FString Id;
+				if (!V->TryGetObject(O) || !(*O)->TryGetStringField(TEXT("id"), Id)) { UE_LOG(LogPF, Warning, TEXT("PF mod clubs.json: an entry without an \"id\" - ignored")); continue; }
+				FPFClub* Cl = C.FindByPredicate([&Id](const FPFClub& X) { return X.Id.Equals(Id, ESearchCase::IgnoreCase); });
+				if (!Cl) { UE_LOG(LogPF, Warning, TEXT("PF mod clubs.json: no club with id %s (ids are C001..C%03d) - ignored"), *Id, C.Num()); continue; }
+				ApplyClub(*Cl, *O, true);
+				Edited++;
+			}
+		}
+		// a league may not end up with fewer than 4 or more than 24 clubs (46 matchdays): if one would, no club moves
+		{
+			int32 Count[5] = { 0, 0, 0, 0, 0 };
+			for (const FPFClub& Cl : C) Count[FMath::Clamp(Cl.League, 1, 4)]++;
+			for (int32 L = 1; L <= 4; ++L)
+				if (Count[L] < 4 || Count[L] > 24)
+				{
+					UE_LOG(LogPF, Warning, TEXT("PF mod clubs.json: league %d would have %d clubs (4 to 24 allowed) - league moves ignored"), L, Count[L]);
+					for (int32 i = 0; i < C.Num(); ++i) C[i].League = LeagueBefore[i];
+					break;
+				}
+		}
+		// Mods/Badges/<id>.png replaces a club's badge (no clubs.json entry needed)
+		for (FPFClub& Cl : C)
+		{
+			const FString B = Dir / TEXT("Badges") / (Cl.Id + TEXT(".png"));
+			if (!FPaths::FileExists(B)) continue;
+			FString Why;
+			if (ValidBadge(B, Why)) { Cl.Badge = B; Cl.BadgeSmall = B; Badges++; }
+			else UE_LOG(LogPF, Warning, TEXT("PF mod Badges/%s.png: %s - keeping the shipped badge"), *Cl.Id, *Why);
+		}
+		if (Edited || Badges) UE_LOG(LogPF, Log, TEXT("PF mods: %d club entries, %d badges applied"), Edited, Badges);
 		return C;
 	}
 
@@ -60,6 +211,135 @@ namespace PFWorld
 	{
 		for (const FPFClub& C : Clubs()) if (C.Id == Id) return &C;
 		return nullptr;
+	}
+
+	static bool ApplyLeagues(TArray<FPFLeague>& Ls, const TSharedPtr<FJsonObject>& J, bool bMod)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+		if (!J.IsValid() || (!J->TryGetArrayField(TEXT("leagues"), Arr) && !J->TryGetArrayField(TEXT("items"), Arr))) return false;
+		for (const TSharedPtr<FJsonValue>& V : *Arr)
+		{
+			const TSharedPtr<FJsonObject>* O; FString Id;
+			if (!V->TryGetObject(O) || !(*O)->TryGetStringField(TEXT("id"), Id)) continue;
+			FPFLeague* Lg = Ls.FindByPredicate([&Id](const FPFLeague& X) { return X.Id.Equals(Id, ESearchCase::IgnoreCase); });
+			if (!Lg) { UE_LOG(LogPF, Warning, TEXT("PF leagues.json: no league %s (L1..L4) - ignored"), *Id); continue; }
+			FString S;
+			if ((*O)->TryGetStringField(TEXT("name"), S)) { S.TrimStartAndEndInline(); if (S.Len() >= 1 && S.Len() <= 32) Lg->Name = S; else UE_LOG(LogPF, Warning, TEXT("PF leagues.json %s: name must be 1 to 32 characters"), *Id); }
+			if ((*O)->TryGetStringField(TEXT("short"), S)) { S.TrimStartAndEndInline(); if (S.Len() >= 1 && S.Len() <= 6) Lg->Short = S.ToUpper(); }
+			if ((*O)->TryGetStringField(TEXT("emblem"), S) && !S.IsEmpty())
+			{
+				if (!bMod) Lg->Emblem = S;
+				else { FString Why; const FString Abs = ModImage(TEXT("Leagues"), S); if (ValidBadge(Abs, Why)) Lg->Emblem = Abs; else UE_LOG(LogPF, Warning, TEXT("PF mod leagues.json %s: emblem %s: %s"), *Id, *S, *Why); }
+			}
+		}
+		return true;
+	}
+
+	const TArray<FPFLeague>& Leagues()
+	{
+		static TArray<FPFLeague> L;
+		if (L.Num()) return L;
+		static const TCHAR* Def[] = { TEXT("Premier Division"), TEXT("The Championship"), TEXT("League One"), TEXT("League Two") };
+		for (int32 i = 0; i < 4; ++i) L.Add({ FString::Printf(TEXT("L%d"), i + 1), Def[i], FString::Printf(TEXT("L%d"), i + 1), FString::Printf(TEXT("GameData/Leagues/L%d.png"), i + 1) });
+		ApplyLeagues(L, PF::LoadJson(TEXT("GameData/Leagues/leagues.json")), false);
+		const FString Mod = ModsDir() / TEXT("leagues.json");
+		if (FPaths::FileExists(Mod) && !ApplyLeagues(L, PF::LoadJson(Mod), true)) UE_LOG(LogPF, Warning, TEXT("PF mod leagues.json could not be read - using the shipped league names"));
+		for (FPFLeague& Lg : L)
+		{
+			const FString E = ModsDir() / TEXT("Leagues") / (Lg.Id + TEXT(".png"));
+			FString Why;
+			if (FPaths::FileExists(E)) { if (ValidBadge(E, Why)) Lg.Emblem = E; else UE_LOG(LogPF, Warning, TEXT("PF mod Leagues/%s.png: %s"), *Lg.Id, *Why); }
+		}
+		return L;
+	}
+
+	// ---- starting squads
+	static bool ParseRole(const FString& In, EPFRole& R)
+	{
+		const FString S = In.TrimStartAndEnd().ToUpper();
+		static const TCHAR* GK[] = { TEXT("GK"), TEXT("G"), TEXT("GOALKEEPER"), TEXT("KEEPER") };
+		static const TCHAR* DF[] = { TEXT("DEF"), TEXT("D"), TEXT("DF"), TEXT("DEFENDER"), TEXT("CB"), TEXT("LB"), TEXT("RB"), TEXT("FB"), TEXT("WB") };
+		static const TCHAR* MF[] = { TEXT("MID"), TEXT("M"), TEXT("MF"), TEXT("MIDFIELDER"), TEXT("CM"), TEXT("LM"), TEXT("RM"), TEXT("DM"), TEXT("AM") };
+		static const TCHAR* FW[] = { TEXT("FWD"), TEXT("F"), TEXT("FW"), TEXT("FORWARD"), TEXT("STRIKER"), TEXT("ST"), TEXT("CF"), TEXT("ATT"), TEXT("LW"), TEXT("RW") };
+		for (const TCHAR* X : GK) if (S == X) { R = EPFRole::GK; return true; }
+		for (const TCHAR* X : DF) if (S == X) { R = EPFRole::DEF; return true; }
+		for (const TCHAR* X : MF) if (S == X) { R = EPFRole::MID; return true; }
+		for (const TCHAR* X : FW) if (S == X) { R = EPFRole::FWD; return true; }
+		return false;
+	}
+
+	static bool ParseSquad(const FString& Path, const FString& ClubId, int32 BaseOvr, FPFSquadFile& Out, FString& Why)
+	{
+		Out = FPFSquadFile();
+		TSharedPtr<FJsonObject> J = PF::LoadJson(Path);
+		if (!J.IsValid()) { Why = TEXT("could not be read (check the JSON: commas, quotes, brackets)"); return false; }
+		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+		if (!J->TryGetArrayField(TEXT("players"), Arr) && !J->TryGetArrayField(TEXT("items"), Arr)) { Why = TEXT("has no \"players\" list"); return false; }
+		Out.Formation = TEXT("4-4-2");
+		FString Fm;
+		if (J->TryGetStringField(TEXT("formation"), Fm))
+		{
+			Fm.TrimStartAndEndInline();
+			if (Fm == TEXT("4-4-2") || Fm == TEXT("4-3-3") || Fm == TEXT("5-3-2")) Out.Formation = Fm;
+			else UE_LOG(LogPF, Warning, TEXT("PF squad %s: formation %s unknown (4-4-2, 4-3-3, 5-3-2)"), *ClubId, *Fm);
+		}
+		struct FStatKey { const TCHAR* Key; uint8 FPFStats::* M; };
+		static const FStatKey Keys[] = { { TEXT("pace"), &FPFStats::Pace }, { TEXT("accel"), &FPFStats::Accel }, { TEXT("agility"), &FPFStats::Agility }, { TEXT("control"), &FPFStats::Control },
+			{ TEXT("passing"), &FPFStats::Passing }, { TEXT("shooting"), &FPFStats::Shooting }, { TEXT("heading"), &FPFStats::Heading }, { TEXT("tackling"), &FPFStats::Tackling },
+			{ TEXT("positioning"), &FPFStats::Positioning }, { TEXT("reactions"), &FPFStats::Reactions }, { TEXT("stamina"), &FPFStats::Stamina }, { TEXT("keeping"), &FPFStats::Keeping } };
+		int32 Skipped = 0, Keepers = 0;
+		for (int32 i = 0; i < Arr->Num(); ++i)
+		{
+			const TSharedPtr<FJsonObject>* O;
+			if (!(*Arr)[i]->TryGetObject(O)) { Skipped++; continue; }
+			FPFSquadPlayer P;
+			FString Pos;
+			(*O)->TryGetStringField(TEXT("name"), P.Name); P.Name.TrimStartAndEndInline();
+			if (P.Name.IsEmpty() || P.Name.Len() > 24) { UE_LOG(LogPF, Warning, TEXT("PF squad %s player %d: name must be 1 to 24 characters - skipped"), *ClubId, i + 1); Skipped++; continue; }
+			if (!(*O)->TryGetStringField(TEXT("position"), Pos) || !ParseRole(Pos, P.Role)) { UE_LOG(LogPF, Warning, TEXT("PF squad %s %s: position \"%s\" must be GK, DEF, MID or FWD - skipped"), *ClubId, *P.Name, *Pos); Skipped++; continue; }
+			double D = 0;
+			if ((*O)->TryGetNumberField(TEXT("age"), D)) P.Age = FMath::Clamp(FMath::RoundToInt(D), 15, 45);
+			if ((*O)->TryGetNumberField(TEXT("number"), D)) P.Number = FMath::Clamp(FMath::RoundToInt(D), 0, 99);
+			if ((*O)->TryGetNumberField(TEXT("potential"), D)) P.Potential = FMath::Clamp(FMath::RoundToInt(D), 1, 99);
+			(*O)->TryGetStringField(TEXT("nationality"), P.Nationality);
+			const TSharedPtr<FJsonObject>* St = nullptr;
+			const bool bStats = (*O)->TryGetObjectField(TEXT("stats"), St);
+			// the level missing stats are rolled around: "overall", else the mean of the given outfield stats, else the club's level
+			int32 Ovr = BaseOvr;
+			if ((*O)->TryGetNumberField(TEXT("overall"), D)) Ovr = FMath::Clamp(FMath::RoundToInt(D), 1, 99);
+			else if (bStats)
+			{
+				int32 Sum = 0, N = 0;
+				for (const FStatKey& K : Keys) if (FCString::Strcmp(K.Key, TEXT("keeping")) != 0 && (*St)->TryGetNumberField(K.Key, D)) { Sum += FMath::Clamp(FMath::RoundToInt(D), 1, 99); N++; }
+				if (N) Ovr = Sum / N;
+			}
+			PF::FRng R(uint64(GetTypeHash(ClubId + P.Name)) * 2654435761ull + 11);
+			P.Stats = RollStats(R, Ovr, P.Role);
+			if (bStats) for (const FStatKey& K : Keys) if ((*St)->TryGetNumberField(K.Key, D)) P.Stats.*K.M = (uint8)FMath::Clamp(FMath::RoundToInt(D), 1, 99);
+			if (P.Role == EPFRole::GK) Keepers++;
+			Out.Players.Add(P);
+			if (Out.Players.Num() >= 40) { UE_LOG(LogPF, Warning, TEXT("PF squad %s: only the first 40 players are used"), *ClubId); break; }
+		}
+		if (Out.Players.Num() < 11 || Keepers < 1) { Why = FString::Printf(TEXT("needs 11+ valid players with a GK (has %d, %d keepers, %d skipped)"), Out.Players.Num(), Keepers, Skipped); return false; }
+		return true;
+	}
+
+	bool LoadSquad(const FString& ClubId, int32 BaseOvr, FPFSquadFile& Out)
+	{
+		FString Why;
+		const FString Mod = ModsDir() / TEXT("Squads") / (ClubId + TEXT(".json"));
+		if (FPaths::FileExists(Mod))
+		{
+			if (ParseSquad(Mod, ClubId, BaseOvr, Out, Why)) { Out.Source = TEXT("mod"); return true; }
+			UE_LOG(LogPF, Warning, TEXT("PF mod Squads/%s.json %s - using the shipped squad"), *ClubId, *Why);
+		}
+		const FString Def = FString::Printf(TEXT("GameData/Squads/%s.json"), *ClubId);
+		if (FPaths::FileExists(PF::DataPath(Def)))
+		{
+			if (ParseSquad(Def, ClubId, BaseOvr, Out, Why)) { Out.Source = TEXT("shipped"); return true; }
+			UE_LOG(LogPF, Warning, TEXT("PF squad %s %s"), *Def, *Why);
+		}
+		return false;
 	}
 
 	static TArray<FString> ListSprites(const TCHAR* Prefix)
