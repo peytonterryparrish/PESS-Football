@@ -48,8 +48,13 @@ FPFAbility PFAbility(const FPFStats& S, bool bKeeper)
 		Sho = T01(S.Shooting), Tac = T01(S.Tackling), Rea = T01(S.Reactions), Hea = T01(S.Heading), Kee = T01(S.Keeping);
 	// v0.9.2 (owner: "a crazy difference ... bad players play really bad and great players play really well"): every
 	// spread is wider again, and bites hardest at the bottom
-	A.MaxSpeed = 3.0f + 6.9f * FMath::Pow(Pace, 1.45f);          // 3.0 m/s (plodder) .. 9.9 m/s (flyer)
-	A.SprintMul = 1.08f + 0.22f * Pace;
+	// v0.10.5 (owner: "the other team is way faster ... sprinting really hard ... really hard to play"): the pace spread
+	// made an elite forward (pace ~80) sprint 10.3 m/s against a lower club's defender (pace ~50) at 6.9 m/s - 50% quicker,
+	// uncatchable. Now 5.6 .. 8.3 m/s with a gentler sprint, so the same pair is 8.5 vs 7.8 (pace still tells, by ~10%).
+	// -pfoldpace brings back the v0.9.2 spread for A/B.
+	static const bool bOldPace = FParse::Param(FCommandLine::Get(), TEXT("pfoldpace"));
+	A.MaxSpeed = bOldPace ? 3.0f + 6.9f * FMath::Pow(Pace, 1.45f) : 5.6f + 2.7f * FMath::Pow(Pace, 1.2f);   // old 3.0 .. 9.9 m/s
+	A.SprintMul = bOldPace ? 1.08f + 0.22f * Pace : 1.14f + 0.08f * Pace;
 	A.Accel = 7.f + 36.f * FMath::Pow(Acc, 1.5f);                // 0 -> 7 m/s in ~1 s (sluggish) .. ~0.16 s (explosive)
 	A.TurnRate = 1100.f + 1700.f * FMath::Pow(Agi, 1.3f);        // deg/s: a full about-turn in 0.16 s .. 0.06 s (arcade)
 	A.TurnKeep = 0.35f + 0.5f * FMath::Pow(Agi, 1.1f);           // speed kept through a sharp cut (AI; the pad's player keeps more, see MovePlayers)
@@ -277,7 +282,7 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 		StadiumMid = UMaterialInstanceDynamic::Create(SMat, GetTransientPackage());
 		StadiumMid->SetTextureParameterValue(TEXT("Tex"), Stadium);
 	}
-	UE_LOG(LogPF, Log, TEXT("PF stadium %s %s: material %s"), *Setup.StadiumSlug, *Setup.Stage, StadiumMid ? TEXT("sharp") : TEXT("missing"));
+	UE_LOG(LogPF, Log, TEXT("PF stadium %s %s: %s"), *Setup.StadiumSlug, *Setup.Stage, StadiumMid ? TEXT("sharp painted plate") : TEXT("3D ground (painted plate off)"));   // v0.10.5: "material missing" read as a fault
 	BallTex = PF::LoadTexture(TEXT("GameData/Ball/ball_sheet.png"), true, true);
 	ShadowTex = MakeEllipse(26, 9, false);
 	RingTex = MakeEllipse(30, 12, true);
@@ -413,7 +418,7 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 		Mg.Setup.Stats.Pace = 30; Mg.A = PFAbility(Mg.Setup.Stats, false);
 		Mg.SpriteSet = SpriteFor(FString::Printf(TEXT("C%02d"), 1 + int32((Setup.Seed + t * 7) % 3)));
 		Mg.Team = 3; Mg.Index = t;
-		Mg.Pos = FVector2D(t == 0 ? -9.f : 9.f, -(HalfWid + 1.2f));   // technical areas on the near track (the far touchline backs onto the stand)
+		Mg.Pos = FVector2D(t == 0 ? -9.f : 9.f, -(HalfWid + 2.6f));   // v0.10.5 (play test B4: at 1.2 m his body was drawn over the line) technical areas on the near track (the far touchline backs onto the stand)
 		Mg.Home = Mg.Pos;
 		Mg.Facing = FVector2D(0, 1);
 		Managers.Add(Mg);
@@ -463,7 +468,8 @@ void FPFMatch::RefereeChangeKit()
 	auto Dark = [&](const FLinearColor& L) { const FColor C = Code(L); return 0.299f * C.R + 0.587f * C.G + 0.114f * C.B < 70.f && FMath::Max3(C.R, C.G, C.B) < 105; };
 	auto Yellowish = [&](const FLinearColor& L) { const FColor C = Code(L); return C.R > 170 && C.G > 140 && C.B < 120; };
 	auto Greenish = [&](const FLinearColor& L) { const FColor C = Code(L); return C.G > 100 && C.G > C.R + 30 && C.G > C.B + 20; };
-	const FPFKit* Kits[2] = { &Setup.Home.Kit, &Setup.Away.Kit };
+	// v0.10.5 (play test B2: the black referee against a navy keeper): the keepers count too
+	const FPFKit* Kits[4] = { &Setup.Home.Kit, &Setup.Away.Kit, bOldAtmos ? &Setup.Home.Kit : &Setup.Home.KeeperKit, bOldAtmos ? &Setup.Away.Kit : &Setup.Away.KeeperKit };
 	bool bClash = false, bYellow = false, bGreen = false;
 	for (const FPFKit* K : Kits)
 	{
@@ -497,6 +503,13 @@ void FPFMatch::RefereeChangeKit()
 						if (Q[3] <= 96) continue;
 						const int32 Bb = Q[0], Gg = Q[1], Rr = Q[2];
 						const int32 Mx = FMath::Max3(Rr, Gg, Bb), Mn = FMath::Min3(Rr, Gg, Bb);
+						// v0.10.5 (play test B1: a maroon streak down the yellow shirt, maroon collar and cuffs): the black kit's
+						// red trim (red well above green and blue, unlike skin's orange) goes to the new kit's dark shade
+						if (!bOldAtmos && Rr > 70 && Gg < Rr * 0.45f && Bb < Rr * 0.55f)
+						{
+							Q[2] = uint8(Lo.R * 0.72f); Q[1] = uint8(Lo.G * 0.72f); Q[0] = uint8(Lo.B * 0.72f);
+							continue;
+						}
 						if (Mx >= 82 || Mx - Mn > 24) continue;   // not the shirt's near-black
 						const float T = FMath::Clamp((Mx - 12) / 52.f, 0.f, 1.f);
 						Q[2] = uint8(FMath::Lerp(float(Lo.R), float(Hi.R), T)); Q[1] = uint8(FMath::Lerp(float(Lo.G), float(Hi.G), T)); Q[0] = uint8(FMath::Lerp(float(Lo.B), float(Hi.B), T));
@@ -790,6 +803,22 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 				PT_PassFrom = -1;
 			}
 			else if (PT_PassT > 6.f || Phase != EPFPhase::Play) PT_PassFrom = -1;
+		}
+		// v0.10.5 speed diagnostic: each side's outfielders - mean speed while moving, share of moving time sprinting, top speed
+		{
+			static double SpdSum[2] = {}, SprT[2] = {}, MovT[2] = {}, Top[2] = {};
+			for (const FPFPlayer& Pl : P) if (!Pl.bKeeper && !Pl.bSentOff)
+			{
+				const float V = Pl.Vel.Size(); if (V < 1.5f) continue;
+				SpdSum[Pl.Team] += V * Dt; MovT[Pl.Team] += Dt; if (Pl.bSprint && V > Pl.A.MaxSpeed * 0.95f) SprT[Pl.Team] += Dt; Top[Pl.Team] = FMath::Max(Top[Pl.Team], double(V));
+			}
+			static float SpdLogT = 0; SpdLogT += Dt;
+			if (SpdLogT > 60.f)
+			{
+				SpdLogT = 0;
+				UE_LOG(LogPF, Display, TEXT("PFSPEED %5.1f' home: mean %.2f m/s, sprinting %.0f%%, top %.1f | away: mean %.2f m/s, sprinting %.0f%%, top %.1f | pad %d"), MatchClock,
+					MovT[0] > 0 ? SpdSum[0] / MovT[0] : 0., MovT[0] > 0 ? 100. * SprT[0] / MovT[0] : 0., Top[0], MovT[1] > 0 ? SpdSum[1] / MovT[1] : 0., MovT[1] > 0 ? 100. * SprT[1] / MovT[1] : 0., Top[1], Human);
+			}
 		}
 		static float LogT = 0; LogT += Dt;
 		if (LogT > 60.f)
@@ -1299,6 +1328,19 @@ void FPFMatch::MoveOfficials(float Dt)
 			}
 			Target = FVector2D(X, Side < 0 ? -(HalfWid + 0.9f) : HalfWid - 0.35f);   // far side: no track, the stand starts at the line
 		}
+		// v0.10.5 (play test: the referee stood 1-2 m off the ball, in the passing lane): when play comes within 4 m of
+		// him he steps out of it, away from the ball's line, before taking up his diagonal again
+		if (o == 0 && !bOldAtmos)
+		{
+			const FVector2D B = V2(Ball.Pos), Away = Of.Pos - B;
+			if (Away.Size() < 4.f)
+			{
+				const FVector2D BV = V2(Ball.Vel);
+				FVector2D Side = BV.SizeSquared() > 1.f ? FVector2D(-BV.Y, BV.X).GetSafeNormal() : SafeN(Away, FVector2D(0, 1));
+				if (FVector2D::DotProduct(Side, Away) < 0.f) Side = -Side;
+				Target = B + Side * 6.f;
+			}
+		}
 		const FVector2D To = Target - Of.Pos;
 		const float D = To.Size();
 		const FVector2D Want = D > 0.8f ? SafeN(To) * FMath::Min(1.f, D / 5.f) : FVector2D::ZeroVector;
@@ -1337,7 +1379,13 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 	}
 	FVector2D WDir = Stick.IsZero() ? FVector2D::ZeroVector : SafeN(Proj.ScreenDirToWorld(Snapped));
 	const float Mag = FMath::Clamp(Stick.Size(), 0.f, 1.f);
-	if (H.Act == EPFAct::None || H.Act == EPFAct::Clip) { H.Wish = WDir * Mag; H.bSprint = Pad.bSprint; }
+	// v0.10.5 (owner: the other side "sprinting really hard"): the AI's chasers sprint on their own (a presser more than
+	// 6 m off the ball, a marker tracking a run) while the pad's man only ran unless the sprint button was held. Now he
+	// sprints the same way off the ball: stick pushed fully and the ball not at his feet (on the ball the button still
+	// decides, so close control stays his choice). Not while the ball he just kicked is loose: in the play test he
+	// sprinted after his own pass and took it back 2.5 m on (47 of 72 "lost" passes in one match).
+	static const bool bOldPadRun = FParse::Param(FCommandLine::Get(), TEXT("pfoldpace"));
+	if (H.Act == EPFAct::None || H.Act == EPFAct::Clip) { H.Wish = WDir * Mag; H.bSprint = Pad.bSprint || (!bOldPadRun && Ball.Owner != Human && !(Ball.Owner < 0 && Ball.LastTouch == Human) && Mag > 0.85f); }
 	// v0.9.8: a through ball taken in stride - his first touch carries him on while the stick is left alone
 	if (Stick.IsZero() && H.CarryT > 0.f && Ball.Owner == Human && (H.Act == EPFAct::None || H.Act == EPFAct::Clip)) { H.Wish = H.CarryDir; H.bSprint = true; }
 	// v0.9.3 (owner: "make it true to our controller aim"): movement is 8-way, but passes and shots aim along the
@@ -2853,7 +2901,10 @@ void FPFMatch::KeeperAI(FPFPlayer& K, float Dt)
 		const FVector2D Meet = ThroughMeet(Rn);
 		const float Tk = FVector2D::Distance(K.Pos, Meet) / FMath::Max(1.f, K.A.MaxSpeed * 0.85f) + K.A.ReactSec * 0.5f;
 		const float Trn = FVector2D::Distance(Rn.Pos, Meet) / FMath::Max(1.f, RunnerSpeed(Rn, Rn.BoostT > 0.f));
-		if (Tk + 0.2f < Trn && FVector2D::Distance(Meet, Goal) < 22.f) { Spot = Meet; bCharge = true; }
+		// v0.10.5 (play test B13: a keeper caught 20 m out, outside his box, with his goal empty): he sweeps only inside
+		// his box and only when clearly first (0.35 s); outside it he leaves the ball to his defenders
+		const bool bOldSweep = bOldAtmos;
+		if (bOldSweep ? (Tk + 0.2f < Trn && FVector2D::Distance(Meet, Goal) < 22.f) : (Tk + 0.35f < Trn && InOwnBox(K.Team, Meet))) { Spot = Meet; bCharge = true; }
 		else if (!bCharge) Spot = Goal + SafeN(BallG - Goal) * FMath::Clamp(Dist - 1.f, 1.f, 5.f);
 	}
 	const FVector2D To = Spot - K.Pos;
@@ -2981,7 +3032,8 @@ void FPFMatch::MovePlayers(float Dt)
 		if (bBoost)
 		{
 			// (capped at 13.5 m/s: a flyer's burst is electric, not cartoon)
-		MaxV = FMath::Max(Pl.A.MaxSpeed * Pl.A.SprintMul, FMath::Min(Pl.A.MaxSpeed * Pl.A.SprintMul * Pl.BoostMul, 13.5f)); AccelNow *= 1.f + 2.f * (Pl.BoostMul - 1.f);
+		static const bool bOldBurst = FParse::Param(FCommandLine::Get(), TEXT("pfoldpace"));   // v0.10.5: the burst capped at 10.8 m/s (play test: 12 m/s runs)
+		MaxV = FMath::Max(Pl.A.MaxSpeed * Pl.A.SprintMul, FMath::Min(Pl.A.MaxSpeed * Pl.A.SprintMul * Pl.BoostMul, bOldBurst ? 13.5f : 10.8f)); AccelNow *= 1.f + 2.f * (Pl.BoostMul - 1.f);
 			if (Pl.Vel.Size() > Pl.A.MaxSpeed && FMath::FRand() < Dt * 7.f) SpawnDust(Pl.Pos, -SafeN(Pl.Vel), 1, 1.2f);   // cosmetic (own random numbers)
 		}
 		FVector2D Wish = Pl.Wish;
@@ -3512,7 +3564,9 @@ void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, 
 		SpawnDust(Rr.Pos, -SafeN(Target - Rr.Pos), 5, 2.f);   // he digs in and goes
 	}
 	if (Pl.Index == Human && (Type == EPFKick::Shot || Type == EPFKick::Lob || Type == EPFKick::Chip || Type == EPFKick::Volley)) AfterT = 0;
-	Pl.NoTouch = 0.3f;
+	// v0.10.5 (play test: the pad's man ran onto his own soft pass into space, 2.5 m on, again and again): a pass, through
+	// ball or lob with no team-mate on the end of it is left alone for half a second, so it travels as a pass
+	Pl.NoTouch = (!bOldAtmos && Receiver < 0 && (Type == EPFKick::Pass || Type == EPFKick::Through || Type == EPFKick::Lob)) ? 0.5f : 0.3f;
 	Pl.KickTarget = Receiver;
 	// control follows the ball to the receiver on the human team (ISS style)
 	const FPFTeamSetup& TS = Pl.Team == 0 ? Setup.Home : Setup.Away;

@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.10.5: a fair race, and a 2-hour play test
+
+**The other side no longer runs away from you.** The owner: "the other team is way faster and sprinting really hard ... It's really hard to play." There were three causes:
+- **Pace spread:** since v0.9.2 a player's top speed ran from 3.0 to 9.9 m/s on pace alone, with up to +30% sprint on top. An elite club's forward sprinted at about 10.3 m/s against a lower-league defender's 6.9. Top speed now runs 5.6 to 8.3 m/s with a +14-22% sprint, so pace still tells, but by about 10%, not 50%.
+- **Sprinting:** the AI's chasers sprint on their own, while the pad's man only sprinted with the button held. He now sprints the same way whenever the stick is pushed fully and the ball isn't at his feet. He doesn't sprint after a ball he has just kicked: in the play test he chased down his own passes, which caused 47 of 72 "lost" passes in one match. On the ball, the button still decides.
+- **Through-ball burst:** it is capped at 10.8 m/s (was 13.5; the play test saw AI runs at 12 m/s).
+- **Measured** (`PFSPEED` log line, pad as Bury against Arsenal): before, Arsenal's outfielders averaged 6.3 m/s against Bury's 4.5, with bursts to 13.1 m/s; after, the gap is about 15%, with a top speed of 10.8.
+- **A/B:** `-pfoldpace` brings back the old spread, sprint and burst.
+
+**Play test:** 8 matches of 15 minutes (about 2.5 hours), half with the scripted pad on the home side. Reviews are in `ArtWork/playtest_v105/REVIEW_A.md` and `REVIEW_B.md`. Fixed:
+- **Dark kits clash:** two dark shirts now count as a clash whatever their hue. Barnet's black against Chelsea's royal blue drew as two sets of dark silhouettes, so now Chelsea change.
+- **Keepers:** each keeper is now checked against the other side's outfield kit too, not only the other keeper. Chelsea's black keeper looked like one of Barnet's men.
+- **Sweeping:** a keeper now sweeps a through ball only inside his own box, and only when clearly first (by 0.35 s). One was caught 20 m out with his goal empty.
+- **Referee:**
+  - He steps out of the ball's path when play comes within 4 m (he stood in the passing lane).
+  - His yellow (or green or red) change kit now recolours the black kit's red trim too. It had left a maroon streak down the shirt and maroon collar and cuffs.
+  - Both keepers' kits now count in his clash check (black referee against a navy keeper).
+- **Score plate:** now nearly opaque (86%, was 62%). A player and an ad board showed through between the digits.
+- **"GOAL KICK" banner:** its letters now land right to left, so it no longer reads "GOAL" for two frames.
+- **Coaches:** they now stand 2.6 m behind the near touchline (was 1.2 m), where they were drawn over the line.
+- **Stadium log:** the "material missing" line now says "3D ground (painted plate off)". It was never a fault.
+- **Play-test tools:** `Tools/ue/playtest.sh` now takes `home:away+pad` pairs, and `Tools/pipeline/rec_gifs.py` skips a half-written frame.
+
 ## v0.10.4: one clock, a proper wall, true kit colours, the last off-style takes
 
 **One clock.** v0.10.3 showed a count-down (1:02) over a match-minute tag (27'), two times that meant different things. Now there is one clock: the match time counting up like a broadcast ("67:12"). It holds at 45:00 / 90:00 through the hidden added time, with "+N" beside it in blinking orange ("90:00 +2"); the last 10 real seconds of normal time are red. The stadium's big screen shows the same time.

@@ -1107,8 +1107,11 @@ void UPFFlow::StartFriendly()
 	S.Home = PFWorld::FriendlyTeam(H, false, S.Seed * 31 + 1);
 	S.Away = PFWorld::FriendlyTeam(A, false, S.Seed * 31 + 2);
 	S.Away.Kit = PFWorld::AwayKitFor(S.Home.Kit, A.Kits, S.Away.bAwayKit);
-	S.Away.bKeeper2 = PFWorld::KitsClash(S.Home.KeeperKit, A.Kits.Keeper1);
+	// v0.10.5 (play test B12: Chelsea's black keeper looked like one of Barnet's all-black outfielders): each keeper is
+	// checked against the other side's outfield kit too, and changes to his second kit when they clash
+	S.Away.bKeeper2 = PFWorld::KitsClash(S.Home.KeeperKit, A.Kits.Keeper1) || PFWorld::KitsClash(S.Home.Kit, A.Kits.Keeper1);
 	S.Away.KeeperKit = S.Away.bKeeper2 ? A.Kits.Keeper2 : A.Kits.Keeper1;
+	if (PFWorld::KitsClash(S.Away.Kit, S.Home.KeeperKit) && !PFWorld::KitsClash(S.Away.Kit, H.Kits.Keeper2) && !PFWorld::KitsClash(S.Away.KeeperKit, H.Kits.Keeper2)) { S.Home.KeeperKit = H.Kits.Keeper2; S.Home.bKeeper2 = true; }
 	S.Home.bHuman = FriendlySide == 0;
 	S.Away.bHuman = FriendlySide == 1;
 	S.bWatchOnly = FriendlySide == 2;
@@ -1438,7 +1441,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 	if (bNew)
 	{
 		const float PX0 = X - 14 * U, PY0 = Y - 10 * U, PW = 320 * U, PH = 98 * U, Rr = FMath::Max(2.f, FMath::RoundToFloat(6 * U));
-		const FLinearColor Pc(0.02f, 0.03f, 0.08f, HudA < 1.f ? 0.5f : 0.62f);
+		const FLinearColor Pc(0.02f, 0.03f, 0.08f, HudA < 1.f ? 0.8f : 0.86f);   // v0.10.5 (play test B3: a player and an ad board showed through between the digits)
 		Box(C, PX0 + Rr, PY0, PW - 2 * Rr, PH, Pc);
 		Box(C, PX0, PY0 + Rr, Rr, PH - 2 * Rr, Pc); Box(C, PX0 + PW - Rr, PY0 + Rr, Rr, PH - 2 * Rr, Pc);
 	}
@@ -1604,7 +1607,9 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		{
 			const FString Ch = M.Banner.Mid(i, 1);
 			const float Cw = TextW(M.Banner.Left(i + 1), Big) - TextW(M.Banner.Left(i), Big);
-			const float A = FMath::Clamp((M.BannerAge - 0.04f * i) / 0.16f, 0.f, 1.f);
+			// v0.10.5 (play test B14: "GOAL KICK" read "GOAL" alone for two frames): that one's letters land right to left
+			const int32 Order = M.Banner.StartsWith(TEXT("GOAL K")) ? M.Banner.Len() - 1 - i : i;
+			const float A = FMath::Clamp((M.BannerAge - 0.04f * Order) / 0.16f, 0.f, 1.f);
 			if (A > 0.f && Ch != TEXT(" "))
 			{
 				const float Fly = FMath::Square(1.f - A) * W * 0.6f;

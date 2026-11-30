@@ -137,6 +137,10 @@ namespace PFWorld
 		// white-with-black-stripes clashes even though the base shirt colours are far apart
 		auto D = [](const FLinearColor& X, const FLinearColor& Y) { return FMath::Abs(X.R - Y.R) + FMath::Abs(X.G - Y.G) + FMath::Abs(X.B - Y.B); };
 		if (D(A.Shirt, B.Shirt) < 0.45f) return true;
+		// v0.10.5 (play test B11: Barnet's black against Chelsea's royal blue drew as two sets of dark silhouettes): two dark
+		// shirts clash however far apart their hues are; on the pitch they only read by brightness
+		auto Lum = [](const FLinearColor& X) { return 0.299f * X.R + 0.587f * X.G + 0.114f * X.B; };
+		if (Lum(A.Shirt) < 0.36f && Lum(B.Shirt) < 0.36f && FMath::Abs(Lum(A.Shirt) - Lum(B.Shirt)) < 0.22f) return true;
 		if (A.Pattern != 0 && B.Pattern != 0 && D(A.Shirt, B.Trim) < 0.45f && D(A.Trim, B.Shirt) < 0.45f) return true;
 		if (A.Pattern != 0 && D(A.Trim, B.Shirt) < 0.45f && D(A.Shorts, B.Shorts) < 0.45f) return true;
 		if (B.Pattern != 0 && D(B.Trim, A.Shirt) < 0.45f && D(A.Shorts, B.Shorts) < 0.45f) return true;
