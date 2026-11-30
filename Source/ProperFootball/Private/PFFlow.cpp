@@ -25,7 +25,9 @@ bool FPFFont::Load(const FString& Name)
 {
 	TSharedPtr<FJsonObject> J = PF::LoadJson(FString::Printf(TEXT("GameData/UI/font_%s.json"), *Name));
 	if (!J.IsValid()) return false;
-	Tex = PF::LoadTexture(FString::Printf(TEXT("GameData/UI/font_%s.png"), *Name));
+	Pixel = J->HasField(TEXT("pixel")) ? (int32)J->GetNumberField(TEXT("pixel")) : 0;   // v0.11
+	bSmooth = J->HasField(TEXT("smooth")) && J->GetNumberField(TEXT("smooth")) > 0;
+	Tex = PF::LoadTexture(FString::Printf(TEXT("GameData/UI/font_%s.png"), *Name), true, bSmooth);
 	Line = J->GetIntegerField(TEXT("line"));
 	Space = J->GetIntegerField(TEXT("space"));
 	const TArray<TSharedPtr<FJsonValue>>& Sh = J->GetArrayField(TEXT("sheet"));
@@ -129,6 +131,7 @@ void UPFFlow::Begin(UWorld* World)
 		}
 		return;
 	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfmenushots"))) { MenuShot = 0; MenuShotT = 0.f; Go(EPFScreen::Title); return; }   // v0.11
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfmatch"))) StartFriendly();
 	else Go(EPFScreen::Title);
 }
@@ -875,16 +878,46 @@ void UPFFlow::RunCareerTest(int32 Seasons)
 	if (!Car) return;
 	FPFCareerSim& Sim = Car->Sim;
 	const double T0 = FPlatformTime::Seconds();
-	Sim.NewCareer(12345, TEXT("Test Gaffer"));
-	UE_LOG(LogPF, Display, TEXT("PFTEST start: %s at %s (%s), clubs %d, people %d"), *Sim.S.ManagerName, *Sim.UserClub().Name, *Sim.DivisionName(Sim.UserClub().Division), Sim.S.Clubs.Num(), Sim.S.People.Num());
-	for (int32 D = 0; D < 5; ++D) { int32 N = 0; for (const FPFCareerClub& C : Sim.S.Clubs) if (C.Division == D) N++; UE_LOG(LogPF, Display, TEXT("PFTEST div %d: %d clubs"), D, N); }
+	// v0.11: -pfcareerregens starts with random regens instead of the clubs' starting squads
+	const bool bSquads = !FParse::Param(FCommandLine::Get(), TEXT("pfcareerregens"));
+	Sim.NewCareer(12345, TEXT("Test Gaffer"), bSquads);
+	UE_LOG(LogPF, Display, TEXT("PFTEST start: %s at %s (%s), clubs %d, people %d, %s: %d clubs from squad files"), *Sim.S.ManagerName, *Sim.UserClub().Name, *Sim.DivisionName(Sim.UserClub().Division), Sim.S.Clubs.Num(), Sim.S.People.Num(),
+		bSquads ? TEXT("starting squads") : TEXT("random regens"), Sim.SquadsFromFiles);
+	const int32 FirstGenId = Sim.S.NextPersonId;   // everyone below this id existed at the start
+	auto DivLog = [&Sim](const TCHAR* Tag)
+	{
+		for (int32 D = 0; D < PF_NUM_DIVS; ++D)
+		{
+			int32 N = 0; float Str = 0;
+			for (const FPFCareerClub& C : Sim.S.Clubs) if (C.Division == D) { N++; Str += C.Strength; }
+			UE_LOG(LogPF, Display, TEXT("PFTEST %s div %d %s: %d clubs, mean strength %.1f"), Tag, D, *Sim.DivisionName(D), N, N ? Str / N : 0.f);
+		}
+	};
+	DivLog(TEXT("start"));
+	TArray<int32> DivAtStart; for (const FPFCareerClub& C : Sim.S.Clubs) DivAtStart.Add(C.Division);
 	int32 Guard = 0;
 	for (int32 s = 0; s < Seasons && Guard < 4000; ++Guard)
 	{
 		if (Sim.S.Phase == TEXT("Offers") || Sim.S.bUnemployed)
 		{
 			UE_LOG(LogPF, Display, TEXT("PFTEST season end: %s"), Sim.S.History.Num() ? *Sim.S.History.Last() : TEXT("-"));
-			for (int32 D = 0; D < 5; ++D) { const TArray<FPFTableRow> T = Sim.Table(D); }
+			// v0.11: who went up and down between the four tiers
+			{
+				int32 Up[PF_NUM_DIVS] = {}, Down[PF_NUM_DIVS] = {};
+				FString Moves;
+				for (int32 i = 0; i < Sim.S.Clubs.Num(); ++i)
+				{
+					const int32 D0 = DivAtStart[i], D1 = Sim.S.Clubs[i].Division;
+					if (D1 < D0) { Up[D0]++; Moves += FString::Printf(TEXT(" %s^%d"), *Sim.S.Clubs[i].Short, D1); }
+					if (D1 > D0) { Down[D0]++; Moves += FString::Printf(TEXT(" %sv%d"), *Sim.S.Clubs[i].Short, D1); }
+				}
+				int32 Orig = 0; for (const FPFPerson& P : Sim.S.People) if (P.Id < FirstGenId && P.Club >= 0) Orig++;
+				UE_LOG(LogPF, Display, TEXT("PFTEST moves: down from D0 %d, D1 %d, D2 %d, D3 %d; up from D1 %d, D2 %d, D3 %d;%s"), Down[0], Down[1], Down[2], Down[3], Up[1], Up[2], Up[3], *Moves);
+				UE_LOG(LogPF, Display, TEXT("PFTEST players from the start still at a club: %d (people %d)"), Orig, Sim.S.People.Num());
+				for (const FPFCup& Cu : Sim.S.Cups) UE_LOG(LogPF, Display, TEXT("PFTEST cup %s winner %s"), *Cu.Name, Sim.S.Clubs.IsValidIndex(Cu.Winner) ? *Sim.S.Clubs[Cu.Winner].Name : TEXT("-"));
+				DivLog(TEXT("season"));
+				DivAtStart.Reset(); for (const FPFCareerClub& C : Sim.S.Clubs) DivAtStart.Add(C.Division);
+			}
 			UE_LOG(LogPF, Display, TEXT("PFTEST rep %d board %d unemployed %d offers %d people %d"), Sim.S.Reputation, Sim.S.BoardConfidence, Sim.S.bUnemployed ? 1 : 0, Sim.S.Offers.Num(), Sim.S.People.Num());
 			if (Sim.S.Phase == TEXT("Offers")) s++;
 			Sim.AcceptOffer(Sim.S.bUnemployed ? 0 : (Sim.S.Offers.Num() ? (Sim.Rng.Unit() < 0.5f ? 0 : -1) : -1));
@@ -916,7 +949,7 @@ void UPFFlow::RunCareerTest(int32 Seasons)
 		for (int32 i = 0; i < PV.Num(); i += FMath::Max(1, PV.Num() / 6)) UE_LOG(LogPF, Display, TEXT("PFTEST kid potential %d -> top speed %.1f m/s"), PV[i].Key, PV[i].Value);
 	}
 	// division sizes stay intact
-	for (int32 D = 0; D < 5; ++D) { int32 N = 0; for (const FPFCareerClub& C : Sim.S.Clubs) if (C.Division == D) N++; UE_LOG(LogPF, Display, TEXT("PFTEST end div %d: %d clubs"), D, N); }
+	for (int32 D = 0; D < PF_NUM_DIVS; ++D) { int32 N = 0; for (const FPFCareerClub& C : Sim.S.Clubs) if (C.Division == D) N++; UE_LOG(LogPF, Display, TEXT("PFTEST end div %d: %d clubs"), D, N); }
 	const bool bSaved = Sim.Save(TEXT("pftest"));
 	FPFCareerSim Copy; const bool bLoad = Copy.Load(TEXT("pftest"));
 	UE_LOG(LogPF, Display, TEXT("PFTEST save %d load %d same people %d same season %d prospects %d"), bSaved, bLoad, Copy.S.People.Num() == Sim.S.People.Num(), Copy.S.Season == Sim.S.Season, Sim.S.Prospects.Num());
@@ -1082,7 +1115,7 @@ void UPFFlow::Go(EPFScreen S)
 UTexture2D* UPFFlow::GetTex(const FString& Path)
 {
 	if (TObjectPtr<UTexture2D>* T = TexCache.Find(Path)) return *T;
-	UTexture2D* T = PF::LoadTexture(Path);
+	UTexture2D* T = PF::LoadTexture(Path, true, Path.Contains(TEXT("/nov28/")));   // v0.11: the menu kit is HD art drawn at any size (bilinear)
 	TexCache.Add(Path, T);
 	return T;
 }
@@ -1124,6 +1157,72 @@ void UPFFlow::StartFriendly()
 	StartMatch(S, [this](const FPFMatch&) { Go(EPFScreen::Result); });
 }
 
+// v0.11 -pfmenushots: every menu screen in turn (a throwaway career for the career screens - never saved), one screenshot
+// each to Saved/Screenshots/<platform>/menu_<nn>_<name>.png, then quit
+void UPFFlow::MenuShotsTick(float Dt)
+{
+	static const TCHAR* Names[] = { TEXT("title"), TEXT("main"), TEXT("friendly"), TEXT("friendly_rows"), TEXT("options"), TEXT("prematch"), TEXT("pause"), TEXT("result"),
+		TEXT("career_entry"), TEXT("career_newmode"), TEXT("career_pickclub"), TEXT("career_pickclub_club"), TEXT("career_appointed"), TEXT("career_hub"), TEXT("career_matchday"),
+		TEXT("career_squad"), TEXT("career_player"), TEXT("career_tactics"), TEXT("career_table"), TEXT("career_fixtures"), TEXT("career_transfers"), TEXT("career_bid"),
+		TEXT("career_academy"), TEXT("career_scouting"), TEXT("career_prospects"), TEXT("career_office"), TEXT("career_history"), TEXT("career_offers"), TEXT("career_message") };
+	const int32 N = UE_ARRAY_COUNT(Names);
+	if (MenuShot >= N) { if (QuitAt < 0) QuitAt = Time + 1.5f; return; }
+	const FString Nm = Names[MenuShot];
+	UPFCareer* Car = UPFCareer::Get(this);
+	if (MenuShotT == 0.f)
+	{
+		auto CareerAt = [&](EPFCScreen S) { if (!Car) return; Screen = EPFScreen::Career; Car->Screen = S; Car->Sel = 0; Car->Scroll = 0; };
+		static bool bCareerMade = false;
+		const bool bSetup = Nm == TEXT("career_entry") || Nm == TEXT("career_newmode") || Nm.StartsWith(TEXT("career_pickclub"));
+		if (Car && Nm.StartsWith(TEXT("career_")) && !bSetup && !bCareerMade)
+		{
+			bCareerMade = true;
+			Car->Sim.NewCareer(7, TEXT("Test Gaffer"));
+			for (int32 i = 0; i < 6; ++i) Car->Sim.PlayMatchday();
+			int32 K = 0;
+			for (const FPFPerson& P : Car->Sim.S.People) if (P.bScoutedOnly && P.Club < 0 && K++ < 8) Car->Sim.S.Prospects.Add(P.Id);
+		}
+		if (Nm == TEXT("title")) Go(EPFScreen::Title);
+		else if (Nm == TEXT("main")) Go(EPFScreen::Main);
+		else if (Nm == TEXT("friendly")) Go(EPFScreen::Friendly);
+		else if (Nm == TEXT("friendly_rows")) { Go(EPFScreen::Friendly); Sel = 3; }
+		else if (Nm == TEXT("options")) Go(EPFScreen::Options);
+		else if (Nm == TEXT("prematch")) StartFriendly();
+		else if (Nm == TEXT("pause")) { Go(EPFScreen::Match); bPause = true; PauseSel = 0; }
+		else if (Nm == TEXT("result")) { Screen = EPFScreen::Result; ScreenT = 0; bPause = false; }
+		else if (Nm == TEXT("career_entry")) { Go(EPFScreen::Career); if (Car) Car->Enter(); }
+		else if (Car)
+		{
+			const FPFCareerState& S = Car->Sim.S;
+			if (Nm == TEXT("career_newmode")) CareerAt(EPFCScreen::NewMode);
+			else if (Nm == TEXT("career_pickclub")) { CareerAt(EPFCScreen::PickClub); Car->PickLeague = 3; }
+			else if (Nm == TEXT("career_pickclub_club")) { CareerAt(EPFCScreen::PickClub); Car->PickLeague = 0; Car->Sel = 3; }
+			else if (Nm == TEXT("career_appointed")) CareerAt(EPFCScreen::Appointed);
+			else if (Nm == TEXT("career_hub")) CareerAt(EPFCScreen::Hub);
+			else if (Nm == TEXT("career_matchday")) CareerAt(EPFCScreen::MatchChoice);
+			else if (Nm == TEXT("career_squad")) { CareerAt(EPFCScreen::Squad); Car->Sel = 2; }
+			else if (Nm == TEXT("career_player")) { CareerAt(EPFCScreen::PlayerCard); Car->SelPerson = S.Clubs[S.UserClub].Squad[0]; }
+			else if (Nm == TEXT("career_tactics")) CareerAt(EPFCScreen::Tactics);
+			else if (Nm == TEXT("career_table")) { CareerAt(EPFCScreen::Table); Car->TableDiv = S.Clubs[S.UserClub].Division; }
+			else if (Nm == TEXT("career_fixtures")) CareerAt(EPFCScreen::Fixtures);
+			else if (Nm == TEXT("career_transfers")) { CareerAt(EPFCScreen::Transfers); Car->TransferDiv = 2; Car->Sel = 1; }
+			else if (Nm == TEXT("career_bid")) { CareerAt(EPFCScreen::TransferTarget); for (int32 c = 0; c < S.Clubs.Num(); ++c) if (c != S.UserClub && S.Clubs[c].Squad.Num()) { Car->SelPerson = S.Clubs[c].Squad[0]; break; } }
+			else if (Nm == TEXT("career_academy")) CareerAt(EPFCScreen::Academy);
+			else if (Nm == TEXT("career_scouting")) CareerAt(EPFCScreen::Scouting);
+			else if (Nm == TEXT("career_prospects")) { CareerAt(EPFCScreen::Prospects); Car->Message.Reset(); }
+			else if (Nm == TEXT("career_office")) CareerAt(EPFCScreen::Club);
+			else if (Nm == TEXT("career_history")) CareerAt(EPFCScreen::History);
+			else if (Nm == TEXT("career_offers")) CareerAt(EPFCScreen::Offers);
+			else if (Nm == TEXT("career_message")) { CareerAt(EPFCScreen::Message); Car->Message = TEXT("Career saved."); Car->AfterMessage = EPFCScreen::Hub; }
+		}
+	}
+	MenuShotT += Dt;
+	const bool bMatch = Nm == TEXT("prematch") || Nm == TEXT("pause") || Nm == TEXT("result");
+	const float Wait = bMatch ? 4.f : 1.6f;
+	if (MenuShotT >= Wait && MenuShotT - Dt < Wait) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("menu_%02d_%s.png"), MenuShot, *Nm), false, false);
+	if (MenuShotT >= Wait + 0.6f) { MenuShot++; MenuShotT = 0.f; }
+}
+
 // ------------------------------------------------------------------------------------------------ tick
 void UPFFlow::Tick(float Dt, const FPFPadState& Pad)
 {
@@ -1136,6 +1235,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& Pad)
 		if (--ShotsLeft == 0) QuitAt = Time + 1.5f;
 	}
 	if (QuitAt > 0 && Time > QuitAt && WorldRef.IsValid()) { QuitAt = -1; UKismetSystemLibrary::QuitGame(WorldRef.Get(), nullptr, EQuitPreference::Quit, false); }
+	if (MenuShot >= 0) MenuShotsTick(Dt);   // v0.11 -pfmenushots
 	// test hooks (v0.10 HUD bug hunt): -pfbanner=SOME_TEXT (underscores for spaces) holds that banner up in the match (long-banner captures);
 	// -pfscreen=main|options|friendly opens that menu screen (menu captures with -pfshots)
 	{
@@ -1277,24 +1377,7 @@ bool UPFFlow::MenuInput(TArray<FPFMenuItem>& Items, int32& S, const FPFPadState&
 // ------------------------------------------------------------------------------------------------ drawing
 void UPFFlow::Text(UCanvas* C, const FString& S, float X, float Y, float Scale, FLinearColor Col, EPFAlign Align, bool bSquad)
 {
-	const FPFFont& F = bSquad ? FontSquad : FontScore;
-	if (!F.Tex) { C->SetDrawColor(Col.ToFColor(true)); C->DrawText(GEngine->GetMediumFont(), S, X, Y, Scale * U, Scale * U); return; }
-	const float Sc = FMath::Max(1.f, FMath::RoundToFloat(Scale * U * 2.f)) / 2.f;   // half-pixel steps keep glyphs crisp
-	float W = F.Measure(S, Sc);
-	float Cx = Align == EPFAlign::Center ? X - W * 0.5f : Align == EPFAlign::Right ? X - W : X;
-	Cx = FMath::RoundToFloat(Cx); Y = FMath::RoundToFloat(Y);
-	for (TCHAR Ch : S)
-	{
-		if (Ch == ' ') { Cx += F.Space * Sc; continue; }
-		const FPFFont::FGlyph* G = F.Glyphs.Find((int32)Ch);
-		if (!G) G = F.Glyphs.Find((int32)FChar::ToUpper(Ch));
-		if (!G) { Cx += F.Space * Sc; continue; }
-		FCanvasTileItem T(FVector2D(Cx - G->InkX * Sc, Y), F.Tex->GetResource(), FVector2D(G->W * Sc, G->H * Sc),
-			FVector2D(G->X / F.Sheet.X, G->Y / F.Sheet.Y), FVector2D((G->X + G->W) / F.Sheet.X, (G->Y + G->H) / F.Sheet.Y), Col);
-		T.BlendMode = SE_BLEND_Translucent;
-		C->DrawItem(T);
-		Cx += (G->Adv + 1) * Sc;
-	}
+	TextFont(C, bSquad ? FontSquad : FontScore, S, X, Y, Scale * U, Col, Align);
 }
 
 void UPFFlow::Tex(UCanvas* C, const FString& Path, float X, float Y, float W, float H, FLinearColor Tint)
@@ -1313,48 +1396,53 @@ void UPFFlow::Box(UCanvas* C, float X, float Y, float W, float H, FLinearColor C
 	C->DrawItem(It);
 }
 
+// v0.11: every menu stands on the ISS Deluxe backdrop - the blue grid tile of the owner's title-screen kit, a royal glow
+// from the top, faint scanlines and the gold ball as a watermark (the old broadcast photo plates are no longer drawn)
 void UPFFlow::DrawBackground(UCanvas* C, float Dim)
 {
-	if (!BgPath.IsEmpty()) Tex(C, BgPath, 0, 0, C->ClipX, C->ClipY);
-	else Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(0.02f, 0.02f, 0.06f, 1));
-	if (Dim > 0) Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(0, 0, 0, Dim));
-}
-
-void UPFFlow::DrawMenu(UCanvas* C, const FString& Title, TArray<FPFMenuItem>& Items, int32 S, float X, float Y, float W)
-{
-	const float RowH = 58 * U;
-	Box(C, X - 24 * U, Y - 80 * U, W + 48 * U, RowH * Items.Num() + 110 * U, FLinearColor(0.01f, 0.02f, 0.08f, 0.82f));
-	Box(C, X - 24 * U, Y - 80 * U, W + 48 * U, 4 * U, FLinearColor(0.9f, 0.15f, 0.2f, 1));
-	Text(C, Title, X, Y - 66 * U, 1.2f, FLinearColor(1, 0.85f, 0.3f));
-	for (int32 i = 0; i < Items.Num(); ++i)
+	BeginLayout(C);
+	Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(0.012f, 0.025f, 0.1f, 1));
+	if (UTexture2D* T = GetTex(TEXT("GameData/UI/nov28/bg_grid.png")))
 	{
-		const float RY = Y + i * RowH;
-		const bool bSel = i == S;
-		if (bSel)
-		{
-			const float Pulse = 0.75f + 0.25f * FMath::Sin(Time * 6.f);
-			Box(C, X - 12 * U, RY - 4 * U, W + 24 * U, RowH - 8 * U, FLinearColor(0.15f, 0.3f, 0.9f, 0.55f * Pulse + 0.2f));
-		}
-		const FLinearColor Col = !Items[i].bEnabled ? FLinearColor(0.4f, 0.4f, 0.45f) : bSel ? FLinearColor::White : FLinearColor(0.75f, 0.8f, 0.95f);
-		Text(C, Items[i].Label, X, RY, 1.f, Col);
-		if (Items[i].Value)
-		{
-			const FString V = Items[i].Value();
-			Text(C, bSel && Items[i].OnChange ? FString::Printf(TEXT("< %s >"), *V) : V, X + W, RY, 1.f, bSel ? FLinearColor(1, 0.9f, 0.4f) : Col, EPFAlign::Right);
-		}
+		const float TS = FMath::Max(64.f, FMath::RoundToFloat(192.f * MU));
+		for (float Y = 0; Y < C->ClipY; Y += TS) for (float X = 0; X < C->ClipX; X += TS) TexUV(C, T, X, Y, TS, TS, 0, 0, T->GetSizeX(), T->GetSizeY(), FLinearColor(1, 1, 1, 0.85f));
 	}
+	const int32 Bands = 24;
+	for (int32 i = 0; i < Bands; ++i)
+	{
+		const float F = i / (float)(Bands - 1), Y0 = FMath::RoundToFloat(C->ClipY * i / Bands), Y1 = FMath::RoundToFloat(C->ClipY * (i + 1) / Bands);
+		Box(C, 0, Y0, C->ClipX, Y1 - Y0, FLinearColor(0.1f, 0.25f, 0.85f, 0.3f * (1.f - F) * (1.f - F)));
+		Box(C, 0, Y0, C->ClipX, Y1 - Y0, FLinearColor(0.f, 0.f, 0.02f, 0.5f * F * F));
+	}
+	const float Step = FMath::Max(3.f, FMath::RoundToFloat(3.f * MU)), LH = FMath::Max(1.f, FMath::RoundToFloat(MU));
+	for (float Y = 0; Y < C->ClipY; Y += Step) Box(C, 0, Y, C->ClipX, LH, FLinearColor(0, 0, 0, 0.12f));
+	DTex(C, TEXT("title_ball"), 1440, 600, 560, 560, FLinearColor(1, 1, 1, 0.06f));
+	if (Dim > 0) Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(0, 0, 0, Dim));
 }
 
 void UPFFlow::DrawTitle(UCanvas* C)
 {
-	DrawBackground(C, 0.15f);
-	const float CX = C->ClipX * 0.5f, CY = C->ClipY * 0.5f;
-	Box(C, 0, CY - 150 * U, C->ClipX, 300 * U, FLinearColor(0, 0, 0.03f, 0.7f));
-	Text(C, TEXT("PROPER FOOTBALL"), CX, CY - 110 * U, 4.f, FLinearColor(1, 1, 1), EPFAlign::Center);
-	Text(C, TEXT("ENGLISH FOOTBALL  -  EVERY TIER  -  NO END"), CX, CY + 40 * U, 1.f, FLinearColor(0.6f, 0.8f, 1.f), EPFAlign::Center, true);
-	if (FMath::Fmod(Time, 1.f) < 0.65f) Text(C, TEXT("PRESS A"), CX, CY + 160 * U, 1.4f, FLinearColor(1, 0.85f, 0.25f), EPFAlign::Center);
-	static const FString Ver = []() { FString V = TEXT("0.9.4"); GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), V, GGameIni); return TEXT("v") + V; }();   // v0.9.4: was a fixed "v0.1.0"
-	Text(C, Ver, C->ClipX - 30 * U, C->ClipY - 50 * U, 0.7f, FLinearColor(0.6f, 0.6f, 0.7f), EPFAlign::Right, true);
+	DrawBackground(C);
+	const float Bob = FMath::Sin(Time * 2.f) * 6.f;
+	DTex(C, TEXT("vfx_speed"), 40, 250, 920, 402, FLinearColor(1, 1, 1, 0.35f));
+	DTex(C, TEXT("title_flame"), 210, 300, 1500, 391, FLinearColor(1, 1, 1, 0.95f));
+	DTex(C, TEXT("title_ball"), 1440, 150 + Bob, 330, 330);
+	// the game's own name (v0.11: kept as "Proper Football"; SUPERSTAR 96 is the art pack's name, not the game's)
+	DText(C, TEXT("PROPER"), 960 + 4, 236 + 6, 1.25f, FLinearColor(0, 0, 0, 0.45f), EPFAlign::Center, EPFFont::Gold);
+	DText(C, TEXT("PROPER"), 960, 236, 1.25f, FLinearColor::White, EPFAlign::Center, EPFFont::Gold);
+	DText(C, TEXT("FOOTBALL"), 960 + 4, 352 + 6, 1.25f, FLinearColor(0, 0, 0, 0.45f), EPFAlign::Center, EPFFont::Gold);
+	DText(C, TEXT("FOOTBALL"), 960, 352, 1.25f, FLinearColor::White, EPFAlign::Center, EPFFont::Gold);
+	DTex(C, TEXT("chrome_ribbon"), 460, 500, 1000, 200);
+	DTextV(C, TEXT("ENGLISH FOOTBALL - EVERY TIER - NO END"), 960, 560, 80, 0.75f, FLinearColor::White, EPFAlign::Center);
+	if (FMath::Fmod(Time, 1.f) < 0.65f)
+	{
+		const float W = DMeasure(TEXT("PRESS START"), 1.f) + 90;
+		DTexFit(C, TEXT("pad_st"), 960 - W * 0.5f, 780, 80, 48);
+		DTextV(C, TEXT("PRESS START"), 960 - W * 0.5f + 90, 780, 48, 1.f, FLinearColor(1.f, 0.85f, 0.25f));
+	}
+	static const FString Ver = []() { FString V = TEXT("0.9.4"); GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), V, GGameIni); return TEXT("V") + V; }();   // v0.9.4: was a fixed "v0.1.0"
+	DText(C, Ver, 1880, 1030, 0.5f, FLinearColor(0.6f, 0.7f, 0.9f), EPFAlign::Right);
+	DText(C, TEXT("1 PLAYER  -  92 CLUBS  -  4 DIVISIONS"), 40, 1030, 0.5f, FLinearColor(0.6f, 0.7f, 0.9f));
 }
 
 void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
@@ -1718,15 +1806,19 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 // instead of a menu backdrop; each side's scorers in a column that scrolls when there are more than four
 void UPFFlow::DrawMatchStats(UCanvas* C, const FPFMatch& M, const FString& Title, float A)
 {
-	const float CX = C->ClipX * 0.5f;
-	const FLinearColor Wt(1, 1, 1, A), Lb(0.7f, 0.8f, 1.f, A), Gd(1, 0.85f, 0.3f, A);
-	Box(C, CX - 700 * U, 140 * U, 1400 * U, 760 * U, FLinearColor(0.01f, 0.02f, 0.08f, 0.8f * A));
-	Text(C, Title, CX, 170 * U, 1.6f, Gd, EPFAlign::Center);
-	Tex(C, M.Setup.Home.BadgePath, CX - 640 * U, 260 * U, 200 * U, 200 * U, FLinearColor(1, 1, 1, A));
-	Tex(C, M.Setup.Away.BadgePath, CX + 440 * U, 260 * U, 200 * U, 200 * U, FLinearColor(1, 1, 1, A));
-	Text(C, FString::Printf(TEXT("%d - %d"), M.Score[0], M.Score[1]), CX, 300 * U, 3.f, Wt, EPFAlign::Center);
-	Text(C, M.Setup.Home.Name, CX - 540 * U, 480 * U, 0.9f, Wt, EPFAlign::Center, true);
-	Text(C, M.Setup.Away.Name, CX + 540 * U, 480 * U, 0.9f, Wt, EPFAlign::Center, true);
+	// v0.11: restyled as an ISS Deluxe results board (gold championship frame, gold score, dual stat bars)
+	BeginLayout(C);
+	const FLinearColor Wt(1, 1, 1, A), Lb(0.7f, 0.85f, 1.f, A), Gd(1, 0.85f, 0.3f, A);
+	DPanel(C, TEXT("gold"), 250, 96, 1420, 890, FString(), A);
+	DNine(C, TEXT("ribbon_blue"), 700, 128, 520, 64, 0.5f, FLinearColor(1, 1, 1, A));
+	DTextFit(C, Title, 960, 128, 64, 480, 0.55f, Wt, EPFAlign::Center, EPFFont::Gold);
+	Tex(C, M.Setup.Home.BadgePath, DP(380, 210).X, DP(380, 210).Y, 220 * MU, 220 * MU, FLinearColor(1, 1, 1, A));
+	Tex(C, M.Setup.Away.BadgePath, DP(1320, 210).X, DP(1320, 210).Y, 220 * MU, 220 * MU, FLinearColor(1, 1, 1, A));
+	DText(C, FString::FromInt(M.Score[0]), 900, 236, 1.6f, Wt, EPFAlign::Right, EPFFont::Gold);
+	DText(C, TEXT("-"), 960, 270, 1.6f, Gd, EPFAlign::Center);
+	DText(C, FString::FromInt(M.Score[1]), 1020, 236, 1.6f, Wt, EPFAlign::Left, EPFFont::Gold);
+	DTextFit(C, M.Setup.Home.Name.ToUpper(), 490, 440, 40, 420, 0.75f, Wt, EPFAlign::Center);
+	DTextFit(C, M.Setup.Away.Name.ToUpper(), 1430, 440, 40, 420, 0.75f, Wt, EPFAlign::Center);
 	TArray<const FPFMatchEvent*> Ev[2];
 	for (const FPFMatchEvent& E : M.Events) Ev[FMath::Clamp(E.Team, 0, 1)].Add(&E);
 	for (int32 Tm = 0; Tm < 2; ++Tm)
@@ -1734,23 +1826,31 @@ void UPFFlow::DrawMatchStats(UCanvas* C, const FPFMatch& M, const FString& Title
 		const int32 N = Ev[Tm].Num();
 		const int32 First = N > 4 ? (int32(Time / 1.5f) % (N - 3)) : 0;   // scrolls a line every 1.5 s
 		for (int32 k = 0; k < 4 && First + k < N; ++k)
-			Text(C, Ev[Tm][First + k]->Text, Tm == 0 ? CX - 80 * U : CX + 80 * U, 540 * U + k * 36 * U, 0.8f, FLinearColor(0.85f, 0.9f, 1.f, A), Tm == 0 ? EPFAlign::Right : EPFAlign::Left, true);
+		{
+			const float EY = 500 + k * 34;
+			DTexFit(C, TEXT("ico_goal"), Tm == 0 ? 870 : 1026, EY + 4, 24, 24, FLinearColor(1, 1, 1, A));
+			DTextFit(C, Ev[Tm][First + k]->Text.ToUpper(), Tm == 0 ? 856 : 1064, EY, 32, 520, 0.5f, FLinearColor(0.9f, 0.94f, 1.f, A), Tm == 0 ? EPFAlign::Right : EPFAlign::Left);
+		}
 	}
 	const float PT = M.PossT[0] + M.PossT[1];
 	const int32 PossH = PT < 1.f ? 50 : FMath::RoundToInt(100.f * M.PossT[0] / PT);
-	const FString Rows[][3] = {
-		{ FString::FromInt(PossH) + TEXT("%"), TEXT("POSSESSION"), FString::FromInt(100 - PossH) + TEXT("%") },
-		{ FString::FromInt(M.Shots[0]), TEXT("SHOTS"), FString::FromInt(M.Shots[1]) },
-		{ FString::FromInt(M.Corners[0]), TEXT("CORNERS"), FString::FromInt(M.Corners[1]) },
-		{ FString::FromInt(M.Fouls[0]), TEXT("FOULS"), FString::FromInt(M.Fouls[1]) },
-		{ FString::FromInt(M.Yellows[0]), TEXT("YELLOW CARDS"), FString::FromInt(M.Yellows[1]) },
-		{ FString::FromInt(M.Reds[0]), TEXT("RED CARDS"), FString::FromInt(M.Reds[1]) } };
+	const int32 Vals[][2] = { { PossH, 100 - PossH }, { M.Shots[0], M.Shots[1] }, { M.Corners[0], M.Corners[1] }, { M.Fouls[0], M.Fouls[1] }, { M.Yellows[0], M.Yellows[1] }, { M.Reds[0], M.Reds[1] } };
+	static const TCHAR* Labels[] = { TEXT("POSSESSION"), TEXT("SHOTS"), TEXT("CORNERS"), TEXT("FOULS"), TEXT("YELLOW CARDS"), TEXT("RED CARDS") };
 	for (int32 r = 0; r < 6; ++r)
 	{
-		const float RY = 700 * U + r * 32 * U;
-		Text(C, Rows[r][0], CX - 260 * U, RY, 0.7f, Wt, EPFAlign::Right, true);
-		Text(C, Rows[r][1], CX, RY, 0.7f, Lb, EPFAlign::Center, true);
-		Text(C, Rows[r][2], CX + 260 * U, RY, 0.7f, Wt, EPFAlign::Left, true);
+		const float RY = 650 + r * 50;
+		const int32 Hv = Vals[r][0], Av = Vals[r][1];
+		DNine(C, TEXT("row_sub"), 420, RY, 1080, 42, 0.5f, FLinearColor(1, 1, 1, A));
+		const FString HS = r == 0 ? FString::Printf(TEXT("%d%%"), Hv) : FString::FromInt(Hv), AS = r == 0 ? FString::Printf(TEXT("%d%%"), Av) : FString::FromInt(Av);
+		DTextV(C, HS, 520, RY, 42, 0.75f, Wt, EPFAlign::Right);
+		DTextV(C, AS, 1400, RY, 42, 0.75f, Wt, EPFAlign::Left);
+		DTextV(C, Labels[r], 960, RY, 42, 0.5f, Lb, EPFAlign::Center);
+		// a dual bar, home cyan from the left, away red from the right
+		const float Tot = FMath::Max(1, Hv + Av), BW = 260;
+		DBox(C, 550, RY + 15, BW, 12, FLinearColor(0.02f, 0.03f, 0.1f, 0.9f * A));
+		DBox(C, 550 + BW * (1.f - Hv / Tot), RY + 15, BW * Hv / Tot, 12, FLinearColor(0.25f, 0.85f, 1.f, A));
+		DBox(C, 1110, RY + 15, BW, 12, FLinearColor(0.02f, 0.03f, 0.1f, 0.9f * A));
+		DBox(C, 1110, RY + 15, BW * Av / Tot, 12, FLinearColor(1.f, 0.35f, 0.3f, A));
 	}
 }
 
@@ -1782,38 +1882,91 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 {
 	if (!C) return;
 	U = C->ClipY / 1080.f;
+	BeginLayout(C);
 	const TArray<FPFClub>& Cl = PFWorld::Clubs();
+	const TArray<FPFLeague>& Lg = PFWorld::Leagues();
+	static const TCHAR* LenL[] = { TEXT("1.5 MIN"), TEXT("2.5 MIN"), TEXT("4 MIN"), TEXT("5 MIN") };
+	static const FString Ver = []() { FString V = TEXT("0.9.4"); GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), V, GGameIni); return TEXT("V") + V; }();
+	// a club's team-select card: the P1 cyan or CPU lime selector window, badge, name, stars, kit, league
+	auto TeamCard = [&](float X, float Y, float W, float H, const FString& Side, bool bHuman, const FString& Badge, const FString& Name, int32 Stars, const FPFKit& Kit, const FString& Sub, bool bArrows)
+	{
+		DNine(C, bHuman ? TEXT("sel_p1") : TEXT("sel_cpu"), X, Y, W, H, 0.5f);
+		DTextV(C, Side, X + 110, Y + 18, 64, 1.f, FLinearColor::White);
+		DTexFit(C, bHuman ? TEXT("badge_p1") : TEXT("badge_cpu"), X + W - 210, Y + 18, 96, 64);
+		const float BS = FMath::Min(220.f, H * 0.4f);
+		Tex(C, Badge, DP(X + (W - BS) * 0.5f, Y + 100).X, DP(X + (W - BS) * 0.5f, Y + 100).Y, BS * MU, BS * MU);
+		if (bArrows)
+		{
+			const float Bob = FMath::RoundToFloat(4.f * FMath::Sin(Time * 9.f));
+			DTexFit(C, TEXT("arrow_l"), X + (W - BS) * 0.5f - 70 - Bob, Y + 100 + BS * 0.5f - 30, 40, 60);
+			DTexFit(C, TEXT("arrow_r"), X + (W + BS) * 0.5f + 30 + Bob, Y + 100 + BS * 0.5f - 30, 40, 60);
+		}
+		float TY = Y + 110 + BS;
+		DTextFit(C, Name.ToUpper(), X + W * 0.5f, TY, 44, W - 60, 1.f, FLinearColor(1.f, 0.9f, 0.4f), EPFAlign::Center);
+		TY += 52;
+		DStars(C, Stars, X + W * 0.5f - 90, TY, 40);
+		// kit swatch: shirt / shorts / socks
+		const float KX = X + 44, KY = Y + H - 110;
+		DBox(C, KX - 3, KY - 3, 66, 78, FLinearColor(0.02f, 0.03f, 0.1f, 1));
+		DBox(C, KX, KY, 60, 40, Kit.Shirt);
+		if (Kit.Pattern == 1) for (int32 i = 0; i < 60; i += 20) DBox(C, KX + i, KY, 10, 40, Kit.Trim);
+		DBox(C, KX, KY + 40, 60, 20, Kit.Shorts); DBox(C, KX, KY + 60, 60, 12, Kit.Socks);
+		if (!Sub.IsEmpty()) DTextFit(C, Sub, X + W * 0.5f, TY + 48, 32, W - 260, 0.75f, FLinearColor(0.65f, 0.85f, 1.f), EPFAlign::Center);
+	};
 	switch (Screen)
 	{
 	case EPFScreen::Title: DrawTitle(C); break;
 	case EPFScreen::Main:
 	{
-		DrawBackground(C, 0.25f);
+		DrawBackground(C);
+		DHeader(C, TEXT("MAIN MENU"), TEXT("PROPER FOOTBALL"), Ver);
 		TArray<FPFMenuItem> Items;
-		Items.Add({ TEXT("CAREER") }); Items.Add({ TEXT("FRIENDLY MATCH") }); Items.Add({ TEXT("OPTIONS") }); Items.Add({ TEXT("QUIT") });
-		Text(C, TEXT("PROPER FOOTBALL"), C->ClipX * 0.5f, 120 * U, 2.4f, FLinearColor::White, EPFAlign::Center);
-		DrawMenu(C, TEXT("MAIN MENU"), Items, Sel, C->ClipX * 0.5f - 260 * U, C->ClipY * 0.45f, 520 * U);
-		Text(C, TEXT("A  SELECT      B  BACK"), C->ClipX * 0.5f, C->ClipY - 70 * U, 0.8f, FLinearColor(0.7f, 0.75f, 0.9f), EPFAlign::Center, true);
+		Items.Add({ TEXT("CAREER") }); Items.Last().Icon = TEXT("ico_trophy_hd");
+		Items.Add({ TEXT("FRIENDLY MATCH") }); Items.Last().Icon = TEXT("medal_ball");
+		Items.Add({ TEXT("OPTIONS") }); Items.Last().Icon = TEXT("ico_options");
+		Items.Add({ TEXT("QUIT") }); Items.Last().Icon = TEXT("ico_esc");
+		DText(C, TEXT("PROPER"), 120, 150, 0.8f, FLinearColor::White, EPFAlign::Left, EPFFont::Gold);
+		DText(C, TEXT("FOOTBALL"), 120, 222, 0.8f, FLinearColor::White, EPFAlign::Left, EPFFont::Gold);
+		DrawMenu(C, FString(), Items, Sel, 120, 350, 720, 86, 22);
+		// the highlighted mode, explained (the reference front end's preview panel)
+		static const TCHAR* Ttl[] = { TEXT("MANAGER CAREER"), TEXT("FRIENDLY MATCH"), TEXT("OPTIONS"), TEXT("QUIT") };
+		static const TCHAR* Ico[] = { TEXT("medal_trophy"), TEXT("medal_ball"), TEXT("ico_gear"), TEXT("ico_esc") };
+		static const TCHAR* Why[] = {
+			TEXT("TAKE CHARGE OF ONE OF THE 92 CLUBS IN THE FOUR ENGLISH DIVISIONS. SIGN PLAYERS, GROW KIDS, KEEP THE BOARD HAPPY - SEASON AFTER SEASON, NO END."),
+			TEXT("PICK ANY TWO CLUBS, THE KICK-OFF TIME AND THE HALF LENGTH. PLAY HOME, AWAY OR JUST WATCH."),
+			TEXT("MUSIC, SOUND, HALF LENGTH, CAMERA AND GAME SPEED."),
+			TEXT("BACK TO THE DESKTOP.") };
+		const int32 K = FMath::Clamp(Sel, 0, 3);
+		DPanel(C, TEXT("royal"), 960, 150, 860, 760, Ttl[K]);
+		DTexFit(C, Ico[K], 1240, 250, 300, 300);
+		DTextWrap(C, Why[K], 1020, 600, 740, 0.75f, FLinearColor(0.9f, 0.94f, 1.f), EPFAlign::Left, 7, 1.6f);
+		DHints(C, { TEXT("UD:MOVE"), TEXT("A:SELECT"), TEXT("B:TITLE") });
 		break;
 	}
 	case EPFScreen::Friendly:
 	{
-		DrawBackground(C, 0.35f);
+		DrawBackground(C);
+		DHeader(C, TEXT("FRIENDLY MATCH"), TEXT("TEAM SELECT"), TEXT("PICK TWO CLUBS"));
+		auto Card = [&](int32 Idx, float X, const FString& Side, bool bHuman, bool bSel)
+		{
+			if (!Cl.IsValidIndex(Idx)) return;
+			const FPFClub& K = Cl[Idx];
+			const FString LgName = Lg.IsValidIndex(K.League - 1) ? Lg[K.League - 1].Name.ToUpper() : FString();
+			TeamCard(X, 124, 760, 470, Side, bHuman, K.Badge, K.Name, K.Tier, K.Kits.Home, LgName, bSel);
+			if (bSel) DSelector(C, X, 124, 760, 470, false);
+		};
+		Card(FriendlyHome, 110, TEXT("HOME"), FriendlySide == 0, Sel == 0);
+		Card(FriendlyAway, 1050, TEXT("AWAY"), FriendlySide == 1, Sel == 1);
+		DTexFit(C, TEXT("vs"), 880, 270, 160, 110);
 		TArray<FPFMenuItem> Items;
 		auto V = [](FString S) { return [S]() { return S; }; };
-		const FString HN = Cl.IsValidIndex(FriendlyHome) ? Cl[FriendlyHome].Name : TEXT(""), AN = Cl.IsValidIndex(FriendlyAway) ? Cl[FriendlyAway].Name : TEXT("");
-		Items.Add({ TEXT("HOME"), V(HN), [](int32) {} });
-		Items.Add({ TEXT("AWAY"), V(AN), [](int32) {} });
 		Items.Add({ TEXT("YOU PLAY"), V(FriendlySide == 0 ? TEXT("HOME") : FriendlySide == 1 ? TEXT("AWAY") : TEXT("WATCH")), [](int32) {} });
 		Items.Add({ TEXT("KICK-OFF"), V(FriendlyStage == 0 ? TEXT("3 PM") : FriendlyStage == 1 ? TEXT("EVENING") : TEXT("FLOODLIGHTS")), [](int32) {} });
-		static const TCHAR* L[] = { TEXT("1.5 MIN"), TEXT("2.5 MIN"), TEXT("4 MIN"), TEXT("5 MIN") };
-		Items.Add({ TEXT("HALF LENGTH"), V(L[FriendlyLen % 4]), [](int32) {} });
+		Items.Add({ TEXT("HALF LENGTH"), V(LenL[FriendlyLen % 4]), [](int32) {} });
 		Items.Add({ TEXT("PLAY") });
-		const float CX = C->ClipX * 0.5f;
-		DrawMenu(C, TEXT("FRIENDLY"), Items, Sel, CX - 380 * U, C->ClipY * 0.52f, 760 * U);
-		if (Cl.IsValidIndex(FriendlyHome)) Tex(C, Cl[FriendlyHome].Badge, CX - 420 * U, 110 * U, 256 * U, 256 * U);
-		if (Cl.IsValidIndex(FriendlyAway)) Tex(C, Cl[FriendlyAway].Badge, CX + 164 * U, 110 * U, 256 * U, 256 * U);
-		Text(C, TEXT("V"), CX, 210 * U, 2.f, FLinearColor(1, 0.85f, 0.3f), EPFAlign::Center);
+		Items[0].Icon = TEXT("ico_squad"); Items[1].Icon = TEXT("ico_calendar"); Items[2].Icon = TEXT("ico_bolt"); Items[3].Icon = TEXT("medal_ball");
+		DrawMenu(C, FString(), Items, Sel - 2, 470, 622, 980, 54, 8);
+		DHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:SELECT"), TEXT("B:BACK") });
 		break;
 	}
 	case EPFScreen::Match:
@@ -1826,58 +1979,25 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (bManageView) Text(C, MatchActor->Match.Highlight > 0.f ? TEXT("HIGHLIGHT") : TEXT("SIMULATING  x8"), C->ClipX - 40 * U, 40 * U, 0.8f, FLinearColor(1, 0.85f, 0.3f), EPFAlign::Right);
 			if (bPause)
 			{
-				Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(0, 0, 0, 0.5f));
+				Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(0, 0.01f, 0.05f, 0.6f));
+				DPanel(C, TEXT("cyan"), 610, 300, 700, 420, TEXT("PAUSED"));
 				TArray<FPFMenuItem> Items; Items.Add({ TEXT("RESUME") }); Items.Add({ TEXT("QUIT MATCH") });
-				DrawMenu(C, TEXT("PAUSED"), Items, PauseSel, C->ClipX * 0.5f - 220 * U, C->ClipY * 0.45f, 440 * U);
+				Items[0].Icon = TEXT("medal_ball"); Items[1].Icon = TEXT("ico_esc");
+				DrawMenu(C, FString(), Items, PauseSel, 700, 430, 520, 64, 18);
+				const FPFMatch& Pm = MatchActor->Match;
+				DTextV(C, FString::Printf(TEXT("%s %d - %d %s"), *Pm.Setup.Home.Short, Pm.Score[0], Pm.Score[1], *Pm.Setup.Away.Short), 960, 610, 50, 0.75f, FLinearColor(1.f, 0.88f, 0.3f), EPFAlign::Center);
+				DHints(C, { TEXT("UD:MOVE"), TEXT("A:SELECT"), TEXT("B:RESUME") });
 			}
 		}
 		break;
 	case EPFScreen::Result:
-		if (MatchActor && !FPFMatch::bOldAtmos)
+		if (MatchActor)
 		{
 			// v0.10.3 (P1.7): the stats over the ground itself - the final whistle's scene, dimmed - not a menu backdrop
-			MatchActor->Match.Draw(C, SpriteMat);
-			Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(0.f, 0.f, 0.f, 0.5f));
+			if (!FPFMatch::bOldAtmos) { MatchActor->Match.Draw(C, SpriteMat); Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(0.f, 0.01f, 0.04f, 0.55f)); }
+			else DrawBackground(C);
 			DrawMatchStats(C, MatchActor->Match, TEXT("FULL TIME"), 1.f);
-		}
-		else if (MatchActor)
-		{
-			const FPFMatch& M = MatchActor->Match;
-			DrawBackground(C, 0.4f);
-			const float CX = C->ClipX * 0.5f;
-			Box(C, CX - 700 * U, 140 * U, 1400 * U, 760 * U, FLinearColor(0.01f, 0.02f, 0.08f, 0.85f));
-			Text(C, TEXT("FULL TIME"), CX, 170 * U, 1.6f, FLinearColor(1, 0.85f, 0.3f), EPFAlign::Center);
-			Tex(C, M.Setup.Home.BadgePath, CX - 640 * U, 260 * U, 200 * U, 200 * U);
-			Tex(C, M.Setup.Away.BadgePath, CX + 440 * U, 260 * U, 200 * U, 200 * U);
-			Text(C, FString::Printf(TEXT("%d - %d"), M.Score[0], M.Score[1]), CX, 300 * U, 3.f, FLinearColor::White, EPFAlign::Center);
-			Text(C, M.Setup.Home.Name, CX - 540 * U, 480 * U, 0.9f, FLinearColor::White, EPFAlign::Center, true);
-			Text(C, M.Setup.Away.Name, CX + 540 * U, 480 * U, 0.9f, FLinearColor::White, EPFAlign::Center, true);
-			// v0.9.4: each side's scorers in its own column (a 3-3 used to show only the first four events)
-			float Ly[2] = { 540 * U, 540 * U };
-			for (int32 e = 0; e < M.Events.Num(); ++e)
-			{
-				const FPFMatchEvent& E = M.Events[e];
-				const int32 Tm = FMath::Clamp(E.Team, 0, 1);
-				if (Ly[Tm] > 650 * U) continue;
-				Text(C, E.Text, Tm == 0 ? CX - 80 * U : CX + 80 * U, Ly[Tm], 0.8f, FLinearColor(0.85f, 0.9f, 1.f), Tm == 0 ? EPFAlign::Right : EPFAlign::Left, true);
-				Ly[Tm] += 36 * U;
-			}
-			const float PT = M.PossT[0] + M.PossT[1];
-			const int32 PossH = PT < 1.f ? 50 : FMath::RoundToInt(100.f * M.PossT[0] / PT);   // v0.9.4: 50-50 before a ball is kicked
-			const FString Rows[][3] = {
-				{ FString::FromInt(PossH) + TEXT("%"), TEXT("POSSESSION"), FString::FromInt(100 - PossH) + TEXT("%") },
-				{ FString::FromInt(M.Shots[0]), TEXT("SHOTS"), FString::FromInt(M.Shots[1]) },
-				{ FString::FromInt(M.Corners[0]), TEXT("CORNERS"), FString::FromInt(M.Corners[1]) },
-				{ FString::FromInt(M.Fouls[0]), TEXT("FOULS"), FString::FromInt(M.Fouls[1]) },
-				{ FString::FromInt(M.Yellows[0]), TEXT("YELLOW CARDS"), FString::FromInt(M.Yellows[1]) },
-				{ FString::FromInt(M.Reds[0]), TEXT("RED CARDS"), FString::FromInt(M.Reds[1]) } };
-			for (int32 r = 0; r < 6; ++r)
-			{
-				const float RY = 700 * U + r * 32 * U;
-				Text(C, Rows[r][0], CX - 260 * U, RY, 0.7f, FLinearColor::White, EPFAlign::Right, true);
-				Text(C, Rows[r][1], CX, RY, 0.7f, FLinearColor(0.7f, 0.8f, 1.f), EPFAlign::Center, true);
-				Text(C, Rows[r][2], CX + 260 * U, RY, 0.7f, FLinearColor::White, EPFAlign::Left, true);
-			}
+			DHints(C, { TEXT("A:CONTINUE") });
 		}
 		break;
 	case EPFScreen::Career:
@@ -1885,55 +2005,46 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		break;
 	case EPFScreen::Options:
 	{
-		DrawBackground(C, 0.35f);
-		auto Bar = [](int32 V) { FString S; for (int32 i = 0; i < 10; ++i) S += i < V ? TEXT("|") : TEXT("."); return S; };
-		static const TCHAR* L[] = { TEXT("1.5 MIN"), TEXT("2.5 MIN"), TEXT("4 MIN"), TEXT("5 MIN") };
-		const FString M = Bar(MusicVol), S2 = Bar(SfxVol), H = L[FriendlyLen % 4];
-		TArray<FPFMenuItem> Items;
-		Items.Add({ TEXT("MUSIC"), [M]() { return M; }, [](int32) {} });
-		Items.Add({ TEXT("SOUND EFFECTS & CROWD"), [S2]() { return S2; }, [](int32) {} });
-		Items.Add({ TEXT("HALF LENGTH"), [H]() { return H; }, [](int32) {} });
+		DrawBackground(C);
+		DHeader(C, TEXT("OPTIONS"), TEXT("GAME SETTINGS"), Ver);
 		static const TCHAR* CamL[] = { TEXT("CLOSEST"), TEXT("CLOSER"), TEXT("STANDARD"), TEXT("WIDE"), TEXT("WIDER"), TEXT("WIDEST") };
-		const FString Cm = CamL[FMath::Clamp(CameraOpt, 0, 5)];
-		Items.Add({ TEXT("CAMERA"), [Cm]() { return Cm; }, [](int32) {} });
 		static const TCHAR* SpL[] = { TEXT("SLOW"), TEXT("NORMAL"), TEXT("FAST") };
-		const FString Spd = SpL[FMath::Clamp(SpeedOpt, 0, 2)];
-		Items.Add({ TEXT("GAME SPEED"), [Spd]() { return Spd; }, [](int32) {} });
-		Items.Add({ TEXT("BACK") });
-		DrawMenu(C, TEXT("OPTIONS"), Items, Sel, C->ClipX * 0.5f - 420 * U, C->ClipY * 0.4f, 840 * U);
+		const FString H = LenL[FriendlyLen % 4], Cm = CamL[FMath::Clamp(CameraOpt, 0, 5)], Spd = SpL[FMath::Clamp(SpeedOpt, 0, 2)];
+		TArray<FPFMenuItem> Items;
+		Items.Add({ TEXT("MUSIC"), nullptr, [](int32) {} }); Items.Last().Slider = MusicVol / 10.f; Items.Last().Icon = TEXT("ico_whistle_hd");
+		Items.Add({ TEXT("SOUND EFFECTS & CROWD"), nullptr, [](int32) {} }); Items.Last().Slider = SfxVol / 10.f; Items.Last().Icon = TEXT("ico_stadium");
+		Items.Add({ TEXT("HALF LENGTH"), [H]() { return H; }, [](int32) {} }); Items.Last().Icon = TEXT("ico_bolt");
+		Items.Add({ TEXT("CAMERA"), [Cm]() { return Cm; }, [](int32) {} }); Items.Last().Icon = TEXT("ico_scout");
+		Items.Add({ TEXT("GAME SPEED"), [Spd]() { return Spd; }, [](int32) {} }); Items.Last().Icon = TEXT("ico_cone2");
+		Items.Add({ TEXT("BACK") }); Items.Last().Icon = TEXT("ico_home");
+		DPanel(C, TEXT("royal"), 300, 150, 1320, 800, TEXT("SETTINGS"));
+		DrawMenu(C, FString(), Items, Sel, 400, 260, 1120, 76, 26);
+		DHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:SELECT"), TEXT("B:BACK") });
 		break;
 	}
 	case EPFScreen::PreMatch:
 		if (MatchActor)
 		{
 			const FPFMatchSetup& S = MatchActor->Match.Setup;
-			DrawBackground(C, 0.35f);
-			const float CX = C->ClipX * 0.5f;
-			Box(C, CX - 760 * U, 150 * U, 1520 * U, 760 * U, FLinearColor(0.01f, 0.02f, 0.08f, 0.88f));
-			Text(C, S.bWatchOnly ? TEXT("TODAY'S MATCH") : TEXT("KICK-OFF"), CX, 180 * U, 1.3f, FLinearColor(1, 0.85f, 0.3f), EPFAlign::Center);
-			Tex(C, S.Home.BadgePath, CX - 660 * U, 290 * U, 256 * U, 256 * U);
-			Tex(C, S.Away.BadgePath, CX + 404 * U, 290 * U, 256 * U, 256 * U);
-			Text(C, TEXT("V"), CX, 380 * U, 2.4f, FLinearColor::White, EPFAlign::Center);
-			Text(C, S.Home.Name.ToUpper(), CX - 532 * U, 580 * U, 0.8f, FLinearColor::White, EPFAlign::Center, true);
-			Text(C, S.Away.Name.ToUpper(), CX + 532 * U, 580 * U, 0.8f, FLinearColor::White, EPFAlign::Center, true);
-			// kit swatches (shirt / shorts / socks) so you know who is who
-			auto Swatch = [&](float X, const FPFKit& K)
-			{
-				Box(C, X - 60 * U, 630 * U, 120 * U, 60 * U, K.Shirt); Box(C, X - 60 * U, 690 * U, 120 * U, 34 * U, K.Shorts); Box(C, X - 60 * U, 724 * U, 120 * U, 20 * U, K.Socks);
-				if (K.Pattern == 1) for (int32 i = 0; i < 6; i += 2) Box(C, X - 60 * U + i * 20 * U, 630 * U, 20 * U, 60 * U, K.Trim);
-			};
-			Swatch(CX - 532 * U, S.Home.Kit); Swatch(CX + 532 * U, S.Away.Kit);
-			// v0.10.3 (screenshot fix 6): the team ratings live here now (they were drawn under the score in the match)
-			if (!FPFMatch::bOldAtmos)
-			{
-				const FPFMatch& Mm = MatchActor->Match;
-				Text(C, FString::Printf(TEXT("OVR %d"), Mm.TeamOverall(0)), CX - 532 * U, 760 * U, 0.7f, FLinearColor(0.8f, 0.82f, 0.9f), EPFAlign::Center, true);
-				Text(C, FString::Printf(TEXT("OVR %d"), Mm.TeamOverall(1)), CX + 532 * U, 760 * U, 0.7f, FLinearColor(0.8f, 0.82f, 0.9f), EPFAlign::Center, true);
-			}
+			const FPFMatch& Mm = MatchActor->Match;
+			DrawBackground(C);
 			static const TMap<FString, FString> StageName = { { TEXT("Daylight"), TEXT("3PM KICK-OFF") }, { TEXT("Sunset"), TEXT("EVENING KICK-OFF") }, { TEXT("Floodlit_Night"), TEXT("UNDER THE LIGHTS") } };
 			const FString* SN = StageName.Find(S.Stage);
-			Text(C, SN ? *SN : S.Stage, CX, 620 * U, 0.75f, FLinearColor(0.7f, 0.8f, 1.f), EPFAlign::Center, true);
-			if (!S.bWatchOnly && FMath::Fmod(Time, 1.f) < 0.7f) Text(C, TEXT("PRESS A"), CX, 820 * U, 1.1f, FLinearColor(1, 0.85f, 0.3f), EPFAlign::Center);
+			DHeader(C, S.bWatchOnly ? TEXT("TODAYS MATCH") : TEXT("KICK-OFF"), SN ? *SN : S.Stage, S.bWatchOnly ? TEXT("CPU V CPU") : TEXT("1 PLAYER"));
+			auto StarsOf = [](int32 Ovr) { return FMath::Clamp((Ovr - 30) / 12 + 1, 1, 5); };
+			const FString OH = FPFMatch::bOldAtmos ? FString() : FString::Printf(TEXT("TEAM OVR %d"), Mm.TeamOverall(0));
+			const FString OA = FPFMatch::bOldAtmos ? FString() : FString::Printf(TEXT("TEAM OVR %d"), Mm.TeamOverall(1));
+			TeamCard(110, 150, 760, 600, TEXT("HOME"), S.Home.bHuman, S.Home.BadgePath, S.Home.Name, StarsOf(Mm.TeamOverall(0)), S.Home.Kit, OH, false);
+			TeamCard(1050, 150, 760, 600, TEXT("AWAY"), S.Away.bHuman, S.Away.BadgePath, S.Away.Name, StarsOf(Mm.TeamOverall(1)), S.Away.Kit, OA, false);
+			DTexFit(C, TEXT("vs_fiery"), 860, 330, 200, 130);
+			if (!S.bWatchOnly && FMath::Fmod(Time, 1.f) < 0.7f)
+			{
+				const float W = DMeasure(TEXT("PRESS A TO KICK OFF"), 1.f) + 60;
+				DTexFit(C, TEXT("pad_a"), 960 - W * 0.5f, 820, 48, 48);
+				DTextV(C, TEXT("PRESS A TO KICK OFF"), 960 - W * 0.5f + 60, 820, 48, 1.f, FLinearColor(1.f, 0.85f, 0.25f));
+			}
+			if (MatchDone) DHints(C, { TEXT("A:KICK OFF") });
+			else DHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") });
 		}
 		break;
 	default: break;

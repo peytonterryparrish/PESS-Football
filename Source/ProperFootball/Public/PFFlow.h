@@ -20,6 +20,8 @@ struct FPFFont
 	int32 Line = 30;
 	int32 Space = 8;
 	FVector2D Sheet = FVector2D(1, 1);
+	int32 Pixel = 0;      // v0.11: a pixel font: screen pixels per texel = round(scale * Pixel) (crisp at any resolution)
+	bool bSmooth = false; // v0.11: drawn at any scale with bilinear filtering (the gold title glyphs)
 	struct FGlyph { int32 X, Y, W, H, InkX, Adv; };
 	TMap<int32, FGlyph> Glyphs;
 	bool Load(const FString& Name);
@@ -27,6 +29,16 @@ struct FPFFont
 };
 
 enum class EPFAlign : uint8 { Left, Center, Right };
+enum class EPFFont : uint8 { Pix, Gold, Body, Score };   // v0.11 menus: 5x7 pixel alphabet, gold title glyphs, the old body / score fonts
+
+// v0.11: a 9-slice frame of the menu kit (GameData/UI/nov28/kit.json), margins in texels
+struct FPFNine
+{
+	float L = 0, T = 0, R = 0, B = 0;
+	bool bTile = false;          // edges repeat a plain segment (dithered bevels) instead of stretching
+	float SegA = 0, SegB = 0;    // that segment (texels along the edge)
+	FVector4f Orn = FVector4f(0, 0, 0, 0), OrnB = FVector4f(0, 0, 0, 0);   // centred top / bottom ornaments (x, y, w, h texels)
+};
 
 struct FPFMenuItem
 {
@@ -35,6 +47,8 @@ struct FPFMenuItem
 	TFunction<void(int32)> OnChange;         // -1 / +1
 	TFunction<void()> OnSelect;
 	bool bEnabled = true;
+	float Slider = -1.f;                     // v0.11: 0..1 draws a slider instead of the value text
+	FString Icon;                            // v0.11: a menu-kit icon (GameData/UI/nov28/<Icon>.png) left of the label
 };
 
 UENUM()
@@ -57,7 +71,43 @@ public:
 	void Tex(UCanvas* C, const FString& Path, float X, float Y, float W, float H, FLinearColor Tint = FLinearColor::White);
 	void Box(UCanvas* C, float X, float Y, float W, float H, FLinearColor Col);
 	UTexture2D* GetTex(const FString& Path);
-	void DrawMenu(UCanvas* C, const FString& Title, TArray<FPFMenuItem>& Items, int32 Sel, float X, float Y, float W);
+	// v0.11 ISS Deluxe menu kit (PFMenuKit.cpp). Design space: a 1920x1080 grid centred on the screen (any 16:9 size;
+	// other aspects are letter/pillar-boxed for the layout, the backdrop fills the screen). All D* calls take design units.
+	float MU = 1, OX = 0, OY = 0;
+	void BeginLayout(UCanvas* C);
+	FVector2D DP(float X, float Y) const { return FVector2D(FMath::RoundToFloat(OX + X * MU), FMath::RoundToFloat(OY + Y * MU)); }
+	void TextFont(UCanvas* C, const FPFFont& F, const FString& S, float X, float Y, float ScaleU, FLinearColor Col, EPFAlign Align);
+	float QScale(const FPFFont& F, float ScaleU) const;
+	const FPFFont& FontOf(EPFFont F) const;
+	void DText(UCanvas* C, const FString& S, float X, float Y, float Size, FLinearColor Col = FLinearColor::White, EPFAlign Align = EPFAlign::Left, EPFFont F = EPFFont::Pix);
+	void DTextV(UCanvas* C, const FString& S, float X, float Y, float H, float Size, FLinearColor Col = FLinearColor::White, EPFAlign Align = EPFAlign::Left, EPFFont F = EPFFont::Pix);   // centred in the band Y..Y+H
+	void DTextFit(UCanvas* C, const FString& S, float X, float Y, float H, float MaxW, float Size, FLinearColor Col = FLinearColor::White, EPFAlign Align = EPFAlign::Left, EPFFont F = EPFFont::Pix);
+	int32 DTextWrap(UCanvas* C, const FString& S, float X, float Y, float MaxW, float Size, FLinearColor Col = FLinearColor::White, EPFAlign Align = EPFAlign::Left, int32 MaxLines = 6, float LineGap = 1.5f);
+	float DMeasure(const FString& S, float Size, EPFFont F = EPFFont::Pix) const;
+	float DLineH(float Size, EPFFont F = EPFFont::Pix) const;
+	void DBox(UCanvas* C, float X, float Y, float W, float H, FLinearColor Col);
+	void DTex(UCanvas* C, const FString& Name, float X, float Y, float W, float H, FLinearColor Tint = FLinearColor::White);
+	void DTexFit(UCanvas* C, const FString& Name, float X, float Y, float W, float H, FLinearColor Tint = FLinearColor::White);   // keeps aspect, centred
+	void TexUV(UCanvas* C, UTexture2D* T, float X, float Y, float W, float H, float U0, float V0, float U1, float V1, FLinearColor Tint);
+	void DNine(UCanvas* C, const FString& Name, float X, float Y, float W, float H, float S = 0.5f, FLinearColor Tint = FLinearColor::White);
+	void DPanel(UCanvas* C, const FString& Style, float X, float Y, float W, float H, const FString& Title = FString(), float A = 1.f);   // royal gold cyan silver crimson
+	void DSelector(UCanvas* C, float X, float Y, float W, float H, bool bArrow = true);   // pulsing cyan P1 selector + gold pointer
+	void DHeader(UCanvas* C, const FString& Title, const FString& Right1 = FString(), const FString& Right2 = FString(), const FString& Badge = FString());
+	void DHints(UCanvas* C, const TArray<FString>& Hints);   // "A:SELECT", "B:BACK", "LR:CHANGE", "UD:MOVE", "X:..", "Y:..", "ST:.."
+	void DBar(UCanvas* C, float X, float Y, float W, float H, float Frac, FLinearColor Col, bool bTicks = true);
+	void DStars(UCanvas* C, int32 N, float X, float Y, float H);
+	void DPos(UCanvas* C, int32 Role, float X, float Y, float H);   // GK purple / DF green / MF gold / FW red tag
+	void DTicker(UCanvas* C, float Y, const FString& Label, const FString& Line);
+	void DrawMenu(UCanvas* C, const FString& Title, TArray<FPFMenuItem>& Items, int32 Sel, float X, float Y, float W, float RowH = 54.f, float Gap = 8.f);
+	void DrawBackground(UCanvas* C, float Dim = 0.f);   // v0.11: the menu backdrop (public: the career screens stand on it)
+	const FPFNine* Nine(const FString& Name);
+	TMap<FString, FPFNine> Nines;
+	bool bKitLoaded = false;
+	FPFFont FontPix, FontGold;
+	// v0.11 -pfmenushots: every menu screen in turn, one screenshot each (Saved/Screenshots/.../menu_<nn>_<name>.png), then quit
+	int32 MenuShot = -1;
+	float MenuShotT = 0.f;
+	void MenuShotsTick(float Dt);
 	bool MenuInput(TArray<FPFMenuItem>& Items, int32& Sel, const FPFPadState& Pad);
 
 	void Go(EPFScreen S);
@@ -113,6 +163,5 @@ private:
 	void DrawMatchHUD(UCanvas* C, const FPFMatch& M);
 	void DrawMatchStats(UCanvas* C, const FPFMatch& M, const FString& Title, float A);   // v0.10.3: half-time and full-time table
 	void DrawDots(UCanvas* C, const FPFMatch& M);
-	void DrawBackground(UCanvas* C, float Dim = 0.f);
 	void PickBackground(const FString& Collection = TEXT(""));
 };

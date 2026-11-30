@@ -25,3 +25,6 @@ ArtWork/raw/**/_*.json
 ArtWork/logs/
 ArtWork/raw_clubs/**/_*.json
 ArtWork/sheets_clubs/
+# a local Mods folder (editor runs read <project>/Mods; see MODDING.md)
+/Mods/
+ArtWork/ref_menus_nov30/

@@ -12,7 +12,7 @@ class UPFFlow;
 struct FPFPadState;
 
 UENUM()
-enum class EPFCScreen : uint8 { Entry, Appointed, Hub, MatchChoice, Squad, PlayerCard, Tactics, Table, Fixtures, Transfers, TransferTarget, Academy, Scouting, Prospects, Club, Offers, Message, History };
+enum class EPFCScreen : uint8 { Entry, Appointed, Hub, MatchChoice, Squad, PlayerCard, Tactics, Table, Fixtures, Transfers, TransferTarget, Academy, Scouting, Prospects, Club, Offers, Message, History, NewMode, PickClub };
 
 UCLASS()
 class PROPERFOOTBALL_API UPFCareer : public UGameInstanceSubsystem
@@ -44,6 +44,9 @@ public:
 	int32 HalfLenSetting = 1;
 	int32 ListCount = 0;   // rows on the current list screen (input clamps to it)
 	bool bConfirmNew = false;   // v0.9.4: NEW CAREER pressed once over an existing save
+	int32 PickLeague = 3;       // v0.11: the career-start club picker's league tab (0 Premier .. 3 League Two)
+	bool bPickSquads = true;    // v0.11: the NEW CAREER players choice carried into the club picker
+	TArray<int32> PickList() const;   // world club indices of the picker's league, by name
 
 private:
 	UPFFlow* F() const;
@@ -54,11 +57,15 @@ private:
 	void AdvanceDay();
 	void DrawHeader(UCanvas* C, const FString& Title);
 	void DrawHub(UCanvas* C);
-	void DrawList(UCanvas* C, const FString& Title, const TArray<FString>& Head, const TArray<float>& Cols, const TArray<TArray<FString>>& Rows, const TArray<FLinearColor>& RowCol, float Top = 230.f);
+	// v0.11: cells may carry markup: @pos:N (position tag), @stars:N, @badge:<path>, @form:W|D|L, @up, @down
+	void DrawList(UCanvas* C, const FString& Title, const TArray<FString>& Head, const TArray<float>& Cols, const TArray<TArray<FString>>& Rows, const TArray<FLinearColor>& RowCol, float Top = 230.f, const TArray<FString>* RowStyle = nullptr, float RowH = 40.f, bool bSelect = true, float X = 80.f, float W = 1760.f);
+	void DrawFixtureCard(UCanvas* C, int32 Fixture, float X, float Y, float W, float H);
+	TArray<TPair<TCHAR, FString>> FormOf(int32 Club, int32 N) const;   // last N results: W/D/L and the score
+	FString Ordinal(int32 N) const;
 	TArray<int32> TransferList() const;
 	TArray<int32> SquadList(bool bAcademy) const;
 	FString Money(int64 V) const;
 	FString Stars(int32 Ovr) const;
-	void DrawPersonCard(UCanvas* C, const FPFPerson& P, bool bHidden, float X, float Y);
+	void DrawPersonCard(UCanvas* C, const FPFPerson& P, bool bHidden, float X, float Y, float W = 800.f, float H = 820.f);
 	TArray<FString> HubItems() const;
 };

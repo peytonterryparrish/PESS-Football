@@ -1,9 +1,11 @@
-// Proper Football - career world model and simulation (no UI). Endless seasons across a 5-tier English pyramid.
+// Proper Football - career world model and simulation (no UI). Endless seasons across the 4-tier English pyramid (v0.11: 92 clubs, 20/24/24/24).
 #pragma once
 
 #include "CoreMinimal.h"
 #include "PFMatch.h"
 #include "PFWorld.h"
+
+constexpr int32 PF_NUM_DIVS = 4;   // v0.11: Premier Division, The Championship, League One, League Two (was 5 with a generated National League)
 
 // ---------------------------------------------------------------- people
 enum class EPFRegion : uint8 { England, Celtic, WesternEurope, SouthernEurope, EasternEurope, Scandinavia, WestAfrica, NorthAfrica, SouthAmerica, Americas, Asia, Oceania, Count };
@@ -40,9 +42,10 @@ struct FPFCareerClub
 	FString ClubId;            // PFWorld club id (art) or "G###" for generated non-league clubs
 	FString Name, Short;
 	int32 Prestige = 1;        // 1..5 (grows/shrinks slowly with success)
-	int32 Division = 3;        // 0 = Premier .. 4 = National League
+	int32 Division = 3;        // 0 = Premier .. 3 = League Two
 	FPFKitSet Kits;
 	FString Badge, Stadium;
+	FString City, StadiumName; // v0.11 (moddable, refreshed from PFWorld on load)
 	int64 Balance = 1000000;   // bank (pounds)
 	int64 TransferBudget = 200000;
 	int32 WageBudget = 30000;  // per week
@@ -59,7 +62,7 @@ struct FPFFixture
 	int32 Home = -1, Away = -1;
 	int32 HG = -1, AG = -1;    // -1 = not played
 	int32 Matchday = 0;
-	int32 Comp = 0;            // 0..4 league division, 10 = FA-style cup, 11 = league cup
+	int32 Comp = 0;            // 0..3 league division, 10 = FA-style cup, 11 = league cup
 	int32 Round = 0;
 	bool bPens = false;        // cup tie decided on penalties
 	int32 PenWinner = -1;
@@ -98,7 +101,7 @@ struct FPFNews { int32 Season = 0, Matchday = 0; FString Text; };
 // ---------------------------------------------------------------- the save
 struct FPFCareerState
 {
-	int32 Version = 2;
+	int32 Version = 3;              // v0.11: 92 clubs in 4 tiers, starting squads
 	uint64 Seed = 1;
 	int32 Season = 2006;            // season starting year
 	int32 Matchday = 0;             // next matchday to play (0-based)
@@ -125,6 +128,7 @@ struct FPFCareerState
 	bool bWindowOpen = true;
 	int32 LastSeasonFinish = 0;
 	FString Phase = TEXT("Season");  // Season / Offers (end-of-season job market)
+	bool bStartingSquads = true;    // v0.11: the career began with the clubs' starting squads (else random regens)
 };
 
 // ---------------------------------------------------------------- the simulation
@@ -134,7 +138,10 @@ public:
 	FPFCareerState S;
 	PF::FRng Rng;
 
-	void NewCareer(uint64 Seed, const FString& Manager);
+	// v0.11: bStartingSquads loads each club's starting squad (GameData/Squads, Mods/Squads); false generates every player
+	void NewCareer(uint64 Seed, const FString& Manager, bool bStartingSquads = true, int32 StartDiv = 3, const FString& StartClub = FString());   // v0.11: a picked club (id) or a random one in StartDiv
+	int32 SquadsFromFiles = 0;             // v0.11: clubs whose squad came from a file in the last NewCareer (not saved)
+	void RefreshClubsFromWorld();          // v0.11: names, badges, kits, city and ground from PFWorld (the user's mods)
 	bool Save(const FString& Slot) const;
 	bool Load(const FString& Slot);
 	static bool SaveExists(const FString& Slot);

@@ -13,16 +13,19 @@ const TCHAR* PFRegionName(EPFRegion R)
 	return N[FMath::Clamp((int32)R, 0, (int32)EPFRegion::Count - 1)];
 }
 
-static const TCHAR* GDivNames[] = { TEXT("Premier Division"), TEXT("The Championship"), TEXT("League One"), TEXT("League Two"), TEXT("National League") };
-FString FPFCareerSim::DivisionName(int32 D) const { return GDivNames[FMath::Clamp(D, 0, 4)]; }
+// v0.11: the league names come from GameData/Leagues/leagues.json (the user may rename them in Mods/leagues.json)
+FString FPFCareerSim::DivisionName(int32 D) const
+{
+	const TArray<FPFLeague>& L = PFWorld::Leagues();
+	return L.IsValidIndex(D) ? L[D].Name : FString::Printf(TEXT("Division %d"), D + 1);
+}
 FString FPFCareerSim::CompName(int32 Comp) const
 {
-	if (Comp < 5) return DivisionName(Comp);
+	if (Comp < PF_NUM_DIVS) return DivisionName(Comp);
 	for (const FPFCup& C : S.Cups) if (C.Comp == Comp) return C.Name;
 	return TEXT("Cup");
 }
 
-static const int32 GDivSize[] = { 20, 24, 24, 24, 24 };
 static const int32 GDivBaseOvr[] = { 71, 61, 54, 48, 42 };
 static const int64 GDivRevenue[] = { 60000000, 12000000, 4500000, 2200000, 800000 };
 
@@ -45,7 +48,7 @@ static FArchive& operator<<(FArchive& Ar, FPFPerson& P)
 static FArchive& operator<<(FArchive& Ar, FPFCareerClub& C)
 {
 	Ar << C.ClubId << C.Name << C.Short << C.Prestige << C.Division << C.Kits << C.Badge << C.Stadium << C.Balance << C.TransferBudget << C.WageBudget
-		<< C.Formation << C.Squad << C.Academy << C.FacilityLevel << C.Strength;
+		<< C.Formation << C.Squad << C.Academy << C.FacilityLevel << C.Strength << C.City << C.StadiumName;   // v0.11: city, ground
 	return Ar;
 }
 static FArchive& operator<<(FArchive& Ar, FPFFixture& F) { Ar << F.Home << F.Away << F.HG << F.AG << F.Matchday << F.Comp << F.Round << F.bPens << F.PenWinner; return Ar; }
@@ -58,7 +61,7 @@ static FArchive& operator<<(FArchive& Ar, FPFCareerState& S)
 {
 	Ar << S.Version << S.Seed << S.Season << S.Matchday << S.MaxMatchday << S.ManagerName << S.UserClub << S.Reputation << S.BoardConfidence
 		<< S.SeasonsAtClub << S.TotalSeasons << S.Trophies << S.bUnemployed << S.Offers << S.Clubs << S.People << S.Fixtures << S.Cups << S.Scouts
-		<< S.Prospects << S.Bids << S.News << S.History << S.Training << S.NextPersonId << S.bWindowOpen << S.LastSeasonFinish << S.Phase;
+		<< S.Prospects << S.Bids << S.News << S.History << S.Training << S.NextPersonId << S.bWindowOpen << S.LastSeasonFinish << S.Phase << S.bStartingSquads;
 	return Ar;
 }
 
@@ -88,6 +91,7 @@ bool FPFCareerSim::Load(const FString& Slot)
 	uint64 RS = 0; R << RS;
 	if (R.IsError() || T.Version != Want) { UE_LOG(LogPF, Warning, TEXT("PF save %s: version %d, expected %d"), *Slot, T.Version, Want); return false; }
 	S = MoveTemp(T); Rng.S = RS ? RS : 1;
+	RefreshClubsFromWorld();   // v0.11: the user's current mods (names, badges, kits) apply to a saved career too
 	return true;
 }
 
@@ -171,49 +175,23 @@ int32 FPFCareerSim::NewPerson(int32 Club, EPFRole Role, int32 Ovr, int32 Age, EP
 }
 
 // ------------------------------------------------------------------------------------------------ world creation
-void FPFCareerSim::NewCareer(uint64 Seed, const FString& Manager)
+void FPFCareerSim::NewCareer(uint64 Seed, const FString& Manager, bool bStartingSquads, int32 StartDiv, const FString& StartClub)
 {
 	S = FPFCareerState();
 	S.Seed = Seed; Rng = PF::FRng(Seed);
 	S.ManagerName = Manager;
+	S.bStartingSquads = bStartingSquads;
+	SquadsFromFiles = 0;
 	const TArray<FPFClub>& Art = PFWorld::Clubs();
-	// clubs from the owner's art, by their 2005-06 division
-	auto DivOf = [](const FString& D) { return D.Contains(TEXT("Premier")) ? 0 : D.Contains(TEXT("Championship")) ? 1 : D.Contains(TEXT("One")) ? 2 : D.Contains(TEXT("Two")) ? 3 : 4; };
-	TArray<FString> T1Stadiums;
+	// v0.11: the 92 clubs of the owner's NOV28 pack in their four leagues (merged with the user's Mods/clubs.json)
 	for (const FPFClub& A : Art)
 	{
 		FPFCareerClub C;
-		C.ClubId = A.Id; C.Name = A.Name; C.Short = A.Short; C.Prestige = A.Tier; C.Division = DivOf(A.OrigDivision);
-		C.Kits = A.Kits; C.Badge = A.Badge; C.Stadium = A.Stadium;
-		if (A.Tier <= 2) T1Stadiums.Add(A.Stadium);
+		C.ClubId = A.Id; C.Prestige = FMath::Clamp(A.Tier, 1, 5); C.Division = FMath::Clamp(A.League - 1, 0, PF_NUM_DIVS - 1);
+		C.Stadium = A.Stadium;
 		S.Clubs.Add(C);
 	}
-	// National League: the heritage club plus generated non-league sides
-	static const TCHAR* Towns[] = { TEXT("Ashbury"), TEXT("Bramford"), TEXT("Cottesmore"), TEXT("Dunholme"), TEXT("Elmswell"), TEXT("Fernley"), TEXT("Grimsdale"), TEXT("Hallowmere"),
-		TEXT("Ivybridge Vale"), TEXT("Kirkby Moor"), TEXT("Lowther"), TEXT("Marshfield"), TEXT("Northop"), TEXT("Oakhurst"), TEXT("Pendlebury"), TEXT("Quarrydale"), TEXT("Redmoor"),
-		TEXT("Saltcote"), TEXT("Thornaby Moor"), TEXT("Upton Weir"), TEXT("Wexcombe"), TEXT("Yarrowby"), TEXT("Brackenfield"), TEXT("Coldharbour"), TEXT("Drayholt") };
-	static const TCHAR* Suffix[] = { TEXT("Town"), TEXT("United"), TEXT("Rovers"), TEXT("Athletic"), TEXT("Borough"), TEXT("Wanderers"), TEXT("Albion"), TEXT("FC") };
-	static const TCHAR* Cols[] = { TEXT("#C8102E"), TEXT("#1D428A"), TEXT("#F2F3EE"), TEXT("#FFD100"), TEXT("#00843D"), TEXT("#6CACE4"), TEXT("#7A263A"), TEXT("#F57F20"), TEXT("#111111"), TEXT("#5C2D91") };
-	int32 NL = 0;
-	for (const FPFCareerClub& C : S.Clubs) if (C.Division == 4) NL++;
-	int32 T = 0;
-	while (NL < 24)
-	{
-		FPFCareerClub C;
-		C.ClubId = FString::Printf(TEXT("G%03d"), T);
-		C.Name = FString::Printf(TEXT("%s %s"), Towns[T % UE_ARRAY_COUNT(Towns)], Suffix[Rng.Int(UE_ARRAY_COUNT(Suffix))]);
-		C.Short = FString(Towns[T % UE_ARRAY_COUNT(Towns)]).Left(3).ToUpper();
-		C.Prestige = 1; C.Division = 4;
-		const FString A = Cols[Rng.Int(10)]; FString B = Cols[Rng.Int(10)]; if (B == A) B = TEXT("#F2F3EE");
-		auto Kit = [](const FString& Sh, const FString& Tr, const FString& Sho, int32 Pat) { FPFKit K; K.Shirt = PFWorld::Hex(Sh); K.Trim = PFWorld::Hex(Tr); K.Shorts = PFWorld::Hex(Sho); K.Socks = PFWorld::Hex(Sh); K.Pattern = Pat; return K; };
-		C.Kits.Home = Kit(A, B, Rng.Unit() < 0.5f ? A : B, Rng.Unit() < 0.25f ? 1 : Rng.Unit() < 0.15f ? 2 : 0);
-		C.Kits.Away = Kit(B, A, A, 0);
-		C.Kits.Keeper1 = Kit(TEXT("#2E7D32"), TEXT("#111111"), TEXT("#111111"), 0);
-		C.Kits.Keeper2 = Kit(TEXT("#F9A825"), TEXT("#111111"), TEXT("#111111"), 0);
-		C.Stadium = T1Stadiums.Num() ? T1Stadiums[Rng.Int(T1Stadiums.Num())] : TEXT("arsenal");
-		S.Clubs.Add(C);
-		NL++; T++;
-	}
+	RefreshClubsFromWorld();
 	// finances and squads
 	for (int32 i = 0; i < S.Clubs.Num(); ++i)
 	{
@@ -223,14 +201,38 @@ void FPFCareerSim::NewCareer(uint64 Seed, const FString& Manager)
 		C.Balance = Rev / 3; C.TransferBudget = Rev / 5; C.WageBudget = int32(Rev * 0.55 / 52);
 		C.FacilityLevel = FMath::Clamp(C.Prestige, 1, 5);
 		const int32 Base = GDivBaseOvr[C.Division] + (C.Prestige - 3) * 3;
-		const EPFRole Roles[] = { EPFRole::GK, EPFRole::GK, EPFRole::GK, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF,
-			EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::FWD, EPFRole::FWD, EPFRole::FWD, EPFRole::FWD, EPFRole::FWD };
-		for (int32 k = 0; k < UE_ARRAY_COUNT(Roles); ++k)
+		FPFSquadFile Sq;
+		if (bStartingSquads && PFWorld::LoadSquad(C.ClubId, Base, Sq))
 		{
-			const int32 Age = FMath::Clamp(int32(17 + FMath::Abs(Rng.Gauss()) * 6 + Rng.Int(8)), 17, 36);
-			const EPFRegion Reg = Rng.Unit() < (C.Division <= 1 ? 0.5f : 0.8f) ? (Rng.Unit() < 0.85f ? EPFRegion::England : EPFRegion::Celtic) : (EPFRegion)Rng.Int((int32)EPFRegion::Count);
-			const int32 Ovr = Base + int32(Rng.Gauss() * 5.f) + (k < 1 || (k >= 3 && k < 7) || (k >= 11 && k < 15) || (k >= 19 && k < 21) ? 3 : -3);
-			NewPerson(i, Roles[k], Ovr, Age, Reg);
+			// v0.11: the club's starting squad, player by player (GameData/Squads/<id>.json, or the user's Mods/Squads/<id>.json)
+			SquadsFromFiles++;
+			C.Formation = Sq.Formation;
+			for (const FPFSquadPlayer& SP : Sq.Players)
+			{
+				EPFRegion Reg = EPFRegion::England;
+				for (int32 r = 0; r < (int32)EPFRegion::Count; ++r) if (SP.Nationality.Equals(PFRegionName((EPFRegion)r), ESearchCase::IgnoreCase)) Reg = (EPFRegion)r;
+				FPFPerson P = MakePerson(SP.Role, Base, SP.Age, Reg);   // id, sprite, contract; the rest is the file's
+				P.Name = SP.Name; P.Stats = SP.Stats; P.Number = SP.Number;
+				const int32 O = P.Ovr();
+				P.Potential = SP.Potential > 0 ? FMath::Max(SP.Potential, O) : FMath::Clamp(O + (SP.Age <= 18 ? 6 + Rng.Int(18) : SP.Age <= 21 ? 3 + Rng.Int(14) : SP.Age <= 24 ? Rng.Int(8) : 0), O, 97);
+				P.Wage = FMath::Max(100, int32(300.f * FMath::Exp((O - 45) * 0.1f)));
+				P.Club = i;
+				S.People.Add(P);   // ids increase monotonically: the array stays sorted
+				C.Squad.Add(P.Id);
+			}
+		}
+		else
+		{
+			// random regens (the career's other start, and any club without a usable squad file)
+			const EPFRole Roles[] = { EPFRole::GK, EPFRole::GK, EPFRole::GK, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF,
+				EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::FWD, EPFRole::FWD, EPFRole::FWD, EPFRole::FWD, EPFRole::FWD };
+			for (int32 k = 0; k < UE_ARRAY_COUNT(Roles); ++k)
+			{
+				const int32 Age = FMath::Clamp(int32(17 + FMath::Abs(Rng.Gauss()) * 6 + Rng.Int(8)), 17, 36);
+				const EPFRegion Reg = Rng.Unit() < (C.Division <= 1 ? 0.5f : 0.8f) ? (Rng.Unit() < 0.85f ? EPFRegion::England : EPFRegion::Celtic) : (EPFRegion)Rng.Int((int32)EPFRegion::Count);
+				const int32 Ovr = Base + int32(Rng.Gauss() * 5.f) + (k < 1 || (k >= 3 && k < 7) || (k >= 11 && k < 15) || (k >= 19 && k < 21) ? 3 : -3);
+				NewPerson(i, Roles[k], Ovr, Age, Reg);
+			}
 		}
 		// academy
 		for (int32 k = 0; k < 5; ++k)
@@ -241,6 +243,7 @@ void FPFCareerSim::NewCareer(uint64 Seed, const FString& Manager)
 		}
 		RecalcStrength(i);
 	}
+	UE_LOG(LogPF, Log, TEXT("PF career: %s, %d of %d clubs from squad files"), bStartingSquads ? TEXT("starting squads") : TEXT("random regens"), SquadsFromFiles, S.Clubs.Num());
 	// world youth pool per region (what scouts find)
 	for (int32 r = 0; r < (int32)EPFRegion::Count; ++r)
 		for (int32 k = 0; k < 30; ++k)
@@ -249,13 +252,26 @@ void FPFCareerSim::NewCareer(uint64 Seed, const FString& Manager)
 			Person(Id)->bScoutedOnly = true;
 		}
 	// a random League Two club for the user
+	// v0.11: or the club picked on the career-start screen (any of the 92), or a random one from a picked division
 	TArray<int32> L2;
-	for (int32 i = 0; i < S.Clubs.Num(); ++i) if (S.Clubs[i].Division == 3) L2.Add(i);
+	for (int32 i = 0; i < S.Clubs.Num(); ++i) if (S.Clubs[i].Division == FMath::Clamp(StartDiv, 0, PF_NUM_DIVS - 1)) L2.Add(i);
+	if (!L2.Num()) for (int32 i = 0; i < S.Clubs.Num(); ++i) L2.Add(i);
 	S.UserClub = L2[Rng.Int(L2.Num())];
-	S.Reputation = 15; S.BoardConfidence = 60;
+	if (!StartClub.IsEmpty()) for (int32 i = 0; i < S.Clubs.Num(); ++i) if (S.Clubs[i].ClubId == StartClub) S.UserClub = i;
+	S.Reputation = FMath::Clamp(15 + (PF_NUM_DIVS - 1 - S.Clubs[S.UserClub].Division) * 15, 15, 60); S.BoardConfidence = 60;
 	S.Scouts.Add({ PFWorld::RandomName(Rng), 2, EPFRegion::England, 0, 400 });
 	StartSeason();
 	AddNews(FString::Printf(TEXT("%s appointed manager of %s."), *S.ManagerName, *UserClub().Name));
+}
+
+void FPFCareerSim::RefreshClubsFromWorld()
+{
+	for (FPFCareerClub& C : S.Clubs)
+		if (const FPFClub* A = PFWorld::FindClub(C.ClubId))
+		{
+			C.Name = A->Name; C.Short = A->Short; C.Kits = A->Kits; C.Badge = A->Badge;
+			C.City = A->City; C.StadiumName = A->StadiumName;
+		}
 }
 
 void FPFCareerSim::AddNews(const FString& T)
@@ -269,7 +285,7 @@ void FPFCareerSim::BuildFixtures()
 {
 	S.Fixtures.Reset();
 	S.MaxMatchday = 46;
-	for (int32 D = 0; D < 5; ++D)
+	for (int32 D = 0; D < PF_NUM_DIVS; ++D)
 	{
 		TArray<int32> Teams;
 		for (int32 i = 0; i < S.Clubs.Num(); ++i) if (S.Clubs[i].Division == D) Teams.Add(i);
@@ -278,13 +294,20 @@ void FPFCareerSim::BuildFixtures()
 		if (Teams.Num() % 2) Teams.Add(-1);
 		const int32 N = Teams.Num(), Rounds = (N - 1) * 2;
 		TArray<int32> Rot = Teams;
+		// v0.11: home/away balance. The old (R + k) % 2 rule gave each team the same parity every round (a team moves one
+		// slot per round), so a club played every first-half game at home or every one away. Now the side that was away
+		// last time gets the home game; ties go to the one with fewer home games so far.
+		TMap<int32, int32> HomeN, LastHome;
 		for (int32 R = 0; R < N - 1; ++R)
 		{
 			for (int32 k = 0; k < N / 2; ++k)
 			{
 				int32 A = Rot[k], B = Rot[N - 1 - k];
 				if (A < 0 || B < 0) continue;
-				if ((R + k) % 2) Swap(A, B);
+				const int32 LA = LastHome.FindRef(A), LB = LastHome.FindRef(B);   // 1 home, -1 away, 0 none yet
+				const bool bSwap = (LA != LB) ? (LA > LB) : (HomeN.FindRef(A) != HomeN.FindRef(B) ? HomeN.FindRef(A) > HomeN.FindRef(B) : (R + k) % 2 == 1);
+				if (bSwap) Swap(A, B);
+				HomeN.FindOrAdd(A)++; LastHome.Add(A, 1); LastHome.Add(B, -1);
 				FPFFixture F1; F1.Home = A; F1.Away = B; F1.Comp = D; F1.Round = R; F1.Matchday = FMath::FloorToInt(R * 46.f / Rounds);
 				FPFFixture F2; F2.Home = B; F2.Away = A; F2.Comp = D; F2.Round = R + N - 1; F2.Matchday = FMath::FloorToInt((R + N - 1) * 46.f / Rounds);
 				S.Fixtures.Add(F1); S.Fixtures.Add(F2);
@@ -449,7 +472,8 @@ void FPFCareerSim::BoardAfterMatch(int32 GF, int32 GA, bool bHome)
 {
 	const FPFCareerClub& U = UserClub();
 	const int32 Exp = Expectation(S.UserClub);
-	const int32 N = GDivSize[U.Division];
+	int32 N = 0; for (const FPFCareerClub& Oc : S.Clubs) if (Oc.Division == U.Division) N++;   // v0.11: a modded league may differ from 20/24
+	N = FMath::Max(N, 2);
 	// expected points per game from expected position: top ~2.1, bottom ~0.8
 	const float ExpPts = 1.8f - 0.9f * (Exp - 1) / float(N - 1);
 	const int32 Pts = GF > GA ? 3 : GF == GA ? 1 : 0;
@@ -516,7 +540,7 @@ void FPFCareerSim::PlayMatchday(const TFunction<void(FPFFixture&)>& UserResult)
 		S.Offers.Reset();
 		// clubs a little below the manager's standing
 		TArray<int32> Cand;
-		for (int32 i = 0; i < S.Clubs.Num(); ++i) if (i != S.UserClub && S.Clubs[i].Division >= FMath::Min(4, UserClub().Division)) Cand.Add(i);
+		for (int32 i = 0; i < S.Clubs.Num(); ++i) if (i != S.UserClub && S.Clubs[i].Division >= FMath::Min(PF_NUM_DIVS - 1, UserClub().Division)) Cand.Add(i);
 		for (int32 k = 0; k < 3 && Cand.Num(); ++k) { const int32 Pick = Cand[Rng.Int(Cand.Num())]; Cand.Remove(Pick); S.Offers.Add({ Pick, TEXT("Looking for a new manager") }); }
 	}
 	if (MD == 36 && !S.bUnemployed)
@@ -609,25 +633,31 @@ void FPFCareerSim::EnsureSquad(int32 Club)
 			else NewPerson(Club, (EPFRole)r, Base - 4 + Rng.Int(6), 21 + Rng.Int(12), EPFRegion::England);
 			Counts[r]++;
 		}
-	int32 No = 1;
-	for (int32 Id : C.Squad) if (FPFPerson* P = Person(Id)) P->Number = No++;
+	// v0.11: shirt numbers stick (a starting squad's own numbers); only a missing or doubled number gets the next free one
+	TSet<int32> Used;
+	for (int32 Id : C.Squad) if (FPFPerson* P = Person(Id))
+	{
+		if (P->Number <= 0 || Used.Contains(P->Number)) { int32 No = 1; while (Used.Contains(No)) No++; P->Number = No; }
+		Used.Add(P->Number);
+	}
 }
 
 void FPFCareerSim::EndSeason()
 {
 	// final tables
 	TArray<TArray<FPFTableRow>> Tables;
-	for (int32 D = 0; D < 5; ++D) Tables.Add(Table(D));
+	for (int32 D = 0; D < PF_NUM_DIVS; ++D) Tables.Add(Table(D));
 	const int32 UDiv = S.bUnemployed ? -1 : UserClub().Division;
 	int32 UPos = 0;
 	if (UDiv >= 0) for (int32 i = 0; i < Tables[UDiv].Num(); ++i) if (Tables[UDiv][i].Club == S.UserClub) UPos = i + 1;
 	const int32 Exp = S.bUnemployed ? 0 : Expectation(S.UserClub);
 	S.LastSeasonFinish = UPos;
-	// promotion / relegation: 3 up/down between each tier (Premier has 20)
-	const int32 Move[4] = { 3, 3, 4, 2 };   // places exchanged between D and D+1
+	// promotion / relegation: 3 between the top three tiers, 4 between League One and League Two; League Two is the
+	// floor of the 92 (v0.11: no National League below it, nobody drops out)
+	const int32 Move[PF_NUM_DIVS - 1] = { 3, 3, 4 };   // places exchanged between D and D+1
 	TArray<int32> NewDiv; NewDiv.SetNum(S.Clubs.Num());
 	for (int32 i = 0; i < S.Clubs.Num(); ++i) NewDiv[i] = S.Clubs[i].Division;
-	for (int32 D = 0; D < 4; ++D)
+	for (int32 D = 0; D < PF_NUM_DIVS - 1; ++D)
 	{
 		const TArray<FPFTableRow>& Up = Tables[D];
 		const TArray<FPFTableRow>& Lo = Tables[D + 1];
@@ -638,7 +668,7 @@ void FPFCareerSim::EndSeason()
 		}
 	}
 	// champions
-	for (int32 D = 0; D < 5; ++D) if (Tables[D].Num()) AddNews(FString::Printf(TEXT("%s are %s champions."), *S.Clubs[Tables[D][0].Club].Name, *DivisionName(D)));
+	for (int32 D = 0; D < PF_NUM_DIVS; ++D) if (Tables[D].Num()) AddNews(FString::Printf(TEXT("%s are %s champions."), *S.Clubs[Tables[D][0].Club].Name, *DivisionName(D)));
 	FString Line = S.bUnemployed ? FString::Printf(TEXT("%d/%02d  out of work"), S.Season, (S.Season + 1) % 100)
 		: FString::Printf(TEXT("%d/%02d  %s  %s  %d%s"), S.Season, (S.Season + 1) % 100, *UserClub().Name, *DivisionName(UDiv), UPos, (UPos % 100 >= 11 && UPos % 100 <= 13) ? TEXT("th") : UPos % 10 == 1 ? TEXT("st") : UPos % 10 == 2 ? TEXT("nd") : UPos % 10 == 3 ? TEXT("rd") : TEXT("th"));
 	bool bRelegated = false, bPromoted = false;

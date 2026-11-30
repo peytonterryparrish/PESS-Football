@@ -12,7 +12,8 @@ DEFINE_LOG_CATEGORY(LogPF);
 
 namespace PF
 {
-	FString DataPath(const FString& Rel) { return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Rel); }
+	// v0.11: an absolute path (a user's Mods file) is used as it is
+	FString DataPath(const FString& Rel) { return FPaths::IsRelative(Rel) ? FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Rel) : Rel; }
 
 	bool LoadText(const FString& Rel, FString& Out)
 	{

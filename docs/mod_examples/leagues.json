@@ -1,0 +1,15 @@
+{
+  "leagues": [
+    {
+      "id": "L1",
+      "name": "The Top Flight",
+      "short": "TOP"
+    },
+    {
+      "id": "L4",
+      "name": "The Basement",
+      "short": "BASE",
+      "emblem": "basement.png"
+    }
+  ]
+}
