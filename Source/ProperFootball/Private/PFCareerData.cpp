@@ -791,7 +791,8 @@ FPFMatchSetup FPFCareerSim::MatchSetup(const FPFFixture& F, bool bUserPlays) con
 	M.Home = Team(F.Home, false);
 	M.Away = Team(F.Away, false);
 	M.Away.Kit = PFWorld::AwayKitFor(M.Home.Kit, S.Clubs[F.Away].Kits, M.Away.bAwayKit);
-	if (PFWorld::KitsClash(M.Home.KeeperKit, M.Away.KeeperKit)) { M.Away.KeeperKit = S.Clubs[F.Away].Kits.Keeper2; M.Away.bKeeper2 = true; }
+	if (PFWorld::KitsClash(M.Home.KeeperKit, M.Away.KeeperKit) || PFWorld::KitsClash(M.Home.Kit, M.Away.KeeperKit)) { M.Away.KeeperKit = S.Clubs[F.Away].Kits.Keeper2; M.Away.bKeeper2 = true; }   // v0.10.5: and against the home outfield kit
+	if (PFWorld::KitsClash(M.Away.Kit, M.Home.KeeperKit) && !PFWorld::KitsClash(M.Away.Kit, S.Clubs[F.Home].Kits.Keeper2)) { M.Home.KeeperKit = S.Clubs[F.Home].Kits.Keeper2; M.Home.bKeeper2 = true; }
 	M.Home.bHuman = bUserPlays && F.Home == S.UserClub;
 	M.Away.bHuman = bUserPlays && F.Away == S.UserClub;
 	M.bWatchOnly = !bUserPlays;

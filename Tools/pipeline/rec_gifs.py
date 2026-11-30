@@ -19,8 +19,10 @@ for f in glob.glob(os.path.join(SRC, "rec_*_*.png")):
 for b, fr in sorted(bursts.items()):
     ims = []
     for _, f in sorted(fr):
-        im = Image.open(f).convert("RGB")
+        try: im = Image.open(f).convert("RGB")   # v0.10.5: one half-written frame stopped every later clip
+        except Exception: continue
         if crop: cx, cy, w, h = crop; im = im.crop((cx - w // 2, cy - h // 2, cx + w // 2, cy + h // 2))
         ims.append(im.resize((int(im.width * scale), int(im.height * scale)), Image.NEAREST if crop else Image.LANCZOS))
+    if not ims: continue
     ims[0].save(os.path.join(out, f"{prefix}{b:03d}.gif"), save_all=True, append_images=ims[1:], duration=ms, loop=0)
 print(len(bursts), "clips ->", out)
