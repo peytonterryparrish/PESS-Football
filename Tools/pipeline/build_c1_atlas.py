@@ -4,7 +4,7 @@ sprites ... use what we've got so far"): character 1 of the NOV 28 pack (P01) an
 Sources, all scaled from the 100 px drawn body to the game's 64 px one (premultiplied box filter, hard alpha):
   - idle: the pack's own 8-direction stances (outfield) / the keeper's ready pose
   - every Best the owner marked in the casting galleries (ArtWork/c1_picks/round1.json, round2.json), as approved takes
-  - run, sprint and dribble have no Best yet: round 2 take 00 of each stands in until one is picked
+  - round 3 Bests (ArtWork/c1_picks/round3.json) bring the first picked run, sprint and dribble; round 2 take 00 stands in only for an action still without a Best
 Every take is drawn in one direction only, so its frames are registered under all 12 directions (mirrored for the ones
 facing the other way): a man running at the camera is drawn side-on. Kit pixels are keyed (shirt / trim / shorts /
 socks) so every club's kit recolours them, as the old bodies did.
@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUTD = os.path.join(ROOT, "GameData", "Sprites")
 PACK = os.path.join(ROOT, "ArtSource", "Packs", "NOV28", "NEW ART ASSESTS NOV 28")
 ST = os.path.join(PACK, "superstar96_player_sprites_transparent_pngs_v3", "01_8_Directions_Tight")
-R1 = os.path.join(ROOT, "ArtWork", "c1_candidates"); R2 = os.path.join(ROOT, "ArtWork", "c1_round2")
+R1 = os.path.join(ROOT, "ArtWork", "c1_candidates"); R2 = os.path.join(ROOT, "ArtWork", "c1_round2"); R3 = os.path.join(ROOT, "ArtWork", "c1_round3")
 PICKS = os.path.join(ROOT, "ArtWork", "c1_picks")
 CELL, PIVOT_Y, COLS = 96, 88, 64
 K = 0.64                      # 100 px drawn body -> 64 px game body
@@ -144,7 +144,7 @@ def build(who):
     keeper = who == "K"; bid = "PK1" if keeper else "P01"
     MAP = K_MAP if keeper else P_MAP
     picks = []
-    for rnd, src in (("round1", R1), ("round2", R2)):
+    for rnd, src in (("round1", R1), ("round2", R2), ("round3", R3)):
         f = os.path.join(PICKS, rnd + ".json")
         if not os.path.exists(f): continue
         for k, v in json.load(open(f)).items():
@@ -182,7 +182,7 @@ def build(who):
         if not keeper: fr = [degrass(im) for im in fr]
         sm = [shrink(im, K) for im in fr]
         wide = any((im.getbbox() or (0, 0, 1, 1))[2] - (im.getbbox() or (0, 0, 1, 1))[0] > (im.getbbox() or (0, 0, 1, 1))[3] - (im.getbbox() or (0, 0, 1, 1))[1] for im in sm)
-        xf = 0.5 if src == R2 else {"slide": .4, "fall": .4, "cross": .45, "shot": .45, "finesse": .45, "volley": .5}.get(a, .5)
+        xf = 0.5 if src in (R2, R3) else {"slide": .4, "fall": .4, "cross": .45, "shot": .45, "finesse": .45, "volley": .5}.get(a, .5)
         cl = [key_kit(im, keeper) for im in to_cells(sm, xf, wide and base in ("fall", "slide", "header_dive", "bicycle", "gk_dive_low", "gk_dive_high"))]
         idxs = [put(im) for im in cl]
         k = counters.get(base, 0); counters[base] = k + 1

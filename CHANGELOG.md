@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.11.2: the round 3 animations in the game
+
+**Your 16 round 3 Bests are in the match.** The player model now uses:
+- the picked run, sprint, jog, burst and backpedal
+- the two dribbles
+- the stepover, feint and flip-flap
+- the cross, long pass and two passes
+- the two keeper set positions
+
+The round 2 run, sprint and dribble that stood in until now are gone.
+
+**Coming next (round 4):** the actions with no Best are being remade with research and in-house A/B checks before you see them. These are the drag-back, the cut, the keeper's high catch and tip-over, and a longer diving catch that starts with a big right-foot step. No takes will show a ball.
+
 ## v0.11.1: a faster camera, twelve camera presets, and the new player model
 
 **The camera keeps up with the ball.** The owner: "the camera is really slow now." Since v0.10.3 the pan was capped at 900 screen px/s, so a long ball left the camera behind for a second or more. The cap is now 2,600 px/s, rising to twice that as the ball nears the edge of the screen. Acceleration goes from 2,600 to 9,000 px/s², and the spring is stiffer. The ball can never leave the middle 84% by 76% of the screen.

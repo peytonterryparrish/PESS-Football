@@ -1,0 +1,19 @@
+{
+ "backpedal_02": "best",
+ "burst_07": "best",
+ "cross_05": "best",
+ "dribble_04": "best",
+ "dribble_speed_09": "best",
+ "gk_set_01": "best",
+ "gk_set_09": "best",
+ "jog_00": "best",
+ "long_pass_08": "best",
+ "pass_08": "",
+ "pass_09": "best",
+ "pass_standing_08": "best",
+ "run_00": "best",
+ "skill_feint_01": "best",
+ "skill_flipflap_07": "best",
+ "skill_stepover_04": "best",
+ "sprint_08": "best"
+}
