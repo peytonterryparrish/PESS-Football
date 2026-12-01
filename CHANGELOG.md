@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.11.1: a faster camera, twelve camera presets, and the new player model
+
+**The camera keeps up with the ball.** The owner: "the camera is really slow now." Since v0.10.3 the pan was capped at 900 screen px/s, so a long ball left the camera behind for a second or more. The cap is now 2,600 px/s, rising to twice that as the ball nears the edge of the screen. Acceleration goes from 2,600 to 9,000 px/s², and the spring is stiffer. The ball can never leave the middle 84% by 76% of the screen.
+
+**Twelve camera presets.** Press **Tab** (or **View** on a pad) during a match to cycle them. Each shows its name for a moment, and the choice is saved. They are also under OPTIONS > CAMERA:
+- **Zoom levels:** TIGHT, CLOSE, MINI ZOOMED IN, STANDARD (the v0.11.0 view), MINI ZOOMED OUT, WIDE and TACTICAL.
+- **Framing variations:**
+  - LOOK AHEAD and CLOSE LOOK AHEAD frame further toward the goal the side on the ball is attacking.
+  - HIGH VIEW puts the ball lower on the screen, so more of the far side shows.
+  - LOW VIEW puts the ball higher.
+  - LOCKED ON BALL follows the ball with no easing.
+- **Choosing one:** `-pfcam=N` picks a preset from the command line.
+
+**The new player model is in (preview).** Every outfield player is now character 1 of the NOV 28 pack (`P01`), and every keeper is his keeper (`PK1`). All 113 animations the owner marked Best in the two casting rounds are included. The old bodies are no longer drawn; `-pfbody=N01 -pfkeeperbody=NK1` brings them back.
+- **Standing:** outfield players use the pack's own stance in each of 8 directions.
+- **Kits:** shirt, sleeves, shorts and socks are keyed, so every club's kit recolours the new model.
+- **One direction only:** each take is drawn facing one way, so it is shown, mirrored where needed, whichever way the man faces. A player running at the camera is drawn side-on until the 12-direction versions are made.
+- **Stand-ins:** run, sprint and dribble have no Best yet, so a round 2 take stands in for each until one is picked.
+- **Build:** `Tools/pipeline/build_c1_atlas.py`.
+- **Variety:** when an action has several approved takes, each player uses his own one. For example, six shots now rotate.
+
 ## v0.11.0: English football, new menus, mods
 
 **92 English clubs in four divisions.** From the owner's NOV 28 art pack: Premier League 20, Championship 24, League One 24, League Two 24, each club with its new badge (`GameData/Badges/C001-C092`) and the four league emblems (`GameData/Leagues`). Clubs carry the pack's made-up names (no real club names appear on screen), invented cities and grounds, and kit colours from the pack's mapping. Promotion and relegation run 3/3/4 between the divisions. Rebuild the data with `Tools/pipeline/build_clubs_92.py`.

@@ -28,6 +28,10 @@ int32 FPFStats::Overall(bool bKeeper) const
 }
 
 float FPFMatch::CamZoom = 3.588f;   // v0.9.6: 15% closer than v0.9.5;   // NEAR: 2 * 64 / (22.533 * 0.5 * 1.82), so a sprite pixel is exactly 2x2 screen pixels at 1080p (ISS framing)
+float FPFMatch::CamLead = 0.f;
+float FPFMatch::CamBiasY = 0.f;
+float FPFMatch::CamSpeed = 1.f;
+bool FPFMatch::bCamLock = false;
 float FPFMatch::HeightScale = 0.6f;   // v0.9.6: back to the v0.9.1 size (UPFFlow::ApplyCamera); -pfscale=X overrides
 float FPFMatch::GameSpeed = FPFMatch::NormalSpeed;   // v0.10 (owner: "a touch too fast, probably 15% too fast ... so the animations can really play themselves out"); 1.05 at v0.9.2, 0.95 at v0.9.1, 0.85 before
 int64 FPFMatch::Diag[64] = {};
@@ -384,7 +388,8 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 				// v0.9.6 (owner: "two different models on the field ... start simple with 1 model"): everyone is drawn in one
 				// outfield body and one keeper body until the new art is approved. -pfbody=X -pfkeeperbody=Y pick others,
 				// -pfbody=mixed brings back the five bodies.
-				{ static FString FB = TEXT("N01"), FK = TEXT("NK1"); static bool bRd = false; if (!bRd) { bRd = true; FParse::Value(FCommandLine::Get(), TEXT("pfbody="), FB); FParse::Value(FCommandLine::Get(), TEXT("pfkeeperbody="), FK); if (FB == TEXT("mixed")) { FB.Reset(); FK.Reset(); } }
+				{ static FString FB = TEXT("P01"), FK = TEXT("PK1");   // v0.11.1: character 1 of the NOV 28 art (Tools/pipeline/build_c1_atlas.py); -pfbody=N01 -pfkeeperbody=NK1 for the old ones
+				  static bool bRd = false; if (!bRd) { bRd = true; FParse::Value(FCommandLine::Get(), TEXT("pfbody="), FB); FParse::Value(FCommandLine::Get(), TEXT("pfkeeperbody="), FK); if (FB == TEXT("mixed")) { FB.Reset(); FK.Reset(); } }
 				  if (!Pl.bKeeper && !FB.IsEmpty()) Want = FB; if (Pl.bKeeper && !FK.IsEmpty()) Want = FK;
 				  // v0.10.1 sprite A/B: -pfbodyab draws the home side with the v0.10.0 atlas copy (<body>_v100), the away side as built
 				  static const bool bAB = FParse::Param(FCommandLine::Get(), TEXT("pfbodyab"));
@@ -927,7 +932,18 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		else { FVector2D L = Bv * 0.45f; if (L.Size() > 9.f) L = L.GetSafeNormal() * 9.f; Aim = Bp + L; }
 		Target = Proj.ToAtlas(FVector(Aim.X, Aim.Y, 0));
 	}
-	if (bSPAim && Phase == EPFPhase::Restart && Restart == EPFRestart::ThrowIn) Target = Proj.ToAtlas(FVector(FMath::Lerp(V2(Ball.Pos), SPLand, 0.4f), 0));   // v0.10: the throw-in's line and its man in view
+	// v0.11.1 camera presets: look ahead toward the goal the side on the ball attacks, and sit the ball higher or lower
+	if (!bOldAtmos && (Phase == EPFPhase::Play || Phase == EPFPhase::Restart))
+	{
+		const float Zp0 = FMath::Max(0.5f, CamZoom);
+		if (CamLead != 0.f)
+		{
+			const int32 Tm = Ball.Owner >= 0 && P.IsValidIndex(Ball.Owner) ? P[Ball.Owner].Team : (P.IsValidIndex(Human) ? P[Human].Team : -1);
+			if (Tm >= 0) { const FVector2D A = Proj.ToAtlas(FVector(CamLead * AttackDir(Tm), 0, 0)) - Proj.ToAtlas(FVector::ZeroVector); Target += A; }
+		}
+		Target.Y -= CamBiasY * 540.f / Zp0;
+	}
+	if (bSPAim && Phase == EPFPhase::Restart && Restart == EPFRestart::ThrowIn) Target =Proj.ToAtlas(FVector(FMath::Lerp(V2(Ball.Pos), SPLand, 0.4f), 0));   // v0.10: the throw-in's line and its man in view
 	{
 		// test hook: -pfcamx=X -pfcamy=Y holds the camera on a ground point (screenshots of the stands)
 		static float CX = 1e9f, CY = 1e9f; static bool bRead = false;
@@ -970,20 +986,30 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		// second (eased in and out, no whip)
 		const float Zp = FMath::Max(0.5f, CamZoom);   // screen px per atlas px at 1080p
 		const FVector2D Gap = Target - CamCenter;
-		if (Gap.Size() * Zp > 3000.f) { CamCenter = Target; CamVel = FVector2D::ZeroVector; }   // a cut (kick-off, restart): no pan across the pitch
+		if (Gap.Size() * Zp > 3000.f || bCamLock) { CamCenter = Target; CamVel = FVector2D::ZeroVector; }   // a cut (kick-off, restart): no pan across the pitch
 		else
 		{
-			const FVector2D Focus = Phase == EPFPhase::Play ? Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, 0)) : Target;
-			const float Off = FMath::Max(FMath::Abs(Focus.X - CamCenter.X) / (960.f / Zp), FMath::Abs(Focus.Y - CamCenter.Y) / (540.f / Zp));
-			float VMax = 900.f / Zp;
-			if (Off > 0.75f) VMax *= FMath::Lerp(1.f, 1.4f, FMath::Clamp((Off - 0.75f) / 0.25f, 0.f, 1.f));
-			FVector2D Want = Gap * 4.5f;
+			// v0.11.1 (owner: "the camera is really slow now, it needs to keep up with the ball"): the v0.10.3 cap (900 px/s,
+			// 2,600 px/s^2) lost a long ball for a second or more. Now 2,600 px/s (up to 2x while the ball nears the edge),
+			// 9,000 px/s^2, a stiffer spring, and the ball can never leave the middle 84% x 76% of the screen.
+			const FVector2D Focus = Phase == EPFPhase::Play ? Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, Ball.Pos.Z * 0.5f)) : Target;
+			const float HX = 960.f / Zp, HY = 540.f / Zp;
+			const float Off = FMath::Max(FMath::Abs(Focus.X - CamCenter.X) / HX, FMath::Abs(Focus.Y - CamCenter.Y) / HY);
+			float VMax = 2600.f / Zp * CamSpeed;
+			if (Off > 0.55f) VMax *= FMath::Lerp(1.f, 2.f, FMath::Clamp((Off - 0.55f) / 0.3f, 0.f, 1.f));
+			FVector2D Want = Gap * 6.f * CamSpeed;
 			if (Want.Size() > VMax) Want = Want.GetSafeNormal() * VMax;
 			FVector2D Dv = Want - CamVel;
-			const float AMax = 2600.f / Zp * Dt;
+			const float AMax = 9000.f / Zp * CamSpeed * Dt;
 			if (Dv.Size() > AMax) Dv = Dv.GetSafeNormal() * AMax;
 			CamVel += Dv;
 			CamCenter += CamVel * Dt;
+			if (Phase == EPFPhase::Play)
+			{
+				const float MX = HX * 0.84f, MY = HY * 0.76f;
+				if (Focus.X - CamCenter.X > MX) CamCenter.X = Focus.X - MX; else if (CamCenter.X - Focus.X > MX) CamCenter.X = Focus.X + MX;
+				if (Focus.Y - CamCenter.Y > MY) CamCenter.Y = Focus.Y - MY; else if (CamCenter.Y - Focus.Y > MY) CamCenter.Y = Focus.Y + MY;
+			}
 		}
 	}
 	PresentTick(Dt);   // v0.10: transitions and the replay recorder (PFPresent.cpp)

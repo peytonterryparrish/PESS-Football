@@ -971,7 +971,7 @@ void UPFFlow::LoadOptions()
 			if (K == TEXT("music")) MusicVol = FMath::Clamp(FCString::Atoi(*V), 0, 10);
 			if (K == TEXT("sfx")) SfxVol = FMath::Clamp(FCString::Atoi(*V), 0, 10);
 			if (K == TEXT("halflen")) FriendlyLen = FMath::Clamp(FCString::Atoi(*V), 0, 3);
-			if (K == TEXT("cam7")) CameraOpt = FMath::Clamp(FCString::Atoi(*V), 0, 5);   // v0.9.2: six zooms, WIDE the default (older keys are ignored)
+			if (K == TEXT("cam12")) CameraOpt = FMath::Clamp(FCString::Atoi(*V), 0, NumCameras - 1);   // v0.11.1: twelve presets (older keys are ignored)
 			if (K == TEXT("size")) SizeOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
 			if (K == TEXT("speed")) SpeedOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
 		}
@@ -994,17 +994,21 @@ void UPFFlow::ApplyCamera()
 	FPFMatch::HeightScale = Hs;
 	// v0.9 (owner: "5 different camera angles, 2 even closer and 3 even further away"): six zooms, the v0.9 default
 	// third. Sprite pixels at 1080p: 3:1, 2.5:1, 2:1 (default), 1.67:1, 1.33:1, 1:1. -pfcam=N picks one (captures).
-	static const float Z[] = { 4.68f * 1.15f, 3.90f * 1.15f, 3.12f * 1.15f, 2.60f * 1.15f, 2.08f * 1.15f, 1.56f * 1.15f };
-	{ int32 Cf = -1; if (FParse::Value(FCommandLine::Get(), TEXT("pfcam="), Cf)) CameraOpt = FMath::Clamp(Cf, 0, 5); }
+	// v0.11.1 (owner: "a bunch of different camera angles ... mini zoomed in, mini zoomed out, and slight variations"):
+	// twelve presets (zoom, look-ahead, ball height on screen, pan speed), Back / Tab cycles them during a match
+	{ int32 Cf = -1; if (FParse::Value(FCommandLine::Get(), TEXT("pfcam="), Cf)) CameraOpt = FMath::Clamp(Cf, 0, NumCameras - 1); }
+	CameraOpt = FMath::Clamp(CameraOpt, 0, NumCameras - 1);
+	const FPFCamPreset& Cp = CamPresets()[CameraOpt];
+	FPFMatch::CamLead = Cp.Lead; FPFMatch::CamBiasY = Cp.BiasY; FPFMatch::CamSpeed = Cp.Speed; FPFMatch::bCamLock = Cp.bLock;
 	// v0.10 GAME SPEED (owner: "a touch too fast, probably 15% too fast"): NORMAL is 15% slower than v0.9.9, FAST is v0.9.9
 	{ static const float Sp[] = { 0.80f, FPFMatch::NormalSpeed, 1.05f }; FPFMatch::GameSpeed = Sp[FMath::Clamp(SpeedOpt, 0, 2)]; }
-	FPFMatch::CamZoom = Z[FMath::Clamp(CameraOpt, 0, 5)];   // v0.9.1: the zoom frames the pitch; HeightScale alone sets the players' size (owner: "players 40% smaller")
+	FPFMatch::CamZoom = Cp.Zoom;   // v0.9.1: the zoom frames the pitch; HeightScale alone sets the players' size (owner: "players 40% smaller")
 }
 
 void UPFFlow::SaveOptions()
 {
 	ApplyCamera();
-	FFileHelper::SaveStringToFile(FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam7=%d\nsize=%d\nspeed=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
+	FFileHelper::SaveStringToFile(FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12=%d\nsize=%d\nspeed=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
 	if (Music) Music->SetVolumeMultiplier((MusicName == TEXT("crowd_loop") ? 0.55f * SfxVol : 0.45f * MusicVol) / 10.f);
 }
 
@@ -1281,6 +1285,9 @@ void UPFFlow::Tick(float Dt, const FPFPadState& Pad)
 		FPFMatch& M = MatchActor->Match;
 		CrowdMix(Dt, M);   // v0.10.3: the crowd bed follows the heat
 		if (Pad.pStart) { bPause = !bPause; PauseSel = 0; }
+		// v0.11.1: Back (Tab / View) cycles the camera presets during play, with a toast naming the new one
+		if (Pad.pBack && !bPause && !bManageView) { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); CamToastT = 2.5f; PlaySfx(TEXT("ui_move"), 0.5f); }
+		CamToastT = FMath::Max(0.f, CamToastT - Dt);
 		if (bPause)
 		{
 			TArray<FPFMenuItem> Items;
@@ -1338,7 +1345,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& Pad)
 		Items.Add({ TEXT("MUSIC"), nullptr, [this](int32 D) { MusicVol = FMath::Clamp(MusicVol + D, 0, 10); SaveOptions(); } });
 		Items.Add({ TEXT("SOUND EFFECTS & CROWD"), nullptr, [this](int32 D) { SfxVol = FMath::Clamp(SfxVol + D, 0, 10); SaveOptions(); PlaySfx(TEXT("ui_select")); } });
 		Items.Add({ TEXT("HALF LENGTH"), nullptr, [this](int32 D) { FriendlyLen = (FriendlyLen + D + 4) % 4; SaveOptions(); } });
-		Items.Add({ TEXT("CAMERA"), nullptr, [this](int32 D) { CameraOpt = (CameraOpt + D + 6) % 6; SaveOptions(); ApplyCamera(); } });
+		Items.Add({ TEXT("CAMERA"), nullptr, [this](int32 D) { CameraOpt = (CameraOpt + D + NumCameras) % NumCameras; SaveOptions(); ApplyCamera(); } });
 		Items.Add({ TEXT("GAME SPEED"), nullptr, [this](int32 D) { SpeedOpt = (SpeedOpt + D + 3) % 3; SaveOptions(); } });
 		Items.Add({ TEXT("BACK"), nullptr, nullptr, [this]() { Go(EPFScreen::Main); } });
 		MenuInput(Items, Sel, Pad);
@@ -1976,6 +1983,14 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (bDotsNow) DrawDots(C, MatchActor->Match);
 			else MatchActor->Match.Draw(C, SpriteMat);
 			DrawMatchHUD(C, MatchActor->Match);
+			if (CamToastT > 0.f && !bPause)
+			{
+				const float A = FMath::Clamp(CamToastT / 0.4f, 0.f, 1.f);
+				const FString T = FString::Printf(TEXT("CAMERA %d/%d  %s"), CameraOpt + 1, NumCameras, CamPresets()[CameraOpt].Name);
+				Text(C, T, C->ClipX * 0.5f + 3 * U, C->ClipY - 150 * U + 3 * U, 0.8f, FLinearColor(0, 0, 0, 0.6f * A), EPFAlign::Center);
+				Text(C, T, C->ClipX * 0.5f, C->ClipY - 150 * U, 0.8f, FLinearColor(1, 0.9f, 0.4f, A), EPFAlign::Center);
+				Text(C, TEXT("TAB / VIEW: NEXT CAMERA"), C->ClipX * 0.5f, C->ClipY - 110 * U, 0.5f, FLinearColor(0.8f, 0.85f, 1.f, A), EPFAlign::Center);
+			}
 			if (bManageView) Text(C, MatchActor->Match.Highlight > 0.f ? TEXT("HIGHLIGHT") : TEXT("SIMULATING  x8"), C->ClipX - 40 * U, 40 * U, 0.8f, FLinearColor(1, 0.85f, 0.3f), EPFAlign::Right);
 			if (bPause)
 			{
@@ -2007,9 +2022,8 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	{
 		DrawBackground(C);
 		DHeader(C, TEXT("OPTIONS"), TEXT("GAME SETTINGS"), Ver);
-		static const TCHAR* CamL[] = { TEXT("CLOSEST"), TEXT("CLOSER"), TEXT("STANDARD"), TEXT("WIDE"), TEXT("WIDER"), TEXT("WIDEST") };
 		static const TCHAR* SpL[] = { TEXT("SLOW"), TEXT("NORMAL"), TEXT("FAST") };
-		const FString H = LenL[FriendlyLen % 4], Cm = CamL[FMath::Clamp(CameraOpt, 0, 5)], Spd = SpL[FMath::Clamp(SpeedOpt, 0, 2)];
+		const FString H = LenL[FriendlyLen % 4], Cm = CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name, Spd = SpL[FMath::Clamp(SpeedOpt, 0, 2)];
 		TArray<FPFMenuItem> Items;
 		Items.Add({ TEXT("MUSIC"), nullptr, [](int32) {} }); Items.Last().Slider = MusicVol / 10.f; Items.Last().Icon = TEXT("ico_whistle_hd");
 		Items.Add({ TEXT("SOUND EFFECTS & CROWD"), nullptr, [](int32) {} }); Items.Last().Slider = SfxVol / 10.f; Items.Last().Icon = TEXT("ico_stadium");

@@ -51,6 +51,36 @@ struct FPFMenuItem
 	FString Icon;                            // v0.11: a menu-kit icon (GameData/UI/nov28/<Icon>.png) left of the label
 };
 
+// v0.11.1: a match camera preset (UPFFlow::ApplyCamera)
+struct FPFCamPreset
+{
+	const TCHAR* Name;
+	float Zoom;        // FPFMatch::CamZoom (screen px per atlas px at 1080p; 2.99 = the v0.11.0 default)
+	float Lead;        // metres of look-ahead toward the goal being attacked
+	float BiasY;       // + = ball lower on screen
+	float Speed;       // pan speed / acceleration multiplier
+	bool bLock;        // pinned to the ball, no easing
+};
+static constexpr int32 NumCameras = 12;
+inline const FPFCamPreset* CamPresets()
+{
+	static const FPFCamPreset C[NumCameras] = {
+		{ TEXT("TIGHT"),                 4.60f, 0.f,  0.00f, 1.20f, false },
+		{ TEXT("CLOSE"),                 4.00f, 0.f,  0.00f, 1.10f, false },
+		{ TEXT("MINI ZOOMED IN"),        3.40f, 0.f,  0.00f, 1.00f, false },
+		{ TEXT("STANDARD"),              2.99f, 0.f,  0.00f, 1.00f, false },
+		{ TEXT("MINI ZOOMED OUT"),       2.65f, 0.f,  0.00f, 1.00f, false },
+		{ TEXT("WIDE"),                  2.30f, 0.f,  0.00f, 0.90f, false },
+		{ TEXT("TACTICAL"),              1.80f, 3.f,  0.00f, 0.80f, false },
+		{ TEXT("LOOK AHEAD"),            2.99f, 7.f,  0.00f, 1.00f, false },
+		{ TEXT("CLOSE LOOK AHEAD"),      3.40f, 6.f,  0.10f, 1.10f, false },
+		{ TEXT("HIGH VIEW (BALL LOW)"),  2.99f, 2.f,  0.30f, 1.00f, false },
+		{ TEXT("LOW VIEW (BALL HIGH)"),  2.99f, 2.f, -0.22f, 1.00f, false },
+		{ TEXT("LOCKED ON BALL"),        3.20f, 0.f,  0.00f, 1.00f, true  },
+	};
+	return C;
+}
+
 UENUM()
 enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Options, PreMatch };
 
@@ -149,6 +179,7 @@ public:
 	TWeakObjectPtr<UWorld> WorldRef;
 	bool bManageView = false;      // career "manage it": fast dots, real sprites for highlights
 	float PreMatchT = 0;
+	float CamToastT = 0.f;      // v0.11.1: seconds left on the camera preset toast
 	float ScreenT = 0;          // v0.9.4: seconds on the current screen (the result screen ignores presses for a moment)
 	bool bDotsNow = false;      // v0.9.4: the manage view drew dots this frame (no sprite positions for the ratings)
 	int32 MusicVol = 7, SfxVol = 8;     // 0..10, saved in Saved/pf_options.txt

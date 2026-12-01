@@ -112,7 +112,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 	{
 		// "header_02" with no plain "header": a take of the action "header"
 		FString K = KV.Key.ToString(), Base, Num;
-		if (K.Split(TEXT("_"), &Base, &Num, ESearchCase::IgnoreCase, ESearchDir::FromEnd) && Num.Len() == 2 && Num.IsNumeric() && !Anims.Contains(FName(*Base)))
+		if (K.Split(TEXT("_"), &Base, &Num, ESearchCase::IgnoreCase, ESearchDir::FromEnd) && Num.Len() == 2 && Num.IsNumeric() && (Id == TEXT("P01") || Id == TEXT("PK1") || !Anims.Contains(FName(*Base))))
 			AnimTakes.FindOrAdd(FName(*Base)).Add(KV.Key);
 	}
 	for (auto& KV : AnimTakes) KV.Value.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
@@ -178,7 +178,8 @@ const FPFFrame& FPFSpriteSet::Get(EPFDir Dir, FName Pose, uint8* OutSlot) const
 
 const FPFAnim* FPFSpriteSet::FindAnim(FName Action, int32 Seed, FName* OutName) const
 {
-	if (const FPFAnim* A = Anims.Find(Action)) { if (OutName) *OutName = Action; return A; }
+	// v0.11.1: several approved takes of an action win over its plain name (P01 keeps "shot" for the code that asks for it
+	// by name, and "shot_00".."shot_05" for variety)
 	if (const TArray<FName>* T = AnimTakes.Find(Action))
 		if (T->Num())
 		{
@@ -186,6 +187,7 @@ const FPFAnim* FPFSpriteSet::FindAnim(FName Action, int32 Seed, FName* OutName) 
 			if (OutName) *OutName = N;
 			return Anims.Find(N);
 		}
+	if (const FPFAnim* A = Anims.Find(Action)) { if (OutName) *OutName = Action; return A; }
 	return nullptr;
 }
 
