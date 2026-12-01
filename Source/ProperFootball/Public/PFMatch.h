@@ -318,6 +318,13 @@ public:
 	FVector2D CamVel = FVector2D::ZeroVector;   // v0.10.3 (E08): the camera's pan velocity (atlas px / real s), speed-capped and eased
 	bool bCamInReplay = false;                  // the camera was on the replay last frame (its first frame is a cut)
 	static float CamZoom;
+	// v0.11.1 camera presets (UPFFlow::ApplyCamera): CamLead = metres the view looks ahead toward the goal the side on the
+	// ball attacks; CamBiasY = where the ball sits vertically (fraction of the half screen, + puts it lower, so more of the
+	// far side shows); CamSpeed scales the pan's speed cap and acceleration; bCamLock pins the view to its target
+	static float CamLead;
+	static float CamBiasY;
+	static float CamSpeed;
+	static bool bCamLock;
 	// test diagnostics: 0 shots, 1 shot dist sum (dm), 2 saves (dive+standing), 3 AI tackles tried, 4 won, 5 slides, 6 lost on cut, 7 passes, 8 intercept/loose pickups, 9 shots inside 12 m
 	static int64 Diag[64];   // (v0.10 bug pass: 48 own goals, 49 goals last touched by a keeper - they used to be added into 6 and 7 as x1000 / x100000, which made the per-match "lost on cut" and "passes" read 150 and 725)
 	// v0.10 attack stats (sim): 0 possession ticks, 1 sum of the side's mean line height (cm, + = toward their goal), 2 sum of
