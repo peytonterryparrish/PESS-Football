@@ -12,12 +12,15 @@ socks) so every club's kit recolours them, as the old bodies did.
 Output: GameData/Sprites/P01.{png,json}, PK1.{png,json}"""
 import json, os, sys, glob, colorsys
 from PIL import Image
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pixellab"))
+from loose_ball import strip as strip_ball
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUTD = os.path.join(ROOT, "GameData", "Sprites")
 PACK = os.path.join(ROOT, "ArtSource", "Packs", "NOV28", "NEW ART ASSESTS NOV 28")
 ST = os.path.join(PACK, "superstar96_player_sprites_transparent_pngs_v3", "01_8_Directions_Tight")
 R1 = os.path.join(ROOT, "ArtWork", "c1_candidates"); R2 = os.path.join(ROOT, "ArtWork", "c1_round2"); R3 = os.path.join(ROOT, "ArtWork", "c1_round3")
+R4 = os.path.join(ROOT, "ArtWork", "c1_round4")
 PICKS = os.path.join(ROOT, "ArtWork", "c1_picks")
 CELL, PIVOT_Y, COLS = 96, 88, 64
 K = 0.64                      # 100 px drawn body -> 64 px game body
@@ -41,8 +44,8 @@ P_MAP = {"bicycle": ("bicycle", "east"), "celebrate": ("celebrate", "a030"), "ch
          "run": ("run", "east"), "sprint": ("sprint", "east"), "jog": ("jog", "east"), "dribble": ("dribble", "east"),
          "dribble_speed": ("dribble", "east"), "burst": ("burst", "east"), "backpedal": ("backpedal", "east")}
 K_MAP = {"gk_backpedal": ("gk_backpedal", "a030"), "gk_catch": ("gk_catch", "south"), "gk_celebrate": ("celebrate", "south"),
-         "gk_conceded": ("gk_conceded", "south"), "gk_cradle": ("gk_cradle", "south"), "gk_dive_low": ("gk_dive_low", "east"),
-         "gk_goalkick": ("gk_goalkick", "a060"), "gk_parry": ("gk_dive_high", "south"), "gk_punch1": ("gk_punch", "a060"),
+         "gk_conceded": ("gk_conceded", "south"), "gk_cradle": ("gk_cradle", "south"), "gk_dive_low": ("gk_getup", "east"),
+         "gk_goalkick": ("gk_goalkick", "a060"), "gk_parry": ("gk_parry", "south"), "gk_punch1": ("gk_punch", "a060"),
          "gk_punch": ("gk_punch", "a030"), "gk_punt": ("gk_punt", "a060"), "gk_ready": ("gk_ready", "south"),
          "gk_roll": ("gk_roll", "a060"), "gk_scoop": ("gk_scoop", "a030"), "gk_shout": ("gk_shout", "south"),
          "gk_shuffle": ("walk", "south"), "gk_spread": ("gk_smother", "south"), "gk_throw": ("gk_throw", "a060"),
@@ -50,6 +53,18 @@ K_MAP = {"gk_backpedal": ("gk_backpedal", "a030"), "gk_catch": ("gk_catch", "sou
          # round 2: drawn from the keeper's front-left ready pose, mirrored here to face front-right
          "gk_high": ("gk_high", "a030"), "gk_set": ("gk_set", "a030"), "gk_dive_catch": ("gk_dive_low", "a030"),
          "gk_tip_over": ("gk_high", "a030")}
+# v0.11.3 keeper saves: the round 1 "parry" takes are a standing parry (not a dive), and the round 1 "low dive" takes start
+# lying down and get up, so they are the get-up; low dives use the tip dives until round 4 brings real low dives.
+# The game draws every dive front-on as if it goes to screen-left (his right) and mirrors it for the other side, so a
+# take drawn diving to screen-right is flagged flipped on its front-on (south) frames.
+DIVE_BASES = {"gk_dive_high", "gk_dive_low", "gk_getup"}
+SKIP = {"round1 gk_dive_low_10"}
+# round 4 (front-on keeper takes that dive to screen-left, his right, after a big step off the right foot; take ids are
+# "NN_sK"): the picks file maps an action to its Best takes
+R4_MAP = {"gk_high_dive": ("gk_dive_high", "south"), "gk_parry": ("gk_dive_high", "south"),   # a diving two-hand parry
+          "gk_low_dive": ("gk_dive_low", "south"), "gk_dive_catch": ("gk_dive_low", "south"), "gk_collapse": ("gk_dive_low", "south"),
+          "gk_smother": ("gk_smother", "south"), "gk_tip_over": ("gk_high", "south"), "skill_dragback": ("skill_dragback", "east")}
+R4_REPLACES = {"gk_dive_high", "gk_dive_low"}   # dives with the step replace the older dives that start in the air   # lies on a painted strip of grass
 R2_MIRROR = {"gk_high", "gk_set", "gk_dive_catch", "gk_tip_over"}
 # stand-ins until the owner picks a Best (round 2 take 00)
 STAND_IN = {"P": ["run", "sprint", "dribble"], "K": []}
@@ -140,6 +155,35 @@ def take_frames(src, action, n):
     meta = json.load(open(os.path.join(d, "meta.json")))
     return [Image.open(f).convert("RGBA") for f in fs], meta
 
+def write_hands(bid, atlas, frames):
+    """v0.11.3: <bid>_hands.json, where a held ball sits in a dive, smother or get-up frame (cell pixels, the cell as stored; the
+    game mirrors it with the frame). The dives are stored diving to the left, so the gloves are the left end of the
+    silhouette: the ball's centre half a ball in from it, at the height of the leading columns. Without these the game
+    draws a held ball at standing chest height, a metre above a keeper lying on the grass."""
+    hands, seen = {}, {}
+    for key, (cx, cy, fl) in frames.items():
+        pose = key.split("/")[1]
+        if not pose.startswith(("gk_dive_", "gk_smother_", "gk_getup_", "gk_catch", "gk_cradle", "gk_hold_ball")): continue
+        if (cx, cy, fl) not in seen:
+            a = atlas.crop((cx * CELL, cy * CELL, cx * CELL + CELL, cy * CELL + CELL)).split()[3].load()
+            rows = [y for y in range(CELL) if any(a[x, y] > 0 for x in range(CELL))]
+            if not rows: continue
+            top = range(rows[0], rows[0] + max(4, int((rows[-1] - rows[0]) * 0.65)) + 1)   # the upper body (not the stepping foot)
+            cols = [x for x in range(CELL) if any(a[x, y] > 0 for y in top)]
+            if pose.startswith(("gk_catch", "gk_cradle", "gk_hold_ball")):   # hugged at the chest (the crouched gather too): centre of the body, a third down
+                xs = [x for x in range(CELL) for y in top if a[x, y] > 0]
+                seen[(cx, cy, fl)] = [round(sum(xs) / len(xs), 1), round(rows[0] + 0.36 * (rows[-1] - rows[0]), 1)]
+                hands[key] = seen[(cx, cy, fl)]; continue
+            if fl:   # stored facing the other way: the gloves are the right end of the stored cell. The game mirrors a dive's
+                # anchor by the dive's side, not by the frame's flip (PFMatch.cpp HeldBall), so it is stored mirrored here
+                x0 = cols[-1]; ys = [y for x in range(max(0, x0 - 5), x0 + 1) for y in top if a[x, y] > 0]; ax = CELL - (x0 - 5.0)
+            else:
+                x0 = cols[0]; ys = [y for x in range(x0, min(x0 + 6, CELL)) for y in top if a[x, y] > 0]; ax = x0 + 5.0
+            seen[(cx, cy, fl)] = [round(ax, 1), round(sum(ys) / len(ys), 1)]
+        hands[key] = seen[(cx, cy, fl)]
+    json.dump(hands, open(os.path.join(OUTD, bid + "_hands.json"), "w"))
+    print(bid, "hand anchors", len(hands))
+
 def build(who):
     keeper = who == "K"; bid = "PK1" if keeper else "P01"
     MAP = K_MAP if keeper else P_MAP
@@ -151,6 +195,11 @@ def build(who):
             if v != "best": continue
             a, n = k.rsplit("_", 1)
             if a in MAP and (a.startswith("gk_") == keeper or (keeper and a in ("gk_celebrate",))): picks.append((src, a, n, rnd))
+    f4 = os.path.join(PICKS, "round4.json")
+    if os.path.exists(f4):
+        p4 = [(R4, a, n, "round4") for a, ns in json.load(open(f4)).items() if a in R4_MAP and a.startswith("gk_") == keeper for n in ns]
+        drop = {R4_MAP[a][0] for _, a, _, _ in p4} & R4_REPLACES
+        picks = [p for p in picks if MAP[p[1]][0] not in drop] + p4
     for a in STAND_IN[who]:
         if not any(p[1] == a for p in picks): picks.append((R2, a, "00", "stand-in"))
     cells, frames, anims, used = [], {}, {}, {}
@@ -159,6 +208,7 @@ def build(who):
         """frames name_fNN under all 12 directions (mirrored on the other side from where the take faces)"""
         for d in DIRS:
             flip = (facing in RIGHT and d in LEFT) or (facing in LEFT and d in RIGHT)
+            if name.rsplit("_", 1)[0] in DIVE_BASES and d == "south": flip = facing in RIGHT
             for i, ci in enumerate(idxs): frames[f"{d}/{name}_f{i:02d}"] = [ci % COLS, ci // COLS, 1 if flip else 0]
     # idle: one still per direction
     if not keeper:
@@ -174,15 +224,17 @@ def build(who):
         anims["idle"] = {"n": 1, "dt": 0.5, "loop": True, "ev": -1}
     counters = {}
     for src, a, n, rnd in sorted(picks):
-        base, facing = MAP[a]
+        base, facing = R4_MAP[a] if src == R4 else MAP[a]
+        if f"{rnd} {a}_{n}" in SKIP: continue
         fr, meta = take_frames(src, a, n)
-        if a in R2_MIRROR: fr = [im.transpose(Image.FLIP_LEFT_RIGHT) for im in fr]
+        for im in fr: strip_ball(im)   # no painted balls in the game (the game draws its own)
+        if a in R2_MIRROR and src != R4: fr = [im.transpose(Image.FLIP_LEFT_RIGHT) for im in fr]
         loop = bool(meta.get("loop")) or base in LOOPS
         if loop and len(fr) > 2 and src == R1: fr = fr[:-1]
         if not keeper: fr = [degrass(im) for im in fr]
         sm = [shrink(im, K) for im in fr]
         wide = any((im.getbbox() or (0, 0, 1, 1))[2] - (im.getbbox() or (0, 0, 1, 1))[0] > (im.getbbox() or (0, 0, 1, 1))[3] - (im.getbbox() or (0, 0, 1, 1))[1] for im in sm)
-        xf = 0.5 if src in (R2, R3) else {"slide": .4, "fall": .4, "cross": .45, "shot": .45, "finesse": .45, "volley": .5}.get(a, .5)
+        xf = 0.5 if src in (R2, R3, R4) else {"slide": .4, "fall": .4, "cross": .45, "shot": .45, "finesse": .45, "volley": .5}.get(a, .5)
         cl = [key_kit(im, keeper) for im in to_cells(sm, xf, wide and base in ("fall", "slide", "header_dive", "bicycle", "gk_dive_low", "gk_dive_high"))]
         idxs = [put(im) for im in cl]
         k = counters.get(base, 0); counters[base] = k + 1
@@ -200,6 +252,9 @@ def build(who):
         if base in anims: continue
         first = sorted(k for k in anims if k.rsplit("_", 1)[0] == base)
         if first: alias(base, first[0])
+    if keeper and not any(k.startswith("gk_dive_low_") for k in anims):   # low dives: the full-length tip dives for now
+        for k in sorted(k for k in list(anims) if k.startswith("gk_dive_high_") and anims[k]["n"] >= 12):
+            alias("gk_dive_low_" + k.rsplit("_", 1)[1], k); used["gk_dive_low_" + k.rsplit("_", 1)[1]] = used[k] + " (alias)"
     if keeper and "walk" in anims:   # the keeper's shuffle is all his footwork for now
         for nm in ("run", "sprint", "dribble"):
             if nm not in anims: alias(nm, "walk")
@@ -214,6 +269,7 @@ def build(who):
             "kit_keyed": True, "atlas": f"GameData/Sprites/{bid}.png", "base_body": True, "frames": frames, "anims": anims, "dirs": 12,
             "sources": used}
     json.dump(meta, open(os.path.join(OUTD, bid + ".json"), "w"))
+    if keeper: write_hands(bid, atlas, frames)
     print(bid, "cells", len(cells), "atlas", atlas.size, "anims", len(anims))
     for k in sorted(used): print("  ", k, "<-", used[k])
     return atlas

@@ -6,6 +6,7 @@
 #include "CanvasItem.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "PFWorld.h"
+#include "PFFlow.h"
 
 namespace
 {
@@ -32,6 +33,7 @@ float FPFMatch::CamLead = 0.f;
 float FPFMatch::CamBiasY = 0.f;
 float FPFMatch::CamSpeed = 1.f;
 bool FPFMatch::bCamLock = false;
+float FPFMatch::CamDead = 0.06f;
 float FPFMatch::HeightScale = 0.6f;   // v0.9.6: back to the v0.9.1 size (UPFFlow::ApplyCamera); -pfscale=X overrides
 float FPFMatch::GameSpeed = FPFMatch::NormalSpeed;   // v0.10 (owner: "a touch too fast, probably 15% too fast ... so the animations can really play themselves out"); 1.05 at v0.9.2, 0.95 at v0.9.1, 0.85 before
 int64 FPFMatch::Diag[64] = {};
@@ -57,8 +59,8 @@ FPFAbility PFAbility(const FPFStats& S, bool bKeeper)
 	// uncatchable. Now 5.6 .. 8.3 m/s with a gentler sprint, so the same pair is 8.5 vs 7.8 (pace still tells, by ~10%).
 	// -pfoldpace brings back the v0.9.2 spread for A/B.
 	static const bool bOldPace = FParse::Param(FCommandLine::Get(), TEXT("pfoldpace"));
-	A.MaxSpeed = bOldPace ? 3.0f + 6.9f * FMath::Pow(Pace, 1.45f) : 5.6f + 2.7f * FMath::Pow(Pace, 1.2f);   // old 3.0 .. 9.9 m/s
-	A.SprintMul = bOldPace ? 1.08f + 0.22f * Pace : 1.14f + 0.08f * Pace;
+	A.MaxSpeed = bOldPace ? 3.0f + 6.9f * FMath::Pow(Pace, 1.45f) : 5.0f + 3.6f * FMath::Pow(Pace, 1.3f);   // old 3.0 .. 9.9 m/s; v0.11.3: 5.0 .. 8.6 (owner: "great players and bad players on different levels")
+	A.SprintMul = bOldPace ? 1.08f + 0.22f * Pace : 1.12f + 0.12f * Pace;   // v0.11.3: sprint 7.4 m/s (45) .. 10.0 (90) (Fable review: 10.5 was v0.9.2's 'uncatchable' gap)
 	A.Accel = 7.f + 36.f * FMath::Pow(Acc, 1.5f);                // 0 -> 7 m/s in ~1 s (sluggish) .. ~0.16 s (explosive)
 	A.TurnRate = 1100.f + 1700.f * FMath::Pow(Agi, 1.3f);        // deg/s: a full about-turn in 0.16 s .. 0.06 s (arcade)
 	A.TurnKeep = 0.35f + 0.5f * FMath::Pow(Agi, 1.1f);           // speed kept through a sharp cut (AI; the pad's player keeps more, see MovePlayers)
@@ -829,8 +831,8 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		if (LogT > 60.f)
 		{
 			LogT = 0;
-			UE_LOG(LogPF, Display, TEXT("PFPLAY %5.1f' score %d-%d | passes %d done %d (%.0f%%) shots %d chips %d crosses %d feints %d keeper throws %d throw-ins %d | longest roll %.1fs, rolls over 6s %d | keeper crowded ticks %d | short passes %d done %d (to the man %d) lost %d | through balls %d done %d (avg %.0f m)"),
-				MatchClock, Score[0], Score[1], PT_Passes, PT_PassOK, PT_Passes ? 100.f * PT_PassOK / PT_Passes : 0.f, PT_Shots, PT_Chips, PT_Crosses, PT_Feints, PT_KeeperThrows, PT_ThrowIns, PT_MaxRoll, PT_LongRolls, PT_KeeperCrowded, PT_ShortN, PT_ShortOK, PT_ShortToTarget, PT_ShortLost, PT_ThroughN, PT_ThroughOK, PT_ThroughOK ? PT_ThroughLen / PT_ThroughOK : 0.f);
+			UE_LOG(LogPF, Display, TEXT("PFPLAY %5.1f' score %d-%d | passes %d done %d (%.0f%%) shots %d chips %d crosses %d feints %d keeper throws %d throw-ins %d | longest roll %.1fs, rolls over 6s %d | keeper crowded ticks %d | short passes %d done %d (to the man %d) lost %d | through balls %d done %d (avg %.0f m) | pad lost it: tackled %d nicked %d, tackles beaten %d"),
+				MatchClock, Score[0], Score[1], PT_Passes, PT_PassOK, PT_Passes ? 100.f * PT_PassOK / PT_Passes : 0.f, PT_Shots, PT_Chips, PT_Crosses, PT_Feints, PT_KeeperThrows, PT_ThrowIns, PT_MaxRoll, PT_LongRolls, PT_KeeperCrowded, PT_ShortN, PT_ShortOK, PT_ShortToTarget, PT_ShortLost, PT_ThroughN, PT_ThroughOK, PT_ThroughOK ? PT_ThroughLen / PT_ThroughOK : 0.f, PT_PadTackled, PT_PadNicked, PT_PadBeat);
 		}
 	}
 	BannerT = FMath::Max(0.f, BannerT - Dt);
@@ -903,19 +905,19 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 			}
 		}
 	}
-	// test hook (v0.9): -pfcamsweep freezes play twice (midfield, then near a goal) and screenshots all six camera zooms
-	// (cam<A|B>_<0..5>.png), so the owner can compare framings on the same moment
+	// test hook (v0.11.3): -pfcamsweep shows each of the twelve camera presets for 1.5 s in open play and screenshots it
+	// (cam_<nn>.png), so the presets can be compared on one match
 	{
-		static int32 Sw = -2, Stage = 0; static float Keep = 0;
+		static int32 Sw = -2; static float Hold = 0.f;
 		if (Sw == -2) Sw = FParse::Param(FCommandLine::Get(), TEXT("pfcamsweep")) ? -1 : -3;
-		static const float Zs[] = { 4.68f, 3.90f, 3.12f, 2.60f, 2.08f, 1.56f };
-		if (Sw >= 0)
+		if (Sw == -1 && Phase == EPFPhase::Play && HalfT > 20.f) { Sw = 0; Hold = 0.f; }
+		if (Sw >= 0 && Sw < NumCameras)
 		{
-			if (Sw == 0) Keep = CamZoom;
-			if (Sw < 6) { CamZoom = Zs[Sw]; FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("cam%c_%d.png"), Stage == 0 ? 'A' : 'B', Sw), false, false); HitStop = 0.3f; ++Sw; }
-			else { CamZoom = Keep; Sw = -1; ++Stage; }
+			const FPFCamPreset& Cp = CamPresets()[Sw];
+			CamZoom = Cp.Zoom; CamLead = Cp.Lead; CamBiasY = Cp.BiasY; CamSpeed = Cp.Speed; bCamLock = Cp.bLock; CamDead = Cp.Dead;
+			Hold += Dt;
+			if (Hold >= 1.5f) { FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("cam_%02d.png"), Sw), false, false); Hold = 0.f; ++Sw; }
 		}
-		else if (Sw == -1 && Phase == EPFPhase::Play && ((Stage == 0 && HalfT > 25.f) || (Stage == 1 && FMath::Abs(Ball.Pos.X) > 36.f && Ball.Owner >= 0))) Sw = 0;
 	}
 	// camera: follow the ball with a little lead, in atlas pixels
 	FVector2D Target = Proj.ToAtlas(FVector(Ball.Pos.X + Ball.Vel.X * 0.25f, Ball.Pos.Y + Ball.Vel.Y * 0.25f, 0));
@@ -929,7 +931,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		const float Tl = (H0 > 0.2f || Vz > 1.f) ? (Vz + FMath::Sqrt(Vz * Vz + 2.f * G * H0)) / G : 0.f;
 		FVector2D Aim;
 		if (Tl > 0.25f) Aim = FMath::Lerp(Bp, Bp + Bv * FMath::Min(Tl, 2.5f), 0.55f);
-		else { FVector2D L = Bv * 0.45f; if (L.Size() > 9.f) L = L.GetSafeNormal() * 9.f; Aim = Bp + L; }
+		else { FVector2D L = Bv * 0.30f; if (L.Size() > 6.f) L = L.GetSafeNormal() * 6.f; Aim = Bp + L; }   // v0.11.3: 0.3 s / 6 m (was 0.45 / 9: the target lurched at every pass)
 		Target = Proj.ToAtlas(FVector(Aim.X, Aim.Y, 0));
 	}
 	// v0.11.1 camera presets: look ahead toward the goal the side on the ball attacks, and sit the ball higher or lower
@@ -938,7 +940,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		const float Zp0 = FMath::Max(0.5f, CamZoom);
 		if (CamLead != 0.f)
 		{
-			const int32 Tm = Ball.Owner >= 0 && P.IsValidIndex(Ball.Owner) ? P[Ball.Owner].Team : (P.IsValidIndex(Human) ? P[Human].Team : -1);
+			const int32 Tm = Ball.Owner >= 0 && P.IsValidIndex(Ball.Owner) ? P[Ball.Owner].Team : (Ball.LastTeam == 0 || Ball.LastTeam == 1) ? Ball.LastTeam : (P.IsValidIndex(Human) ? P[Human].Team : -1);   // v0.11.3: a loose ball keeps the side that played it (the lead no longer flips)
 			if (Tm >= 0) { const FVector2D A = Proj.ToAtlas(FVector(CamLead * AttackDir(Tm), 0, 0)) - Proj.ToAtlas(FVector::ZeroVector); Target += A; }
 		}
 		Target.Y -= CamBiasY * 540.f / Zp0;
@@ -948,7 +950,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		// test hook: -pfcamx=X -pfcamy=Y holds the camera on a ground point (screenshots of the stands)
 		static float CX = 1e9f, CY = 1e9f; static bool bRead = false;
 		if (!bRead) { bRead = true; FParse::Value(FCommandLine::Get(), TEXT("pfcamx="), CX); FParse::Value(FCommandLine::Get(), TEXT("pfcamy="), CY); }
-		if (CX < 1e8f && CY < 1e8f) { Target = Proj.ToAtlas(FVector(CX, CY, 0)); CamCenter = Target; }
+		if (CX < 1e8f && CY < 1e8f) { Target = Proj.ToAtlas(FVector(CX, CY, 0)); CamCenter = Target; CamFocusS = Target; CamVel = FVector2D::ZeroVector; }
 	}
 	// v0.10 goal show: the camera follows the scorer, and cuts to the replayed ball
 	if (Phase == EPFPhase::Goal && GoalT >= 0.f)
@@ -956,7 +958,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		const FVector2D Gc = InReplay() ? V2(Replay[ReplayIdx].Ball.Pos) : P.IsValidIndex(CelebLead) ? P[CelebLead].Pos : V2(Ball.Pos);
 		Target = Proj.ToAtlas(FVector(Gc.X, Gc.Y, 0));
 		// v0.10.3 (E08): the replay cuts to its first frame, then pans with the same cap as live play
-		if (InReplay() && (bOldAtmos || !bCamInReplay)) { CamCenter = Target; CamVel = FVector2D::ZeroVector; }
+		if (InReplay() && (bOldAtmos || !bCamInReplay)) { CamCenter = Target; CamFocusS = Target; CamVel = FVector2D::ZeroVector; }
 	}
 	// v0.10.3 full time (P1.7): the camera eases to the winners' nearest group as they celebrate
 	if (Phase == EPFPhase::FullTime && !bOldAtmos && Score[0] != Score[1])
@@ -973,42 +975,96 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		}
 	}
 	bCamInReplay = InReplay();
+	// v0.11.3 (owner: "the camera is moving really weird. It's not staying centered. It's moving way too much. It's
+	// causing a lot of motion sickness ... and it's not keeping up"): the v0.11.1 follow chased a target that jumped
+	// with every dribble touch (the ball's own velocity as lead) and then hard-clamped the ball into view, so it both
+	// lurched and lagged. Now, in open play the camera frames the man on the ball (his position and running direction,
+	// not the ball bouncing off his boot); the target is smoothed (0.15 s), sits inside a small dead zone (no
+	// creeping for a touch or a feint), and the camera follows on a critically damped spring - no overshoot, no whip -
+	// fast enough that a long ball is never lost (the lead offsets the spring's lag).
+	if (!bOldAtmos && Phase == EPFPhase::Play && Ball.Owner >= 0 && P.IsValidIndex(Ball.Owner) && !(Phase == EPFPhase::Goal))
+	{
+		const FPFPlayer& Ow = P[Ball.Owner];
+		FVector2D L = Ow.Vel * 0.35f; if (L.Size() > 3.5f) L = L.GetSafeNormal() * 3.5f;
+		FVector2D T = Proj.ToAtlas(FVector(Ow.Pos.X + L.X, Ow.Pos.Y + L.Y, 0));
+		if (CamLead != 0.f) T += Proj.ToAtlas(FVector(CamLead * AttackDir(Ow.Team), 0, 0)) - Proj.ToAtlas(FVector::ZeroVector);
+		T.Y -= CamBiasY * 540.f / FMath::Max(0.5f, CamZoom);
+		Target = T;
+	}
+	// LOCKED ON BALL: the ball itself, no lead (a lead flips at every turn and pass, at the stiffest spring)
+	if (!bOldAtmos && bCamLock && Phase == EPFPhase::Play) Target = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, Ball.Pos.Z * 0.5f));
 	if (bOldAtmos)
 	{
 		const float K = 1.f - FMath::Exp(-Dt * 4.5f);
 		CamCenter += (Target - CamCenter) * K;
 		CamVel = FVector2D::ZeroVector;
+		CamFocusS = CamCenter;
 	}
 	else
 	{
-		// v0.10.3 (E08): the same easing toward the target, but the pan speed is capped at 900 screen px/s at 1080p (it can
-		// rise to 1.4x only while the ball is about to leave the screen) and the speed changes at most 2,600 px/s each
-		// second (eased in and out, no whip)
 		const float Zp = FMath::Max(0.5f, CamZoom);   // screen px per atlas px at 1080p
-		const FVector2D Gap = Target - CamCenter;
-		if (Gap.Size() * Zp > 3000.f || bCamLock) { CamCenter = Target; CamVel = FVector2D::ZeroVector; }   // a cut (kick-off, restart): no pan across the pitch
+		const float HX = 960.f / Zp, HY = 540.f / Zp;
+		// v0.11.3 play test block 2: a long kick's lead aimed up to 30 m ahead of the ball, so the cut below jumped to the
+		// landing area and left the ball off screen for a second. The aim now stays within about half a screen of the ball.
+		if (Phase == EPFPhase::Play)
+		{
+			const FVector2D Bf = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, Ball.Pos.Z * 0.5f));
+			Target.X = FMath::Clamp(Target.X, Bf.X - 0.55f * HX, Bf.X + 0.55f * HX);
+			Target.Y = FMath::Clamp(Target.Y, Bf.Y - 0.50f * HY, Bf.Y + 0.50f * HY);
+		}
+		// v0.11.3 play test: after a restart the ball could sit 3-4 half screens away and the camera whip-panned there
+		// at full speed (the worst of the motion sickness). Anything clearly off screen is now a cut, as on TV.
+		const bool bOff = FMath::Abs(Target.X - CamCenter.X) > 1.5f * HX || FMath::Abs(Target.Y - CamCenter.Y) > 1.5f * HY;
+		if (bOff || (CamFocusS - Target).Size() * Zp > 3000.f)
+		{   // a cut (kick-off, restart, replay start): no pan across the pitch
+			CamCenter = Target; CamFocusS = Target; CamVel = FVector2D::ZeroVector;
+		}
 		else
 		{
-			// v0.11.1 (owner: "the camera is really slow now, it needs to keep up with the ball"): the v0.10.3 cap (900 px/s,
-			// 2,600 px/s^2) lost a long ball for a second or more. Now 2,600 px/s (up to 2x while the ball nears the edge),
-			// 9,000 px/s^2, a stiffer spring, and the ball can never leave the middle 84% x 76% of the screen.
-			const FVector2D Focus = Phase == EPFPhase::Play ? Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, Ball.Pos.Z * 0.5f)) : Target;
-			const float HX = 960.f / Zp, HY = 540.f / Zp;
-			const float Off = FMath::Max(FMath::Abs(Focus.X - CamCenter.X) / HX, FMath::Abs(Focus.Y - CamCenter.Y) / HY);
-			float VMax = 2600.f / Zp * CamSpeed;
-			if (Off > 0.55f) VMax *= FMath::Lerp(1.f, 2.f, FMath::Clamp((Off - 0.55f) / 0.3f, 0.f, 1.f));
-			FVector2D Want = Gap * 6.f * CamSpeed;
-			if (Want.Size() > VMax) Want = Want.GetSafeNormal() * VMax;
-			FVector2D Dv = Want - CamVel;
-			const float AMax = 9000.f / Zp * CamSpeed * Dt;
-			if (Dv.Size() > AMax) Dv = Dv.GetSafeNormal() * AMax;
-			CamVel += Dv;
-			CamCenter += CamVel * Dt;
-			if (Phase == EPFPhase::Play)
+			const float Tau = bCamLock ? 0.06f : 0.15f;
+			CamFocusS += (Target - CamFocusS) * (1.f - FMath::Exp(-Dt / Tau));
+			// dead zone (a fraction of the half screen) around the centre: inside it the camera eases to a stop
+			const float DZ = bCamLock ? 0.f : CamDead;
+			const FVector2D Gf = CamFocusS - CamCenter;
+			FVector2D Want = CamCenter;
+			if (Gf.X > DZ * HX) Want.X = CamFocusS.X - DZ * HX; else if (Gf.X < -DZ * HX) Want.X = CamFocusS.X + DZ * HX;
+			if (Gf.Y > DZ * HY) Want.Y = CamFocusS.Y - DZ * HY; else if (Gf.Y < -DZ * HY) Want.Y = CamFocusS.Y + DZ * HY;
+			const float W = (bCamLock ? 11.f : 6.f) * CamSpeed;   // spring rate (critically damped)
+			const int32 Sub = FMath::Clamp(FMath::CeilToInt(Dt / 0.008f), 1, 8);
+			const float H = Dt / Sub;
+			for (int32 i = 0; i < Sub; ++i)
 			{
-				const float MX = HX * 0.84f, MY = HY * 0.76f;
-				if (Focus.X - CamCenter.X > MX) CamCenter.X = Focus.X - MX; else if (CamCenter.X - Focus.X > MX) CamCenter.X = Focus.X + MX;
-				if (Focus.Y - CamCenter.Y > MY) CamCenter.Y = Focus.Y - MY; else if (CamCenter.Y - Focus.Y > MY) CamCenter.Y = Focus.Y + MY;
+				CamVel += ((Want - CamCenter) * W * W - CamVel * 2.f * W) * H;
+				const float VMax = 4200.f / Zp;
+				if (CamVel.Size() > VMax) CamVel = CamVel.GetSafeNormal() * VMax;
+				CamCenter += CamVel * H;
+			}
+		}
+		// safety only (after a cut too): the ball itself never leaves the middle 90% x 86% of the screen
+		if (Phase == EPFPhase::Play)
+		{
+			const FVector2D Bf = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, Ball.Pos.Z * 0.5f));
+			const float MX = HX * 0.90f, MY = HY * 0.86f;
+			if (Bf.X - CamCenter.X > MX) CamCenter.X = Bf.X - MX; else if (CamCenter.X - Bf.X > MX) CamCenter.X = Bf.X + MX;
+			if (Bf.Y - CamCenter.Y > MY) CamCenter.Y = Bf.Y - MY; else if (CamCenter.Y - Bf.Y > MY) CamCenter.Y = Bf.Y + MY;
+		}
+	}
+	// test hook: -pfcamlog writes the camera's motion each second (ball offset from centre in screen %, pan speed)
+	{
+		static const bool bLog = FParse::Param(FCommandLine::Get(), TEXT("pfcamlog"));
+		static float Acc = 0.f, MaxOff = 0.f, SumOff = 0.f, MaxV = 0.f, SumJerk = 0.f; static int32 N = 0; static FVector2D LastV = FVector2D::ZeroVector;
+		if (bLog && Phase == EPFPhase::Play && Dt > 0.f)
+		{
+			const float Zp = FMath::Max(0.5f, CamZoom);
+			const FVector2D Bf = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, Ball.Pos.Z * 0.5f)) - CamCenter;
+			const float Off = FMath::Max(FMath::Abs(Bf.X) * Zp / 960.f, FMath::Abs(Bf.Y) * Zp / 540.f);
+			if (Off > 1.2f) { UE_LOG(LogTemp, Log, TEXT("PFCAMFAR off=%.2f ball=(%.1f,%.1f,%.1f) v=(%.1f,%.1f,%.1f) owner=%d tgt-cam=(%.0f,%.0f) phaseT=%.2f kind=%d"), Off, Ball.Pos.X, Ball.Pos.Y, Ball.Pos.Z, Ball.Vel.X, Ball.Vel.Y, Ball.Vel.Z, Ball.Owner, Target.X - CamCenter.X, Target.Y - CamCenter.Y, PhaseT, Ball.LastKind); }
+			MaxOff = FMath::Max(MaxOff, Off); SumOff += Off; MaxV = FMath::Max(MaxV, CamVel.Size() * Zp);
+			SumJerk += ((CamVel - LastV) * Zp / Dt).Size(); LastV = CamVel; ++N; Acc += Dt;
+			if (Acc >= 1.f)
+			{
+				UE_LOG(LogTemp, Log, TEXT("PFCAM z=%.2f offavg=%.2f offmax=%.2f vmax=%.0f acc=%.0f"), Zp, SumOff / N, MaxOff, MaxV, SumJerk / N);
+				Acc = 0.f; MaxOff = SumOff = MaxV = SumJerk = 0.f; N = 0;
 			}
 		}
 	}
@@ -1790,7 +1846,7 @@ int32 FPFMatch::PadPassTarget(const FPFPlayer& From, FVector2D Aim, float Held, 
 	const int32 Ad = AttackDir(From.Team);
 	const float OffLine = FMath::Max(SecondLastX(1 - From.Team, Ad), (float)Ball.Pos.X * Ad);
 	float Dwant = PassDistFor(Held);
-	static const float Cones[] = { 22.5f, 40.f };
+	static const float Cones[] = { 30.f, 60.f, 95.f };   // v0.11.3 play test: 63% of lost pad passes went into space with nobody in 60 deg
 	for (const float Cone : Cones)
 	{
 		struct FC { int32 I; float Ang, D; };
@@ -1802,6 +1858,7 @@ int32 FPFMatch::PadPassTarget(const FPFPlayer& From, FVector2D Aim, float Held, 
 			if (D < 3.f || D > 55.f) continue;
 			const float Ang = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((float)FVector2D::DotProduct(SafeN(Proj.DirToScreen(To)), ScrAim), -1.f, 1.f)));
 			if (Ang > Cone) continue;
+			if (Cone > 90.f && D > 25.f) continue;   // the wide cone only finds a man close by
 			if (Pl.Pos.X * Ad > 0.f && Pl.Pos.X * Ad > OffLine + 0.25f) continue;   // offside: the flag would go up
 			Cs.Add({ Pl.Index, Ang, D });
 		}
@@ -1817,9 +1874,9 @@ int32 FPFMatch::PadPassTarget(const FPFPlayer& From, FVector2D Aim, float Held, 
 			{
 				if (O.Team == From.Team || O.bSentOff) continue;
 				const float Tt = FVector2D::DotProduct(O.Pos - From.Pos, To) / (c.D * c.D);
-				if (Tt > 0.08f && Tt < 0.95f && FVector2D::Distance(O.Pos, From.Pos + To * Tt) < 1.5f) { bShut = true; break; }
+				if (Tt > 0.08f && Tt < 0.95f && FVector2D::Distance(O.Pos, From.Pos + To * Tt) < 1.0f) { bShut = true; break; }
 			}
-			const float S = -2.f * c.Ang - FMath::Abs(c.D - Dwant) - (bShut ? 12.f : 0.f) - (Pl.bKeeper ? 25.f : 0.f);
+			const float S = -2.f * c.Ang - FMath::Abs(c.D - Dwant) - (bShut ? 6.f : 0.f) - (Pl.bKeeper ? 25.f : 0.f);
 			if (S > BS) { BS = S; Best = c.I; }
 		}
 		OutSpace = P[Best].Pos;
@@ -2416,7 +2473,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 	if (!bOldAtmos && !bOurBallDef && Ball.Owner >= 0 && P[Ball.Owner].Team != Team && !P[Ball.Owner].bKeeper && !KeeperHolding())
 	{
 		const FPFPlayer& C = P[Ball.Owner];
-		float Bd = 20.f * 20.f;
+		float Bd = 12.f * 12.f;
 		for (const FPFPlayer& Q : P)
 		{
 			if (Q.Team != Team || Q.bKeeper || Q.bSentOff || Q.Index == Press || Q.Index == Cover || (Q.Index == Human && bHumanTeam)) continue;
@@ -2428,7 +2485,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 			int32 Mate = -1; float Md = 1e9f;
 			for (const FPFPlayer& O : P) if (O.Team == C.Team && O.Index != C.Index && !O.bKeeper && !O.bSentOff) { const float Dd = FVector2D::DistSquared(O.Pos, C.Pos); if (Dd < Md) { Md = Dd; Mate = O.Index; } }
 			const FVector2D Lane = Mate >= 0 ? SafeN(P[Mate].Pos - C.Pos) : SafeN(GoalCentre(Team, false) - C.Pos);
-			SqueezeAt = C.Pos + Lane * 4.f;
+			SqueezeAt = C.Pos + Lane * 7.f;
 			SqueezeAt.X = FMath::Clamp(SqueezeAt.X, -HalfLen + 1.f, HalfLen - 1.f); SqueezeAt.Y = FMath::Clamp(SqueezeAt.Y, -HalfWid + 1.f, HalfWid - 1.f);
 		}
 	}
@@ -2491,7 +2548,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 			if (Ball.Owner == Human && !Setup.bWatchOnly && FVector2D::Distance(Pl.Pos, BallG) < 5.f)
 			{
 				const FVector2D OwnGoal = GoalCentre(Team, false);
-				Target = BallG + SafeN(OwnGoal - BallG) * 1.1f; Pl.bSprint = false;
+				Target = BallG + SafeN(OwnGoal - BallG) * 1.4f; Pl.bSprint = false;   // v0.11.3: 1.8 m left him out of tackling reach (Fable review)
 			}
 			// tackle attempts (reaction-gated so poor players are late)
 			Pl.AIThink -= Dt;
@@ -2501,13 +2558,13 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 			if (Ball.Owner >= 0) { Diag[12]++; Diag[13] += int64(DB * 100); if (DB < Pl.A.TackleReach) Diag[14]++; Diag[15] += int64(Pl.Vel.Size() * 100); }
 			if (Ball.Owner >= 0 && !KeeperHolding() && Pl.AIThink <= 0 && Pl.Act == EPFAct::None && (DB >= Pl.A.TackleReach ? DB < 3.2f : Pl.ReactWait > Pl.A.ReactSec))
 			{
-				Pl.AIThink = Pl.A.ReactSec * 1.5f + Rng.Range(0.4f, 1.0f);
+				Pl.AIThink = Pl.A.ReactSec * 2.5f + Rng.Range(0.6f, 1.2f);
 				const float D = DB;
 				if (D < Pl.A.TackleReach)
 				{
 					FPFPlayer& O = P[Ball.Owner];
 					StartClip(Pl, TEXT("tackle")); Diag[3]++;
-					float Win = FMath::Clamp(Pl.A.TackleWin * 0.7f + O.A.TouchDist * 0.08f, 0.08f, 0.85f);
+					float Win = FMath::Clamp(Pl.A.TackleWin * 0.6f + O.A.TouchDist * 0.12f, 0.08f, 0.85f);
 					// v0.9 (owner: "I can't beat anybody or get past anybody"): against the pad's dribbler a tackle from behind or
 					// from the side he is running away from rarely wins it, a man shielding it (slow, back to the tackler) keeps it
 					// more often, and a missed tackle leaves the defender beaten for a moment, so taking a man on can work
@@ -2518,13 +2575,14 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 						const float Away = FVector2D::DotProduct(SafeN(O.Vel, O.Facing), ToDef);   // -1 running straight away from him
 						if (Away < -0.3f && O.Vel.Size() > 3.f) Win *= 0.35f;
 						else if (O.Vel.Size() < 2.f && FVector2D::DotProduct(O.Facing, ToDef) < -0.2f) Win *= 0.5f;
-						else Win *= 0.75f;
+						else Win *= 0.6f;
 					}
 					if (Rng.Unit() < Win)
 					{
 						Ball.Owner = Pl.Index; Ball.Vel = FVector::ZeroVector; O.NoTouch = 0.45f; Ball.LastTouch = Pl.Index; Ball.LastTeam = Team; Ball.LastKind = 0; Diag[4]++;
+						if (bVsPad) ++PT_PadTackled;
 					}
-					else if (bVsPad) { Pl.Vel *= 0.25f; Pl.NoTouch = FMath::Max(Pl.NoTouch, 0.5f); Pl.FooledT = 0.35f; Pl.AIThink += 0.4f; }
+					else if (bVsPad) { ++PT_PadBeat; Pl.Vel *= 0.25f; Pl.NoTouch = FMath::Max(Pl.NoTouch, 0.5f); Pl.FooledT = 0.6f; Pl.AIThink += 0.4f; }
 				}
 				else if (D < 3.2f && Rng.Unit() < 0.18f)
 				{
@@ -2538,7 +2596,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 		{
 			// goal-side of the ball (v0.10.3 E09: 5.5 m, closer in behind the presser; was 7)
 			const FVector2D OwnGoal = GoalCentre(Team, false);
-			Target = BallG + SafeN(OwnGoal - BallG) * (bOldAtmos ? 7.f : 5.5f); Urgency = bOldAtmos ? 0.85f : 0.9f;
+			Target = BallG + SafeN(OwnGoal - BallG) * (bOldAtmos ? 7.f : 7.f); Urgency = bOldAtmos ? 0.85f : 0.9f;
 		}
 		else if (!bOldAtmos && !bOurBallDef && Pl.Index == Squeeze)
 		{
@@ -3050,7 +3108,7 @@ void FPFMatch::MovePlayers(float Dt)
 		const bool bKicking = Pl.Act == EPFAct::Clip && !Pl.bEventFired && Pl.PendingKick != EPFKick::None;
 		float MaxV = Pl.A.MaxSpeed * (Pl.bSprint ? Pl.A.SprintMul : 1.f) * (Pl.bKeeper ? 0.85f : 1.f);
 		const bool bOnBall = Ball.Owner == Pl.Index;
-		if (bOnBall) MaxV *= (Pl.Index == Human && !Setup.bWatchOnly) ? 0.93f : 0.8f;   // v0.9: ISS dribbles at ~0.97x the run; the pad's man at 0.93x
+		if (bOnBall) MaxV *= (Pl.Index == Human && !Setup.bWatchOnly) ? 0.86f + 0.1f * (1.f - FMath::Clamp(Pl.A.TouchDist / 3.5f, 0.f, 1.f)) : 0.8f;   // v0.11.3: a glued dribbler keeps more pace; v0.9: ISS dribbles at ~0.97x the run; the pad's man at 0.93x
 		if (bKicking) MaxV *= (Pl.PendingKick == EPFKick::Shot ? 0.55f : 0.8f);
 		// v0.9.4 through-ball burst: top speed and (twice the gain) acceleration while the ball he is chasing travels
 		const bool bBoost = Pl.BoostT > 0.f && !bOnBall;
@@ -3059,7 +3117,7 @@ void FPFMatch::MovePlayers(float Dt)
 		{
 			// (capped at 13.5 m/s: a flyer's burst is electric, not cartoon)
 		static const bool bOldBurst = FParse::Param(FCommandLine::Get(), TEXT("pfoldpace"));   // v0.10.5: the burst capped at 10.8 m/s (play test: 12 m/s runs)
-		MaxV = FMath::Max(Pl.A.MaxSpeed * Pl.A.SprintMul, FMath::Min(Pl.A.MaxSpeed * Pl.A.SprintMul * Pl.BoostMul, bOldBurst ? 13.5f : 10.8f)); AccelNow *= 1.f + 2.f * (Pl.BoostMul - 1.f);
+		MaxV = FMath::Max(Pl.A.MaxSpeed * Pl.A.SprintMul, FMath::Min(Pl.A.MaxSpeed * Pl.A.SprintMul * Pl.BoostMul, bOldBurst ? 13.5f : 11.8f)); AccelNow *= 1.f + 2.f * (Pl.BoostMul - 1.f);
 			if (Pl.Vel.Size() > Pl.A.MaxSpeed && FMath::FRand() < Dt * 7.f) SpawnDust(Pl.Pos, -SafeN(Pl.Vel), 1, 1.2f);   // cosmetic (own random numbers)
 		}
 		FVector2D Wish = Pl.Wish;
@@ -3541,7 +3599,7 @@ void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, 
 			// ISS: the pass travels at a near-constant speed and is stopped dead at the feet (no slow roll-in)
 			Ball.GuideV = FMath::Clamp(14.f + Dp * 0.25f, 16.f, 22.f);   // v0.9: ISS's ~22 m/s short pass (was 12 .. 16.5: passes looked slow at the wider view)
 			// v0.9.8: the pad's bar adds pace (a tap 16-18 m/s, a long one driven at 22-26)
-			if (PendPassCharge >= 0.f && bPadSide) Ball.GuideV = FMath::Clamp(15.f + Dp * 0.22f + 4.f * PendPassCharge, 16.f, 26.f);
+			if (PendPassCharge >= 0.f && bPadSide) Ball.GuideV = FMath::Clamp(15.f + Dp * 0.22f + 4.f * PendPassCharge + 3.f * (Pl.A.PassPower - 1.f) * 5.f, 15.f, 27.f);   // v0.11.3: crisper from a good passer
 			V = FVector(Dir * Ball.GuideV, 0.f);
 			Ball.Owner = -1; Ball.Vel = V; Ball.LastKind = (int32)Type; Ball.Pos.Z = 0.11f; Ball.Guide = Receiver;
 			Ball.GuideDir0 = bPadSide ? Dir : FVector2D::ZeroVector;   // v0.9.8: the pad's pass is steered no more than 6 deg off its line
@@ -3653,7 +3711,7 @@ void FPFMatch::BallPhysics(float Dt)
 			O.DribbleDir = Mv;                                        // the ball swings round with the body at once (arcade)
 			const float Steps = O.Gait * 2.f;                         // steps taken
 			const float U = FMath::Frac(Steps);                       // a touch every step: the ball never leaves the boots (ISS)
-			const float Amp = FMath::Clamp(O.A.TouchDist * 0.08f, 0.04f, 0.16f) * (O.bSprint ? 1.6f : 1.f) * BodyK;
+			const float Amp = FMath::Clamp(O.A.TouchDist * 0.08f, 0.03f, 0.24f) * (O.bSprint ? 1.6f : 1.f) * BodyK;
 			const float Ahead = 0.24f * BodyK + Amp * FMath::Sin(U * PI);     // metres, scaled so it reads as at the feet
 			const float Side = 0.04f * BodyK * FMath::Cos(PI * Steps);        // swaps feet smoothly, one step to the next
 			const FVector2D Lat(-O.DribbleDir.Y, O.DribbleDir.X);
@@ -3666,13 +3724,13 @@ void FPFMatch::BallPhysics(float Dt)
 			// v0.9: a rate per second, not 5% per 120 Hz step (that took the ball off the pad's dribbler almost at once:
 			// owner "I can't get past anybody")
 			const bool bPadCarrier = O.Index == Human && !Setup.bWatchOnly;
-			const float NickP = 1.f - FMath::Exp(-Dt * (bPadCarrier ? 1.2f + 2.f * O.A.FirstTouchErr : 6.f));
-			if (Ahead > 0.27f * BodyK)
+			const float NickP = 1.f - FMath::Exp(-Dt * (bPadCarrier ? 0.7f + 2.5f * O.A.FirstTouchErr : 6.f));   // v0.11.3 (owner: "I'm getting stopped everywhere I go"): was 1.2 + 2 x, any defender
+			if (Ahead > (bPadCarrier ? 0.26f : 0.30f) * BodyK)
 				for (FPFPlayer& D : P)
-					if (D.Team != O.Team && !D.bSentOff && !D.bKeeper && D.NoTouch <= 0 && D.Act == EPFAct::None && FVector2D::Distance(D.Pos + D.Facing * 0.3f, NP) < 0.6f && Rng.Unit() < NickP)
+					if (D.Team != O.Team && !D.bSentOff && !D.bKeeper && D.NoTouch <= 0 && D.Act == EPFAct::None && FVector2D::Distance(D.Pos + D.Facing * 0.3f, NP) < (bPadCarrier ? 0.45f : 0.6f) && Rng.Unit() < NickP * (bPadCarrier ? 0.4f + 0.8f * D.A.TackleWin : 1.f))
 					{
 						Ball.Owner = -1; { const FVector2D Lt(-O.DribbleDir.Y, O.DribbleDir.X); const float Sg = FVector2D::DotProduct(D.Pos - O.Pos, Lt) > 0 ? -1.f : 1.f; Ball.Vel = FVector(SafeN(Lt * Sg - O.DribbleDir * 0.3f) * 3.5f, 0.f); Ball.LastKind = 16; } Ball.LastTouch = D.Index; Ball.LastTeam = D.Team;
-						O.NoTouch = 0.4f; Diag[4]++;
+						O.NoTouch = 0.4f; Diag[4]++; if (bPadCarrier) ++PT_PadNicked;
 						break;
 					}
 			O.TouchPhase = U;
@@ -3846,7 +3904,7 @@ void FPFMatch::Possession(float Dt)
 		// became a carrier frozen for the rest of the slide (TeamAI skips sliders); the slide's own contact pokes it away
 		if (Pl.Act == EPFAct::Slide && !PFAB(40)) { if (FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) < 0.9f) Diag[50]++; continue; }
 		// a pass is played past the man closing the passer down: it can't be taken in its first 2.2 m
-		if (AnyPassFrom >= 0 && Pl.Team != Ball.LastTeam && FVector2D::Distance(V2(Ball.Pos), AnyPassFromPos) < 2.2f) continue;
+		if (AnyPassFrom >= 0 && Pl.Team != Ball.LastTeam && FVector2D::Distance(V2(Ball.Pos), AnyPassFromPos) < 3.0f) continue;   // v0.11.3: 3 m (4.5 let passes through a man in the lane)
 		// a struck shot is only stopped by a body right in its path (it isn't trapped from 0.85 m away)
 		const bool bShotIn = Ball.LastKind == int32(EPFKick::Shot) && Pl.Team != Ball.LastTeam && Ball.Vel.Size() > 12.f;
 		// a firm pass is only cut out by a body right in its path (not plucked from 0.85 m away)

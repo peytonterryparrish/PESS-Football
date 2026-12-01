@@ -1,5 +1,74 @@
 # Changelog
 
+## v0.11.3: a calm camera, twelve distinct cameras, ratings that matter, easier passing, new keeper saves
+
+**The camera no longer makes you seasick.** The owner said it "is moving really weird. It's not staying centered. It's moving way too much ... and it's not keeping up."
+- **Why:** the v0.11.1 camera chased the ball's own velocity, which jumps at every dribble touch, then hard-clamped the ball into view. So it lurched and lagged at the same time.
+- **Now:**
+  - It frames the man on the ball (his position and running direction), not the ball bouncing off his boot.
+  - The point it frames is smoothed, and there is a small dead zone, so a touch or a feint doesn't move the picture.
+  - It follows on a critically damped spring: no overshoot and no whip, and it's quick enough that a long ball stays in view.
+  - On a long kick it frames no more than about half a screen ahead of the ball. Before, a kick could cut the camera to the landing area with the ball off screen.
+  - It cuts instead of panning when the play is clearly off screen (a restart, a replay), as on TV.
+  - LOCKED ON BALL follows the ball itself, with no lead. LOOK AHEAD no longer swings round at every opposition pass.
+- **Measured** over the last hour of the play test (six 10-minute matches):
+  - The ball sat on average 11–12% of a half screen from the centre.
+  - It never left the middle of the screen; the worst moment was 0.69 of a half screen, against 2.7–3.7 at every long kick before the fix.
+  - No pan went faster than the limit.
+
+**Twelve cameras that really differ.** The owner: "they all look the same." Press **Tab** (or **View**) in a match to cycle them; they are also under OPTIONS > CAMERA:
+- BROADCAST (the default)
+- Six more zoom levels: MINI ZOOMED IN, ZOOMED IN, CLOSE-UP, MINI ZOOMED OUT, ZOOMED OUT, TACTICAL
+- LOOK AHEAD (11 m toward the goal you attack)
+- HIGH VIEW and LOW VIEW (the ball sits well low or well high on the screen)
+- STEADY (LESS MOTION): a wide dead zone and a slow, soft follow
+- LOCKED ON BALL
+
+**Ratings matter again.** The owner: "What happened to the ratings ... really bad players and really great players being on different levels?" v0.10.5 had squeezed pace to about a 10% gap.
+- Top speed now runs from 5.0 to 8.6 m/s, and sprint from 7.4 m/s (a 45-pace player) to 10.0 m/s (90 pace). An elite winger visibly outruns a weak full back, without being uncatchable.
+- An elite runner keeps more of his burst.
+- A heavy-touch player knocks the ball further ahead and loses pace dribbling. A glued dribbler keeps his.
+- A good passer's ball is crisper.
+
+**You stop getting stopped everywhere.** The owner: "It just feels really hard to move the ball, pass the ball. I'm getting stopped everywhere I go."
+- **Ball-nicks:** the free "nick" that took the ball off your dribbler whenever a defender's foot came near now depends on the defender's tackling. It needs a closer foot, and it rarely happens to a good dribbler.
+- **Tackles:** they win less often against you. A beaten defender stays beaten for longer, and AI defenders wait longer between attempts.
+- **The press:** the jockeying defender stands off a little further (1.4 m), still within tackling reach. The "squeeze" man who shut your nearest pass sits further off and is only recruited from close by. The cover man is back at 7 m.
+
+**Passing is easier.**
+- The pass picks a team-mate in a wider cone: 30°, then 60°, then 95° for a man within 25 m.
+- A defender near the lane no longer pulls the pass away to someone else.
+- A quick tap goes short, to the nearest man.
+- An opponent can't cut out a pass in its first 3 m.
+
+**Keeper dives fixed.**
+- The new keeper's "high dive" sometimes played a standing parry. It now always dives.
+- The tip-over dives were drawn facing the wrong way. They now go the way he dives.
+- Painted balls are removed from every take.
+- After a dive he now gets up with a real get-up, instead of popping upright.
+- Every one of his dives now lands, lies and gets up on the right frames. Before, only one take had its timing.
+- **A held ball stays in his gloves.** Before, it was drawn at standing chest height, so after a diving catch it floated a metre above him as he lay on the grass. The atlas builder now writes hand anchors for the new keeper (`PK1_hands.json`), covering every dive, smother, get-up, catch and hold frame.
+
+**The round 4 keeper Bests are in.** The owner wanted the dive to start with a big step off the right foot, so every dive now starts that way:
+- **High dives:** the arching top-corner dive, and the two-hand diving parry.
+- **Low dives:** the collapse, the step-and-dive catch (27 frames), and the long low dive.
+- **Other keeper work:** five new smothers (the K-block and four more) and the tip-over with two crossover steps.
+- **Outfield:** the high-knee drag-back joins the round 2 one.
+
+The dives that started in the air are retired.
+
+Cut, high catch, punch and get-up had no Best in round 4. The get-up is still the round 1 take, and round 5 is in the casting gallery.
+
+**Play test: three hours.** 18 ten-minute matches were played with the pad side driven by a test bot, across every tier, with a fix and a rebuild after each hour:
+- **Your passes:** completion rose from 31% (before) to 29–63% after the first hour's fixes, then 47–75%, then 62–69%.
+- **Losing the ball:** your man was tackled a few times a match, about 1–6 in each block (3–8 after the advisor review, while beating 5–8 tackles).
+- **Ratings:** with the pad on the stronger side, Arsenal beat Hartlepool 10-1 and Chelsea beat Hartlepool 8-1. Watch this: the pad's side won most matches whatever the tier (Oxford 2-0 Arsenal, Grimsby 6-2 Chelsea). The test bot plays sharper than the AI, so a person may find it harder.
+- **Kits:** every club's kit was the right colour in every still.
+
+**Advisor review.** A second model reviewed the whole release before it shipped, and every point it raised was fixed:
+- **Camera:** it now resets after every jump (replay, kick-off, second half). STEADY sits less wide. LOCKED ON BALL and LOOK AHEAD were fixed (above).
+- **Balance:** it warned that the anti-tackle changes stacked up to "too easy". Defenders now stand closer, a heavy touch can be nicked, the sprint gap is narrower, and a man in the lane can block a pass from 3 m.
+
 ## v0.11.2: the round 3 animations in the game
 
 **Your 16 round 3 Bests are in the match.** The player model now uses:

@@ -971,7 +971,7 @@ void UPFFlow::LoadOptions()
 			if (K == TEXT("music")) MusicVol = FMath::Clamp(FCString::Atoi(*V), 0, 10);
 			if (K == TEXT("sfx")) SfxVol = FMath::Clamp(FCString::Atoi(*V), 0, 10);
 			if (K == TEXT("halflen")) FriendlyLen = FMath::Clamp(FCString::Atoi(*V), 0, 3);
-			if (K == TEXT("cam12")) CameraOpt = FMath::Clamp(FCString::Atoi(*V), 0, NumCameras - 1);   // v0.11.1: twelve presets (older keys are ignored)
+			if (K == TEXT("cam12b")) CameraOpt = FMath::Clamp(FCString::Atoi(*V), 0, NumCameras - 1);   // v0.11.1: twelve presets (older keys are ignored)
 			if (K == TEXT("size")) SizeOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
 			if (K == TEXT("speed")) SpeedOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
 		}
@@ -999,7 +999,7 @@ void UPFFlow::ApplyCamera()
 	{ int32 Cf = -1; if (FParse::Value(FCommandLine::Get(), TEXT("pfcam="), Cf)) CameraOpt = FMath::Clamp(Cf, 0, NumCameras - 1); }
 	CameraOpt = FMath::Clamp(CameraOpt, 0, NumCameras - 1);
 	const FPFCamPreset& Cp = CamPresets()[CameraOpt];
-	FPFMatch::CamLead = Cp.Lead; FPFMatch::CamBiasY = Cp.BiasY; FPFMatch::CamSpeed = Cp.Speed; FPFMatch::bCamLock = Cp.bLock;
+	FPFMatch::CamLead = Cp.Lead; FPFMatch::CamBiasY = Cp.BiasY; FPFMatch::CamSpeed = Cp.Speed; FPFMatch::bCamLock = Cp.bLock; FPFMatch::CamDead = Cp.Dead;
 	// v0.10 GAME SPEED (owner: "a touch too fast, probably 15% too fast"): NORMAL is 15% slower than v0.9.9, FAST is v0.9.9
 	{ static const float Sp[] = { 0.80f, FPFMatch::NormalSpeed, 1.05f }; FPFMatch::GameSpeed = Sp[FMath::Clamp(SpeedOpt, 0, 2)]; }
 	FPFMatch::CamZoom = Cp.Zoom;   // v0.9.1: the zoom frames the pitch; HeightScale alone sets the players' size (owner: "players 40% smaller")
@@ -1008,7 +1008,7 @@ void UPFFlow::ApplyCamera()
 void UPFFlow::SaveOptions()
 {
 	ApplyCamera();
-	FFileHelper::SaveStringToFile(FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12=%d\nsize=%d\nspeed=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
+	FFileHelper::SaveStringToFile(FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
 	if (Music) Music->SetVolumeMultiplier((MusicName == TEXT("crowd_loop") ? 0.55f * SfxVol : 0.45f * MusicVol) / 10.f);
 }
 

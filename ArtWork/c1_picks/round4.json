@@ -1,0 +1,30 @@
+{
+ "gk_collapse": [
+  "00_s0"
+ ],
+ "gk_dive_catch": [
+  "09_s1"
+ ],
+ "gk_high_dive": [
+  "02_s1"
+ ],
+ "gk_low_dive": [
+  "05_s1"
+ ],
+ "gk_parry": [
+  "06_s1"
+ ],
+ "gk_smother": [
+  "02_s1",
+  "03_s0",
+  "05_s0",
+  "06_s0",
+  "11_s0"
+ ],
+ "gk_tip_over": [
+  "12_s0"
+ ],
+ "skill_dragback": [
+  "14_s0"
+ ]
+}

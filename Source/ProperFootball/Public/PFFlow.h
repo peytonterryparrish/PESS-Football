@@ -58,25 +58,29 @@ struct FPFCamPreset
 	float Zoom;        // FPFMatch::CamZoom (screen px per atlas px at 1080p; 2.99 = the v0.11.0 default)
 	float Lead;        // metres of look-ahead toward the goal being attacked
 	float BiasY;       // + = ball lower on screen
-	float Speed;       // pan speed / acceleration multiplier
-	bool bLock;        // pinned to the ball, no easing
+	float Speed;       // follow spring rate multiplier
+	bool bLock;        // pinned to the ball (no dead zone, a stiff spring)
+	float Dead;        // dead zone, a fraction of the half screen the ball may drift before the camera moves
 };
+// v0.11.3 (owner: "a ton of bugs with the cameras and changing the cameras. Like they all look the same"): every preset
+// now differs at a glance - seven clearly separate zooms, a long look-ahead, two strong tilts of where the ball sits,
+// a very steady one for anyone who feels motion sick, and a tight lock. BROADCAST (the first) is the default.
 static constexpr int32 NumCameras = 12;
 inline const FPFCamPreset* CamPresets()
 {
 	static const FPFCamPreset C[NumCameras] = {
-		{ TEXT("TIGHT"),                 4.60f, 0.f,  0.00f, 1.20f, false },
-		{ TEXT("CLOSE"),                 4.00f, 0.f,  0.00f, 1.10f, false },
-		{ TEXT("MINI ZOOMED IN"),        3.40f, 0.f,  0.00f, 1.00f, false },
-		{ TEXT("STANDARD"),              2.99f, 0.f,  0.00f, 1.00f, false },
-		{ TEXT("MINI ZOOMED OUT"),       2.65f, 0.f,  0.00f, 1.00f, false },
-		{ TEXT("WIDE"),                  2.30f, 0.f,  0.00f, 0.90f, false },
-		{ TEXT("TACTICAL"),              1.80f, 3.f,  0.00f, 0.80f, false },
-		{ TEXT("LOOK AHEAD"),            2.99f, 7.f,  0.00f, 1.00f, false },
-		{ TEXT("CLOSE LOOK AHEAD"),      3.40f, 6.f,  0.10f, 1.10f, false },
-		{ TEXT("HIGH VIEW (BALL LOW)"),  2.99f, 2.f,  0.30f, 1.00f, false },
-		{ TEXT("LOW VIEW (BALL HIGH)"),  2.99f, 2.f, -0.22f, 1.00f, false },
-		{ TEXT("LOCKED ON BALL"),        3.20f, 0.f,  0.00f, 1.00f, true  },
+		{ TEXT("BROADCAST"),             2.99f, 0.f,  0.00f, 1.00f, false, 0.06f },
+		{ TEXT("MINI ZOOMED IN"),        3.45f, 0.f,  0.00f, 1.00f, false, 0.06f },
+		{ TEXT("ZOOMED IN"),             4.05f, 0.f,  0.00f, 1.10f, false, 0.05f },
+		{ TEXT("CLOSE-UP"),              4.80f, 0.f,  0.00f, 1.20f, false, 0.04f },
+		{ TEXT("MINI ZOOMED OUT"),       2.60f, 0.f,  0.00f, 1.00f, false, 0.07f },
+		{ TEXT("ZOOMED OUT"),            2.20f, 0.f,  0.00f, 0.90f, false, 0.08f },
+		{ TEXT("TACTICAL"),              1.65f, 4.f,  0.00f, 0.80f, false, 0.10f },
+		{ TEXT("LOOK AHEAD"),            2.80f, 11.f, 0.00f, 0.90f, false, 0.06f },
+		{ TEXT("HIGH VIEW (BALL LOW)"),  2.80f, 0.f,  0.38f, 1.00f, false, 0.06f },
+		{ TEXT("LOW VIEW (BALL HIGH)"),  2.80f, 0.f, -0.32f, 1.00f, false, 0.06f },
+		{ TEXT("STEADY (LESS MOTION)"),  2.60f, 0.f,  0.00f, 0.65f, false, 0.20f },   // v0.11.3: 0.20 (0.32 + the aim clamp rode the edge clamp)
+		{ TEXT("LOCKED ON BALL"),        3.30f, 0.f,  0.00f, 1.00f, true,  0.00f },
 	};
 	return C;
 }
@@ -171,7 +175,7 @@ public:
 	int32 Sel = 0;
 	bool bPause = false;
 	int32 PauseSel = 0;
-	int32 FriendlyHome = 0, FriendlyAway = 1, FriendlySide = 0, FriendlyStage = 0, FriendlyLen = 1, CameraOpt = 3;
+	int32 FriendlyHome = 0, FriendlyAway = 1, FriendlySide = 0, FriendlyStage = 0, FriendlyLen = 1, CameraOpt = 0;
 	int32 SpeedOpt = 1;   // v0.10 GAME SPEED: 0 slow, 1 normal (FPFMatch::NormalSpeed), 2 fast (the v0.9.9 pace)   // v0.9.2: WIDE (owner's pick)
 	int32 SizeOpt = 0;   // v0.9.5 PLAYER SIZE; v0.9.6 removed the option (always the v0.9.1 size), kept only so old option files still load
 	TFunction<void(const FPFMatch&)> MatchDone;

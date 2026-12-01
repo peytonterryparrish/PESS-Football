@@ -14,12 +14,12 @@ for pair in "$@"; do
   mkdir -p "$D"; rm -f "$SHOTS"/rec_*.png
   echo "run $n $H v $A $(date +%H:%M)"
   for try in 1 2; do
-    PF_TIMEOUT=$((MIN*60+120)) bash "$REPO/Tools/ue/run_game.sh" -pfmatch $MODE -pfhome="$H" -pfaway="$A" -pfrecord=25 -pfquitat=$((MIN*60)) > /dev/null
+    PF_TIMEOUT=$((MIN*60+120)) bash "$REPO/Tools/ue/run_game.sh" -pfmatch $MODE -pfhome="$H" -pfaway="$A" -pfrecord=25 -pfquitat=$((MIN*60)) $PF_EXTRA > /dev/null
     # v0.10.3: the editor now and then hangs at start-up (5 log lines, nothing recorded) while other heavy jobs run: try once more
     ls "$SHOTS"/rec_*.png > /dev/null 2>&1 && break
     echo "  run $n recorded nothing (start-up hang), retrying"
   done
-  grep -a "LogPF\|Warning\|Error" "$REPO/Saved/Logs/game.log" | grep -v "ZenServer\|stadium3d layer" > "$D/log.txt"
+  grep -a "LogPF\|PFCAM\|Warning\|Error" "$REPO/Saved/Logs/game.log" | grep -v "ZenServer\|stadium3d layer" > "$D/log.txt"
   for f in "$SHOTS"/rec_*_00.png; do [ -e "$f" ] && cp "$f" "$D/still_$(basename "$f" | cut -d_ -f2).png"; done
   python -I "$REPO/Tools/pipeline/rec_gifs.py" "$D" > /dev/null 2>&1
   rm -f "$SHOTS"/rec_*.png

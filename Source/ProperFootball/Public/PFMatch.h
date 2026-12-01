@@ -203,6 +203,7 @@ public:
 	// playtest log (-pfautopad): what the pad's side did and what went wrong
 	int32 PT_Passes = 0, PT_PassOK = 0, PT_Shots = 0, PT_Chips = 0, PT_Crosses = 0, PT_Feints = 0, PT_FeintBeat = 0, PT_KeeperThrows = 0, PT_ThrowIns = 0;
 	int32 AnyPassFrom = -1, AnyPassTo = -1; float AnyPassT = 0, AnyPassMin = 99; FVector2D AnyPassFromPos;
+	int32 PT_PadTackled = 0, PT_PadNicked = 0, PT_PadBeat = 0;   // v0.11.3 play test: how the pad's man loses the ball
 	int32 PT_ShortN = 0, PT_ShortOK = 0, PT_ShortToTarget = 0, PT_ShortLost = 0, PT_PassKind = 0, PT_PassTarget = -1; FVector2D PT_PassFromPos = FVector2D::ZeroVector; float PT_PassLen = 0;   // v0.8: short (A) passes only
 	int32 PT_ThroughN = 0, PT_ThroughOK = 0; float PT_ThroughLen = 0;   // v0.9.4
 	int32 PT_KeeperCrowded = 0; float PT_MaxRoll = 0, PT_RollT = 0; int32 PT_LongRolls = 0; int32 PT_PassFrom = -1; float PT_PassT = 0;
@@ -315,6 +316,7 @@ public:
 	bool bFinished = false;
 	bool bQuit = false;        // left from the pause menu (career: the rest is simulated)
 	FVector2D CamCenter;       // atlas px
+	FVector2D CamFocusS = FVector2D::ZeroVector;   // v0.11.3: the smoothed point the camera frames (atlas px)
 	FVector2D CamVel = FVector2D::ZeroVector;   // v0.10.3 (E08): the camera's pan velocity (atlas px / real s), speed-capped and eased
 	bool bCamInReplay = false;                  // the camera was on the replay last frame (its first frame is a cut)
 	static float CamZoom;
@@ -325,6 +327,7 @@ public:
 	static float CamBiasY;
 	static float CamSpeed;
 	static bool bCamLock;
+	static float CamDead;   // v0.11.3: the camera's dead zone, a fraction of the half screen
 	// test diagnostics: 0 shots, 1 shot dist sum (dm), 2 saves (dive+standing), 3 AI tackles tried, 4 won, 5 slides, 6 lost on cut, 7 passes, 8 intercept/loose pickups, 9 shots inside 12 m
 	static int64 Diag[64];   // (v0.10 bug pass: 48 own goals, 49 goals last touched by a keeper - they used to be added into 6 and 7 as x1000 / x100000, which made the per-match "lost on cut" and "passes" read 150 and 725)
 	// v0.10 attack stats (sim): 0 possession ticks, 1 sum of the side's mean line height (cm, + = toward their goal), 2 sum of
@@ -347,9 +350,9 @@ public:
 	// the further the ball will travel to a different player"): A / Y held fill it; the charge picks the distance
 	// (ISS study numbers: it fills in 0.45 s like the shot; under 0.12 s is a tap = the nearest man that way; then
 	// 12 .. 42 m; the ball goes on release, or by itself when the bar is full)
-	static constexpr float PassTapT = 0.12f;    // released sooner: a tap
+	static constexpr float PassTapT = 0.18f;    // released sooner: a tap
 	static constexpr float PassFullT = 0.45f;   // seconds from the press to a full bar
-	static constexpr float PassMinD = 12.f;     // A: the distance the bar asks for just past a tap ..
+	static constexpr float PassMinD = 8.f;     // A: the distance the bar asks for just past a tap ..
 	static constexpr float PassMaxD = 42.f;     // .. and full
 	static constexpr float ThroughMinLead = 5.f;   // Y: how far ahead of the runner the ball is played, just past a tap ..
 	static constexpr float ThroughMaxLead = 24.f;  // .. and full (a tap: 5.5 m, slipped in)

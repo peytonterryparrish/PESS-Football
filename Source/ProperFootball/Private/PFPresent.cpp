@@ -72,10 +72,22 @@ namespace PFPresentNS
 	// ---- going to ground and getting up (section 4). Start..Land plays over the flight; Land..GetUp-1 is the time down
 	// (the rest); GetUp..N-1 is the get-up; then a settle pose. Frame numbers are per approved take.
 	struct FGround { const TCHAR* Anim; int32 Start, Land, GetUp; };
+	// v0.11.3: the character-1 keeper's round 4 dives (PK1). Each starts in his set stance with a big step off the right
+	// foot (frames before Start are the step's first beats, skipped so the dive answers the shot in time), then flies
+	// to Land. High: the arching dive (00) and the two-hand diving parry (01). Low: the collapse (00), the step-and-dive
+	// catch the owner asked for (01, 27 frames) and the long low dive (02).
+	static const FGround GroundsPK1[] = {
+		{ TEXT("gk_dive_high_00"), 2, 10, 13 }, { TEXT("gk_dive_high_01"), 2, 9, 13 },
+		{ TEXT("gk_dive_low_00"), 1, 6, 10 }, { TEXT("gk_dive_low_01"), 3, 14, 24 }, { TEXT("gk_dive_low_02"), 2, 8, 13 } };
 	static const FGround Grounds[] = {
 		{ TEXT("gk_dive_low"), 1, 8, 12 }, { TEXT("gk_dive_high_00"), 3, 10, 13 }, { TEXT("gk_dive_high_07"), 3, 9, 13 },
 		{ TEXT("gk_dive_high_08"), 2, 10, 13 }, { TEXT("gk_dive_high_12"), 2, 10, 13 }, { TEXT("fall"), 0, 4, 8 } };
-	const FGround* FindGround(FName Anim) { for (const FGround& G : Grounds) if (Anim == FName(G.Anim)) return &G; return nullptr; }
+	const FGround* FindGround(FName Anim, const FString& SetId)
+	{
+		if (SetId == TEXT("PK1")) for (const FGround& G : GroundsPK1) if (Anim == FName(G.Anim)) return &G;
+		for (const FGround& G : Grounds) if (Anim == FName(G.Anim)) return &G;
+		return nullptr;
+	}
 	// the rests: seconds down, getting up (the take's last frames), and settling (a stand pose) - Fable's table, owner "about 1 s"
 	struct FRest { float Lie, GetUp, Stand; };
 	// v0.10.3 (play test E04): a held dive lies on the ball 0.6 s, then gets up with the owner's get-up take over 0.55 s
@@ -174,7 +186,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 			const int32 Seed = bDive ? int32(FMath::Abs(Pl.DiveDir.X * 977.f + Pl.DiveDir.Y * 613.f)) + Pl.Index : Pl.Index;   // = PoseFor's take
 			FName Take;
 			const FPFAnim* A = S.FindAnim(*AN, Seed, &Take);
-			const FGround* G = A ? FindGround(Take) : nullptr;
+			const FGround* G = A ? FindGround(Take, S.Id) : nullptr;
 			if (A && G)
 			{
 				const bool bHeld = bDive && Ball.Owner == Pl.Index && bKeeperHands;
@@ -357,7 +369,7 @@ void FPFMatch::PresentTick(float Dt)
 				FVector V = (To - From) / Tt; V.Z = (To.Z - From.Z) / Tt + 0.5f * 13.f * Tt;
 				if (P.IsValidIndex(Shooter)) { P[Shooter].Pos = FVector2D(From.X + 0.6f * In, From.Y); P[Shooter].Vel = FVector2D::ZeroVector; }
 				Ball.Owner = -1; Ball.Pos = From; Ball.Vel = V; Ball.LastKind = int32(EPFKick::Shot); Ball.LastTeam = 1; Ball.LastTouch = Shooter; Ball.bBeatsKeeper = N % 2 == 0; Ball.Guide = -1;   // every other one beats him (a missed dive, a goal)
-				CamCenter = Proj.ToAtlas(FVector(Gx + 8.f * In, 0.f, 0.f));
+				CamCenter = Proj.ToAtlas(FVector(Gx + 8.f * In, 0.f, 0.f)); CamFocusS = CamCenter; CamVel = FVector2D::ZeroVector;
 			}
 		}
 	}
@@ -644,7 +656,7 @@ void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
 		GoalT = -1.f; ReplayIdx = -1; ReplayN = 0; FadeA = 1.f;
 		for (FPFPlayer& Pl : P) if (Pl.Act == EPFAct::Celebrate) { Pl.Act = EPFAct::None; Pl.Vel = FVector2D::ZeroVector; Pl.bRestAdded = false; }
 		PlaceForKickoff(KickoffTeam);
-		CamCenter = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, 0.f));
+		CamCenter = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, 0.f)); CamFocusS = CamCenter; CamVel = FVector2D::ZeroVector;
 		// v0.10 bug pass: a goal in the half's added seconds used to cut to a kick-off that was taken and whistled up at once
 		// (the half-time check runs on the first step of play); the whistle goes now, as the show ends
 		if (HalfT >= HalfLenNow()) BlowHalf();   // v0.10.3: with the half's hidden added time
@@ -844,7 +856,7 @@ bool FPFMatch::AnimDrill(float Dt)
 	FPFPlayer& D = P[Who];
 	for (FPFPlayer& Q : P)
 		if (Q.Index != Who) { Q.Pos = FVector2D(-45.f + (Q.Index % 11) * 1.5f, Q.Team ? 31.f : -31.f); Q.Vel = FVector2D::ZeroVector; Q.Act = EPFAct::None; Q.Wish = FVector2D::ZeroVector; }
-	if (Wait > 0.f) { Wait -= Dt; D.Pos = FVector2D::ZeroVector; D.Vel = FVector2D::ZeroVector; CamCenter = Proj.ToAtlas(FVector(0, 0, 0)); PresentTick(Dt); return true; }
+	if (Wait > 0.f) { Wait -= Dt; D.Pos = FVector2D::ZeroVector; D.Vel = FVector2D::ZeroVector; CamCenter = Proj.ToAtlas(FVector(0, 0, 0)); CamFocusS = CamCenter; CamVel = FVector2D::ZeroVector; PresentTick(Dt); return true; }
 	if (Seg >= Segs.Num()) { static float Q = 0.f; Q += Dt; if (Q > 1.f) FPlatformMisc::RequestExit(false); return true; }
 	// fixed time per captured frame (identical footage whatever the frame rate), the script stepped at 120 Hz
 	const float Step = 1.f / 16.f, Ds = Step * GameSpeed;
@@ -928,7 +940,7 @@ bool FPFMatch::AnimDrill(float Dt)
 		}
 	}
 	PresentTick(Step);
-	CamCenter = Proj.ToAtlas(FVector(D.Pos.X, D.Pos.Y, 0));
+	CamCenter = Proj.ToAtlas(FVector(D.Pos.X, D.Pos.Y, 0)); CamFocusS = CamCenter; CamVel = FVector2D::ZeroVector;
 	// capture: every frame, one burst per part (rec_<part>_<frame>.png, 16 per drill second at x1 game speed)
 	if (Seg < Segs.Num()) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("rec_%03d_%03d.png"), Seg, Fr++), false, false);
 	return true;

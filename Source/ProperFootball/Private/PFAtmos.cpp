@@ -182,7 +182,7 @@ void FPFMatch::HalfTimeScene(float Dt, const FPFPadInput& Pad)
 		HeatMidT = 0.f;
 		for (FPFPlayer& Pl : P) { Pl.Act = EPFAct::None; Pl.Vel = FVector2D::ZeroVector; }
 		PlaceForKickoff(1 - FirstKickoffTeam);
-		CamCenter = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, 0.f));
+		CamCenter = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, 0.f)); CamFocusS = CamCenter; CamVel = FVector2D::ZeroVector;
 		FadeA = 1.f;   // the pitch fades up from black (PresentTick)
 	}
 }
