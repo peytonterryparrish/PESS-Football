@@ -1,5 +1,43 @@
 # Changelog
 
+## v0.11.4: the game breathes, wider ratings, red crosses, round 5 saves, and approved animations that were never played
+
+**Correction to the v0.11.1, v0.11.2 and v0.11.3 notes.** They said every Best was in the match. The frames were in the sprite files, but the game never played many of them: the smothers, the punch, all the skill moves, jog, burst, backpedal, shield, tired, idle, the diving header, the overhead kick, and the keeper's set, standing parry, roll, shout and conceded takes. The tip-overs were mixed in with the high catches. They are wired up now, and `-pfanimlog` counts the takes a match really draws.
+- **In every test match:** jog, burst, backpedal, tired, idle, drag-back and cut (the shield in two of three); the keeper's set, roll and shout.
+- **When they come up:** stepover, feint and flip-flap (the right stick), smothers, standing parries, and the conceded takes after a goal.
+- **Rare:** in 100 simulated matches there were 18 diving headers, 9 volleys, 7 punches, 5 overhead kicks and 3 tip-overs. Each was also forced in a drill to check how it looks.
+- **Removed:** the keeper's backpedal, because a ball is painted against his head.
+
+**When the ball goes out, play waits 2 seconds.** The owner: "let the game breathe." The ball rolls on and the players ease off, then the corner or goal kick is set up. At a throw-in there is no cut: the nearest man fetches the ball, carries it to the line and throws.
+
+**Red crosses.** The owner asked for these, because tackling is hard and fouls were constant. A slide of yours that would have been a foul costs a red X instead, shown small at the bottom left. With three, the next slide that reaches an opponent or his ball is a certain foul, and the count starts again. Sliding into a keeper who holds the ball is still always a foul.
+
+**The keeper gets up with the ball and stays up.** The owner: he "falls to the ground and then waits forever to get back up."
+- **The real cause:** after he had got up, he was drawn sitting on the grass until he threw it. His holding pose was the first frame of a crouched gather. He now stands hugging the ball.
+- **Quicker too:** after a diving catch he is up in 0.7 s instead of 1.35 s, and he releases the ball after 1.6-2.8 s instead of 2.5-4 s.
+
+**Twelve directions.** The pad's man moves every 30 degrees instead of every 45. Two arrow keys or a d-pad corner still give a true diagonal.
+
+**Overalls over every head again,** in play and at restarts.
+
+**Ratings count for more.** Every rating now plays 1.35 times as far from 62 (pace 1.2 times): a 50 plays like a 46, a 70 like a 73, an 80 like an 86. In the same 100 simulated matches, before and after:
+- A side two tiers down won 2 of 19, against 7 of 19.
+- A side three tiers up won by 3.4 goals on average, against 1.9.
+- There were 2.9 goals a match, against 2.7, and the biggest score was 7, against 8.
+
+**The game is slower.** NORMAL is 8% slower (0.82, was 0.89). SLOW is 0.74 and FAST is 0.95.
+
+**Round 5 Bests:**
+- **One-hand dives:** the top hand, the stiff right arm, and the low reflex stop. He uses them at full stretch or when he is beaten. They push the ball wide and never hold it.
+- **The punch:** used on a cross when an opponent is within 4 m.
+- **Two get-ups:** from the flat lie, and from the curled one after a catch. They replace the round 1 get-up and are used after a parried dive as well.
+
+**Play test.** Three 8-minute matches, before the final fixes to the holding pose and the rare actions:
+- **Camera:** the ball stayed within 0.73 of a half screen.
+- **Pad passing:** completion was 57-59%, a little lower than v0.11.3's 62-69%. Watch this.
+- **Tackles:** the pad's man was tackled 5-6 times a match.
+- **Scores when last logged:** the pad's Chelsea led Hartlepool 5-0, and the pad's Oxford led Arsenal 1-0.
+
 ## v0.11.3: a calm camera, twelve distinct cameras, ratings that matter, easier passing, new keeper saves
 
 **The camera no longer makes you seasick.** The owner said it "is moving really weird. It's not staying centered. It's moving way too much ... and it's not keeping up."

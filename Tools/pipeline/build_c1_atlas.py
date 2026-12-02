@@ -20,7 +20,7 @@ OUTD = os.path.join(ROOT, "GameData", "Sprites")
 PACK = os.path.join(ROOT, "ArtSource", "Packs", "NOV28", "NEW ART ASSESTS NOV 28")
 ST = os.path.join(PACK, "superstar96_player_sprites_transparent_pngs_v3", "01_8_Directions_Tight")
 R1 = os.path.join(ROOT, "ArtWork", "c1_candidates"); R2 = os.path.join(ROOT, "ArtWork", "c1_round2"); R3 = os.path.join(ROOT, "ArtWork", "c1_round3")
-R4 = os.path.join(ROOT, "ArtWork", "c1_round4")
+R4 = os.path.join(ROOT, "ArtWork", "c1_round4"); R5 = os.path.join(ROOT, "ArtWork", "c1_round5")
 PICKS = os.path.join(ROOT, "ArtWork", "c1_picks")
 CELL, PIVOT_Y, COLS = 96, 88, 64
 K = 0.64                      # 100 px drawn body -> 64 px game body
@@ -52,19 +52,27 @@ K_MAP = {"gk_backpedal": ("gk_backpedal", "a030"), "gk_catch": ("gk_catch", "sou
          "gk_tip": ("gk_dive_high", "east"),
          # round 2: drawn from the keeper's front-left ready pose, mirrored here to face front-right
          "gk_high": ("gk_high", "a030"), "gk_set": ("gk_set", "a030"), "gk_dive_catch": ("gk_dive_low", "a030"),
-         "gk_tip_over": ("gk_high", "a030")}
+         "gk_tip_over": ("gk_tip", "a030")}   # v0.11.4: its own action (it was mixed in with the high catches)
 # v0.11.3 keeper saves: the round 1 "parry" takes are a standing parry (not a dive), and the round 1 "low dive" takes start
 # lying down and get up, so they are the get-up; low dives use the tip dives until round 4 brings real low dives.
 # The game draws every dive front-on as if it goes to screen-left (his right) and mirrors it for the other side, so a
 # take drawn diving to screen-right is flagged flipped on its front-on (south) frames.
 DIVE_BASES = {"gk_dive_high", "gk_dive_low", "gk_getup"}
-SKIP = {"round1 gk_dive_low_10"}
+SKIP = {"round1 gk_dive_low_10",      # lies on a painted strip of grass
+        "round1 gk_backpedal_38"}     # a ball is painted against his head (owner: no takes with balls)
 # round 4 (front-on keeper takes that dive to screen-left, his right, after a big step off the right foot; take ids are
 # "NN_sK"): the picks file maps an action to its Best takes
 R4_MAP = {"gk_high_dive": ("gk_dive_high", "south"), "gk_parry": ("gk_dive_high", "south"),   # a diving two-hand parry
           "gk_low_dive": ("gk_dive_low", "south"), "gk_dive_catch": ("gk_dive_low", "south"), "gk_collapse": ("gk_dive_low", "south"),
-          "gk_smother": ("gk_smother", "south"), "gk_tip_over": ("gk_high", "south"), "skill_dragback": ("skill_dragback", "east")}
-R4_REPLACES = {"gk_dive_high", "gk_dive_low"}   # dives with the step replace the older dives that start in the air   # lies on a painted strip of grass
+          "gk_smother": ("gk_smother", "south"), "gk_tip_over": ("gk_tip", "south"), "skill_dragback": ("skill_dragback", "east")}
+R4_REPLACES = {"gk_dive_high", "gk_dive_low"}   # dives with the step replace the older dives that start in the air
+# round 5 (v0.11.4): the punch, the one-hand dives (high) and the one-hand reflex stop (low), and the get-ups
+R5_MAP = {"gk_punch": ("gk_punch", "a330"), "gk_one_hand_dive": ("gk_dive_one_high", "south"),
+          "gk_one_hand_save": ("gk_dive_one_low", "south"), "gk_getup": ("gk_getup", "south")}
+R5_REPLACES = {"gk_punch", "gk_getup"}
+R5_KEEP = {("gk_getup", "01_s0"): 12, ("gk_getup", "04_s0"): 13}   # the last frames are the same set stance
+# the flat get-up's first frames were drawn lower than his standing feet (source px to raise them by)
+R5_RAISE = {("gk_getup", "01_s0"): [18, 8, 6, 2]}
 R2_MIRROR = {"gk_high", "gk_set", "gk_dive_catch", "gk_tip_over"}
 # stand-ins until the owner picks a Best (round 2 take 00)
 STAND_IN = {"P": ["run", "sprint", "dribble"], "K": []}
@@ -73,7 +81,7 @@ EXACT = ("idle", "shot", "throwin", "pass", "gk_ready", "gk_catch", "walk", "run
 # contact frame as a fraction of the take (None = the widest frame after the first quarter: a kick at full stretch)
 EV = {"shot": None, "pass": None, "pass_long": None, "cross": None, "volley": None, "gk_goalkick": None, "gk_punt": None,
       "header": 0.5, "tackle": 0.45, "throwin": 0.55, "gk_throw": 0.55, "gk_dive_low": 0.35, "gk_dive_high": 0.35, "gk_catch": 0.4,
-      "gk_high": 0.45, "gk_scoop": 0.4, "chest": 0.4, "fall": 0.3, "gk_punch": 0.45, "slide": 0.42, "header_dive": 0.4}
+      "gk_high": 0.45, "gk_tip": 0.5, "bicycle": 0.15, "gk_scoop": 0.4, "chest": 0.4, "fall": 0.3, "gk_punch": 0.45, "slide": 0.42, "header_dive": 0.12, "gk_roll": 0.1}
 
 def hsv(c): h, s, v = colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255); return h * 360, s, v
 
@@ -137,8 +145,20 @@ def to_cells(frames, xfrac, recentre):
             bb = im.getbbox(); cx = (bb[0] + bb[2]) // 2 if bb else W // 2
         else: cx = int(round(W * xfrac))
         c = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
-        c.paste(im, (CELL // 2 - cx, PIVOT_Y - ground))
+        top = (im.getbbox() or (0, 0, 0, 0))[1]
+        c.paste(im, (CELL // 2 - cx, max(PIVOT_Y - ground, 1 - top)))   # v0.11.4: a leap's raised hand stays inside the cell
         out.append(c)
+    return out
+
+def getup_cells(frames):
+    """a get-up: the standing feet (last frame) on the pivot row; the lying body's centre slides to the standing one's over
+    the first six frames, so it starts where the dive's centred lying frames end"""
+    bbs = [im.getbbox() for im in frames]
+    mid = lambda b: (b[0] + b[2]) / 2
+    ground = bbs[-1][3] - 1; a, b = mid(bbs[0]), mid(bbs[-1]); out = []
+    for i, im in enumerate(frames):
+        c = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+        c.paste(im, (int(round(CELL / 2 - (a + (b - a) * min(1, i / 6)))), PIVOT_Y - ground)); out.append(c)
     return out
 
 def contact(base, frames):
@@ -163,13 +183,24 @@ def write_hands(bid, atlas, frames):
     hands, seen = {}, {}
     for key, (cx, cy, fl) in frames.items():
         pose = key.split("/")[1]
-        if not pose.startswith(("gk_dive_", "gk_smother_", "gk_getup_", "gk_catch", "gk_cradle", "gk_hold_ball")): continue
+        if not pose.startswith(("gk_dive_", "gk_smother_", "gk_getup_", "gk_catch", "gk_cradle", "gk_hold_ball", "gk_roll_")): continue
         if (cx, cy, fl) not in seen:
             a = atlas.crop((cx * CELL, cy * CELL, cx * CELL + CELL, cy * CELL + CELL)).split()[3].load()
             rows = [y for y in range(CELL) if any(a[x, y] > 0 for x in range(CELL))]
             if not rows: continue
             top = range(rows[0], rows[0] + max(4, int((rows[-1] - rows[0]) * 0.65)) + 1)   # the upper body (not the stepping foot)
             cols = [x for x in range(CELL) if any(a[x, y] > 0 for y in top)]
+            if pose.startswith(("gk_getup_", "gk_roll_")):   # v0.11.4: between the two gloves (light grey), else the old rule below
+                cell = atlas.crop((cx * CELL, cy * CELL, cx * CELL + CELL, cy * CELL + CELL)); q = cell.load(); g = []
+                for y in range(CELL):
+                    for x in range(CELL):
+                        if q[x, y][3] and q[x, y][2] != 1:
+                            _, gs, gv = hsv(q[x, y])
+                            if gs < 0.14 and gv > 0.5: g.append((x, y))
+                if len(g) >= 6:
+                    gx = sum(v[0] for v in g) / len(g)
+                    seen[(cx, cy, fl)] = [round(CELL - gx if fl else gx, 1), round(sum(v[1] for v in g) / len(g), 1)]
+                    hands[key] = seen[(cx, cy, fl)]; continue
             if pose.startswith(("gk_catch", "gk_cradle", "gk_hold_ball")):   # hugged at the chest (the crouched gather too): centre of the body, a third down
                 xs = [x for x in range(CELL) for y in top if a[x, y] > 0]
                 seen[(cx, cy, fl)] = [round(sum(xs) / len(xs), 1), round(rows[0] + 0.36 * (rows[-1] - rows[0]), 1)]
@@ -200,6 +231,11 @@ def build(who):
         p4 = [(R4, a, n, "round4") for a, ns in json.load(open(f4)).items() if a in R4_MAP and a.startswith("gk_") == keeper for n in ns]
         drop = {R4_MAP[a][0] for _, a, _, _ in p4} & R4_REPLACES
         picks = [p for p in picks if MAP[p[1]][0] not in drop] + p4
+    f5 = os.path.join(PICKS, "round5.json")
+    if os.path.exists(f5):
+        p5 = [(R5, a, n, "round5") for a, ns in json.load(open(f5)).items() if a in R5_MAP and a.startswith("gk_") == keeper for n in ns]
+        drop = {R5_MAP[a][0] for _, a, _, _ in p5} & R5_REPLACES
+        picks = [p for p in picks if (R4_MAP if p[0] == R4 else MAP)[p[1]][0] not in drop] + p5
     for a in STAND_IN[who]:
         if not any(p[1] == a for p in picks): picks.append((R2, a, "00", "stand-in"))
     cells, frames, anims, used = [], {}, {}, {}
@@ -224,18 +260,22 @@ def build(who):
         anims["idle"] = {"n": 1, "dt": 0.5, "loop": True, "ev": -1}
     counters = {}
     for src, a, n, rnd in sorted(picks):
-        base, facing = R4_MAP[a] if src == R4 else MAP[a]
+        base, facing = R4_MAP[a] if src == R4 else R5_MAP[a] if src == R5 else MAP[a]
         if f"{rnd} {a}_{n}" in SKIP: continue
         fr, meta = take_frames(src, a, n)
+        fr = fr[:R5_KEEP.get((a, n), len(fr))] if src == R5 else fr
+        for i, up in enumerate(R5_RAISE.get((a, n), []) if src == R5 else []):
+            c = Image.new("RGBA", fr[i].size, (0, 0, 0, 0)); c.paste(fr[i], (0, -up)); fr[i] = c
         for im in fr: strip_ball(im)   # no painted balls in the game (the game draws its own)
-        if a in R2_MIRROR and src != R4: fr = [im.transpose(Image.FLIP_LEFT_RIGHT) for im in fr]
+        if a in R2_MIRROR and src not in (R4, R5): fr = [im.transpose(Image.FLIP_LEFT_RIGHT) for im in fr]
         loop = bool(meta.get("loop")) or base in LOOPS
         if loop and len(fr) > 2 and src == R1: fr = fr[:-1]
         if not keeper: fr = [degrass(im) for im in fr]
         sm = [shrink(im, K) for im in fr]
         wide = any((im.getbbox() or (0, 0, 1, 1))[2] - (im.getbbox() or (0, 0, 1, 1))[0] > (im.getbbox() or (0, 0, 1, 1))[3] - (im.getbbox() or (0, 0, 1, 1))[1] for im in sm)
-        xf = 0.5 if src in (R2, R3, R4) else {"slide": .4, "fall": .4, "cross": .45, "shot": .45, "finesse": .45, "volley": .5}.get(a, .5)
-        cl = [key_kit(im, keeper) for im in to_cells(sm, xf, wide and base in ("fall", "slide", "header_dive", "bicycle", "gk_dive_low", "gk_dive_high"))]
+        xf = 0.5 if src in (R2, R3, R4, R5) else {"slide": .4, "fall": .4, "cross": .45, "shot": .45, "finesse": .45, "volley": .5}.get(a, .5)
+        cl = [key_kit(im, keeper) for im in (getup_cells(sm) if base == "gk_getup" else
+              to_cells(sm, xf, wide and base in ("fall", "slide", "header_dive", "bicycle", "gk_dive_low", "gk_dive_high", "gk_dive_one_high", "gk_dive_one_low")))]
         idxs = [put(im) for im in cl]
         k = counters.get(base, 0); counters[base] = k + 1
         name = f"{base}_{k:02d}"
@@ -260,7 +300,10 @@ def build(who):
             if nm not in anims: alias(nm, "walk")
     if keeper and "idle" not in anims and "gk_ready" in anims:
         for d in DIRS: frames[f"{d}/idle"] = frames[f"{d}/gk_ready_f00"]
-        frames.update({f"{d}/gk_hold_ball": frames[f"{d}/gk_cradle_00_f00"] for d in DIRS if f"{d}/gk_cradle_00_f00" in frames})
+        # v0.11.4: holding the ball he stands hugging it (the catch's last frame). It was the cradle take's first frame, a
+        # crouched gather: a keeper who had got up with the ball was drawn back down on the grass until he threw it
+        last = f"gk_catch_00_f{anims['gk_catch_00']['n'] - 1:02d}"
+        frames.update({f"{d}/gk_hold_ball": frames[f"{d}/{last}"] for d in DIRS})
     rows = (len(cells) + COLS - 1) // COLS
     atlas = Image.new("RGBA", (COLS * CELL, rows * CELL), (0, 0, 0, 0))
     for i, im in enumerate(cells): atlas.paste(im, ((i % COLS) * CELL, (i // COLS) * CELL))

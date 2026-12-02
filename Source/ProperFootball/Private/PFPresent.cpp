@@ -78,7 +78,10 @@ namespace PFPresentNS
 	// catch the owner asked for (01, 27 frames) and the long low dive (02).
 	static const FGround GroundsPK1[] = {
 		{ TEXT("gk_dive_high_00"), 2, 10, 13 }, { TEXT("gk_dive_high_01"), 2, 9, 13 },
-		{ TEXT("gk_dive_low_00"), 1, 6, 10 }, { TEXT("gk_dive_low_01"), 3, 14, 24 }, { TEXT("gk_dive_low_02"), 2, 8, 13 } };
+		{ TEXT("gk_dive_low_00"), 1, 6, 10 }, { TEXT("gk_dive_low_01"), 3, 14, 24 }, { TEXT("gk_dive_low_02"), 2, 8, 13 },
+		// v0.11.4, round 5: the one-hand dives (top hand; stiff right arm) and the one-hand reflex stop. They end lying down
+		// (GetUp = the frame count): he gets up with a get-up take
+		{ TEXT("gk_dive_one_high_00"), 4, 19, 26 }, { TEXT("gk_dive_one_high_01"), 2, 18, 27 }, { TEXT("gk_dive_one_low_00"), 1, 10, 14 } };
 	static const FGround Grounds[] = {
 		{ TEXT("gk_dive_low"), 1, 8, 12 }, { TEXT("gk_dive_high_00"), 3, 10, 13 }, { TEXT("gk_dive_high_07"), 3, 9, 13 },
 		{ TEXT("gk_dive_high_08"), 2, 10, 13 }, { TEXT("gk_dive_high_12"), 2, 10, 13 }, { TEXT("fall"), 0, 4, 8 } };
@@ -92,7 +95,7 @@ namespace PFPresentNS
 	struct FRest { float Lie, GetUp, Stand; };
 	// v0.10.3 (play test E04): a held dive lies on the ball 0.6 s, then gets up with the owner's get-up take over 0.55 s
 	// (was 0.25 s of the dive take's last frames), then stands hugging it
-	static const FRest DiveMissed = { 0.70f, 0.40f, 0.15f }, DiveParried = { 0.35f, 0.25f, 0.15f }, DiveHeld = { 0.60f, 0.55f, 0.20f }, FallRest = { 0.80f, 0.40f, 0.10f };
+	static const FRest DiveMissed = { 0.70f, 0.40f, 0.15f }, DiveParried = { 0.35f, 0.40f, 0.15f }   /* v0.11.4: the get-up was 0.25 s, too quick for a real one */, DiveHeld = { 0.20f, 0.42f, 0.10f } /* v0.11.4 (owner: "waits forever to get back up"): was 0.60, 0.55, 0.20 */, FallRest = { 0.80f, 0.40f, 0.10f };
 	static constexpr float FallFlight = 0.25f;
 	static constexpr float TurnLen = 0.45f;   // v0.10.2: the approved turn-back take, played over this long
 	static constexpr float SlideRestAt = 0.44f, SlideRest = 0.25f;   // a missed slide lies flat this much longer (clip time)
@@ -143,6 +146,13 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 			const TCHAR* Nm = Spd < 2.2f ? TEXT("walk") : TEXT("run");
 			if (const FPFAnim* A = S.Anims.Find(Nm)) return Frame(Nm, FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N)));
 		}
+		// v0.11.4: the beaten keeper's approved takes; the beaten outfielders, hands on knees (some just stand)
+		if (Pl.Clip == TEXT("dejected") || Pl.Clip == TEXT("dejected_walk"))
+		{
+			FName Tk;
+			if (Pl.bKeeper) { if (const FPFAnim* A = S.FindAnim(TEXT("gk_conceded"), Pl.Index + Pl.ActN, &Tk)) return Frame(Tk, FMath::Clamp(int32(Pl.ActT / FMath::Max(0.05f, A->Dt)), 0, A->N - 1)); }
+			else if (Pl.Index % 3 && Pl.ActT > 0.f) { if (const FPFAnim* A = S.FindAnim(TEXT("tired"), Pl.Index, &Tk)) return Frame(Tk, int32(Pl.ActT / FMath::Max(0.05f, A->Dt)) % A->N); }
+		}
 		if (Pl.Clip == TEXT("dejected_walk")) { bHandled = true; return FName(TEXT("hands_on_head")); }
 		if (Pl.Clip == TEXT("celeb_wait") || Pl.Clip == TEXT("celeb_jog"))
 			if (const FPFAnim* A = S.Anims.Find(TEXT("idle"))) return Frame(TEXT("idle"), int32(FMath::Max(0.f, Pl.ActT + 2.f) / FMath::Max(0.05f, A->Dt)) % A->N);
@@ -175,6 +185,60 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 					return Frame(Take, KickFrame(*K, *A, S.EvFor(Take, Slot), Pl.ActT * Pl.A.AnimRate, bDone));
 				}
 		}
+	// ---- v0.11.4: approved takes that were in the atlas but never drawn
+	// a skill move, for as long as he keeps the ball and does nothing else
+	if (Pl.SkillT > 0.f && Ball.Owner == Pl.Index && (Pl.Act == EPFAct::None || (Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("feint"))))
+	{
+		FName Tk;
+		if (const FPFAnim* A = S.FindAnim(Pl.SkillAnim, Pl.Index + Pl.ActN, &Tk)) return Frame(Tk, Spread(0, A->N - 1, 1.f - Pl.SkillT / FMath::Max(0.1f, Pl.SkillLen)));
+	}
+	// on the grass after a diving header or an overhead kick; a keeper's punch (contact at 0.25 s), tip-over and standing parry
+	if (Pl.Act == EPFAct::Clip && (Pl.Clip == TEXT("header_dive") || Pl.Clip == TEXT("bicycle")))
+	{
+		FName Tk;
+		if (const FPFAnim* A = S.FindAnim(Pl.Clip, Pl.Index, &Tk)) return Frame(Tk, Spread(Pl.Clip == TEXT("bicycle") ? 1 : 0, A->N - 1, Pl.ActT / FMath::Max(0.1f, Pl.ActLen)));
+	}
+	if (Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("gk_punch"))
+	{
+		FName Tk;
+		if (const FPFAnim* A = S.FindAnim(TEXT("gk_punch"), Pl.Index + Pl.ActN, &Tk))
+			return Pl.ActT < 0.25f ? Frame(Tk, Spread(2, 6, Pl.ActT / 0.25f)) : Frame(Tk, Spread(7, A->N - 1, (Pl.ActT - 0.25f) / FMath::Max(0.1f, Pl.ActLen - 0.25f)));
+	}
+	if (Pl.Act == EPFAct::Dive && (Pl.Clip == TEXT("gk_tip") || Pl.Clip == TEXT("gk_parry")))
+	{
+		FName Tk;   // these start as his hand meets the ball
+		if (const FPFAnim* A = S.FindAnim(Pl.Clip, Pl.Index + Pl.ActN, &Tk)) return Frame(Tk, Spread(Pl.Clip == TEXT("gk_tip") ? FMath::Max(0, A->Ev) : 0, A->N - 1, Pl.ActT / FMath::Max(0.1f, Pl.ActLen)));
+	}
+	// the smother: with the ball won, down on it and up with it (takes 07 and 09, then the curled get-up); else a spread block
+	// (the takes' run-up is skipped: he is at the man's feet already)
+	if (Pl.Act == EPFAct::Dive && Pl.Clip == TEXT("gk_smother") && S.Anims.Contains(TEXT("gk_smother_09")))
+	{
+		const float T = Pl.ActT, Len = Pl.ActLen;
+		if (Ball.Owner == Pl.Index && bKeeperHands)
+		{
+			const bool bA = Pl.ActN % 2 == 0;
+			const FName Tk(bA ? TEXT("gk_smother_07") : TEXT("gk_smother_09"));
+			const int32 F0 = bA ? 8 : 5, Lie = bA ? 11 : 8, N = S.Anims[Tk].N;
+			const float Up0 = Len - 0.65f, Stand0 = Len - 0.1f;
+			if (T < 0.22f) return Frame(Tk, Spread(F0, Lie, T / 0.22f));
+			if (T < Up0) return Frame(Tk, Spread(Lie, N - 1, (T - 0.22f) / FMath::Max(0.05f, Up0 - 0.22f)));
+			if (T < Stand0) if (const FPFAnim* GA = S.Anims.Find(TEXT("gk_getup_01"))) return Frame(TEXT("gk_getup_01"), Spread(0, GA->N - 1, (T - Up0) / (Stand0 - Up0)));
+			if (const FPFAnim* C = S.Anims.Find(TEXT("gk_catch"))) return Frame(TEXT("gk_catch"), C->N - 1);
+		}
+		else
+		{
+			static const int32 Blocks[] = { 5, 0, 6, 1, 8, 2, 3, 4 };
+			const int32 B = Blocks[(Pl.Index + Pl.ActN) % UE_ARRAY_COUNT(Blocks)];
+			const FName Tk(*FString::Printf(TEXT("gk_smother_%02d"), B));
+			if (const FPFAnim* A = S.Anims.Find(Tk))
+			{
+				if (B < 5) return Frame(Tk, Spread(0, A->N - 1, T / FMath::Max(0.1f, Len)));
+				if (T < 0.15f) return Frame(Tk, Spread(7, 11, T / 0.15f));
+				if (T < Len - 0.2f) return Frame(Tk, Spread(11, A->N - 1, (T - 0.15f) / FMath::Max(0.05f, Len - 0.35f)));
+				return Frame(Tk, 11 - Spread(0, 4, (T - Len + 0.2f) / 0.2f));
+			}
+		}
+	}
 	// a keeper's dive and an outfielder's fall: flight, down, get-up, settle
 	if ((Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero()) || Pl.Act == EPFAct::Fall)
 	{
@@ -185,7 +249,8 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		{
 			const int32 Seed = bDive ? int32(FMath::Abs(Pl.DiveDir.X * 977.f + Pl.DiveDir.Y * 613.f)) + Pl.Index : Pl.Index;   // = PoseFor's take
 			FName Take;
-			const FPFAnim* A = S.FindAnim(*AN, Seed, &Take);
+			const FPFAnim* A = bDive && Pl.bOneHand ? S.FindAnim(Pl.Clip.ToString().Contains(TEXT("high")) ? TEXT("gk_dive_one_high") : TEXT("gk_dive_one_low"), Pl.Index + Pl.ActN, &Take) : nullptr;
+			if (!A) A = S.FindAnim(*AN, Seed, &Take);
 			const FGround* G = A ? FindGround(Take, S.Id) : nullptr;
 			if (A && G)
 			{
@@ -200,7 +265,10 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 					// v0.10.2: a keeper who missed it gets up with one of the owner's get-up takes (drawn front-on like the dive);
 					// v0.10.3 (E04): so does one who held it (land, lie, get up, then stand with it)
 					FName GT;
-					if (bDive && !Pl.bRestAdded) if (const FPFAnim* GA = S.FindAnim(TEXT("gk_getup"), Pl.Index, &GT))
+					// v0.11.4, round 5: after a held ball or a collapse he rises from the curled lie, else from the flat one; after a
+					// parried dive too (the character-1 dives end lying down)
+					const bool bPK = S.Id == TEXT("PK1");
+					if (bDive && (!Pl.bRestAdded || bPK)) if (const FPFAnim* GA = S.FindAnim(TEXT("gk_getup"), bPK ? (bHeld || Take == TEXT("gk_dive_low_00") ? 1 : 0) : Pl.Index, &GT))
 						return Frame(GT, Spread(0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
 					return Frame(Take, Spread(G->GetUp, A->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
 				}
@@ -233,6 +301,12 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		}
 		if (HoldT < 0.6f) if (const FPFAnim* C = S.Anims.Find(TEXT("gk_catch"))) return Frame(TEXT("gk_catch"), C->N - 1);
 		bHandled = true; return FName(Tr.Still);
+	}
+	// v0.11.4: a keeper reading a shot drops into his set stance and holds it
+	if (Pl.bKeeper && Pl.SetT > 0.f && Spd < 2.5f)
+	{
+		FName Tk;
+		if (const FPFAnim* A = S.FindAnim(TEXT("gk_set"), Pl.Index + Pl.ActN, &Tk)) return Frame(Tk, FMath::Min(A->N - 1, int32(Pl.SetT / 0.04f)));
 	}
 	// the pad's pass being held: the leg winds up with the bar (f02 after 0.08 s, f03 after 0.20 s)
 	// v0.10.1: Ev-3 then Ev-2 of the direction drawn (the wind-up's first frame is Ev-2, so the release carries on from it)
@@ -271,6 +345,9 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		&& FVector2D::Distance(Pl.Pos, P[Ball.Owner].Pos) < 4.5f)
 	{
 		FName Tk;
+		// v0.11.4: giving ground to him, he backpedals (drawn facing the man: Draw)
+		if (Spd > 1.2f && FVector2D::DotProduct(Pl.Vel, P[Ball.Owner].Pos - Pl.Pos) < -0.5f * Spd * FVector2D::Distance(Pl.Pos, P[Ball.Owner].Pos))
+			if (const FPFAnim* A = S.FindAnim(TEXT("backpedal"), Pl.Index, &Tk)) return Frame(Tk, FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N)));
 		if (const FPFAnim* A = S.FindAnim(TEXT("jockey"), Pl.Index, &Tk)) return Frame(Tk, int32(Pl.PresT / FMath::Max(0.05f, A->Dt)) % A->N);
 	}
 	// a fast run braking to a stand: the plant
@@ -283,6 +360,28 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 			if (An) if (const FPFAnim* A = S.FindAnim(An, Pl.Index, &Tk)) return Frame(Tk, Spread(0, A->N - 1, 1.f - Pl.PlantT / FMath::Max(0.01f, Tr.T)));
 		}
 		if (S.Has(Tr.Still)) { bHandled = true; return FName(Tr.Still); }
+	}
+	// v0.11.4: holding a man off with the ball at his feet; and, standing with the play far away, the approved idles: now and
+	// then a breath (only when he faces the camera, as it is drawn), hands on knees late on, a keeper shouting at his back line
+	if (Spd < 1.2f && !Pl.bKeeper && Ball.Owner == Pl.Index)
+		for (const FPFPlayer& O : P)
+			if (O.Team != Pl.Team && !O.bSentOff && FVector2D::DistSquared(O.Pos, Pl.Pos) < 1.8f * 1.8f)
+			{
+				FName Tk;
+				if (const FPFAnim* A = S.FindAnim(TEXT("shield"), Pl.Index, &Tk)) return Frame(Tk, int32(Pl.PresT / FMath::Max(0.05f, A->Dt)) % A->N);
+				break;
+			}
+	if (Spd < 0.35f && Phase == EPFPhase::Play && Ball.Owner != Pl.Index && P.IsValidIndex(Pl.Index))
+	{
+		FName Tk;
+		const float BallD = FVector2D::Distance(Pl.Pos, PV2(Ball.Pos));
+		auto Now = [&](const TCHAR* An, float Every, float For) -> const FPFAnim* { return FMath::Fmod(ReplayClock + Pl.Index * 2.3f, Every) < For ? S.FindAnim(An, Pl.Index, &Tk) : nullptr; };
+		if (Pl.bKeeper) { if (BallD > 30.f) if (const FPFAnim* A = Now(TEXT("gk_shout"), 15.f, 1.3f)) return Frame(Tk, FMath::Min(A->N - 1, int32(FMath::Fmod(ReplayClock + Pl.Index * 2.3f, 15.f) / FMath::Max(0.05f, A->Dt)))); }
+		else
+		{
+			if (MatchClock > 70.f && BallD > 25.f) if (const FPFAnim* A = Now(TEXT("tired"), 11.f, 3.4f)) return Frame(Tk, int32(ReplayClock / FMath::Max(0.05f, A->Dt)) % A->N);
+			if (Slot <= 2 || Slot >= 22) if (const FPFAnim* A = Now(TEXT("idle_anim"), 6.f, 1.1f)) return Frame(Tk, FMath::Min(A->N - 1, int32(FMath::Fmod(ReplayClock + Pl.Index * 2.3f, 6.f) / FMath::Max(0.05f, A->Dt))));
+		}
 	}
 	return NAME_None;
 }
@@ -332,6 +431,15 @@ void FPFMatch::PresentTick(float Dt)
 		else if (Pl.TurnT <= 0.f && S > 3.f && FVector2D::DotProduct(Pl.Facing, Pl.TurnRef) < -0.5f && Sets.IsValidIndex(Pl.SpriteSet)
 			&& !bOldAnims && Sets[Pl.SpriteSet].FindAnim(TEXT("turn"), 0, nullptr))
 		{ Pl.TurnT = TurnLen; Pl.TurnFrom = Pl.TurnRef; ++TurnCount; }
+		// v0.11.4: turning back on himself with the ball is a drag-back or a cut (a feint's own take plays on)
+		Pl.SkillT = Ball.Owner == Pl.Index ? FMath::Max(0.f, Pl.SkillT - Ds) : 0.f;
+		if (Ball.Owner == Pl.Index && !Pl.bKeeper && Pl.Act == EPFAct::None && Pl.SkillT <= 0.f && Phase == EPFPhase::Play && FVector2D::DotProduct(Pl.Facing, Pl.TurnRef) < -0.5f)
+		{
+			Pl.SkillAnim = FMath::RoundToInt(ReplayClock) % 3 ? TEXT("skill_dragback") : TEXT("skill_cut");
+			Pl.SkillLen = Pl.SkillT = 0.5f; Pl.bSkillTurn = true; Pl.TurnFrom = Pl.TurnRef;
+		}
+		Pl.SetT = Pl.bKeeper && Pl.ReactWait != 0.f && Pl.Act == EPFAct::None ? Pl.SetT + Ds : 0.f;
+		Pl.bJog = !Pl.bKeeper && (Pl.bJog ? S < 4.9f : S < 4.3f);
 		Pl.TurnRef = PSafeN(FMath::Lerp(Pl.TurnRef, Pl.Facing, 1.f - FMath::Exp(-Ds / 0.3f)), Pl.Facing);
 		// v0.10.1 (P8): which locomotion take is drawn, with hysteresis so a man hovering at a threshold does not flip
 		// between two takes every frame: walk/run at 2.2 m/s and dribble/run at 5.5 m/s +-0.3; sprint in at 0.90 of top
@@ -413,6 +521,55 @@ void FPFMatch::PresentTick(float Dt)
 				GoalShotT = PhaseT;
 			}
 			else if (GoalShotT >= 0.f) { GoalShotT = -1.f; ++NG; }
+		}
+	}
+	// v0.11.4 test hook: -pfclipdrill=S plays a rare action every S seconds next to the ball, to look at its frames
+	{
+		static float Every = -1.f, Acc = 0.f; static int32 N = 0;
+		if (Every < 0.f) { Every = 0.f; FParse::Value(FCommandLine::Get(), TEXT("pfclipdrill="), Every); }
+		if (Every > 0.f && Phase == EPFPhase::Play && (Acc += Ds) > Every)
+		{
+			static const TCHAR* Cl[] = { TEXT("gk_punch"), TEXT("gk_tip"), TEXT("header_dive"), TEXT("bicycle"), TEXT("volley"), TEXT("gk_smother"), TEXT("gk_parry") };
+			const FString Nm(Cl[N % UE_ARRAY_COUNT(Cl)]);
+			const bool bK = Nm.StartsWith(TEXT("gk_"));
+			int32 W = -1; for (const FPFPlayer& Q : P) if (Q.bKeeper == bK && Q.Act == EPFAct::None && Q.Index != Ball.Owner && Q.Index != Human && !Q.bSentOff) { W = Q.Index; break; }
+			if (W >= 0)
+			{
+				Acc = 0.f; ++N; FPFPlayer& Q = P[W]; const FVector2D Was = Q.Pos;
+				Q.Pos = PV2(Ball.Pos) + FVector2D(2.5f, 2.5f); Q.Vel = FVector2D::ZeroVector;
+				StartClip(Q, FName(*Nm));
+				if (bK && Nm != TEXT("gk_punch")) { Q.Act = EPFAct::Dive; Q.DiveDir = Nm == TEXT("gk_smother") ? FVector2D(0, 0.1f) : FVector2D::ZeroVector; }
+				Q.NoTouch = 1.5f; (void)Was;
+			}
+		}
+	}
+	// v0.11.4 test hook: -pfactshots=N captures N of each rare event every 0.1 s (ps_act_<clip>_<n>_<frame>): the ball going
+	// out, smothers, punches, tip-overs, parries, volleys, overhead kicks, diving headers and skill moves; -pffoulx=N starts
+	// the pad side with N red crosses
+	{
+		static int32 Want = -1, Who = -1, Fr = 0; static float T = 0.f; static FString Nm; static TMap<FString, int32> Got;
+		if (Want < 0) { Want = 0; FParse::Value(FCommandLine::Get(), TEXT("pfactshots="), Want); FParse::Value(FCommandLine::Get(), TEXT("pffoulx="), FoulX); }
+		if (Want > 0)
+		{
+			static const TSet<FName> Rare = { TEXT("gk_smother"), TEXT("gk_punch"), TEXT("gk_tip"), TEXT("gk_parry"), TEXT("volley"), TEXT("bicycle"), TEXT("header_dive") };
+			T -= Dt;
+			auto Begin = [&](const FString& N, int32 W) { int32& G0 = Got.FindOrAdd(N); if (G0 >= Want) return; ++G0; Nm = FString::Printf(TEXT("%s_%d"), *N, G0); Who = W; Fr = 0; T = 0.f; };
+			if (Who == -1)
+			{
+				if (Phase == EPFPhase::Out && PhaseT < 0.1f) Begin(Restart == EPFRestart::ThrowIn ? TEXT("outthrow") : Restart == EPFRestart::Corner ? TEXT("outcorner") : TEXT("outgoalkick"), -2);
+				else if (Phase == EPFPhase::Play) for (const FPFPlayer& Q : P)
+				{
+					if (Q.Act != EPFAct::None && Q.ActT < 0.06f && Rare.Contains(Q.Clip)) { Begin(Q.Clip.ToString(), Q.Index); if (Who != -1) break; }
+					if (Q.SkillT > 0.f && Q.SkillT > Q.SkillLen - 0.06f) { Begin(Q.SkillAnim.ToString(), Q.Index); if (Who != -1) break; }
+				}
+			}
+			const bool bOutCap = Who == -2;
+			if (Who != -1 && T <= 0.f)
+			{
+				FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ps_act_%s_%02d.png"), *Nm, Fr), false, false);
+				T = bOutCap ? 0.5f : 0.08f;
+				if (++Fr >= (bOutCap ? 16 : 14)) Who = -1;
+			}
 		}
 	}
 	// the replay recorder: 40 snapshots a second of open play (and the first moments after the ball goes in)

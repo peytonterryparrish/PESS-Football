@@ -272,6 +272,13 @@ namespace PFClips
 		// v0.9.5 (ISS: after a ground or chest catch he always goes down on the ball, 0.7-1.8 s): catch, kneel on it, up
 		Add(TEXT("gk_catch"),  { TEXT("gk_catch_chest"), TEXT("getup_kneel"), TEXT("gk_hold_ball") }, { 0.18f, 0.38f, 0.2f });
 		Add(TEXT("gk_catch_high"), { TEXT("gk_catch_high"), TEXT("gk_hold_ball") }, { 0.22f, 0.2f });
+		// v0.11.4: drawn from the approved takes (PFPresent.cpp); the poses here are only a fallback
+		Add(TEXT("gk_smother"), { TEXT("gk_catch_chest"), TEXT("getup_kneel"), TEXT("gk_hold_ball") }, { 0.18f, 0.38f, 0.2f });
+		Add(TEXT("gk_tip"),    { TEXT("gk_catch_high") }, { 0.60f });
+		Add(TEXT("gk_parry"),  { TEXT("gk_catch_chest") }, { 0.50f });
+		Add(TEXT("gk_punch"),  { TEXT("gk_catch_high"), TEXT("idle") }, { 0.25f, 0.45f });
+		Add(TEXT("header_dive"), { TEXT("header") }, { 0.95f });
+		Add(TEXT("bicycle"),   { TEXT("volley_strike") }, { 1.05f });
 		Add(TEXT("gk_pickup"), { TEXT("gk_scoop"), TEXT("gk_catch_chest"), TEXT("getup_kneel"), TEXT("gk_hold_ball") }, { 0.16f, 0.10f, 0.30f, 0.15f });   // gathers a ground ball into his arms
 		Add(TEXT("gk_punt"),   { TEXT("gk_hold_ball"), TEXT("gk_punt_drop"), TEXT("gk_punt_strike"), TEXT("idle") }, { 0.15f, 0.12f, 0.16f, 0.1f }, 2);
 		Add(TEXT("gk_throw"),  { TEXT("gk_throw_back"), TEXT("gk_throw_release"), TEXT("idle") }, { 0.2f, 0.14f, 0.08f }, 1);

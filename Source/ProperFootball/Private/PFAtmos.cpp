@@ -76,6 +76,7 @@ void FPFMatch::UpdateHeat(float Dt)
 	case EPFPhase::FullTime: H = Score[0] > Score[1] ? 1.f : Score[0] < Score[1] ? 0.f : 0.5f; break;
 	case EPFPhase::HalfTime: H = PhaseT < 2.f ? 0.5f : 0.f; break;
 	case EPFPhase::PreKick: H = 0.f; break;
+	case EPFPhase::Out: H = HeatHoldT > 0.f ? 1.f : 0.5f; break;
 	case EPFPhase::Restart:
 	{
 		HeatZoneT = 0.f; HeatShotT = 0.f; HeatSaveT = 0.f;   // the whistle stops the swell

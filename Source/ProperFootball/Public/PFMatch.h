@@ -136,6 +136,12 @@ struct FPFPlayer
 	EPFKick KickKind = EPFKick::None; FName KickAnim;
 	float TurnT = 0.f; FVector2D TurnRef = FVector2D(1, 0), TurnFrom = FVector2D(1, 0);
 	bool bRestAdded = false;
+	// v0.11.4: bOneHand: this dive is at full stretch (or beaten), so it is drawn one-handed and pushes the ball wide, never
+	// holds it (sim); the rest is drawing only. ActN: how many clips he has started (a keeper's takes vary by this);
+	// SetT: seconds he has been set for a shot; Skill*: the skill take being drawn
+	bool bOneHand = false;
+	int32 ActN = 0;
+	float SetT = 0.f, SkillT = 0.f, SkillLen = 0.6f; FName SkillAnim; bool bSkillTurn = false, bJog = false;
 	float AIThink = 0;
 	float FeintT = 0;          // skill move in progress (s left)
 	FVector2D FeintDir = FVector2D::ZeroVector;
@@ -173,7 +179,7 @@ struct FPFBall
 	float ThroughT = 0;                             // seconds since it was played
 };
 
-enum class EPFPhase : uint8 { PreKick, Play, Goal, Restart, HalfTime, FullTime };
+enum class EPFPhase : uint8 { PreKick, Play, Goal, Restart, HalfTime, FullTime, Out };   // v0.11.4: Out = the ball has gone out; play breathes for 2 s before the restart
 enum class EPFRestart : uint8 { Kickoff, ThrowIn, GoalKick, Corner, FreeKick, Penalty };
 
 struct FPFPadInput
@@ -342,8 +348,11 @@ public:
 	static constexpr float PlayerHeightM = 1.82f;   // the sprite figure (64 px tall) is drawn at this real height
 	static inline bool bOldAnims = false;   // v0.9.9: -pfoldanims draws the v0.9.7 poses instead of the approved animations
 	static float HeightScale;
+	// v0.11.4: the pad side's red crosses: a slide that should be a foul costs one; with three, the next slide that reaches
+	// a man or his ball is a foul for certain
+	int32 FoulX = 0; float FoulXT = 0.f;
 	static float GameSpeed;
-	static constexpr float NormalSpeed = 0.89f;   // v0.10: the default GameSpeed (Options GAME SPEED: SLOW 0.80, NORMAL, FAST 1.05 = v0.9.9); tests always run at it     // sim seconds per real second: 0.85 matches ISS Deluxe's on-screen pace at half-size players (v0.6 footage study)   // drawn heights (people, ball flight, goals) vs the stadium's projection: 0.5 = owner's "half the size" (v0.4)
+	static constexpr float NormalSpeed = 0.82f;   // v0.11.4 (owner: "slowed down a little bit"; was 0.89): the default GameSpeed (Options GAME SPEED: SLOW 0.74, NORMAL, FAST 0.95); tests always run at it     // sim seconds per real second: 0.85 matches ISS Deluxe's on-screen pace at half-size players (v0.6 footage study)   // drawn heights (people, ball flight, goals) vs the stadium's projection: 0.5 = owner's "half the size" (v0.4)
 	float Highlight = 0;
 	float HitStop = 0, ShakeT = 9.f, ShakeAmp = 0;
 	// v0.9.8 pass power bar (owner: "if I tap it, it's a very short pass to the closest player. But the longer I hold it,
@@ -465,6 +474,9 @@ private:
 	int32 RestartTeam = 0;
 	FVector2D RestartSpot;
 	int32 RestartTaker = -1;
+	// v0.11.4: the ball is out (GoOut / OutStep): at a throw-in OutTaker fetches it and carries it to the line
+	int32 OutTaker = -1, OutForced = -1; bool bOutCarry = false; float OutGrabT = 0.f;
+	void GoOut(); void OutStep(float Dt, const FPFPadInput& Pad);
 	int32 KickoffTeam = 0;
 	int32 FirstKickoffTeam = 0;
 	float Accum = 0;

@@ -1,0 +1,16 @@
+{
+ "gk_punch": [
+  "00_s0"
+ ],
+ "gk_one_hand_dive": [
+  "08_s0",
+  "13_s0"
+ ],
+ "gk_one_hand_save": [
+  "07_s0"
+ ],
+ "gk_getup": [
+  "01_s0",
+  "04_s0"
+ ]
+}

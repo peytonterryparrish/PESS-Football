@@ -854,6 +854,8 @@ void UPFFlow::RunMatchTest(int32 N)
 			UE_LOG(LogPF, Display, TEXT("PFATTACK sim ball: in possession it is at %+.1f m on average, %.0f%% of the time in the final third, %.1f entries into it a match, %.2f shots an entry"),
 				Ak[18] / 100.f / Tk, 100.f * Ak[19] / Tk, Ak[20] / Nn, Ak[20] ? float(Dg[0]) / Ak[20] : 0.f);
 		}
+		UE_LOG(LogPF, Display, TEXT("PFSIM acts per match: punches %.2f, smothers %.2f, volleys %.2f, overhead kicks %.2f, diving headers %.2f, tip-overs %.2f, standing parries %.2f"),
+			Dg[56] / Nn, Dg[57] / Nn, Dg[58] / Nn, Dg[59] / Nn, Dg[60] / Nn, Dg[61] / Nn, Dg[62] / Nn);
 		UE_LOG(LogPF, Display, TEXT("PFSIM presser: ticks %lld, avg dist to ball %.2f m, in reach %.1f%%, avg speed %.2f"), Dg[12], Dg[12] ? Dg[13] / 100.f / Dg[12] : 0.f, Dg[12] ? 100.f * Dg[14] / Dg[12] : 0.f, Dg[12] ? Dg[15] / 100.f / Dg[12] : 0.f);
 		// v0.10 bug pass (match logic): own goals and keeper-touched goals have their own slots now (they were folded into the
 		// cut and pass counts above); carriers over their own goal line; sliders next to a loose ball; penalty keeper guesses
@@ -1001,7 +1003,7 @@ void UPFFlow::ApplyCamera()
 	const FPFCamPreset& Cp = CamPresets()[CameraOpt];
 	FPFMatch::CamLead = Cp.Lead; FPFMatch::CamBiasY = Cp.BiasY; FPFMatch::CamSpeed = Cp.Speed; FPFMatch::bCamLock = Cp.bLock; FPFMatch::CamDead = Cp.Dead;
 	// v0.10 GAME SPEED (owner: "a touch too fast, probably 15% too fast"): NORMAL is 15% slower than v0.9.9, FAST is v0.9.9
-	{ static const float Sp[] = { 0.80f, FPFMatch::NormalSpeed, 1.05f }; FPFMatch::GameSpeed = Sp[FMath::Clamp(SpeedOpt, 0, 2)]; }
+	{ static const float Sp[] = { 0.74f, FPFMatch::NormalSpeed, 0.95f }; FPFMatch::GameSpeed = Sp[FMath::Clamp(SpeedOpt, 0, 2)]; }
 	FPFMatch::CamZoom = Cp.Zoom;   // v0.9.1: the zoom frames the pitch; HeightScale alone sets the players' size (owner: "players 40% smaller")
 }
 
@@ -1612,7 +1614,9 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		const bool bCursor = bPadMan && i == M.Human && !M.P[i].bSentOff;
 		return Hs.Y - (bCursor ? 21.f : 3.f) * SS;
 	};
-	auto ShowRating = [&](int32 i) { return !bNew && M.GoalT < 0.f && ((bPadMan && i == M.Human) || i == M.Ball.Owner || (M.bPassCharging && i == M.PassPick)); };   // v0.10.3: off in matches (screenshot fix 1)
+	// v0.11.4 (owner: "show the overalls over their heads again"): over every man, in play and at restarts
+	const bool bRatingsNow = bNew && M.GoalT < 0.f && (M.Phase == EPFPhase::Play || M.Phase == EPFPhase::Out || M.Phase == EPFPhase::Restart || M.Phase == EPFPhase::PreKick);
+	auto ShowRating = [&](int32 i) { return bRatingsNow || (!bNew && M.GoalT < 0.f && ((bPadMan && i == M.Human) || i == M.Ball.Owner || (M.bPassCharging && i == M.PassPick))); };   // v0.10.3: off in matches (screenshot fix 1)
 	for (int32 i = 0; i < M.P.Num() && i < M.HeadScreen.Num() && !bDotsNow; ++i)   // v0.9.4: not over the manage view's dots
 	{
 		const FVector2D Hs = M.HeadScreen[i];
@@ -1774,6 +1778,16 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 			Box(C, SX + U, BY + 61 * U, (SW - 2 * U) * FMath::Clamp(Q.Stamina, 0.f, 1.f), 6 * U, FLinearColor(0.4f, 0.95f, 0.4f, 0.95f));
 		};
 		Plate(L, true); Plate(R, false);
+		// v0.11.4 (owner): the red crosses, small, bottom left: three, and the next slide tackle is a certain foul
+		if (bPad)
+		{
+			const float XX = 40 * U, XY = BY - 46 * U, XW = 30 * U;
+			const bool bFlash = M.FoulXT > 0.f && FMath::Fmod(M.FoulXT, 0.3f) < 0.15f;
+			Box(C, XX - 8 * U, XY - 4 * U, 3 * XW + 12 * U, 36 * U, FLinearColor(0.f, 0.f, 0.f, 0.45f));
+			for (int32 k = 0; k < 3; ++k)
+				Text(C, TEXT("X"), XX + (k + 0.5f) * XW, XY, 0.8f, k < M.FoulX ? (bFlash && k == M.FoulX - 1 ? FLinearColor::White : FLinearColor(1.f, 0.08f, 0.06f)) : FLinearColor(0.35f, 0.35f, 0.4f, 0.7f), EPFAlign::Center, true);
+			if (M.FoulX >= 3) Text(C, TEXT("NEXT SLIDE = FOUL"), XX + 3 * XW + 14 * U, XY + 4 * U, 0.5f, FLinearColor(1.f, 0.3f, 0.2f), EPFAlign::Left, true);
+		}
 		DrawRadar();
 	}
 	// the shot bar over the shooter's head, like the pass bar (fable section 8)
