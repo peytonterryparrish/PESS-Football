@@ -15,6 +15,10 @@ struct FPFClub
 	FString Badge, BadgeSmall, JerseyHome, JerseyAway;
 	FString Stadium;              // stadium art slug
 	FString City, StadiumName;    // v0.11: shown in career (moddable)
+	// v0.12 nations (GameData/Nations/nations.json)
+	FString Group, Formation;     // "A".."H"; the squad file's formation
+	int32 Rating = 70;            // how strong the first eleven is
+	int32 FirstSticker = 1;       // album number of shirt 1 (22 a nation)
 };
 
 // v0.11: the four leagues (GameData/Leagues/leagues.json, moddable)
@@ -41,6 +45,12 @@ namespace PFWorld
 	FString ModsDir();
 	const TArray<FPFClub>& Clubs();   // shipped clubs with the user's mods merged in (by id)
 	const FPFClub* FindClub(const FString& Id);
+	// v0.12: the 32 nations of the 1998 summer, in group order (A1..A4, B1..)
+	const TArray<FPFClub>& Nations();
+	const FPFClub* FindNation(const FString& Id);
+	bool LoadNationSquad(const FString& Id, FPFSquadFile& Out);   // Mods/Nations/<id>.json if valid, else the shipped squad
+	FPFTeamSetup NationTeam(const FPFClub& N);                    // his first eleven in their home kit
+	void DressTeams(FPFMatchSetup& S, const FPFKitSet& H, const FPFKitSet& A);   // kit clashes: change shirts, keepers
 	const TArray<FPFLeague>& Leagues();   // 4 entries
 	// a club's starting squad: the mod file if valid, else the shipped one; false when neither gives 11+ players with a keeper.
 	// BaseOvr is the level used for players given without stats.

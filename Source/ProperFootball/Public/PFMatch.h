@@ -70,6 +70,7 @@ struct FPFTeamSetup
 	// the club's own animated kit art (v0.7, GameData/Sprites/Clubs/<slug>_<kit>.json); empty for generated clubs
 	FString ClubSlug;
 	bool bAwayKit = false, bKeeper2 = false;
+	FString Figure;           // v0.12: the nation whose sprites this side wears (GameData/Sprites/W98/<Figure>_player / _away / _keeper)
 	TArray<FPFPlayerSetup> XI;
 	bool bHuman = false;
 	FString BadgePath;

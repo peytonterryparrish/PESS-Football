@@ -213,6 +213,34 @@ namespace PFWorld
 		return nullptr;
 	}
 
+	const TArray<FPFClub>& Nations()
+	{
+		static TArray<FPFClub> C;
+		if (C.Num()) return C;
+		TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/Nations/nations.json"));
+		if (!J.IsValid()) return C;
+		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("items")))
+		{
+			const TSharedPtr<FJsonObject> O = V->AsObject();
+			if (!O.IsValid()) continue;
+			FPFClub N;
+			N.Id = O->GetStringField(TEXT("id"));
+			ApplyClub(N, O, false);
+			O->TryGetStringField(TEXT("group"), N.Group); O->TryGetStringField(TEXT("formation"), N.Formation);
+			N.Rating = O->GetIntegerField(TEXT("rating")); N.FirstSticker = O->GetIntegerField(TEXT("first_sticker"));
+			N.Stadium = N.Id;
+			C.Add(N);
+		}
+		UE_LOG(LogPF, Log, TEXT("PF nations loaded: %d"), C.Num());
+		return C;
+	}
+
+	const FPFClub* FindNation(const FString& Id)
+	{
+		for (const FPFClub& N : Nations()) if (N.Id == Id) return &N;
+		return nullptr;
+	}
+
 	static bool ApplyLeagues(TArray<FPFLeague>& Ls, const TSharedPtr<FJsonObject>& J, bool bMod)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
@@ -340,6 +368,57 @@ namespace PFWorld
 			UE_LOG(LogPF, Warning, TEXT("PF squad %s %s"), *Def, *Why);
 		}
 		return false;
+	}
+
+	bool LoadNationSquad(const FString& Id, FPFSquadFile& Out)
+	{
+		const FPFClub* N = FindNation(Id);
+		const int32 Ovr = N ? N->Rating : 70;
+		FString Why;
+		const FString Mod = ModsDir() / TEXT("Nations") / (Id + TEXT(".json"));
+		if (FPaths::FileExists(Mod))
+		{
+			if (ParseSquad(Mod, Id, Ovr, Out, Why)) { Out.Source = TEXT("mod"); return true; }
+			UE_LOG(LogPF, Warning, TEXT("PF mod Nations/%s.json %s - using the shipped squad"), *Id, *Why);
+		}
+		return ParseSquad(FString::Printf(TEXT("GameData/Nations/squads/%s.json"), *Id), Id, Ovr, Out, Why);
+	}
+
+	FPFTeamSetup NationTeam(const FPFClub& N)
+	{
+		FPFTeamSetup T;
+		T.Name = N.Name; T.Short = N.Short; T.BadgePath = N.Badge; T.Kit = N.Kits.Home; T.KeeperKit = N.Kits.Keeper1;
+		T.ClubSlug = N.Id; T.Figure = N.Id;
+		FPFSquadFile Sq;
+		if (!LoadNationSquad(N.Id, Sq)) { UE_LOG(LogPF, Warning, TEXT("PF nation %s has no squad"), *N.Id); return T; }
+		const TArray<FVector2D> Slots = FormationSlots(Sq.Formation);
+		const TArray<EPFRole> Roles = FormationRoles(Sq.Formation);
+		TSet<int32> Used;
+		for (int32 i = 0; i < 11; ++i)
+		{
+			int32 Pick = -1;
+			for (int32 k = 0; k < Sq.Players.Num() && Pick < 0; ++k) if (!Used.Contains(k) && Sq.Players[k].Role == Roles[i]) Pick = k;
+			for (int32 k = 0; k < Sq.Players.Num() && Pick < 0; ++k) if (!Used.Contains(k) && (Sq.Players[k].Role == EPFRole::GK) == (Roles[i] == EPFRole::GK)) Pick = k;
+			for (int32 k = 0; k < Sq.Players.Num() && Pick < 0; ++k) if (!Used.Contains(k)) Pick = k;
+			Used.Add(Pick);
+			const FPFSquadPlayer& S = Sq.Players[Pick];
+			FPFPlayerSetup P;
+			P.Name = S.Name; P.Number = S.Number > 0 ? S.Number : i + 1; P.Role = Roles[i]; P.Slot = Slots[i]; P.Stats = S.Stats; P.Sprite = N.Id;
+			T.XI.Add(P);
+		}
+		return T;
+	}
+
+	void DressTeams(FPFMatchSetup& S, const FPFKitSet& H, const FPFKitSet& A)
+	{
+		// only two sets of shirts are drawn per nation, so the third, generated kit of AwayKitFor is never used here: the away
+		// side keeps whichever of its two is further from the home shirt
+		S.Home.Kit = H.Home; S.Home.bAwayKit = false;
+		auto D = [](const FLinearColor& X, const FLinearColor& Y) { return FMath::Abs(X.R - Y.R) + FMath::Abs(X.G - Y.G) + FMath::Abs(X.B - Y.B); };
+		const bool b1 = KitsClash(H.Home, A.Home), b2 = KitsClash(H.Home, A.Away);
+		S.Away.bAwayKit = b1 && (!b2 || D(H.Home.Shirt, A.Away.Shirt) > D(H.Home.Shirt, A.Home.Shirt));
+		S.Away.Kit = S.Away.bAwayKit ? A.Away : A.Home;
+		S.Home.KeeperKit = H.Keeper1; S.Away.KeeperKit = A.Keeper1;
 	}
 
 	static TArray<FString> ListSprites(const TCHAR* Prefix)

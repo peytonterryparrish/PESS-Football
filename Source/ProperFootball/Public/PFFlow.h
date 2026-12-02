@@ -12,6 +12,7 @@ class UTexture2D;
 class UMaterialInterface;
 class APFMatchActor;
 struct FPFPadState;
+struct FPFClub;
 
 // bitmap font built from the UI pack's glyph sprites (Tools/pipeline/build_data.py)
 struct FPFFont
@@ -86,7 +87,7 @@ inline const FPFCamPreset* CamPresets()
 }
 
 UENUM()
-enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Options, PreMatch };
+enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Options, PreMatch, Nation };
 
 UCLASS()
 class PROPERFOOTBALL_API UPFFlow : public UGameInstanceSubsystem
@@ -138,6 +139,26 @@ public:
 	TMap<FString, FPFNine> Nines;
 	bool bKitLoaded = false;
 	FPFFont FontPix, FontGold;
+	// v0.12 COUPE 98 (PFCoupe.cpp): the French 1998 menus. C* calls take design units; text sizes are in em pixels at 1080p.
+	FPFFont FontDisp, FontCond;
+	void CTx(UCanvas* C, const FString& S, float X, float Y, float Px, FLinearColor Col, EPFAlign Al = EPFAlign::Left, bool bDisp = false, float MaxW = 0.f, float Shadow = 0.f);
+	void CTxV(UCanvas* C, const FString& S, float X, float Y, float H, float Px, FLinearColor Col, EPFAlign Al = EPFAlign::Left, bool bDisp = false, float MaxW = 0.f, float Shadow = 0.f);   // capitals centred in Y..Y+H
+	float CMeasure(const FString& S, float Px, bool bDisp = false) const;
+	int32 CWrap(UCanvas* C, const FString& S, float X, float Y, float W, float Px, FLinearColor Col);
+	void CPan(UCanvas* C, const TCHAR* Style, float X, float Y, float W, float H, float A = 1.f);
+	void CFlag(UCanvas* C, const FString& Nation, float X, float Y, float W, float H, bool bWave, float A = 1.f);
+	void CTier(UCanvas* C, int32 N, float X, float Y, float H);
+	void CBack(UCanvas* C, bool bAlbum = false, bool bSky = true);
+	void CHead(UCanvas* C, const FString& Title, const FString& Sub, const FString& Right = FString(), const FString& Right2 = FString());
+	void CHints(UCanvas* C, const TArray<FString>& Hints);
+	void CMenu(UCanvas* C, TArray<FPFMenuItem>& Items, int32 S, float X, float Y, float W, float RowH, float Gap);
+	void CNationGrid(UCanvas* C, int32 S, int32 HomeIdx, int32 AwayIdx, float X, float Y, float CW, float CH, TFunctionRef<float(int32)> Progress);
+	bool CGridMove(int32& S, const FPFPadState& Pad);
+	void CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float X, float Y, float W, float H, bool bActive, bool bAway);
+	void BadgeFit(UCanvas* C, const FString& Path, float X, float Y, float W, float H, FLinearColor Tint = FLinearColor::White);   // screen pixels; keeps a flag's shape
+	TArray<FPFMenuItem> CItems(EPFScreen S);
+	int32 PNStage = 0;                  // Play Now: 0 home nation, 1 away nation, 2 settings
+	TFunction<void()> AfterResult;      // where the result screen goes (null: main menu)
 	// v0.11 -pfmenushots: every menu screen in turn, one screenshot each (Saved/Screenshots/.../menu_<nn>_<name>.png), then quit
 	int32 MenuShot = -1;
 	float MenuShotT = 0.f;
@@ -194,7 +215,8 @@ public:
 	float ShotGap = 3.f, NextShot = 4.f, QuitAt = -1.f;
 
 private:
-	void DrawTitle(UCanvas* C);
+	void CDrawTitle(UCanvas* C); void CDrawMain(UCanvas* C); void CDrawFriendly(UCanvas* C); void CDrawOptions(UCanvas* C); void CDrawPreMatch(UCanvas* C); void CDrawPause(UCanvas* C);
+	void CTickFriendly(const FPFPadState& Pad);
 	void DrawMatchHUD(UCanvas* C, const FPFMatch& M);
 	void DrawMatchStats(UCanvas* C, const FPFMatch& M, const FString& Title, float A);   // v0.10.3: half-time and full-time table
 	void DrawDots(UCanvas* C, const FPFMatch& M);

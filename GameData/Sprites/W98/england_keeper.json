@@ -1,0 +1,1 @@
+{"id": "W98/england_keeper", "kind": "keeper", "cell": 208, "kit_keyed": false, "texels": 2.3125, "static": true, "pivot": [104, 192], "size": [208, 208], "atlas": "GameData/Sprites/W98/england_keeper.png", "frames": {"south/idle": [0, 0]}}

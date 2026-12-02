@@ -1,0 +1,468 @@
+{
+ "club": "tunisia",
+ "formation": "4-4-2",
+ "players": [
+  {
+   "name": "M. Zarzisi",
+   "position": "GK",
+   "age": 30,
+   "number": 1,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 50,
+    "accel": 55,
+    "agility": 63,
+    "control": 47,
+    "passing": 52,
+    "shooting": 32,
+    "heading": 56,
+    "tackling": 38,
+    "positioning": 64,
+    "reactions": 72,
+    "stamina": 60,
+    "keeping": 67
+   }
+  },
+  {
+   "name": "N. Oueslati",
+   "position": "DEF",
+   "age": 33,
+   "number": 2,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 57,
+    "accel": 58,
+    "agility": 53,
+    "control": 51,
+    "passing": 62,
+    "shooting": 50,
+    "heading": 65,
+    "tackling": 74,
+    "positioning": 58,
+    "reactions": 52,
+    "stamina": 56,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "T. Nefzaoui",
+   "position": "DEF",
+   "age": 21,
+   "number": 3,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 52,
+    "accel": 62,
+    "agility": 51,
+    "control": 51,
+    "passing": 58,
+    "shooting": 49,
+    "heading": 62,
+    "tackling": 66,
+    "positioning": 49,
+    "reactions": 57,
+    "stamina": 58,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "B. Gafsi",
+   "position": "DEF",
+   "age": 25,
+   "number": 4,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 58,
+    "accel": 62,
+    "agility": 54,
+    "control": 54,
+    "passing": 58,
+    "shooting": 52,
+    "heading": 67,
+    "tackling": 71,
+    "positioning": 66,
+    "reactions": 63,
+    "stamina": 59,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "H. Chaouachi",
+   "position": "DEF",
+   "age": 33,
+   "number": 5,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 58,
+    "accel": 60,
+    "agility": 71,
+    "control": 57,
+    "passing": 68,
+    "shooting": 54,
+    "heading": 70,
+    "tackling": 77,
+    "positioning": 61,
+    "reactions": 69,
+    "stamina": 73,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "I. Elloumi",
+   "position": "MID",
+   "age": 26,
+   "number": 6,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 65,
+    "accel": 67,
+    "agility": 63,
+    "control": 69,
+    "passing": 69,
+    "shooting": 67,
+    "heading": 63,
+    "tackling": 60,
+    "positioning": 62,
+    "reactions": 56,
+    "stamina": 62,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "W. Ferchichi",
+   "position": "MID",
+   "age": 26,
+   "number": 7,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 62,
+    "accel": 64,
+    "agility": 68,
+    "control": 79,
+    "passing": 75,
+    "shooting": 73,
+    "heading": 63,
+    "tackling": 66,
+    "positioning": 75,
+    "reactions": 74,
+    "stamina": 76,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "Z. Utiqui",
+   "position": "MID",
+   "age": 30,
+   "number": 8,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 64,
+    "accel": 63,
+    "agility": 63,
+    "control": 66,
+    "passing": 71,
+    "shooting": 55,
+    "heading": 53,
+    "tackling": 66,
+    "positioning": 64,
+    "reactions": 71,
+    "stamina": 58,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "L. Laabidi",
+   "position": "MID",
+   "age": 33,
+   "number": 9,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 61,
+    "accel": 57,
+    "agility": 64,
+    "control": 65,
+    "passing": 67,
+    "shooting": 61,
+    "heading": 62,
+    "tackling": 60,
+    "positioning": 67,
+    "reactions": 52,
+    "stamina": 67,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "J. Trabelsia",
+   "position": "FWD",
+   "age": 19,
+   "number": 10,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 58,
+    "accel": 56,
+    "agility": 58,
+    "control": 64,
+    "passing": 57,
+    "shooting": 55,
+    "heading": 48,
+    "tackling": 44,
+    "positioning": 60,
+    "reactions": 57,
+    "stamina": 65,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "I. Kairouani",
+   "position": "FWD",
+   "age": 26,
+   "number": 11,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 62,
+    "accel": 69,
+    "agility": 65,
+    "control": 72,
+    "passing": 66,
+    "shooting": 80,
+    "heading": 64,
+    "tackling": 52,
+    "positioning": 63,
+    "reactions": 78,
+    "stamina": 67,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "W. Ayachi",
+   "position": "GK",
+   "age": 20,
+   "number": 12,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 47,
+    "accel": 39,
+    "agility": 46,
+    "control": 38,
+    "passing": 41,
+    "shooting": 24,
+    "heading": 52,
+    "tackling": 25,
+    "positioning": 58,
+    "reactions": 55,
+    "stamina": 60,
+    "keeping": 60
+   }
+  },
+  {
+   "name": "F. Hammami",
+   "position": "DEF",
+   "age": 24,
+   "number": 13,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 58,
+    "accel": 49,
+    "agility": 64,
+    "control": 51,
+    "passing": 59,
+    "shooting": 45,
+    "heading": 57,
+    "tackling": 62,
+    "positioning": 70,
+    "reactions": 65,
+    "stamina": 49,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "H. Jomaa",
+   "position": "DEF",
+   "age": 27,
+   "number": 14,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 64,
+    "accel": 55,
+    "agility": 42,
+    "control": 47,
+    "passing": 44,
+    "shooting": 40,
+    "heading": 63,
+    "tackling": 73,
+    "positioning": 61,
+    "reactions": 58,
+    "stamina": 49,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "B. Zitouna",
+   "position": "DEF",
+   "age": 27,
+   "number": 15,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 51,
+    "accel": 47,
+    "agility": 53,
+    "control": 48,
+    "passing": 52,
+    "shooting": 30,
+    "heading": 64,
+    "tackling": 58,
+    "positioning": 58,
+    "reactions": 48,
+    "stamina": 52,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "H. Mahdoui",
+   "position": "MID",
+   "age": 33,
+   "number": 16,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 44,
+    "accel": 49,
+    "agility": 53,
+    "control": 50,
+    "passing": 64,
+    "shooting": 53,
+    "heading": 53,
+    "tackling": 56,
+    "positioning": 54,
+    "reactions": 49,
+    "stamina": 49,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "C. Bouzidi",
+   "position": "MID",
+   "age": 20,
+   "number": 17,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 55,
+    "accel": 51,
+    "agility": 53,
+    "control": 58,
+    "passing": 61,
+    "shooting": 58,
+    "heading": 57,
+    "tackling": 54,
+    "positioning": 53,
+    "reactions": 57,
+    "stamina": 54,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "J. Werghi",
+   "position": "MID",
+   "age": 24,
+   "number": 18,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 56,
+    "accel": 55,
+    "agility": 55,
+    "control": 52,
+    "passing": 62,
+    "shooting": 55,
+    "heading": 53,
+    "tackling": 55,
+    "positioning": 58,
+    "reactions": 51,
+    "stamina": 61,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "K. Bizerti",
+   "position": "FWD",
+   "age": 31,
+   "number": 19,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 60,
+    "accel": 62,
+    "agility": 59,
+    "control": 61,
+    "passing": 55,
+    "shooting": 70,
+    "heading": 56,
+    "tackling": 38,
+    "positioning": 64,
+    "reactions": 55,
+    "stamina": 58,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "L. Sfaxi",
+   "position": "FWD",
+   "age": 31,
+   "number": 20,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 63,
+    "accel": 57,
+    "agility": 63,
+    "control": 46,
+    "passing": 51,
+    "shooting": 61,
+    "heading": 50,
+    "tackling": 34,
+    "positioning": 51,
+    "reactions": 55,
+    "stamina": 61,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "F. Djerbi",
+   "position": "FWD",
+   "age": 32,
+   "number": 21,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 51,
+    "accel": 59,
+    "agility": 51,
+    "control": 56,
+    "passing": 48,
+    "shooting": 63,
+    "heading": 60,
+    "tackling": 41,
+    "positioning": 57,
+    "reactions": 46,
+    "stamina": 50,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "J. Rekik",
+   "position": "GK",
+   "age": 21,
+   "number": 22,
+   "nationality": "Tunisia",
+   "stats": {
+    "pace": 37,
+    "accel": 39,
+    "agility": 48,
+    "control": 39,
+    "passing": 46,
+    "shooting": 27,
+    "heading": 39,
+    "tackling": 25,
+    "positioning": 61,
+    "reactions": 55,
+    "stamina": 42,
+    "keeping": 53
+   }
+  }
+ ]
+}

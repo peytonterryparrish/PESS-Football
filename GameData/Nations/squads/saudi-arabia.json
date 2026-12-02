@@ -1,0 +1,468 @@
+{
+ "club": "saudi-arabia",
+ "formation": "4-4-2",
+ "players": [
+  {
+   "name": "W. Al-Kathir",
+   "position": "GK",
+   "age": 28,
+   "number": 1,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 49,
+    "accel": 52,
+    "agility": 62,
+    "control": 52,
+    "passing": 54,
+    "shooting": 28,
+    "heading": 57,
+    "tackling": 38,
+    "positioning": 63,
+    "reactions": 63,
+    "stamina": 64,
+    "keeping": 70
+   }
+  },
+  {
+   "name": "I. Al-Qahtan",
+   "position": "DEF",
+   "age": 26,
+   "number": 2,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 53,
+    "accel": 53,
+    "agility": 47,
+    "control": 47,
+    "passing": 54,
+    "shooting": 47,
+    "heading": 65,
+    "tackling": 62,
+    "positioning": 57,
+    "reactions": 56,
+    "stamina": 57,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "T. Al-Ghanim",
+   "position": "DEF",
+   "age": 34,
+   "number": 3,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 57,
+    "accel": 53,
+    "agility": 64,
+    "control": 52,
+    "passing": 64,
+    "shooting": 50,
+    "heading": 75,
+    "tackling": 75,
+    "positioning": 66,
+    "reactions": 60,
+    "stamina": 65,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "O. Al-Yami",
+   "position": "DEF",
+   "age": 33,
+   "number": 4,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 63,
+    "accel": 65,
+    "agility": 58,
+    "control": 58,
+    "passing": 66,
+    "shooting": 49,
+    "heading": 71,
+    "tackling": 70,
+    "positioning": 62,
+    "reactions": 68,
+    "stamina": 55,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "F. Al-Turki",
+   "position": "DEF",
+   "age": 31,
+   "number": 5,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 53,
+    "accel": 54,
+    "agility": 48,
+    "control": 48,
+    "passing": 51,
+    "shooting": 42,
+    "heading": 55,
+    "tackling": 60,
+    "positioning": 60,
+    "reactions": 60,
+    "stamina": 62,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "N. Al-Sudais",
+   "position": "MID",
+   "age": 25,
+   "number": 6,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 63,
+    "accel": 62,
+    "agility": 67,
+    "control": 66,
+    "passing": 71,
+    "shooting": 60,
+    "heading": 55,
+    "tackling": 64,
+    "positioning": 71,
+    "reactions": 57,
+    "stamina": 63,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "Y. Al-Dakhil",
+   "position": "MID",
+   "age": 28,
+   "number": 7,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 60,
+    "accel": 60,
+    "agility": 57,
+    "control": 69,
+    "passing": 67,
+    "shooting": 68,
+    "heading": 54,
+    "tackling": 64,
+    "positioning": 61,
+    "reactions": 57,
+    "stamina": 67,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "N. Al-Zamil",
+   "position": "MID",
+   "age": 26,
+   "number": 8,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 56,
+    "accel": 57,
+    "agility": 62,
+    "control": 63,
+    "passing": 64,
+    "shooting": 49,
+    "heading": 57,
+    "tackling": 53,
+    "positioning": 57,
+    "reactions": 56,
+    "stamina": 57,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "O. Al-Wabil",
+   "position": "MID",
+   "age": 32,
+   "number": 9,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 62,
+    "accel": 60,
+    "agility": 60,
+    "control": 70,
+    "passing": 69,
+    "shooting": 57,
+    "heading": 62,
+    "tackling": 61,
+    "positioning": 61,
+    "reactions": 57,
+    "stamina": 58,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "T. Al-Rashdan",
+   "position": "FWD",
+   "age": 31,
+   "number": 10,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 59,
+    "accel": 60,
+    "agility": 60,
+    "control": 56,
+    "passing": 58,
+    "shooting": 72,
+    "heading": 67,
+    "tackling": 48,
+    "positioning": 67,
+    "reactions": 69,
+    "stamina": 57,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "N. Al-Omair",
+   "position": "FWD",
+   "age": 27,
+   "number": 11,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 72,
+    "accel": 79,
+    "agility": 76,
+    "control": 74,
+    "passing": 66,
+    "shooting": 71,
+    "heading": 80,
+    "tackling": 48,
+    "positioning": 73,
+    "reactions": 71,
+    "stamina": 72,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "T. Al-Hazmi",
+   "position": "GK",
+   "age": 33,
+   "number": 12,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 34,
+    "accel": 50,
+    "agility": 56,
+    "control": 45,
+    "passing": 37,
+    "shooting": 22,
+    "heading": 46,
+    "tackling": 30,
+    "positioning": 47,
+    "reactions": 55,
+    "stamina": 51,
+    "keeping": 58
+   }
+  },
+  {
+   "name": "J. Al-Luhaidan",
+   "position": "DEF",
+   "age": 24,
+   "number": 13,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 44,
+    "accel": 51,
+    "agility": 40,
+    "control": 39,
+    "passing": 40,
+    "shooting": 36,
+    "heading": 55,
+    "tackling": 64,
+    "positioning": 50,
+    "reactions": 47,
+    "stamina": 42,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "A. Al-Utaibi",
+   "position": "DEF",
+   "age": 20,
+   "number": 14,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 55,
+    "accel": 56,
+    "agility": 53,
+    "control": 53,
+    "passing": 53,
+    "shooting": 49,
+    "heading": 59,
+    "tackling": 60,
+    "positioning": 57,
+    "reactions": 55,
+    "stamina": 56,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "M. Al-Juhani",
+   "position": "DEF",
+   "age": 19,
+   "number": 15,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 59,
+    "accel": 58,
+    "agility": 53,
+    "control": 54,
+    "passing": 55,
+    "shooting": 34,
+    "heading": 61,
+    "tackling": 68,
+    "positioning": 64,
+    "reactions": 60,
+    "stamina": 54,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "H. Al-Harthi",
+   "position": "MID",
+   "age": 29,
+   "number": 16,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 45,
+    "accel": 54,
+    "agility": 55,
+    "control": 62,
+    "passing": 55,
+    "shooting": 63,
+    "heading": 49,
+    "tackling": 47,
+    "positioning": 53,
+    "reactions": 55,
+    "stamina": 51,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "K. Al-Mutlaq",
+   "position": "MID",
+   "age": 23,
+   "number": 17,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 53,
+    "accel": 53,
+    "agility": 62,
+    "control": 55,
+    "passing": 54,
+    "shooting": 49,
+    "heading": 51,
+    "tackling": 44,
+    "positioning": 52,
+    "reactions": 65,
+    "stamina": 61,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "O. Al-Bishi",
+   "position": "MID",
+   "age": 32,
+   "number": 18,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 52,
+    "accel": 56,
+    "agility": 57,
+    "control": 58,
+    "passing": 58,
+    "shooting": 52,
+    "heading": 56,
+    "tackling": 47,
+    "positioning": 56,
+    "reactions": 54,
+    "stamina": 50,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "K. Al-Saif",
+   "position": "FWD",
+   "age": 25,
+   "number": 19,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 50,
+    "accel": 55,
+    "agility": 54,
+    "control": 60,
+    "passing": 50,
+    "shooting": 61,
+    "heading": 55,
+    "tackling": 39,
+    "positioning": 49,
+    "reactions": 53,
+    "stamina": 51,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "W. Al-Abdan",
+   "position": "FWD",
+   "age": 25,
+   "number": 20,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 59,
+    "accel": 60,
+    "agility": 50,
+    "control": 59,
+    "passing": 57,
+    "shooting": 62,
+    "heading": 45,
+    "tackling": 42,
+    "positioning": 53,
+    "reactions": 54,
+    "stamina": 60,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "O. Al-Fahadi",
+   "position": "FWD",
+   "age": 33,
+   "number": 21,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 56,
+    "accel": 54,
+    "agility": 53,
+    "control": 62,
+    "passing": 62,
+    "shooting": 67,
+    "heading": 59,
+    "tackling": 29,
+    "positioning": 52,
+    "reactions": 54,
+    "stamina": 54,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "N. Al-Najdi",
+   "position": "GK",
+   "age": 24,
+   "number": 22,
+   "nationality": "Saudi Arabia",
+   "stats": {
+    "pace": 35,
+    "accel": 34,
+    "agility": 43,
+    "control": 35,
+    "passing": 37,
+    "shooting": 18,
+    "heading": 47,
+    "tackling": 26,
+    "positioning": 51,
+    "reactions": 49,
+    "stamina": 51,
+    "keeping": 53
+   }
+  }
+ ]
+}

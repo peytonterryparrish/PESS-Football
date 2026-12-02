@@ -60,7 +60,7 @@ namespace PF
 		return true;
 	}
 
-	UTexture2D* MakeTexture(const TArray<uint8>& Raw, int32 Wd, int32 Ht, bool bSRGB, bool bSmooth)
+	UTexture2D* MakeTexture(const TArray<uint8>& Raw, int32 Wd, int32 Ht, bool bSRGB, bool bSmooth, bool bMips)
 	{
 		if (Raw.Num() < Wd * Ht * 4) return nullptr;
 		UTexture2D* T = UTexture2D::CreateTransient(Wd, Ht, PF_B8G8R8A8);
@@ -73,15 +73,46 @@ namespace PF
 		void* Dst = T->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE);
 		FMemory::Memcpy(Dst, Raw.GetData(), Wd * Ht * 4);
 		T->GetPlatformData()->Mips[0].BulkData.Unlock();
+		if (bMips)
+		{
+			// v0.12: box-filtered mips, colours weighted by alpha so transparent texels don't darken the edges
+			T->Filter = TF_Trilinear;
+			TArray<uint8> Src = Raw; int32 W = Wd, H = Ht;
+			while (W > 1 && H > 1 && T->GetPlatformData()->Mips.Num() < 7)
+			{
+				const int32 W2 = W / 2, H2 = H / 2;
+				TArray<uint8> Out; Out.SetNumUninitialized(W2 * H2 * 4);
+				for (int32 y = 0; y < H2; ++y)
+					for (int32 x = 0; x < W2; ++x)
+					{
+						int32 Sum[3] = { 0, 0, 0 }, A = 0;
+						for (int32 k = 0; k < 4; ++k)
+						{
+							const uint8* Q = &Src[((y * 2 + (k >> 1)) * W + x * 2 + (k & 1)) * 4];
+							const int32 Al = Q[3]; A += Al;
+							for (int32 c = 0; c < 3; ++c) Sum[c] += Q[c] * Al;
+						}
+						uint8* D = &Out[(y * W2 + x) * 4];
+						for (int32 c = 0; c < 3; ++c) D[c] = A > 0 ? uint8(Sum[c] / A) : Src[((y * 2) * W + x * 2) * 4 + c];
+						D[3] = uint8(A / 4);
+					}
+				FTexture2DMipMap* M = new FTexture2DMipMap(W2, H2, 1);
+				T->GetPlatformData()->Mips.Add(M);
+				void* Md = (M->BulkData.Lock(LOCK_READ_WRITE), M->BulkData.Realloc(int64(W2) * H2 * 4));
+				FMemory::Memcpy(Md, Out.GetData(), W2 * H2 * 4);
+				M->BulkData.Unlock();
+				Src = MoveTemp(Out); W = W2; H = H2;
+			}
+		}
 		T->UpdateResource();
 		return T;
 	}
 
-	UTexture2D* LoadTexture(const FString& Rel, bool bSRGB, bool bSmooth)
+	UTexture2D* LoadTexture(const FString& Rel, bool bSRGB, bool bSmooth, bool bMips)
 	{
 		TArray<uint8> Raw; int32 Wd = 0, Ht = 0;
 		if (!LoadPngRaw(Rel, Raw, Wd, Ht)) return nullptr;
-		return MakeTexture(Raw, Wd, Ht, bSRGB, bSmooth);
+		return MakeTexture(Raw, Wd, Ht, bSRGB, bSmooth, bMips);
 	}
 }
 

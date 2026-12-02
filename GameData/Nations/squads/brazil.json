@@ -1,0 +1,468 @@
+{
+ "club": "brazil",
+ "formation": "4-4-2",
+ "players": [
+  {
+   "name": "T. Pitanga",
+   "position": "GK",
+   "age": 32,
+   "number": 1,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 66,
+    "accel": 68,
+    "agility": 84,
+    "control": 60,
+    "passing": 64,
+    "shooting": 46,
+    "heading": 69,
+    "tackling": 58,
+    "positioning": 82,
+    "reactions": 82,
+    "stamina": 78,
+    "keeping": 85
+   }
+  },
+  {
+   "name": "F. Sabia",
+   "position": "DEF",
+   "age": 33,
+   "number": 2,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 80,
+    "accel": 76,
+    "agility": 79,
+    "control": 79,
+    "passing": 84,
+    "shooting": 67,
+    "heading": 88,
+    "tackling": 89,
+    "positioning": 84,
+    "reactions": 78,
+    "stamina": 74,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "D. Lacerda",
+   "position": "DEF",
+   "age": 30,
+   "number": 3,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 72,
+    "accel": 78,
+    "agility": 68,
+    "control": 67,
+    "passing": 75,
+    "shooting": 66,
+    "heading": 80,
+    "tackling": 79,
+    "positioning": 69,
+    "reactions": 74,
+    "stamina": 71,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "R. Andarilho",
+   "position": "DEF",
+   "age": 23,
+   "number": 4,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 74,
+    "accel": 66,
+    "agility": 74,
+    "control": 66,
+    "passing": 66,
+    "shooting": 52,
+    "heading": 77,
+    "tackling": 83,
+    "positioning": 78,
+    "reactions": 82,
+    "stamina": 82,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "E. Mourao",
+   "position": "DEF",
+   "age": 33,
+   "number": 5,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 78,
+    "accel": 76,
+    "agility": 75,
+    "control": 75,
+    "passing": 70,
+    "shooting": 66,
+    "heading": 89,
+    "tackling": 79,
+    "positioning": 81,
+    "reactions": 73,
+    "stamina": 82,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "W. Oitica",
+   "position": "MID",
+   "age": 32,
+   "number": 6,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 76,
+    "accel": 76,
+    "agility": 78,
+    "control": 72,
+    "passing": 84,
+    "shooting": 80,
+    "heading": 71,
+    "tackling": 72,
+    "positioning": 79,
+    "reactions": 63,
+    "stamina": 84,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "T. Figueira",
+   "position": "MID",
+   "age": 34,
+   "number": 7,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 73,
+    "accel": 82,
+    "agility": 86,
+    "control": 90,
+    "passing": 90,
+    "shooting": 77,
+    "heading": 79,
+    "tackling": 77,
+    "positioning": 81,
+    "reactions": 76,
+    "stamina": 76,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "N. Quaresma",
+   "position": "MID",
+   "age": 31,
+   "number": 8,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 74,
+    "accel": 82,
+    "agility": 73,
+    "control": 76,
+    "passing": 82,
+    "shooting": 73,
+    "heading": 70,
+    "tackling": 77,
+    "positioning": 74,
+    "reactions": 74,
+    "stamina": 72,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "C. Xavante",
+   "position": "MID",
+   "age": 23,
+   "number": 9,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 85,
+    "accel": 76,
+    "agility": 84,
+    "control": 77,
+    "passing": 78,
+    "shooting": 72,
+    "heading": 83,
+    "tackling": 79,
+    "positioning": 80,
+    "reactions": 85,
+    "stamina": 85,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "N. Tavora",
+   "position": "FWD",
+   "age": 31,
+   "number": 10,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 88,
+    "accel": 88,
+    "agility": 90,
+    "control": 91,
+    "passing": 88,
+    "shooting": 94,
+    "heading": 87,
+    "tackling": 65,
+    "positioning": 92,
+    "reactions": 92,
+    "stamina": 94,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "W. Itapua",
+   "position": "FWD",
+   "age": 20,
+   "number": 11,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 79,
+    "accel": 78,
+    "agility": 72,
+    "control": 81,
+    "passing": 75,
+    "shooting": 94,
+    "heading": 85,
+    "tackling": 51,
+    "positioning": 70,
+    "reactions": 74,
+    "stamina": 78,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "F. Candeia",
+   "position": "GK",
+   "age": 23,
+   "number": 12,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 63,
+    "accel": 57,
+    "agility": 72,
+    "control": 58,
+    "passing": 66,
+    "shooting": 34,
+    "heading": 66,
+    "tackling": 46,
+    "positioning": 72,
+    "reactions": 83,
+    "stamina": 68,
+    "keeping": 77
+   }
+  },
+  {
+   "name": "N. Nogueira",
+   "position": "DEF",
+   "age": 26,
+   "number": 13,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 68,
+    "accel": 77,
+    "agility": 68,
+    "control": 65,
+    "passing": 68,
+    "shooting": 55,
+    "heading": 75,
+    "tackling": 73,
+    "positioning": 69,
+    "reactions": 74,
+    "stamina": 59,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "N. Bezerra",
+   "position": "DEF",
+   "age": 26,
+   "number": 14,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 70,
+    "accel": 72,
+    "agility": 73,
+    "control": 60,
+    "passing": 68,
+    "shooting": 50,
+    "heading": 79,
+    "tackling": 87,
+    "positioning": 59,
+    "reactions": 69,
+    "stamina": 66,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "M. Rezende",
+   "position": "DEF",
+   "age": 31,
+   "number": 15,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 75,
+    "accel": 79,
+    "agility": 75,
+    "control": 65,
+    "passing": 75,
+    "shooting": 61,
+    "heading": 78,
+    "tackling": 91,
+    "positioning": 71,
+    "reactions": 68,
+    "stamina": 72,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "N. Drumond",
+   "position": "MID",
+   "age": 19,
+   "number": 16,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 70,
+    "accel": 64,
+    "agility": 65,
+    "control": 73,
+    "passing": 70,
+    "shooting": 70,
+    "heading": 60,
+    "tackling": 64,
+    "positioning": 75,
+    "reactions": 64,
+    "stamina": 70,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "E. Urubatan",
+   "position": "MID",
+   "age": 19,
+   "number": 17,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 78,
+    "accel": 66,
+    "agility": 62,
+    "control": 68,
+    "passing": 63,
+    "shooting": 70,
+    "heading": 64,
+    "tackling": 63,
+    "positioning": 64,
+    "reactions": 68,
+    "stamina": 65,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "W. Vasques",
+   "position": "MID",
+   "age": 33,
+   "number": 18,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 65,
+    "accel": 65,
+    "agility": 74,
+    "control": 71,
+    "passing": 78,
+    "shooting": 70,
+    "heading": 62,
+    "tackling": 74,
+    "positioning": 78,
+    "reactions": 70,
+    "stamina": 71,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "F. Zanoni",
+   "position": "FWD",
+   "age": 34,
+   "number": 19,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 67,
+    "accel": 73,
+    "agility": 70,
+    "control": 68,
+    "passing": 62,
+    "shooting": 81,
+    "heading": 69,
+    "tackling": 49,
+    "positioning": 66,
+    "reactions": 69,
+    "stamina": 71,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "F. Jatoba",
+   "position": "FWD",
+   "age": 32,
+   "number": 20,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 81,
+    "accel": 82,
+    "agility": 77,
+    "control": 74,
+    "passing": 63,
+    "shooting": 79,
+    "heading": 76,
+    "tackling": 56,
+    "positioning": 82,
+    "reactions": 75,
+    "stamina": 74,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "F. Espindola",
+   "position": "FWD",
+   "age": 22,
+   "number": 21,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 71,
+    "accel": 70,
+    "agility": 64,
+    "control": 78,
+    "passing": 77,
+    "shooting": 70,
+    "heading": 68,
+    "tackling": 48,
+    "positioning": 69,
+    "reactions": 65,
+    "stamina": 64,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "V. Guimar",
+   "position": "GK",
+   "age": 30,
+   "number": 22,
+   "nationality": "Brazil",
+   "stats": {
+    "pace": 49,
+    "accel": 47,
+    "agility": 59,
+    "control": 53,
+    "passing": 62,
+    "shooting": 36,
+    "heading": 54,
+    "tackling": 38,
+    "positioning": 74,
+    "reactions": 72,
+    "stamina": 65,
+    "keeping": 67
+   }
+  }
+ ]
+}

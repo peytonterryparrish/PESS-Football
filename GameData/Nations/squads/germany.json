@@ -1,0 +1,468 @@
+{
+ "club": "germany",
+ "formation": "5-3-2",
+ "players": [
+  {
+   "name": "H. Eisenbach",
+   "position": "GK",
+   "age": 20,
+   "number": 1,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 63,
+    "accel": 57,
+    "agility": 81,
+    "control": 55,
+    "passing": 70,
+    "shooting": 46,
+    "heading": 72,
+    "tackling": 53,
+    "positioning": 72,
+    "reactions": 73,
+    "stamina": 77,
+    "keeping": 77
+   }
+  },
+  {
+   "name": "M. Rosenthal",
+   "position": "DEF",
+   "age": 23,
+   "number": 2,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 77,
+    "accel": 82,
+    "agility": 71,
+    "control": 64,
+    "passing": 76,
+    "shooting": 66,
+    "heading": 83,
+    "tackling": 89,
+    "positioning": 73,
+    "reactions": 72,
+    "stamina": 78,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "G. Pfefferkorn",
+   "position": "DEF",
+   "age": 27,
+   "number": 3,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 78,
+    "accel": 67,
+    "agility": 64,
+    "control": 64,
+    "passing": 67,
+    "shooting": 66,
+    "heading": 79,
+    "tackling": 84,
+    "positioning": 73,
+    "reactions": 77,
+    "stamina": 73,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "M. Schwarzwald",
+   "position": "DEF",
+   "age": 19,
+   "number": 4,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 62,
+    "accel": 74,
+    "agility": 76,
+    "control": 62,
+    "passing": 77,
+    "shooting": 61,
+    "heading": 76,
+    "tackling": 84,
+    "positioning": 72,
+    "reactions": 73,
+    "stamina": 71,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "B. Immergrun",
+   "position": "DEF",
+   "age": 28,
+   "number": 5,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 77,
+    "accel": 74,
+    "agility": 68,
+    "control": 72,
+    "passing": 75,
+    "shooting": 65,
+    "heading": 76,
+    "tackling": 82,
+    "positioning": 74,
+    "reactions": 71,
+    "stamina": 85,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "T. Dornbusch",
+   "position": "DEF",
+   "age": 31,
+   "number": 6,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 69,
+    "accel": 72,
+    "agility": 72,
+    "control": 63,
+    "passing": 58,
+    "shooting": 57,
+    "heading": 78,
+    "tackling": 69,
+    "positioning": 77,
+    "reactions": 70,
+    "stamina": 77,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "F. Tannenberg",
+   "position": "MID",
+   "age": 27,
+   "number": 7,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 70,
+    "accel": 76,
+    "agility": 68,
+    "control": 72,
+    "passing": 78,
+    "shooting": 73,
+    "heading": 62,
+    "tackling": 70,
+    "positioning": 74,
+    "reactions": 78,
+    "stamina": 77,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "U. Jungblut",
+   "position": "MID",
+   "age": 30,
+   "number": 8,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 75,
+    "accel": 74,
+    "agility": 79,
+    "control": 76,
+    "passing": 81,
+    "shooting": 76,
+    "heading": 69,
+    "tackling": 72,
+    "positioning": 74,
+    "reactions": 76,
+    "stamina": 76,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "P. Voglsang",
+   "position": "MID",
+   "age": 33,
+   "number": 9,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 74,
+    "accel": 83,
+    "agility": 83,
+    "control": 88,
+    "passing": 86,
+    "shooting": 94,
+    "heading": 86,
+    "tackling": 87,
+    "positioning": 84,
+    "reactions": 86,
+    "stamina": 78,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "B. Osterkamp",
+   "position": "FWD",
+   "age": 23,
+   "number": 10,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 74,
+    "accel": 81,
+    "agility": 78,
+    "control": 76,
+    "passing": 72,
+    "shooting": 78,
+    "heading": 70,
+    "tackling": 58,
+    "positioning": 78,
+    "reactions": 72,
+    "stamina": 71,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "U. Mohrenfeld",
+   "position": "FWD",
+   "age": 29,
+   "number": 11,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 84,
+    "accel": 79,
+    "agility": 90,
+    "control": 89,
+    "passing": 80,
+    "shooting": 98,
+    "heading": 82,
+    "tackling": 61,
+    "positioning": 83,
+    "reactions": 84,
+    "stamina": 87,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "A. Uhlenbrock",
+   "position": "GK",
+   "age": 26,
+   "number": 12,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 51,
+    "accel": 57,
+    "agility": 70,
+    "control": 57,
+    "passing": 57,
+    "shooting": 34,
+    "heading": 58,
+    "tackling": 38,
+    "positioning": 60,
+    "reactions": 65,
+    "stamina": 61,
+    "keeping": 75
+   }
+  },
+  {
+   "name": "R. Ziegenhals",
+   "position": "DEF",
+   "age": 31,
+   "number": 13,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 69,
+    "accel": 69,
+    "agility": 67,
+    "control": 65,
+    "passing": 61,
+    "shooting": 61,
+    "heading": 70,
+    "tackling": 83,
+    "positioning": 71,
+    "reactions": 73,
+    "stamina": 66,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "C. Lindenau",
+   "position": "DEF",
+   "age": 34,
+   "number": 14,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 63,
+    "accel": 70,
+    "agility": 56,
+    "control": 65,
+    "passing": 59,
+    "shooting": 48,
+    "heading": 72,
+    "tackling": 80,
+    "positioning": 70,
+    "reactions": 65,
+    "stamina": 65,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "H. Nachtigall",
+   "position": "MID",
+   "age": 34,
+   "number": 15,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 78,
+    "accel": 73,
+    "agility": 72,
+    "control": 70,
+    "passing": 75,
+    "shooting": 73,
+    "heading": 68,
+    "tackling": 60,
+    "positioning": 70,
+    "reactions": 76,
+    "stamina": 66,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "U. Ackermann",
+   "position": "MID",
+   "age": 32,
+   "number": 16,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 71,
+    "accel": 70,
+    "agility": 72,
+    "control": 70,
+    "passing": 72,
+    "shooting": 71,
+    "heading": 69,
+    "tackling": 71,
+    "positioning": 68,
+    "reactions": 76,
+    "stamina": 73,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "D. Falkenrath",
+   "position": "MID",
+   "age": 30,
+   "number": 17,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 65,
+    "accel": 62,
+    "agility": 68,
+    "control": 64,
+    "passing": 72,
+    "shooting": 60,
+    "heading": 70,
+    "tackling": 70,
+    "positioning": 65,
+    "reactions": 64,
+    "stamina": 67,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "O. Birkenfeld",
+   "position": "MID",
+   "age": 31,
+   "number": 18,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 57,
+    "accel": 65,
+    "agility": 63,
+    "control": 69,
+    "passing": 71,
+    "shooting": 70,
+    "heading": 66,
+    "tackling": 64,
+    "positioning": 65,
+    "reactions": 61,
+    "stamina": 62,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "R. Grunewald",
+   "position": "FWD",
+   "age": 20,
+   "number": 19,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 69,
+    "accel": 69,
+    "agility": 70,
+    "control": 66,
+    "passing": 55,
+    "shooting": 71,
+    "heading": 69,
+    "tackling": 54,
+    "positioning": 70,
+    "reactions": 75,
+    "stamina": 70,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "D. Hohenfels",
+   "position": "FWD",
+   "age": 22,
+   "number": 20,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 80,
+    "accel": 76,
+    "agility": 68,
+    "control": 77,
+    "passing": 64,
+    "shooting": 77,
+    "heading": 67,
+    "tackling": 53,
+    "positioning": 69,
+    "reactions": 75,
+    "stamina": 72,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "M. Kaltenbach",
+   "position": "FWD",
+   "age": 34,
+   "number": 21,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 72,
+    "accel": 66,
+    "agility": 64,
+    "control": 80,
+    "passing": 57,
+    "shooting": 78,
+    "heading": 68,
+    "tackling": 53,
+    "positioning": 72,
+    "reactions": 71,
+    "stamina": 61,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "S. Winterfeld",
+   "position": "GK",
+   "age": 25,
+   "number": 22,
+   "nationality": "Germany",
+   "stats": {
+    "pace": 46,
+    "accel": 54,
+    "agility": 64,
+    "control": 51,
+    "passing": 61,
+    "shooting": 29,
+    "heading": 55,
+    "tackling": 37,
+    "positioning": 62,
+    "reactions": 64,
+    "stamina": 65,
+    "keeping": 69
+   }
+  }
+ ]
+}

@@ -1,0 +1,468 @@
+{
+ "club": "mexico",
+ "formation": "4-4-2",
+ "players": [
+  {
+   "name": "O. Velarde",
+   "position": "GK",
+   "age": 27,
+   "number": 1,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 53,
+    "accel": 57,
+    "agility": 62,
+    "control": 60,
+    "passing": 69,
+    "shooting": 39,
+    "heading": 64,
+    "tackling": 39,
+    "positioning": 73,
+    "reactions": 70,
+    "stamina": 60,
+    "keeping": 76
+   }
+  },
+  {
+   "name": "J. Montemayor",
+   "position": "DEF",
+   "age": 20,
+   "number": 2,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 71,
+    "accel": 68,
+    "agility": 61,
+    "control": 69,
+    "passing": 61,
+    "shooting": 55,
+    "heading": 75,
+    "tackling": 75,
+    "positioning": 76,
+    "reactions": 65,
+    "stamina": 71,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "H. Uribarri",
+   "position": "DEF",
+   "age": 19,
+   "number": 3,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 66,
+    "accel": 74,
+    "agility": 58,
+    "control": 54,
+    "passing": 69,
+    "shooting": 51,
+    "heading": 75,
+    "tackling": 82,
+    "positioning": 76,
+    "reactions": 69,
+    "stamina": 73,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "F. Navarrete",
+   "position": "DEF",
+   "age": 34,
+   "number": 4,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 63,
+    "accel": 69,
+    "agility": 73,
+    "control": 68,
+    "passing": 66,
+    "shooting": 55,
+    "heading": 77,
+    "tackling": 85,
+    "positioning": 69,
+    "reactions": 64,
+    "stamina": 70,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "A. Jaramillo",
+   "position": "DEF",
+   "age": 31,
+   "number": 5,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 66,
+    "accel": 84,
+    "agility": 65,
+    "control": 73,
+    "passing": 73,
+    "shooting": 58,
+    "heading": 76,
+    "tackling": 81,
+    "positioning": 71,
+    "reactions": 75,
+    "stamina": 71,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "J. Renteria",
+   "position": "MID",
+   "age": 23,
+   "number": 6,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 72,
+    "accel": 67,
+    "agility": 71,
+    "control": 61,
+    "passing": 68,
+    "shooting": 62,
+    "heading": 54,
+    "tackling": 63,
+    "positioning": 66,
+    "reactions": 65,
+    "stamina": 67,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "F. Anahuac",
+   "position": "MID",
+   "age": 26,
+   "number": 7,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 67,
+    "accel": 71,
+    "agility": 65,
+    "control": 72,
+    "passing": 66,
+    "shooting": 58,
+    "heading": 70,
+    "tackling": 61,
+    "positioning": 71,
+    "reactions": 65,
+    "stamina": 67,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "J. Lizarraga",
+   "position": "MID",
+   "age": 23,
+   "number": 8,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 71,
+    "accel": 74,
+    "agility": 77,
+    "control": 71,
+    "passing": 69,
+    "shooting": 65,
+    "heading": 66,
+    "tackling": 72,
+    "positioning": 61,
+    "reactions": 70,
+    "stamina": 70,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "C. Figueroa",
+   "position": "MID",
+   "age": 24,
+   "number": 9,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 84,
+    "accel": 73,
+    "agility": 67,
+    "control": 77,
+    "passing": 76,
+    "shooting": 66,
+    "heading": 70,
+    "tackling": 70,
+    "positioning": 76,
+    "reactions": 74,
+    "stamina": 69,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "E. Tehuacan",
+   "position": "FWD",
+   "age": 22,
+   "number": 10,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 81,
+    "accel": 83,
+    "agility": 87,
+    "control": 74,
+    "passing": 74,
+    "shooting": 78,
+    "heading": 81,
+    "tackling": 65,
+    "positioning": 77,
+    "reactions": 63,
+    "stamina": 76,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "D. Pedraza",
+   "position": "FWD",
+   "age": 20,
+   "number": 11,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 73,
+    "accel": 79,
+    "agility": 73,
+    "control": 76,
+    "passing": 72,
+    "shooting": 81,
+    "heading": 67,
+    "tackling": 44,
+    "positioning": 73,
+    "reactions": 73,
+    "stamina": 70,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "F. Xochitl",
+   "position": "GK",
+   "age": 30,
+   "number": 12,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 43,
+    "accel": 58,
+    "agility": 53,
+    "control": 45,
+    "passing": 55,
+    "shooting": 22,
+    "heading": 55,
+    "tackling": 34,
+    "positioning": 64,
+    "reactions": 61,
+    "stamina": 62,
+    "keeping": 74
+   }
+  },
+  {
+   "name": "L. Izquierdo",
+   "position": "DEF",
+   "age": 34,
+   "number": 13,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 56,
+    "accel": 56,
+    "agility": 55,
+    "control": 54,
+    "passing": 65,
+    "shooting": 48,
+    "heading": 72,
+    "tackling": 65,
+    "positioning": 60,
+    "reactions": 65,
+    "stamina": 54,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "S. Huizar",
+   "position": "DEF",
+   "age": 21,
+   "number": 14,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 66,
+    "accel": 59,
+    "agility": 60,
+    "control": 49,
+    "passing": 60,
+    "shooting": 51,
+    "heading": 65,
+    "tackling": 68,
+    "positioning": 67,
+    "reactions": 67,
+    "stamina": 66,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "H. Cardenal",
+   "position": "DEF",
+   "age": 22,
+   "number": 15,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 66,
+    "accel": 63,
+    "agility": 50,
+    "control": 56,
+    "passing": 53,
+    "shooting": 55,
+    "heading": 61,
+    "tackling": 74,
+    "positioning": 64,
+    "reactions": 62,
+    "stamina": 57,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "E. Orozco",
+   "position": "MID",
+   "age": 33,
+   "number": 16,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 66,
+    "accel": 60,
+    "agility": 60,
+    "control": 60,
+    "passing": 69,
+    "shooting": 63,
+    "heading": 58,
+    "tackling": 68,
+    "positioning": 64,
+    "reactions": 61,
+    "stamina": 72,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "I. Barrientos",
+   "position": "MID",
+   "age": 31,
+   "number": 17,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 67,
+    "accel": 57,
+    "agility": 64,
+    "control": 67,
+    "passing": 75,
+    "shooting": 58,
+    "heading": 61,
+    "tackling": 58,
+    "positioning": 65,
+    "reactions": 64,
+    "stamina": 68,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "F. Escamilla",
+   "position": "MID",
+   "age": 33,
+   "number": 18,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 57,
+    "accel": 53,
+    "agility": 58,
+    "control": 60,
+    "passing": 65,
+    "shooting": 55,
+    "heading": 50,
+    "tackling": 55,
+    "positioning": 60,
+    "reactions": 60,
+    "stamina": 57,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "F. Quezada",
+   "position": "FWD",
+   "age": 33,
+   "number": 19,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 69,
+    "accel": 64,
+    "agility": 72,
+    "control": 66,
+    "passing": 55,
+    "shooting": 73,
+    "heading": 62,
+    "tackling": 40,
+    "positioning": 56,
+    "reactions": 58,
+    "stamina": 58,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "R. Zaragoza",
+   "position": "FWD",
+   "age": 24,
+   "number": 20,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 67,
+    "accel": 70,
+    "agility": 69,
+    "control": 69,
+    "passing": 63,
+    "shooting": 74,
+    "heading": 56,
+    "tackling": 53,
+    "positioning": 63,
+    "reactions": 66,
+    "stamina": 63,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "R. Guadarrama",
+   "position": "FWD",
+   "age": 30,
+   "number": 21,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 62,
+    "accel": 60,
+    "agility": 64,
+    "control": 65,
+    "passing": 60,
+    "shooting": 71,
+    "heading": 60,
+    "tackling": 48,
+    "positioning": 62,
+    "reactions": 65,
+    "stamina": 57,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "E. Saldivar",
+   "position": "GK",
+   "age": 29,
+   "number": 22,
+   "nationality": "Mexico",
+   "stats": {
+    "pace": 40,
+    "accel": 50,
+    "agility": 49,
+    "control": 50,
+    "passing": 50,
+    "shooting": 27,
+    "heading": 47,
+    "tackling": 32,
+    "positioning": 61,
+    "reactions": 68,
+    "stamina": 55,
+    "keeping": 70
+   }
+  }
+ ]
+}

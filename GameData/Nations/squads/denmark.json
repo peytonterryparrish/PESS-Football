@@ -1,0 +1,468 @@
+{
+ "club": "denmark",
+ "formation": "4-4-2",
+ "players": [
+  {
+   "name": "G. Dybvad",
+   "position": "GK",
+   "age": 31,
+   "number": 1,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 57,
+    "accel": 62,
+    "agility": 74,
+    "control": 49,
+    "passing": 76,
+    "shooting": 42,
+    "heading": 62,
+    "tackling": 41,
+    "positioning": 70,
+    "reactions": 78,
+    "stamina": 70,
+    "keeping": 75
+   }
+  },
+  {
+   "name": "R. Skovgaard",
+   "position": "DEF",
+   "age": 31,
+   "number": 2,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 72,
+    "accel": 65,
+    "agility": 63,
+    "control": 60,
+    "passing": 70,
+    "shooting": 59,
+    "heading": 80,
+    "tackling": 84,
+    "positioning": 70,
+    "reactions": 76,
+    "stamina": 65,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "C. Hvidberg",
+   "position": "DEF",
+   "age": 34,
+   "number": 3,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 78,
+    "accel": 68,
+    "agility": 64,
+    "control": 71,
+    "passing": 65,
+    "shooting": 65,
+    "heading": 69,
+    "tackling": 82,
+    "positioning": 73,
+    "reactions": 77,
+    "stamina": 81,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "T. Ravnsborg",
+   "position": "DEF",
+   "age": 21,
+   "number": 4,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 61,
+    "accel": 73,
+    "agility": 70,
+    "control": 57,
+    "passing": 65,
+    "shooting": 60,
+    "heading": 74,
+    "tackling": 76,
+    "positioning": 68,
+    "reactions": 72,
+    "stamina": 75,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "A. Overgaard",
+   "position": "DEF",
+   "age": 24,
+   "number": 5,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 68,
+    "accel": 71,
+    "agility": 67,
+    "control": 65,
+    "passing": 69,
+    "shooting": 55,
+    "heading": 78,
+    "tackling": 82,
+    "positioning": 75,
+    "reactions": 66,
+    "stamina": 76,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "M. Vestergreen",
+   "position": "MID",
+   "age": 30,
+   "number": 6,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 76,
+    "accel": 68,
+    "agility": 76,
+    "control": 77,
+    "passing": 80,
+    "shooting": 74,
+    "heading": 72,
+    "tackling": 73,
+    "positioning": 73,
+    "reactions": 72,
+    "stamina": 73,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "E. Kjeldgaard",
+   "position": "MID",
+   "age": 28,
+   "number": 7,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 69,
+    "accel": 70,
+    "agility": 67,
+    "control": 68,
+    "passing": 63,
+    "shooting": 60,
+    "heading": 62,
+    "tackling": 66,
+    "positioning": 70,
+    "reactions": 77,
+    "stamina": 71,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "F. Gammelgaard",
+   "position": "MID",
+   "age": 26,
+   "number": 8,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 70,
+    "accel": 67,
+    "agility": 72,
+    "control": 77,
+    "passing": 72,
+    "shooting": 77,
+    "heading": 62,
+    "tackling": 76,
+    "positioning": 69,
+    "reactions": 75,
+    "stamina": 69,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "H. Ostergreen",
+   "position": "MID",
+   "age": 27,
+   "number": 9,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 81,
+    "accel": 72,
+    "agility": 71,
+    "control": 78,
+    "passing": 91,
+    "shooting": 84,
+    "heading": 69,
+    "tackling": 82,
+    "positioning": 80,
+    "reactions": 78,
+    "stamina": 83,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "P. Noerregaard",
+   "position": "FWD",
+   "age": 33,
+   "number": 10,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 85,
+    "accel": 77,
+    "agility": 65,
+    "control": 71,
+    "passing": 66,
+    "shooting": 87,
+    "heading": 81,
+    "tackling": 65,
+    "positioning": 84,
+    "reactions": 76,
+    "stamina": 75,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "M. Isager",
+   "position": "FWD",
+   "age": 34,
+   "number": 11,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 81,
+    "accel": 82,
+    "agility": 80,
+    "control": 87,
+    "passing": 79,
+    "shooting": 90,
+    "heading": 80,
+    "tackling": 68,
+    "positioning": 79,
+    "reactions": 86,
+    "stamina": 72,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "E. Jernholm",
+   "position": "GK",
+   "age": 31,
+   "number": 12,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 54,
+    "accel": 53,
+    "agility": 78,
+    "control": 56,
+    "passing": 54,
+    "shooting": 38,
+    "heading": 58,
+    "tackling": 31,
+    "positioning": 64,
+    "reactions": 74,
+    "stamina": 68,
+    "keeping": 73
+   }
+  },
+  {
+   "name": "M. Birkeholm",
+   "position": "DEF",
+   "age": 24,
+   "number": 13,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 69,
+    "accel": 59,
+    "agility": 64,
+    "control": 62,
+    "passing": 57,
+    "shooting": 55,
+    "heading": 67,
+    "tackling": 65,
+    "positioning": 68,
+    "reactions": 64,
+    "stamina": 66,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "E. Aabenraa",
+   "position": "DEF",
+   "age": 20,
+   "number": 14,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 61,
+    "accel": 51,
+    "agility": 62,
+    "control": 53,
+    "passing": 60,
+    "shooting": 53,
+    "heading": 70,
+    "tackling": 65,
+    "positioning": 64,
+    "reactions": 66,
+    "stamina": 63,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "J. Egeskov",
+   "position": "DEF",
+   "age": 29,
+   "number": 15,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 63,
+    "accel": 57,
+    "agility": 63,
+    "control": 57,
+    "passing": 62,
+    "shooting": 50,
+    "heading": 75,
+    "tackling": 76,
+    "positioning": 55,
+    "reactions": 56,
+    "stamina": 55,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "F. Lindegaard",
+   "position": "MID",
+   "age": 19,
+   "number": 16,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 58,
+    "accel": 66,
+    "agility": 65,
+    "control": 64,
+    "passing": 76,
+    "shooting": 67,
+    "heading": 65,
+    "tackling": 59,
+    "positioning": 64,
+    "reactions": 67,
+    "stamina": 71,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "J. Winther",
+   "position": "MID",
+   "age": 31,
+   "number": 17,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 62,
+    "accel": 61,
+    "agility": 63,
+    "control": 69,
+    "passing": 75,
+    "shooting": 70,
+    "heading": 65,
+    "tackling": 59,
+    "positioning": 68,
+    "reactions": 65,
+    "stamina": 70,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "L. Fuglsang",
+   "position": "MID",
+   "age": 27,
+   "number": 18,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 61,
+    "accel": 61,
+    "agility": 63,
+    "control": 68,
+    "passing": 75,
+    "shooting": 58,
+    "heading": 59,
+    "tackling": 65,
+    "positioning": 67,
+    "reactions": 59,
+    "stamina": 67,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "N. Thorsager",
+   "position": "FWD",
+   "age": 31,
+   "number": 19,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 73,
+    "accel": 67,
+    "agility": 62,
+    "control": 68,
+    "passing": 63,
+    "shooting": 74,
+    "heading": 68,
+    "tackling": 50,
+    "positioning": 71,
+    "reactions": 70,
+    "stamina": 65,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "L. Uldall",
+   "position": "FWD",
+   "age": 28,
+   "number": 20,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 67,
+    "accel": 64,
+    "agility": 73,
+    "control": 62,
+    "passing": 66,
+    "shooting": 66,
+    "heading": 66,
+    "tackling": 46,
+    "positioning": 70,
+    "reactions": 67,
+    "stamina": 59,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "R. Bakkegaard",
+   "position": "FWD",
+   "age": 23,
+   "number": 21,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 73,
+    "accel": 70,
+    "agility": 74,
+    "control": 61,
+    "passing": 60,
+    "shooting": 71,
+    "heading": 64,
+    "tackling": 49,
+    "positioning": 56,
+    "reactions": 68,
+    "stamina": 63,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "P. Mosegaard",
+   "position": "GK",
+   "age": 19,
+   "number": 22,
+   "nationality": "Denmark",
+   "stats": {
+    "pace": 38,
+    "accel": 46,
+    "agility": 59,
+    "control": 42,
+    "passing": 55,
+    "shooting": 28,
+    "heading": 57,
+    "tackling": 34,
+    "positioning": 61,
+    "reactions": 60,
+    "stamina": 62,
+    "keeping": 61
+   }
+  }
+ ]
+}

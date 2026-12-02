@@ -1,0 +1,468 @@
+{
+ "club": "scotland",
+ "formation": "5-3-2",
+ "players": [
+  {
+   "name": "K. Carnegie",
+   "position": "GK",
+   "age": 23,
+   "number": 1,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 50,
+    "accel": 63,
+    "agility": 65,
+    "control": 53,
+    "passing": 56,
+    "shooting": 42,
+    "heading": 53,
+    "tackling": 34,
+    "positioning": 72,
+    "reactions": 67,
+    "stamina": 65,
+    "keeping": 61
+   }
+  },
+  {
+   "name": "D. Pitcairn",
+   "position": "DEF",
+   "age": 34,
+   "number": 2,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 64,
+    "accel": 69,
+    "agility": 60,
+    "control": 58,
+    "passing": 67,
+    "shooting": 56,
+    "heading": 65,
+    "tackling": 81,
+    "positioning": 71,
+    "reactions": 63,
+    "stamina": 58,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "B. Urquhart",
+   "position": "DEF",
+   "age": 31,
+   "number": 3,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 69,
+    "accel": 65,
+    "agility": 68,
+    "control": 58,
+    "passing": 67,
+    "shooting": 52,
+    "heading": 69,
+    "tackling": 72,
+    "positioning": 70,
+    "reactions": 58,
+    "stamina": 70,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "J. Tulloch",
+   "position": "DEF",
+   "age": 28,
+   "number": 4,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 69,
+    "accel": 66,
+    "agility": 63,
+    "control": 67,
+    "passing": 56,
+    "shooting": 45,
+    "heading": 78,
+    "tackling": 74,
+    "positioning": 64,
+    "reactions": 66,
+    "stamina": 69,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "S. Kinloch",
+   "position": "DEF",
+   "age": 29,
+   "number": 5,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 64,
+    "accel": 62,
+    "agility": 54,
+    "control": 49,
+    "passing": 62,
+    "shooting": 47,
+    "heading": 65,
+    "tackling": 71,
+    "positioning": 67,
+    "reactions": 55,
+    "stamina": 70,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "W. Lochhead",
+   "position": "DEF",
+   "age": 32,
+   "number": 6,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 62,
+    "accel": 58,
+    "agility": 69,
+    "control": 59,
+    "passing": 64,
+    "shooting": 42,
+    "heading": 66,
+    "tackling": 73,
+    "positioning": 67,
+    "reactions": 69,
+    "stamina": 62,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "C. Heriot",
+   "position": "MID",
+   "age": 33,
+   "number": 7,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 64,
+    "accel": 65,
+    "agility": 66,
+    "control": 59,
+    "passing": 79,
+    "shooting": 64,
+    "heading": 62,
+    "tackling": 67,
+    "positioning": 74,
+    "reactions": 65,
+    "stamina": 63,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "K. Nairn",
+   "position": "MID",
+   "age": 32,
+   "number": 8,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 72,
+    "accel": 61,
+    "agility": 71,
+    "control": 70,
+    "passing": 70,
+    "shooting": 66,
+    "heading": 61,
+    "tackling": 63,
+    "positioning": 68,
+    "reactions": 57,
+    "stamina": 64,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "W. Inverarity",
+   "position": "MID",
+   "age": 23,
+   "number": 9,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 69,
+    "accel": 55,
+    "agility": 61,
+    "control": 66,
+    "passing": 73,
+    "shooting": 61,
+    "heading": 55,
+    "tackling": 64,
+    "positioning": 69,
+    "reactions": 66,
+    "stamina": 63,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "R. Wemyss",
+   "position": "FWD",
+   "age": 32,
+   "number": 10,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 74,
+    "accel": 66,
+    "agility": 69,
+    "control": 64,
+    "passing": 69,
+    "shooting": 74,
+    "heading": 64,
+    "tackling": 50,
+    "positioning": 68,
+    "reactions": 60,
+    "stamina": 66,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "R. Rannoch",
+   "position": "FWD",
+   "age": 29,
+   "number": 11,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 79,
+    "accel": 88,
+    "agility": 80,
+    "control": 78,
+    "passing": 71,
+    "shooting": 87,
+    "heading": 86,
+    "tackling": 58,
+    "positioning": 79,
+    "reactions": 72,
+    "stamina": 73,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "D. Elphick",
+   "position": "GK",
+   "age": 27,
+   "number": 12,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 44,
+    "accel": 49,
+    "agility": 53,
+    "control": 44,
+    "passing": 58,
+    "shooting": 28,
+    "heading": 50,
+    "tackling": 35,
+    "positioning": 60,
+    "reactions": 69,
+    "stamina": 60,
+    "keeping": 72
+   }
+  },
+  {
+   "name": "K. Balgowan",
+   "position": "DEF",
+   "age": 22,
+   "number": 13,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 60,
+    "accel": 56,
+    "agility": 62,
+    "control": 57,
+    "passing": 47,
+    "shooting": 45,
+    "heading": 62,
+    "tackling": 65,
+    "positioning": 62,
+    "reactions": 53,
+    "stamina": 61,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "R. MacCorran",
+   "position": "DEF",
+   "age": 26,
+   "number": 14,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 56,
+    "accel": 55,
+    "agility": 60,
+    "control": 49,
+    "passing": 60,
+    "shooting": 52,
+    "heading": 62,
+    "tackling": 63,
+    "positioning": 59,
+    "reactions": 60,
+    "stamina": 60,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "D. Drummore",
+   "position": "MID",
+   "age": 28,
+   "number": 15,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 53,
+    "accel": 46,
+    "agility": 58,
+    "control": 58,
+    "passing": 59,
+    "shooting": 61,
+    "heading": 48,
+    "tackling": 56,
+    "positioning": 52,
+    "reactions": 54,
+    "stamina": 56,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "B. Farquhar",
+   "position": "MID",
+   "age": 34,
+   "number": 16,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 53,
+    "accel": 52,
+    "agility": 58,
+    "control": 58,
+    "passing": 61,
+    "shooting": 51,
+    "heading": 54,
+    "tackling": 52,
+    "positioning": 46,
+    "reactions": 54,
+    "stamina": 58,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "C. Ogilvie",
+   "position": "MID",
+   "age": 29,
+   "number": 17,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 59,
+    "accel": 61,
+    "agility": 65,
+    "control": 70,
+    "passing": 67,
+    "shooting": 54,
+    "heading": 52,
+    "tackling": 71,
+    "positioning": 56,
+    "reactions": 65,
+    "stamina": 62,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "B. MacAskill",
+   "position": "MID",
+   "age": 25,
+   "number": 18,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 57,
+    "accel": 49,
+    "agility": 55,
+    "control": 54,
+    "passing": 63,
+    "shooting": 59,
+    "heading": 51,
+    "tackling": 57,
+    "positioning": 61,
+    "reactions": 53,
+    "stamina": 58,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "W. Strachur",
+   "position": "FWD",
+   "age": 21,
+   "number": 19,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 48,
+    "accel": 56,
+    "agility": 54,
+    "control": 58,
+    "passing": 48,
+    "shooting": 59,
+    "heading": 55,
+    "tackling": 39,
+    "positioning": 58,
+    "reactions": 54,
+    "stamina": 55,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "F. Galbraith",
+   "position": "FWD",
+   "age": 26,
+   "number": 20,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 66,
+    "accel": 73,
+    "agility": 59,
+    "control": 66,
+    "passing": 54,
+    "shooting": 69,
+    "heading": 59,
+    "tackling": 43,
+    "positioning": 61,
+    "reactions": 59,
+    "stamina": 64,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "J. Jardine",
+   "position": "FWD",
+   "age": 19,
+   "number": 21,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 63,
+    "accel": 67,
+    "agility": 54,
+    "control": 58,
+    "passing": 52,
+    "shooting": 76,
+    "heading": 60,
+    "tackling": 46,
+    "positioning": 63,
+    "reactions": 64,
+    "stamina": 58,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "E. Abernethy",
+   "position": "GK",
+   "age": 28,
+   "number": 22,
+   "nationality": "Scotland",
+   "stats": {
+    "pace": 39,
+    "accel": 41,
+    "agility": 63,
+    "control": 46,
+    "passing": 55,
+    "shooting": 25,
+    "heading": 39,
+    "tackling": 35,
+    "positioning": 64,
+    "reactions": 60,
+    "stamina": 56,
+    "keeping": 58
+   }
+  }
+ ]
+}

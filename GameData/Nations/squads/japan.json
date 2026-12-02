@@ -1,0 +1,468 @@
+{
+ "club": "japan",
+ "formation": "5-3-2",
+ "players": [
+  {
+   "name": "M. Arashi",
+   "position": "GK",
+   "age": 33,
+   "number": 1,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 43,
+    "accel": 49,
+    "agility": 64,
+    "control": 54,
+    "passing": 59,
+    "shooting": 37,
+    "heading": 57,
+    "tackling": 39,
+    "positioning": 65,
+    "reactions": 63,
+    "stamina": 62,
+    "keeping": 67
+   }
+  },
+  {
+   "name": "T. Akizuki",
+   "position": "DEF",
+   "age": 31,
+   "number": 2,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 69,
+    "accel": 68,
+    "agility": 66,
+    "control": 73,
+    "passing": 68,
+    "shooting": 55,
+    "heading": 73,
+    "tackling": 82,
+    "positioning": 70,
+    "reactions": 74,
+    "stamina": 65,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "W. Kirishima",
+   "position": "DEF",
+   "age": 32,
+   "number": 3,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 60,
+    "accel": 62,
+    "agility": 58,
+    "control": 53,
+    "passing": 52,
+    "shooting": 46,
+    "heading": 64,
+    "tackling": 59,
+    "positioning": 67,
+    "reactions": 56,
+    "stamina": 64,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "W. Otowa",
+   "position": "DEF",
+   "age": 22,
+   "number": 4,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 59,
+    "accel": 54,
+    "agility": 62,
+    "control": 56,
+    "passing": 58,
+    "shooting": 47,
+    "heading": 67,
+    "tackling": 71,
+    "positioning": 52,
+    "reactions": 60,
+    "stamina": 71,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "M. Kurosawa",
+   "position": "DEF",
+   "age": 19,
+   "number": 5,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 70,
+    "accel": 57,
+    "agility": 67,
+    "control": 63,
+    "passing": 56,
+    "shooting": 58,
+    "heading": 67,
+    "tackling": 68,
+    "positioning": 56,
+    "reactions": 65,
+    "stamina": 60,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "H. Hoshino",
+   "position": "DEF",
+   "age": 27,
+   "number": 6,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 59,
+    "accel": 66,
+    "agility": 65,
+    "control": 59,
+    "passing": 60,
+    "shooting": 54,
+    "heading": 66,
+    "tackling": 72,
+    "positioning": 60,
+    "reactions": 62,
+    "stamina": 54,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "S. Natsuki",
+   "position": "MID",
+   "age": 33,
+   "number": 7,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 71,
+    "accel": 67,
+    "agility": 66,
+    "control": 65,
+    "passing": 73,
+    "shooting": 70,
+    "heading": 62,
+    "tackling": 71,
+    "positioning": 69,
+    "reactions": 66,
+    "stamina": 74,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "W. Fujikawa",
+   "position": "MID",
+   "age": 22,
+   "number": 8,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 60,
+    "accel": 69,
+    "agility": 62,
+    "control": 69,
+    "passing": 77,
+    "shooting": 61,
+    "heading": 56,
+    "tackling": 60,
+    "positioning": 63,
+    "reactions": 65,
+    "stamina": 71,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "H. Yukimura",
+   "position": "MID",
+   "age": 22,
+   "number": 9,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 65,
+    "accel": 65,
+    "agility": 68,
+    "control": 67,
+    "passing": 71,
+    "shooting": 65,
+    "heading": 57,
+    "tackling": 57,
+    "positioning": 67,
+    "reactions": 68,
+    "stamina": 70,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "J. Minazuki",
+   "position": "FWD",
+   "age": 22,
+   "number": 10,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 66,
+    "accel": 61,
+    "agility": 62,
+    "control": 58,
+    "passing": 68,
+    "shooting": 65,
+    "heading": 60,
+    "tackling": 44,
+    "positioning": 59,
+    "reactions": 60,
+    "stamina": 60,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "S. Sakuraba",
+   "position": "FWD",
+   "age": 28,
+   "number": 11,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 66,
+    "accel": 81,
+    "agility": 69,
+    "control": 72,
+    "passing": 76,
+    "shooting": 79,
+    "heading": 66,
+    "tackling": 51,
+    "positioning": 67,
+    "reactions": 77,
+    "stamina": 63,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "A. Shiranui",
+   "position": "GK",
+   "age": 30,
+   "number": 12,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 48,
+    "accel": 45,
+    "agility": 60,
+    "control": 40,
+    "passing": 48,
+    "shooting": 36,
+    "heading": 47,
+    "tackling": 41,
+    "positioning": 68,
+    "reactions": 58,
+    "stamina": 65,
+    "keeping": 67
+   }
+  },
+  {
+   "name": "E. Asagiri",
+   "position": "DEF",
+   "age": 26,
+   "number": 13,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 55,
+    "accel": 57,
+    "agility": 49,
+    "control": 53,
+    "passing": 51,
+    "shooting": 43,
+    "heading": 60,
+    "tackling": 61,
+    "positioning": 58,
+    "reactions": 55,
+    "stamina": 55,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "Y. Takigawa",
+   "position": "DEF",
+   "age": 22,
+   "number": 14,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 56,
+    "accel": 53,
+    "agility": 49,
+    "control": 44,
+    "passing": 50,
+    "shooting": 46,
+    "heading": 59,
+    "tackling": 68,
+    "positioning": 50,
+    "reactions": 57,
+    "stamina": 52,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "H. Hayasaka",
+   "position": "MID",
+   "age": 20,
+   "number": 15,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 59,
+    "accel": 54,
+    "agility": 62,
+    "control": 66,
+    "passing": 67,
+    "shooting": 54,
+    "heading": 55,
+    "tackling": 69,
+    "positioning": 57,
+    "reactions": 52,
+    "stamina": 70,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "J. Kazehaya",
+   "position": "MID",
+   "age": 31,
+   "number": 16,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 54,
+    "accel": 51,
+    "agility": 65,
+    "control": 56,
+    "passing": 68,
+    "shooting": 55,
+    "heading": 60,
+    "tackling": 47,
+    "positioning": 55,
+    "reactions": 55,
+    "stamina": 63,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "O. Izumida",
+   "position": "MID",
+   "age": 28,
+   "number": 17,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 62,
+    "accel": 59,
+    "agility": 60,
+    "control": 64,
+    "passing": 69,
+    "shooting": 55,
+    "heading": 51,
+    "tackling": 56,
+    "positioning": 57,
+    "reactions": 58,
+    "stamina": 50,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "O. Nagareya",
+   "position": "MID",
+   "age": 21,
+   "number": 18,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 55,
+    "accel": 56,
+    "agility": 60,
+    "control": 63,
+    "passing": 66,
+    "shooting": 40,
+    "heading": 52,
+    "tackling": 67,
+    "positioning": 56,
+    "reactions": 56,
+    "stamina": 51,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "I. Hinode",
+   "position": "FWD",
+   "age": 32,
+   "number": 19,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 56,
+    "accel": 64,
+    "agility": 62,
+    "control": 55,
+    "passing": 57,
+    "shooting": 54,
+    "heading": 52,
+    "tackling": 42,
+    "positioning": 54,
+    "reactions": 48,
+    "stamina": 51,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "E. Yamabuki",
+   "position": "FWD",
+   "age": 19,
+   "number": 20,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 62,
+    "accel": 58,
+    "agility": 60,
+    "control": 65,
+    "passing": 52,
+    "shooting": 74,
+    "heading": 56,
+    "tackling": 36,
+    "positioning": 55,
+    "reactions": 51,
+    "stamina": 67,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "O. Tsukishiro",
+   "position": "FWD",
+   "age": 19,
+   "number": 21,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 64,
+    "accel": 56,
+    "agility": 63,
+    "control": 51,
+    "passing": 54,
+    "shooting": 72,
+    "heading": 67,
+    "tackling": 47,
+    "positioning": 64,
+    "reactions": 62,
+    "stamina": 51,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "R. Umezono",
+   "position": "GK",
+   "age": 29,
+   "number": 22,
+   "nationality": "Japan",
+   "stats": {
+    "pace": 50,
+    "accel": 42,
+    "agility": 46,
+    "control": 39,
+    "passing": 42,
+    "shooting": 19,
+    "heading": 46,
+    "tackling": 28,
+    "positioning": 55,
+    "reactions": 54,
+    "stamina": 55,
+    "keeping": 59
+   }
+  }
+ ]
+}

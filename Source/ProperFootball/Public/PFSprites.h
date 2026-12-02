@@ -47,6 +47,8 @@ struct FPFSpriteSet
 	int32 Cell = 96;
 	FVector2D Pivot = FVector2D(48, 88);   // feet, in cell pixels
 	FVector2D AtlasPx = FVector2D(1, 1);
+	float Texels = 1.f;           // v0.12: atlas texels per old sprite pixel (the man is 64 * Texels tall); > 1 = the owner's hi-res art
+	bool bStatic = false;         // v0.12: one still pose, no approved animation yet: drawn as it is, never turned, tilted or posed
 	bool bKitKeyed = false;       // kit pixels carry key colours that the sprite material recolours
 	TArray<uint8> Raw; int32 RawW = 0, RawH = 0;   // v0.10.3: officials keep their decoded atlas (the referee's change kit)
 	TMap<FName, FPFFrame> Frames; // "dir/pose"

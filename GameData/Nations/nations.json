@@ -1,0 +1,1380 @@
+{
+ "items": [
+  {
+   "id": "brazil",
+   "slug": "brazil",
+   "name": "Brazil",
+   "short": "BRA",
+   "group": "A",
+   "tier": 5,
+   "rating": 76,
+   "formation": "4-4-2",
+   "first_sticker": 1,
+   "kits": {
+    "home": {
+     "shirt": "#F8DC1C",
+     "trim": "#0A8A3C",
+     "shorts": "#1C4FC4",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#2450C8",
+     "trim": "#F8DC1C",
+     "shorts": "#1C4FC4",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#14603A",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#14603A",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#14603A",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#14603A",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/brazil.png",
+   "badge_small": "GameData/Nations/flags/brazil.png"
+  },
+  {
+   "id": "scotland",
+   "slug": "scotland",
+   "name": "Scotland",
+   "short": "SCO",
+   "group": "A",
+   "tier": 2,
+   "rating": 63,
+   "formation": "5-3-2",
+   "first_sticker": 23,
+   "kits": {
+    "home": {
+     "shirt": "#1B2550",
+     "trim": "#F4F4F4",
+     "shorts": "#F4F4F4",
+     "socks": "#1B2550",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F2C61E",
+     "trim": "#1B2550",
+     "shorts": "#F4F4F4",
+     "socks": "#1B2550",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#D8252C",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#D8252C",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#D8252C",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#D8252C",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/scotland.png",
+   "badge_small": "GameData/Nations/flags/scotland.png"
+  },
+  {
+   "id": "morocco",
+   "slug": "morocco",
+   "name": "Morocco",
+   "short": "MAR",
+   "group": "A",
+   "tier": 2,
+   "rating": 64,
+   "formation": "4-4-2",
+   "first_sticker": 45,
+   "kits": {
+    "home": {
+     "shirt": "#108A50",
+     "trim": "#D02030",
+     "shorts": "#D02030",
+     "socks": "#108A50",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#108A50",
+     "shorts": "#D02030",
+     "socks": "#108A50",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#28C0E8",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#28C0E8",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#28C0E8",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#28C0E8",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/morocco.png",
+   "badge_small": "GameData/Nations/flags/morocco.png"
+  },
+  {
+   "id": "norway",
+   "slug": "norway",
+   "name": "Norway",
+   "short": "NOR",
+   "group": "A",
+   "tier": 3,
+   "rating": 67,
+   "formation": "4-3-3",
+   "first_sticker": 67,
+   "kits": {
+    "home": {
+     "shirt": "#D42430",
+     "trim": "#F4F4F4",
+     "shorts": "#F4F4F4",
+     "socks": "#D42430",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#D42430",
+     "shorts": "#F4F4F4",
+     "socks": "#D42430",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#A8A8AC",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#A8A8AC",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#A8A8AC",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#A8A8AC",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/norway.png",
+   "badge_small": "GameData/Nations/flags/norway.png"
+  },
+  {
+   "id": "italy",
+   "slug": "italy",
+   "name": "Italy",
+   "short": "ITA",
+   "group": "B",
+   "tier": 5,
+   "rating": 74,
+   "formation": "4-4-2",
+   "first_sticker": 89,
+   "kits": {
+    "home": {
+     "shirt": "#1C50D0",
+     "trim": "#F4F4F4",
+     "shorts": "#F4F4F4",
+     "socks": "#1C50D0",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#1C50D0",
+     "shorts": "#F4F4F4",
+     "socks": "#1C50D0",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#A8A8AC",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#A8A8AC",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#A8A8AC",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#A8A8AC",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/italy.png",
+   "badge_small": "GameData/Nations/flags/italy.png"
+  },
+  {
+   "id": "chile",
+   "slug": "chile",
+   "name": "Chile",
+   "short": "CHI",
+   "group": "B",
+   "tier": 3,
+   "rating": 67,
+   "formation": "5-3-2",
+   "first_sticker": 111,
+   "kits": {
+    "home": {
+     "shirt": "#D02430",
+     "trim": "#1C4CB8",
+     "shorts": "#1C4CB8",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#D02430",
+     "shorts": "#1C4CB8",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#F0C818",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F0C818",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#F0C818",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F0C818",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/chile.png",
+   "badge_small": "GameData/Nations/flags/chile.png"
+  },
+  {
+   "id": "cameroon",
+   "slug": "cameroon",
+   "name": "Cameroon",
+   "short": "CMR",
+   "group": "B",
+   "tier": 2,
+   "rating": 64,
+   "formation": "4-4-2",
+   "first_sticker": 133,
+   "kits": {
+    "home": {
+     "shirt": "#14633A",
+     "trim": "#F0C818",
+     "shorts": "#D02430",
+     "socks": "#F0C818",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F0C818",
+     "trim": "#14633A",
+     "shorts": "#D02430",
+     "socks": "#F0C818",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#F08018",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F08018",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#F08018",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F08018",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/cameroon.png",
+   "badge_small": "GameData/Nations/flags/cameroon.png"
+  },
+  {
+   "id": "austria",
+   "slug": "austria",
+   "name": "Austria",
+   "short": "AUT",
+   "group": "B",
+   "tier": 2,
+   "rating": 64,
+   "formation": "5-3-2",
+   "first_sticker": 155,
+   "kits": {
+    "home": {
+     "shirt": "#F4F4F4",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#C42028",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#242424",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#242424",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#242424",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#242424",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/austria.png",
+   "badge_small": "GameData/Nations/flags/austria.png"
+  },
+  {
+   "id": "france",
+   "slug": "france",
+   "name": "France",
+   "short": "FRA",
+   "group": "C",
+   "tier": 5,
+   "rating": 75,
+   "formation": "4-3-3",
+   "first_sticker": 177,
+   "kits": {
+    "home": {
+     "shirt": "#2048C8",
+     "trim": "#F4F4F4",
+     "shorts": "#F4F4F4",
+     "socks": "#D42430",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#2048C8",
+     "shorts": "#F4F4F4",
+     "socks": "#D42430",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#F0C818",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F0C818",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#F0C818",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F0C818",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/france.png",
+   "badge_small": "GameData/Nations/flags/france.png"
+  },
+  {
+   "id": "south-africa",
+   "slug": "south-africa",
+   "name": "South Africa",
+   "short": "RSA",
+   "group": "C",
+   "tier": 1,
+   "rating": 60,
+   "formation": "4-4-2",
+   "first_sticker": 199,
+   "kits": {
+    "home": {
+     "shirt": "#F4F4F4",
+     "trim": "#F0B818",
+     "shorts": "#181818",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F0C018",
+     "trim": "#F0B818",
+     "shorts": "#181818",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#6A28B0",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#6A28B0",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#6A28B0",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#6A28B0",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/south-africa.png",
+   "badge_small": "GameData/Nations/flags/south-africa.png"
+  },
+  {
+   "id": "saudi-arabia",
+   "slug": "saudi-arabia",
+   "name": "Saudi Arabia",
+   "short": "KSA",
+   "group": "C",
+   "tier": 1,
+   "rating": 58,
+   "formation": "4-4-2",
+   "first_sticker": 221,
+   "kits": {
+    "home": {
+     "shirt": "#F4F4F4",
+     "trim": "#108A50",
+     "shorts": "#F4F4F4",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#108A50",
+     "trim": "#108A50",
+     "shorts": "#F4F4F4",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#202420",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#202420",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#202420",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#202420",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/saudi-arabia.png",
+   "badge_small": "GameData/Nations/flags/saudi-arabia.png"
+  },
+  {
+   "id": "denmark",
+   "slug": "denmark",
+   "name": "Denmark",
+   "short": "DEN",
+   "group": "C",
+   "tier": 4,
+   "rating": 70,
+   "formation": "4-4-2",
+   "first_sticker": 243,
+   "kits": {
+    "home": {
+     "shirt": "#C82030",
+     "trim": "#F4F4F4",
+     "shorts": "#F4F4F4",
+     "socks": "#C82030",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#C82030",
+     "shorts": "#F4F4F4",
+     "socks": "#C82030",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#1C9088",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#1C9088",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#1C9088",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#1C9088",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/denmark.png",
+   "badge_small": "GameData/Nations/flags/denmark.png"
+  },
+  {
+   "id": "spain",
+   "slug": "spain",
+   "name": "Spain",
+   "short": "ESP",
+   "group": "D",
+   "tier": 4,
+   "rating": 72,
+   "formation": "4-3-3",
+   "first_sticker": 265,
+   "kits": {
+    "home": {
+     "shirt": "#D02028",
+     "trim": "#F0C018",
+     "shorts": "#1B2E78",
+     "socks": "#1B2E78",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#D02028",
+     "shorts": "#1B2E78",
+     "socks": "#1B2E78",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#1C3C98",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#1C3C98",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#1C3C98",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#1C3C98",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/spain.png",
+   "badge_small": "GameData/Nations/flags/spain.png"
+  },
+  {
+   "id": "nigeria",
+   "slug": "nigeria",
+   "name": "Nigeria",
+   "short": "NGA",
+   "group": "D",
+   "tier": 3,
+   "rating": 68,
+   "formation": "4-4-2",
+   "first_sticker": 287,
+   "kits": {
+    "home": {
+     "shirt": "#128A48",
+     "trim": "#F4F4F4",
+     "shorts": "#F4F4F4",
+     "socks": "#128A48",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#128A48",
+     "shorts": "#F4F4F4",
+     "socks": "#128A48",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#6A20B0",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#6A20B0",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#6A20B0",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#6A20B0",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/nigeria.png",
+   "badge_small": "GameData/Nations/flags/nigeria.png"
+  },
+  {
+   "id": "paraguay",
+   "slug": "paraguay",
+   "name": "Paraguay",
+   "short": "PAR",
+   "group": "D",
+   "tier": 3,
+   "rating": 66,
+   "formation": "5-3-2",
+   "first_sticker": 309,
+   "kits": {
+    "home": {
+     "shirt": "#D02430",
+     "trim": "#F4F4F4",
+     "shorts": "#2048C0",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#78B8E8",
+     "trim": "#D02430",
+     "shorts": "#2048C0",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#202024",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#202024",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#202024",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#202024",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/paraguay.png",
+   "badge_small": "GameData/Nations/flags/paraguay.png"
+  },
+  {
+   "id": "bulgaria",
+   "slug": "bulgaria",
+   "name": "Bulgaria",
+   "short": "BUL",
+   "group": "D",
+   "tier": 2,
+   "rating": 65,
+   "formation": "4-3-3",
+   "first_sticker": 331,
+   "kits": {
+    "home": {
+     "shirt": "#F4F4F4",
+     "trim": "#108A50",
+     "shorts": "#108A50",
+     "socks": "#D02430",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#D02430",
+     "trim": "#108A50",
+     "shorts": "#108A50",
+     "socks": "#D02430",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#F0D018",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F0D018",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#F0D018",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F0D018",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/bulgaria.png",
+   "badge_small": "GameData/Nations/flags/bulgaria.png"
+  },
+  {
+   "id": "netherlands",
+   "slug": "netherlands",
+   "name": "Netherlands",
+   "short": "NED",
+   "group": "E",
+   "tier": 5,
+   "rating": 75,
+   "formation": "4-4-2",
+   "first_sticker": 353,
+   "kits": {
+    "home": {
+     "shirt": "#F07018",
+     "trim": "#181818",
+     "shorts": "#F4F4F4",
+     "socks": "#F07018",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#F07018",
+     "shorts": "#F4F4F4",
+     "socks": "#F07018",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#E8E018",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#E8E018",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#E8E018",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#E8E018",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/netherlands.png",
+   "badge_small": "GameData/Nations/flags/netherlands.png"
+  },
+  {
+   "id": "belgium",
+   "slug": "belgium",
+   "name": "Belgium",
+   "short": "BEL",
+   "group": "E",
+   "tier": 3,
+   "rating": 67,
+   "formation": "4-4-2",
+   "first_sticker": 375,
+   "kits": {
+    "home": {
+     "shirt": "#D02028",
+     "trim": "#F0C818",
+     "shorts": "#D02028",
+     "socks": "#D02028",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#D02028",
+     "shorts": "#D02028",
+     "socks": "#D02028",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#104838",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#104838",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#104838",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#104838",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/belgium.png",
+   "badge_small": "GameData/Nations/flags/belgium.png"
+  },
+  {
+   "id": "south-korea",
+   "slug": "south-korea",
+   "name": "South Korea",
+   "short": "KOR",
+   "group": "E",
+   "tier": 2,
+   "rating": 62,
+   "formation": "5-3-2",
+   "first_sticker": 397,
+   "kits": {
+    "home": {
+     "shirt": "#D83038",
+     "trim": "#2048C8",
+     "shorts": "#2048C8",
+     "socks": "#D83038",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#D83038",
+     "shorts": "#2048C8",
+     "socks": "#D83038",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#202024",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#202024",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#202024",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#202024",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/south-korea.png",
+   "badge_small": "GameData/Nations/flags/south-korea.png"
+  },
+  {
+   "id": "mexico",
+   "slug": "mexico",
+   "name": "Mexico",
+   "short": "MEX",
+   "group": "E",
+   "tier": 3,
+   "rating": 67,
+   "formation": "4-4-2",
+   "first_sticker": 419,
+   "kits": {
+    "home": {
+     "shirt": "#106848",
+     "trim": "#F4F4F4",
+     "shorts": "#F4F4F4",
+     "socks": "#D02430",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#106848",
+     "shorts": "#F4F4F4",
+     "socks": "#D02430",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#E86090",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#E86090",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#E86090",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#E86090",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/mexico.png",
+   "badge_small": "GameData/Nations/flags/mexico.png"
+  },
+  {
+   "id": "germany",
+   "slug": "germany",
+   "name": "Germany",
+   "short": "GER",
+   "group": "F",
+   "tier": 5,
+   "rating": 73,
+   "formation": "5-3-2",
+   "first_sticker": 441,
+   "kits": {
+    "home": {
+     "shirt": "#F4F4F4",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#107848",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#105040",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#105040",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#105040",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#105040",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/germany.png",
+   "badge_small": "GameData/Nations/flags/germany.png"
+  },
+  {
+   "id": "usa",
+   "slug": "usa",
+   "name": "United States",
+   "short": "USA",
+   "group": "F",
+   "tier": 1,
+   "rating": 61,
+   "formation": "4-4-2",
+   "first_sticker": 463,
+   "kits": {
+    "home": {
+     "shirt": "#F4F4F4",
+     "trim": "#1B2E68",
+     "shorts": "#1B2E68",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#C82030",
+     "trim": "#1B2E68",
+     "shorts": "#1B2E68",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#105838",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#105838",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#105838",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#105838",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/usa.png",
+   "badge_small": "GameData/Nations/flags/usa.png"
+  },
+  {
+   "id": "yugoslavia",
+   "slug": "yugoslavia",
+   "name": "Yugoslavia",
+   "short": "YUG",
+   "group": "F",
+   "tier": 4,
+   "rating": 71,
+   "formation": "4-4-2",
+   "first_sticker": 485,
+   "kits": {
+    "home": {
+     "shirt": "#2048C8",
+     "trim": "#F4F4F4",
+     "shorts": "#F4F4F4",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#2048C8",
+     "shorts": "#F4F4F4",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#A8A8AC",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#A8A8AC",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#A8A8AC",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#A8A8AC",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/yugoslavia.png",
+   "badge_small": "GameData/Nations/flags/yugoslavia.png"
+  },
+  {
+   "id": "iran",
+   "slug": "iran",
+   "name": "Iran",
+   "short": "IRN",
+   "group": "F",
+   "tier": 1,
+   "rating": 61,
+   "formation": "5-3-2",
+   "first_sticker": 507,
+   "kits": {
+    "home": {
+     "shirt": "#F4F4F4",
+     "trim": "#D02430",
+     "shorts": "#F4F4F4",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#D02430",
+     "trim": "#D02430",
+     "shorts": "#F4F4F4",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#D82428",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#D82428",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#D82428",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#D82428",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/iran.png",
+   "badge_small": "GameData/Nations/flags/iran.png"
+  },
+  {
+   "id": "romania",
+   "slug": "romania",
+   "name": "Romania",
+   "short": "ROU",
+   "group": "G",
+   "tier": 4,
+   "rating": 70,
+   "formation": "4-4-2",
+   "first_sticker": 529,
+   "kits": {
+    "home": {
+     "shirt": "#F0D018",
+     "trim": "#2048C0",
+     "shorts": "#F0D018",
+     "socks": "#F0D018",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#D02430",
+     "trim": "#F0D018",
+     "shorts": "#F0D018",
+     "socks": "#F0D018",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#281830",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#281830",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#281830",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#281830",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/romania.png",
+   "badge_small": "GameData/Nations/flags/romania.png"
+  },
+  {
+   "id": "colombia",
+   "slug": "colombia",
+   "name": "Colombia",
+   "short": "COL",
+   "group": "G",
+   "tier": 3,
+   "rating": 68,
+   "formation": "4-4-2",
+   "first_sticker": 551,
+   "kits": {
+    "home": {
+     "shirt": "#F0D018",
+     "trim": "#1B2E78",
+     "shorts": "#1B2E78",
+     "socks": "#D02430",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#1B2E78",
+     "trim": "#F0D018",
+     "shorts": "#1B2E78",
+     "socks": "#D02430",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#18A8B0",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#18A8B0",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#18A8B0",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#18A8B0",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/colombia.png",
+   "badge_small": "GameData/Nations/flags/colombia.png"
+  },
+  {
+   "id": "england",
+   "slug": "england",
+   "name": "England",
+   "short": "ENG",
+   "group": "G",
+   "tier": 4,
+   "rating": 73,
+   "formation": "5-3-2",
+   "first_sticker": 573,
+   "kits": {
+    "home": {
+     "shirt": "#F4F4F4",
+     "trim": "#1B2E68",
+     "shorts": "#1B2E68",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#C82030",
+     "trim": "#1B2E68",
+     "shorts": "#1B2E68",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#E8C020",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#E8C020",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#E8C020",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#E8C020",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/england.png",
+   "badge_small": "GameData/Nations/flags/england.png"
+  },
+  {
+   "id": "tunisia",
+   "slug": "tunisia",
+   "name": "Tunisia",
+   "short": "TUN",
+   "group": "G",
+   "tier": 1,
+   "rating": 60,
+   "formation": "4-4-2",
+   "first_sticker": 595,
+   "kits": {
+    "home": {
+     "shirt": "#F4F4F4",
+     "trim": "#D02430",
+     "shorts": "#F4F4F4",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#D02430",
+     "trim": "#D02430",
+     "shorts": "#F4F4F4",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#D02430",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#D02430",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#D02430",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#D02430",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/tunisia.png",
+   "badge_small": "GameData/Nations/flags/tunisia.png"
+  },
+  {
+   "id": "argentina",
+   "slug": "argentina",
+   "name": "Argentina",
+   "short": "ARG",
+   "group": "H",
+   "tier": 5,
+   "rating": 75,
+   "formation": "4-4-2",
+   "first_sticker": 617,
+   "kits": {
+    "home": {
+     "shirt": "#78B8E8",
+     "trim": "#F4F4F4",
+     "shorts": "#181818",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#1B2E68",
+     "trim": "#78B8E8",
+     "shorts": "#181818",
+     "socks": "#F4F4F4",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#108A50",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#108A50",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#108A50",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#108A50",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/argentina.png",
+   "badge_small": "GameData/Nations/flags/argentina.png"
+  },
+  {
+   "id": "jamaica",
+   "slug": "jamaica",
+   "name": "Jamaica",
+   "short": "JAM",
+   "group": "H",
+   "tier": 1,
+   "rating": 59,
+   "formation": "5-3-2",
+   "first_sticker": 639,
+   "kits": {
+    "home": {
+     "shirt": "#F0D018",
+     "trim": "#108A40",
+     "shorts": "#181818",
+     "socks": "#F0D018",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#108A40",
+     "trim": "#F0D018",
+     "shorts": "#181818",
+     "socks": "#F0D018",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#F0D018",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F0D018",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#F0D018",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F0D018",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/jamaica.png",
+   "badge_small": "GameData/Nations/flags/jamaica.png"
+  },
+  {
+   "id": "japan",
+   "slug": "japan",
+   "name": "Japan",
+   "short": "JPN",
+   "group": "H",
+   "tier": 1,
+   "rating": 62,
+   "formation": "5-3-2",
+   "first_sticker": 661,
+   "kits": {
+    "home": {
+     "shirt": "#2038C8",
+     "trim": "#F4F4F4",
+     "shorts": "#F4F4F4",
+     "socks": "#2038C8",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#F4F4F4",
+     "trim": "#2038C8",
+     "shorts": "#F4F4F4",
+     "socks": "#2038C8",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#F07018",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F07018",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#F07018",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#F07018",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/japan.png",
+   "badge_small": "GameData/Nations/flags/japan.png"
+  },
+  {
+   "id": "croatia",
+   "slug": "croatia",
+   "name": "Croatia",
+   "short": "CRO",
+   "group": "H",
+   "tier": 4,
+   "rating": 72,
+   "formation": "5-3-2",
+   "first_sticker": 683,
+   "kits": {
+    "home": {
+     "shirt": "#F4F4F4",
+     "trim": "#E02030",
+     "shorts": "#F4F4F4",
+     "socks": "#2048C0",
+     "pattern": "solid"
+    },
+    "away": {
+     "shirt": "#2048C0",
+     "trim": "#E02030",
+     "shorts": "#F4F4F4",
+     "socks": "#2048C0",
+     "pattern": "solid"
+    },
+    "keeper1": {
+     "shirt": "#182858",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#182858",
+     "pattern": "solid"
+    },
+    "keeper2": {
+     "shirt": "#182858",
+     "trim": "#181818",
+     "shorts": "#181818",
+     "socks": "#182858",
+     "pattern": "solid"
+    }
+   },
+   "badge": "GameData/Nations/flags/croatia.png",
+   "badge_small": "GameData/Nations/flags/croatia.png"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-# Modding Proper Football
+# Modding
 
 Every club name, short code, city, ground, kit colour, badge, league name and emblem, and every player in the starting squads can be changed. You don't need to rebuild anything: put your files in the **Mods** folder and restart the game.
 
@@ -30,6 +30,15 @@ The shipped files to copy from:
 - project: the same paths under the project folder.
 
 Don't edit the shipped files themselves: copy what you need into `Mods`.
+
+## Nations and player portraits (v0.12, COUPE 98)
+
+The game is now played between 32 nations. Two things can be changed without a build:
+
+- **Squads:** copy `GameData/Nations/squads/<nation>.json` to `Mods/Nations/<nation>.json` and edit names, positions, ages, numbers and stats. Keep 22 players: the sticker album has 22 places a nation. The shipped names are invented.
+- **Portraits:** put `<nation>_<place>.png` (place 1 to 22, the order in the squad file) in `Mods/Portraits/`. A transparent PNG of 800 x 900 px or more works best. It replaces the placeholder on every version of that player's sticker.
+
+The club files described below belong to the club career, which is no longer in the menu.
 
 ## clubs.json
 

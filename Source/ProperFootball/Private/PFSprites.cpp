@@ -32,7 +32,9 @@ bool FPFSpriteSet::Load(const FString& InId)
 	// kit-keyed atlases must keep raw 8-bit codes, so they load as linear textures; the material decodes sRGB itself
 	TArray<uint8> Px; int32 PxW = 0, PxH = 0;
 	if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), Px, PxW, PxH)) return false;
-	Atlas = PF::MakeTexture(Px, PxW, PxH, !bKitKeyed);
+	double Tx = 1.; if (J->TryGetNumberField(TEXT("texels"), Tx)) Texels = FMath::Max(0.25f, float(Tx));
+	J->TryGetBoolField(TEXT("static"), bStatic);
+	Atlas = PF::MakeTexture(Px, PxW, PxH, !bKitKeyed, Texels > 1.01f, Texels > 1.01f);
 	if (!Atlas) return false;
 	const TSharedPtr<FJsonObject>& F = J->GetObjectField(TEXT("frames"));
 	for (const auto& KV : F->Values)
@@ -68,7 +70,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 						if (Col >= 0 && Col < PxW && Px[(int64(Row) * PxW + Col) * 4 + 3] > 96) { Bottom = yy; break; }
 					}
 				}
-				if (Bottom >= 0)
+				if (Bottom >= 0 && !bStatic)
 				{
 					const int32 Up = int32(Pivot.Y) - Bottom;   // > 0: the feet are above the pivot
 					const int32 Keep = (bRun && !bOfficial) ? 2 : 0;

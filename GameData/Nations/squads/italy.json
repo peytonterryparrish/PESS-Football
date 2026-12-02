@@ -1,0 +1,468 @@
+{
+ "club": "italy",
+ "formation": "4-4-2",
+ "players": [
+  {
+   "name": "D. Tagliaferri",
+   "position": "GK",
+   "age": 31,
+   "number": 1,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 67,
+    "accel": 64,
+    "agility": 67,
+    "control": 62,
+    "passing": 73,
+    "shooting": 47,
+    "heading": 79,
+    "tackling": 47,
+    "positioning": 80,
+    "reactions": 75,
+    "stamina": 79,
+    "keeping": 85
+   }
+  },
+  {
+   "name": "S. Pontevecchio",
+   "position": "DEF",
+   "age": 19,
+   "number": 2,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 69,
+    "accel": 78,
+    "agility": 78,
+    "control": 64,
+    "passing": 69,
+    "shooting": 59,
+    "heading": 84,
+    "tackling": 78,
+    "positioning": 77,
+    "reactions": 73,
+    "stamina": 63,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "N. Gualandri",
+   "position": "DEF",
+   "age": 27,
+   "number": 3,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 72,
+    "accel": 81,
+    "agility": 79,
+    "control": 70,
+    "passing": 72,
+    "shooting": 66,
+    "heading": 84,
+    "tackling": 85,
+    "positioning": 79,
+    "reactions": 76,
+    "stamina": 80,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "R. Dellamorte",
+   "position": "DEF",
+   "age": 19,
+   "number": 4,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 79,
+    "accel": 72,
+    "agility": 69,
+    "control": 62,
+    "passing": 78,
+    "shooting": 63,
+    "heading": 78,
+    "tackling": 81,
+    "positioning": 71,
+    "reactions": 68,
+    "stamina": 73,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "G. Ermellino",
+   "position": "DEF",
+   "age": 19,
+   "number": 5,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 70,
+    "accel": 75,
+    "agility": 77,
+    "control": 70,
+    "passing": 68,
+    "shooting": 62,
+    "heading": 78,
+    "tackling": 81,
+    "positioning": 84,
+    "reactions": 72,
+    "stamina": 69,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "V. Mezzanotte",
+   "position": "MID",
+   "age": 23,
+   "number": 6,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 93,
+    "accel": 70,
+    "agility": 80,
+    "control": 80,
+    "passing": 89,
+    "shooting": 79,
+    "heading": 82,
+    "tackling": 77,
+    "positioning": 78,
+    "reactions": 81,
+    "stamina": 86,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "G. Cardellini",
+   "position": "MID",
+   "age": 30,
+   "number": 7,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 74,
+    "accel": 80,
+    "agility": 73,
+    "control": 79,
+    "passing": 80,
+    "shooting": 82,
+    "heading": 72,
+    "tackling": 77,
+    "positioning": 76,
+    "reactions": 71,
+    "stamina": 74,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "R. Ughetti",
+   "position": "MID",
+   "age": 28,
+   "number": 8,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 76,
+    "accel": 73,
+    "agility": 75,
+    "control": 77,
+    "passing": 77,
+    "shooting": 73,
+    "heading": 69,
+    "tackling": 70,
+    "positioning": 79,
+    "reactions": 70,
+    "stamina": 72,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "D. Orsolini",
+   "position": "MID",
+   "age": 27,
+   "number": 9,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 73,
+    "accel": 75,
+    "agility": 83,
+    "control": 87,
+    "passing": 89,
+    "shooting": 75,
+    "heading": 68,
+    "tackling": 68,
+    "positioning": 76,
+    "reactions": 80,
+    "stamina": 79,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "V. Castelnovo",
+   "position": "FWD",
+   "age": 29,
+   "number": 10,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 73,
+    "accel": 85,
+    "agility": 76,
+    "control": 76,
+    "passing": 72,
+    "shooting": 77,
+    "heading": 70,
+    "tackling": 61,
+    "positioning": 74,
+    "reactions": 68,
+    "stamina": 73,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "G. Zampieri",
+   "position": "FWD",
+   "age": 33,
+   "number": 11,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 81,
+    "accel": 95,
+    "agility": 84,
+    "control": 88,
+    "passing": 75,
+    "shooting": 96,
+    "heading": 74,
+    "tackling": 73,
+    "positioning": 75,
+    "reactions": 93,
+    "stamina": 84,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "L. Acquaviva",
+   "position": "GK",
+   "age": 22,
+   "number": 12,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 47,
+    "accel": 60,
+    "agility": 70,
+    "control": 56,
+    "passing": 60,
+    "shooting": 36,
+    "heading": 54,
+    "tackling": 37,
+    "positioning": 66,
+    "reactions": 67,
+    "stamina": 70,
+    "keeping": 79
+   }
+  },
+  {
+   "name": "M. Valsecchi",
+   "position": "DEF",
+   "age": 30,
+   "number": 13,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 68,
+    "accel": 72,
+    "agility": 71,
+    "control": 58,
+    "passing": 61,
+    "shooting": 52,
+    "heading": 69,
+    "tackling": 84,
+    "positioning": 66,
+    "reactions": 63,
+    "stamina": 66,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "L. Invernizzi",
+   "position": "DEF",
+   "age": 27,
+   "number": 14,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 69,
+    "accel": 69,
+    "agility": 63,
+    "control": 65,
+    "passing": 74,
+    "shooting": 62,
+    "heading": 74,
+    "tackling": 91,
+    "positioning": 77,
+    "reactions": 63,
+    "stamina": 71,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "E. Quattrini",
+   "position": "DEF",
+   "age": 24,
+   "number": 15,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 69,
+    "accel": 72,
+    "agility": 72,
+    "control": 55,
+    "passing": 65,
+    "shooting": 58,
+    "heading": 79,
+    "tackling": 72,
+    "positioning": 68,
+    "reactions": 72,
+    "stamina": 77,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "R. Roccaforte",
+   "position": "MID",
+   "age": 29,
+   "number": 16,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 75,
+    "accel": 63,
+    "agility": 75,
+    "control": 72,
+    "passing": 85,
+    "shooting": 66,
+    "heading": 65,
+    "tackling": 67,
+    "positioning": 71,
+    "reactions": 70,
+    "stamina": 79,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "G. Santarossa",
+   "position": "MID",
+   "age": 28,
+   "number": 17,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 62,
+    "accel": 66,
+    "agility": 65,
+    "control": 71,
+    "passing": 72,
+    "shooting": 59,
+    "heading": 63,
+    "tackling": 55,
+    "positioning": 70,
+    "reactions": 68,
+    "stamina": 73,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "T. Bracciolini",
+   "position": "MID",
+   "age": 27,
+   "number": 18,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 62,
+    "accel": 73,
+    "agility": 71,
+    "control": 70,
+    "passing": 74,
+    "shooting": 63,
+    "heading": 52,
+    "tackling": 65,
+    "positioning": 68,
+    "reactions": 64,
+    "stamina": 74,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "L. Fontebasso",
+   "position": "FWD",
+   "age": 23,
+   "number": 19,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 73,
+    "accel": 73,
+    "agility": 76,
+    "control": 81,
+    "passing": 63,
+    "shooting": 76,
+    "heading": 62,
+    "tackling": 52,
+    "positioning": 68,
+    "reactions": 71,
+    "stamina": 63,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "P. Bellafonte",
+   "position": "FWD",
+   "age": 20,
+   "number": 20,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 76,
+    "accel": 76,
+    "agility": 71,
+    "control": 76,
+    "passing": 62,
+    "shooting": 82,
+    "heading": 68,
+    "tackling": 52,
+    "positioning": 71,
+    "reactions": 75,
+    "stamina": 66,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "I. Nardicchia",
+   "position": "FWD",
+   "age": 33,
+   "number": 21,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 71,
+    "accel": 83,
+    "agility": 82,
+    "control": 76,
+    "passing": 70,
+    "shooting": 79,
+    "heading": 64,
+    "tackling": 55,
+    "positioning": 69,
+    "reactions": 64,
+    "stamina": 71,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "M. Lanciani",
+   "position": "GK",
+   "age": 20,
+   "number": 22,
+   "nationality": "Italy",
+   "stats": {
+    "pace": 43,
+    "accel": 52,
+    "agility": 67,
+    "control": 50,
+    "passing": 57,
+    "shooting": 30,
+    "heading": 54,
+    "tackling": 38,
+    "positioning": 64,
+    "reactions": 70,
+    "stamina": 73,
+    "keeping": 82
+   }
+  }
+ ]
+}

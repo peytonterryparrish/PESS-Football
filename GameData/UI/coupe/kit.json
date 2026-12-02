@@ -1,0 +1,58 @@
+{
+ "GameData/UI/coupe/pan_navy.png": {
+  "m": [
+   34,
+   34,
+   34,
+   34
+  ]
+ },
+ "GameData/UI/coupe/pan_paper.png": {
+  "m": [
+   34,
+   34,
+   34,
+   34
+  ]
+ },
+ "GameData/UI/coupe/pan_plain.png": {
+  "m": [
+   34,
+   34,
+   34,
+   34
+  ]
+ },
+ "GameData/UI/coupe/btn.png": {
+  "m": [
+   34,
+   34,
+   34,
+   34
+  ]
+ },
+ "GameData/UI/coupe/btn_sel.png": {
+  "m": [
+   34,
+   34,
+   34,
+   34
+  ]
+ },
+ "GameData/UI/coupe/btn_blue.png": {
+  "m": [
+   34,
+   34,
+   34,
+   34
+  ]
+ },
+ "GameData/UI/coupe/sel.png": {
+  "m": [
+   34,
+   34,
+   34,
+   34
+  ]
+ }
+}

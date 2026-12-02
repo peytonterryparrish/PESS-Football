@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.12.0: COUPE 98 - 32 nations, the owner's new players, French menus, My Nation and the sticker album
+
+The owner is turning the game into the 1998 World Cup with completely new art. "COUPE 98" is a working title: the official tournament name and marks are not used, and a rename is planned.
+
+**The old pixel players are gone.** Every player is now the owner's 1998 man in his nation's kit. Nobody is animated: the owner approves every animation before it goes into the match, and none is approved yet. Players slide, dive and tackle as still figures for now. The old bodies are in git history. The referee, managers, camera crew and crowd are unchanged.
+- **Change kits are a stand-in.** Only one kit per nation is drawn, so a second one is recoloured by machine for matches where the shirts clash. No pairing of two nations clashes (992 checked).
+
+**32 nations** in their eight 1998 groups, each with its flag as it flew that summer, 22 invented players and a strength rating.
+
+**New menus** in blue, white and red: hexagons, the tricolour cockade, print dots, a Paris skyline, French and English labels. Every screen was redrawn, and the match lettering matches. All of it is original.
+
+**Play Now:** pick two nations from the 32 flags, then who you play, the light and the length.
+
+**My Nation:** one side mixed from every nation.
+- A win pays 520 to 1,000 francs plus 40 a goal; stronger opponents pay more. Francs buy packs. There is no real money.
+- Eight sticker tiers: Blanc, Bronze, Argent, Or, Platine, Saphir, Rubis, Légende. Each adds to every attribute, from +0 to +18. Platine and up have hologram foil; Légende is full rainbow foil with rays and sparks.
+- Team management on a pitch of stickers, three formations, best-team button, choice of name and shirt.
+- Three packs, with the chances shown on screen. Doubles can be sold.
+
+**Sticker album:** 704 players, a page for each nation, eight versions of each player. The portraits are placeholders until the owner's arrive: see GameData/Portraits/README.txt.
+
+**Taken out of the menu:** the club career. Its code and data are still there.
+
+**Tested:** 100 simulated matches (3.3 goals a match; a side four tiers stronger won 11 of 12), 60,000 packs against their stated odds, the save, every screen, two recorded 4-minute runs (first half only) and one full My Nation match with the scripted pad. Its passing was 50-53% in the two runs and 63% in the full match.
+
 ## v0.11.4: the game breathes, wider ratings, red crosses, round 5 saves, and approved animations that were never played
 
 **Correction to the v0.11.1, v0.11.2 and v0.11.3 notes.** They said every Best was in the match. The frames were in the sprite files, but the game never played many of them: the smothers, the punch, all the skill moves, jog, burst, backpedal, shield, tired, idle, the diving header, the overhead kick, and the keeper's set, standing parry, roll, shout and conceded takes. The tip-overs were mixed in with the high catches. They are wired up now, and `-pfanimlog` counts the takes a match really draws.

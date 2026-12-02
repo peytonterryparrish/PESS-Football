@@ -1,0 +1,468 @@
+{
+ "club": "south-africa",
+ "formation": "4-4-2",
+ "players": [
+  {
+   "name": "B. Cebekhulu",
+   "position": "GK",
+   "age": 29,
+   "number": 1,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 41,
+    "accel": 53,
+    "agility": 60,
+    "control": 38,
+    "passing": 51,
+    "shooting": 36,
+    "heading": 48,
+    "tackling": 35,
+    "positioning": 58,
+    "reactions": 70,
+    "stamina": 59,
+    "keeping": 63
+   }
+  },
+  {
+   "name": "G. Dlamuka",
+   "position": "DEF",
+   "age": 25,
+   "number": 2,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 61,
+    "accel": 66,
+    "agility": 70,
+    "control": 55,
+    "passing": 55,
+    "shooting": 47,
+    "heading": 65,
+    "tackling": 63,
+    "positioning": 67,
+    "reactions": 61,
+    "stamina": 63,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "G. Xulu",
+   "position": "DEF",
+   "age": 22,
+   "number": 3,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 55,
+    "accel": 62,
+    "agility": 52,
+    "control": 49,
+    "passing": 57,
+    "shooting": 48,
+    "heading": 63,
+    "tackling": 69,
+    "positioning": 65,
+    "reactions": 62,
+    "stamina": 58,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "J. Gqoba",
+   "position": "DEF",
+   "age": 27,
+   "number": 4,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 61,
+    "accel": 64,
+    "agility": 67,
+    "control": 59,
+    "passing": 64,
+    "shooting": 50,
+    "heading": 67,
+    "tackling": 73,
+    "positioning": 64,
+    "reactions": 57,
+    "stamina": 63,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "D. Phiri",
+   "position": "DEF",
+   "age": 22,
+   "number": 5,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 55,
+    "accel": 63,
+    "agility": 62,
+    "control": 59,
+    "passing": 59,
+    "shooting": 48,
+    "heading": 70,
+    "tackling": 72,
+    "positioning": 73,
+    "reactions": 60,
+    "stamina": 77,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "B. Uys",
+   "position": "MID",
+   "age": 31,
+   "number": 6,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 76,
+    "accel": 67,
+    "agility": 64,
+    "control": 77,
+    "passing": 80,
+    "shooting": 68,
+    "heading": 64,
+    "tackling": 66,
+    "positioning": 66,
+    "reactions": 63,
+    "stamina": 69,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "J. Kubheka",
+   "position": "MID",
+   "age": 19,
+   "number": 7,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 55,
+    "accel": 56,
+    "agility": 67,
+    "control": 62,
+    "passing": 67,
+    "shooting": 55,
+    "heading": 54,
+    "tackling": 58,
+    "positioning": 51,
+    "reactions": 61,
+    "stamina": 61,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "M. Mokwena",
+   "position": "MID",
+   "age": 34,
+   "number": 8,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 64,
+    "accel": 56,
+    "agility": 56,
+    "control": 62,
+    "passing": 69,
+    "shooting": 54,
+    "heading": 53,
+    "tackling": 60,
+    "positioning": 62,
+    "reactions": 60,
+    "stamina": 64,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "V. Fourie",
+   "position": "MID",
+   "age": 29,
+   "number": 9,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 60,
+    "accel": 58,
+    "agility": 61,
+    "control": 63,
+    "passing": 64,
+    "shooting": 59,
+    "heading": 45,
+    "tackling": 51,
+    "positioning": 60,
+    "reactions": 56,
+    "stamina": 63,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "G. Vilakazi",
+   "position": "FWD",
+   "age": 24,
+   "number": 10,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 78,
+    "accel": 67,
+    "agility": 70,
+    "control": 68,
+    "passing": 63,
+    "shooting": 81,
+    "heading": 79,
+    "tackling": 56,
+    "positioning": 64,
+    "reactions": 60,
+    "stamina": 70,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "A. Jacobsz",
+   "position": "FWD",
+   "age": 23,
+   "number": 11,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 68,
+    "accel": 67,
+    "agility": 60,
+    "control": 63,
+    "passing": 64,
+    "shooting": 79,
+    "heading": 65,
+    "tackling": 36,
+    "positioning": 68,
+    "reactions": 66,
+    "stamina": 56,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "T. Ndimande",
+   "position": "GK",
+   "age": 24,
+   "number": 12,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 40,
+    "accel": 47,
+    "agility": 51,
+    "control": 40,
+    "passing": 46,
+    "shooting": 24,
+    "heading": 40,
+    "tackling": 28,
+    "positioning": 48,
+    "reactions": 58,
+    "stamina": 51,
+    "keeping": 60
+   }
+  },
+  {
+   "name": "B. Tshivhase",
+   "position": "DEF",
+   "age": 32,
+   "number": 13,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 44,
+    "accel": 56,
+    "agility": 58,
+    "control": 41,
+    "passing": 47,
+    "shooting": 42,
+    "heading": 49,
+    "tackling": 60,
+    "positioning": 52,
+    "reactions": 59,
+    "stamina": 52,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "A. Steenkamp",
+   "position": "DEF",
+   "age": 31,
+   "number": 14,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 62,
+    "accel": 60,
+    "agility": 61,
+    "control": 49,
+    "passing": 58,
+    "shooting": 47,
+    "heading": 65,
+    "tackling": 63,
+    "positioning": 56,
+    "reactions": 55,
+    "stamina": 66,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "D. Bhengu",
+   "position": "DEF",
+   "age": 34,
+   "number": 15,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 52,
+    "accel": 56,
+    "agility": 49,
+    "control": 55,
+    "passing": 50,
+    "shooting": 42,
+    "heading": 61,
+    "tackling": 59,
+    "positioning": 62,
+    "reactions": 45,
+    "stamina": 57,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "V. Lephoto",
+   "position": "MID",
+   "age": 31,
+   "number": 16,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 47,
+    "accel": 51,
+    "agility": 53,
+    "control": 51,
+    "passing": 60,
+    "shooting": 54,
+    "heading": 42,
+    "tackling": 60,
+    "positioning": 46,
+    "reactions": 53,
+    "stamina": 58,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "P. Zwane",
+   "position": "MID",
+   "age": 34,
+   "number": 17,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 58,
+    "accel": 56,
+    "agility": 59,
+    "control": 58,
+    "passing": 61,
+    "shooting": 58,
+    "heading": 58,
+    "tackling": 65,
+    "positioning": 56,
+    "reactions": 56,
+    "stamina": 64,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "M. Mabuza",
+   "position": "MID",
+   "age": 31,
+   "number": 18,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 51,
+    "accel": 54,
+    "agility": 52,
+    "control": 55,
+    "passing": 64,
+    "shooting": 44,
+    "heading": 51,
+    "tackling": 61,
+    "positioning": 56,
+    "reactions": 58,
+    "stamina": 57,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "M. Radebane",
+   "position": "FWD",
+   "age": 20,
+   "number": 19,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 63,
+    "accel": 57,
+    "agility": 66,
+    "control": 60,
+    "passing": 60,
+    "shooting": 71,
+    "heading": 64,
+    "tackling": 39,
+    "positioning": 58,
+    "reactions": 63,
+    "stamina": 61,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "B. Hlatshwayo",
+   "position": "FWD",
+   "age": 28,
+   "number": 20,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 50,
+    "accel": 54,
+    "agility": 53,
+    "control": 48,
+    "passing": 48,
+    "shooting": 55,
+    "heading": 50,
+    "tackling": 44,
+    "positioning": 52,
+    "reactions": 44,
+    "stamina": 61,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "E. Sithole",
+   "position": "FWD",
+   "age": 34,
+   "number": 21,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 63,
+    "accel": 56,
+    "agility": 53,
+    "control": 57,
+    "passing": 54,
+    "shooting": 57,
+    "heading": 53,
+    "tackling": 35,
+    "positioning": 58,
+    "reactions": 46,
+    "stamina": 58,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "M. Oosthuizen",
+   "position": "GK",
+   "age": 28,
+   "number": 22,
+   "nationality": "South Africa",
+   "stats": {
+    "pace": 37,
+    "accel": 40,
+    "agility": 52,
+    "control": 36,
+    "passing": 46,
+    "shooting": 22,
+    "heading": 42,
+    "tackling": 29,
+    "positioning": 54,
+    "reactions": 53,
+    "stamina": 53,
+    "keeping": 55
+   }
+  }
+ ]
+}

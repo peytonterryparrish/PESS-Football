@@ -1,0 +1,468 @@
+{
+ "club": "norway",
+ "formation": "4-3-3",
+ "players": [
+  {
+   "name": "O. Westgard",
+   "position": "GK",
+   "age": 29,
+   "number": 1,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 53,
+    "accel": 63,
+    "agility": 68,
+    "control": 54,
+    "passing": 58,
+    "shooting": 31,
+    "heading": 62,
+    "tackling": 44,
+    "positioning": 72,
+    "reactions": 73,
+    "stamina": 72,
+    "keeping": 68
+   }
+  },
+  {
+   "name": "L. Tveitvik",
+   "position": "DEF",
+   "age": 26,
+   "number": 2,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 69,
+    "accel": 70,
+    "agility": 68,
+    "control": 61,
+    "passing": 73,
+    "shooting": 57,
+    "heading": 74,
+    "tackling": 83,
+    "positioning": 78,
+    "reactions": 74,
+    "stamina": 70,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "B. Jorvik",
+   "position": "DEF",
+   "age": 34,
+   "number": 3,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 62,
+    "accel": 74,
+    "agility": 75,
+    "control": 63,
+    "passing": 65,
+    "shooting": 62,
+    "heading": 73,
+    "tackling": 76,
+    "positioning": 68,
+    "reactions": 74,
+    "stamina": 76,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "H. Aasgard",
+   "position": "DEF",
+   "age": 21,
+   "number": 4,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 64,
+    "accel": 71,
+    "agility": 68,
+    "control": 59,
+    "passing": 59,
+    "shooting": 56,
+    "heading": 81,
+    "tackling": 81,
+    "positioning": 70,
+    "reactions": 59,
+    "stamina": 66,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "T. Lundvoll",
+   "position": "DEF",
+   "age": 33,
+   "number": 5,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 70,
+    "accel": 70,
+    "agility": 63,
+    "control": 62,
+    "passing": 65,
+    "shooting": 58,
+    "heading": 79,
+    "tackling": 78,
+    "positioning": 71,
+    "reactions": 65,
+    "stamina": 71,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "S. Grindem",
+   "position": "MID",
+   "age": 28,
+   "number": 6,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 66,
+    "accel": 58,
+    "agility": 63,
+    "control": 68,
+    "passing": 59,
+    "shooting": 70,
+    "heading": 60,
+    "tackling": 70,
+    "positioning": 64,
+    "reactions": 73,
+    "stamina": 68,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "T. Brattvik",
+   "position": "MID",
+   "age": 20,
+   "number": 7,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 74,
+    "accel": 83,
+    "agility": 75,
+    "control": 72,
+    "passing": 82,
+    "shooting": 74,
+    "heading": 69,
+    "tackling": 73,
+    "positioning": 75,
+    "reactions": 71,
+    "stamina": 74,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "S. Kvernes",
+   "position": "MID",
+   "age": 34,
+   "number": 8,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 63,
+    "accel": 65,
+    "agility": 66,
+    "control": 60,
+    "passing": 72,
+    "shooting": 58,
+    "heading": 62,
+    "tackling": 61,
+    "positioning": 74,
+    "reactions": 70,
+    "stamina": 78,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "B. Moldestad",
+   "position": "FWD",
+   "age": 21,
+   "number": 9,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 82,
+    "accel": 81,
+    "agility": 79,
+    "control": 77,
+    "passing": 75,
+    "shooting": 85,
+    "heading": 84,
+    "tackling": 59,
+    "positioning": 77,
+    "reactions": 73,
+    "stamina": 74,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "L. Dalheim",
+   "position": "FWD",
+   "age": 24,
+   "number": 10,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 70,
+    "accel": 73,
+    "agility": 60,
+    "control": 62,
+    "passing": 56,
+    "shooting": 72,
+    "heading": 67,
+    "tackling": 40,
+    "positioning": 72,
+    "reactions": 66,
+    "stamina": 67,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "B. Engelund",
+   "position": "FWD",
+   "age": 32,
+   "number": 11,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 71,
+    "accel": 71,
+    "agility": 70,
+    "control": 70,
+    "passing": 68,
+    "shooting": 73,
+    "heading": 76,
+    "tackling": 55,
+    "positioning": 64,
+    "reactions": 77,
+    "stamina": 67,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "R. Ulvestad",
+   "position": "GK",
+   "age": 24,
+   "number": 12,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 47,
+    "accel": 54,
+    "agility": 53,
+    "control": 51,
+    "passing": 54,
+    "shooting": 36,
+    "heading": 54,
+    "tackling": 38,
+    "positioning": 65,
+    "reactions": 60,
+    "stamina": 61,
+    "keeping": 72
+   }
+  },
+  {
+   "name": "B. Vikoren",
+   "position": "DEF",
+   "age": 27,
+   "number": 13,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 62,
+    "accel": 54,
+    "agility": 60,
+    "control": 55,
+    "passing": 58,
+    "shooting": 59,
+    "heading": 70,
+    "tackling": 77,
+    "positioning": 64,
+    "reactions": 64,
+    "stamina": 68,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "F. Pryvik",
+   "position": "DEF",
+   "age": 27,
+   "number": 14,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 54,
+    "accel": 65,
+    "agility": 57,
+    "control": 51,
+    "passing": 55,
+    "shooting": 48,
+    "heading": 70,
+    "tackling": 72,
+    "positioning": 61,
+    "reactions": 63,
+    "stamina": 66,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "P. Skogheim",
+   "position": "DEF",
+   "age": 25,
+   "number": 15,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 63,
+    "accel": 61,
+    "agility": 56,
+    "control": 56,
+    "passing": 57,
+    "shooting": 46,
+    "heading": 66,
+    "tackling": 63,
+    "positioning": 67,
+    "reactions": 57,
+    "stamina": 64,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "F. Haugland",
+   "position": "MID",
+   "age": 28,
+   "number": 16,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 59,
+    "accel": 58,
+    "agility": 62,
+    "control": 66,
+    "passing": 70,
+    "shooting": 56,
+    "heading": 53,
+    "tackling": 63,
+    "positioning": 62,
+    "reactions": 54,
+    "stamina": 68,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "F. Ytrehus",
+   "position": "MID",
+   "age": 33,
+   "number": 17,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 63,
+    "accel": 60,
+    "agility": 51,
+    "control": 63,
+    "passing": 67,
+    "shooting": 62,
+    "heading": 55,
+    "tackling": 60,
+    "positioning": 65,
+    "reactions": 59,
+    "stamina": 56,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "R. Oppdal",
+   "position": "MID",
+   "age": 27,
+   "number": 18,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 67,
+    "accel": 58,
+    "agility": 68,
+    "control": 62,
+    "passing": 71,
+    "shooting": 68,
+    "heading": 58,
+    "tackling": 55,
+    "positioning": 64,
+    "reactions": 63,
+    "stamina": 67,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "K. Fossvik",
+   "position": "MID",
+   "age": 32,
+   "number": 19,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 61,
+    "accel": 60,
+    "agility": 67,
+    "control": 65,
+    "passing": 69,
+    "shooting": 57,
+    "heading": 55,
+    "tackling": 56,
+    "positioning": 60,
+    "reactions": 57,
+    "stamina": 64,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "L. Ravnaas",
+   "position": "FWD",
+   "age": 33,
+   "number": 20,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 60,
+    "accel": 64,
+    "agility": 65,
+    "control": 60,
+    "passing": 54,
+    "shooting": 68,
+    "heading": 58,
+    "tackling": 44,
+    "positioning": 64,
+    "reactions": 56,
+    "stamina": 59,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "B. Nordbakk",
+   "position": "FWD",
+   "age": 30,
+   "number": 21,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 75,
+    "accel": 67,
+    "agility": 59,
+    "control": 72,
+    "passing": 59,
+    "shooting": 71,
+    "heading": 67,
+    "tackling": 49,
+    "positioning": 61,
+    "reactions": 68,
+    "stamina": 61,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "R. Isdahl",
+   "position": "GK",
+   "age": 20,
+   "number": 22,
+   "nationality": "Norway",
+   "stats": {
+    "pace": 45,
+    "accel": 50,
+    "agility": 57,
+    "control": 38,
+    "passing": 48,
+    "shooting": 32,
+    "heading": 45,
+    "tackling": 34,
+    "positioning": 58,
+    "reactions": 57,
+    "stamina": 61,
+    "keeping": 66
+   }
+  }
+ ]
+}

@@ -90,10 +90,6 @@ int32 FPFMatch::SpriteFor(const FString& Id)
 	FPFSpriteSet S;
 	if (!S.Load(Id))
 	{
-		// not built (yet): a deterministic stand-in of the same kind, so a person always looks the same
-		const TArray<FString>& Avail = Id.StartsWith(TEXT("K")) ? PFWorld::KeeperSprites() : PFWorld::OutfieldSprites();
-		const FString Alt = Avail.Num() ? Avail[GetTypeHash(Id) % Avail.Num()] : FString();
-		if (!Alt.IsEmpty() && Alt != Id && !Id.StartsWith(TEXT("R"))) { const int32 I = SpriteFor(Alt); SetIndex.Add(Id, I); return I; }
 		UE_LOG(LogPF, Warning, TEXT("PF sprite set %s missing"), *Id);
 		return Sets.Num() ? 0 : -1;
 	}
@@ -305,7 +301,8 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 	FanTex = PF::LoadTexture(FString::Printf(TEXT("GameData/Fans/%s.png"), *Setup.StadiumSlug));
 	if (!FanTex) FanTex = PF::LoadTexture(TEXT("GameData/Fans/fans.png"));
 	Fans.Reset();
-	if (TSharedPtr<FJsonObject> FJ = PF::LoadJson(FString::Printf(TEXT("GameData/Fans/%s.json"), *Setup.StadiumSlug)))
+	const FString SeatFile = FString::Printf(TEXT("GameData/Fans/%s.json"), *Setup.StadiumSlug);   // only the old painted grounds have seats
+	if (TSharedPtr<FJsonObject> FJ = FPaths::FileExists(PF::DataPath(SeatFile)) ? PF::LoadJson(SeatFile) : nullptr)
 		for (const TSharedPtr<FJsonValue>& V : FJ->GetArrayField(TEXT("fans")))
 		{
 			const TArray<TSharedPtr<FJsonValue>>& A = V->AsArray();
@@ -357,51 +354,11 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 			Pl.Setup = PS; Pl.Team = t; Pl.Index = P.Num();
 			Pl.bKeeper = PS.Role == EPFRole::GK;
 			Pl.A = PFAbility(PS.Stats, Pl.bKeeper);
-			// v0.8.1: every player is drawn in one of the hand-checked base bodies (5 outfield, 2 keepers), his club's kit
-			// coloured in by the sprite material. -pfclubsets brings back v0.7's per-club kit art.
-			static const bool bClubSets = FParse::Param(FCommandLine::Get(), TEXT("pfclubsets"));
-			if (bClubSets)
-			{
-				Pl.SpriteSet = SpriteFor(PS.Sprite);
-				if (!TS.ClubSlug.IsEmpty())
-				{
-					const FString K = Pl.bKeeper ? (TS.bKeeper2 ? TEXT("keeper2") : TEXT("keeper1")) : (TS.bAwayKit ? TEXT("away") : TEXT("home"));
-					const int32 CS = ClubSpriteFor(FString::Printf(TEXT("Clubs/%s_%s"), *TS.ClubSlug, *K));
-					if (CS >= 0) Pl.SpriteSet = CS;
-				}
-			}
-			else
-			{
-				// a player keeps his skin tone and hair: his template body maps to the nearest base body
-				static const TMap<FString, FString> Near = {
-					{TEXT("O01"), TEXT("B01")}, {TEXT("O02"), TEXT("B01")}, {TEXT("O07"), TEXT("B01")}, {TEXT("O13"), TEXT("B01")},
-					{TEXT("O11"), TEXT("B02")}, {TEXT("O16"), TEXT("B02")},
-					{TEXT("O03"), TEXT("B03")}, {TEXT("O06"), TEXT("B03")},
-					{TEXT("O12"), TEXT("B04")}, {TEXT("O15"), TEXT("B04")},
-					{TEXT("O05"), TEXT("B05")}, {TEXT("O08"), TEXT("B05")}, {TEXT("O10"), TEXT("B05")}, {TEXT("O14"), TEXT("B05")},
-					{TEXT("O04"), TEXT("B02")}, {TEXT("O09"), TEXT("B02")},   // B06 (ginger mop) failed the audit, held back
-					{TEXT("K01"), TEXT("BK1")}, {TEXT("K02"), TEXT("BK1")}, {TEXT("K03"), TEXT("BK2")}, {TEXT("K04"), TEXT("BK2")}};
-				FString Want;
-				if (const FString* N = Near.Find(PS.Sprite))
-					Want = *N;
-				if (Want.IsEmpty() || Want.StartsWith(TEXT("BK")) != Pl.bKeeper)
-				{
-					// unknown id, or an outfield body in goal (and the reverse): the same player always gets the same body
-					const uint32 Hh = GetTypeHash(PS.Name + PS.Sprite);
-					Want = Pl.bKeeper ? FString::Printf(TEXT("BK%d"), 1 + int32(Hh % 2)) : FString::Printf(TEXT("B%02d"), 1 + int32(Hh % 5));
-				}
-				// v0.9.6 (owner: "two different models on the field ... start simple with 1 model"): everyone is drawn in one
-				// outfield body and one keeper body until the new art is approved. -pfbody=X -pfkeeperbody=Y pick others,
-				// -pfbody=mixed brings back the five bodies.
-				{ static FString FB = TEXT("P01"), FK = TEXT("PK1");   // v0.11.1: character 1 of the NOV 28 art (Tools/pipeline/build_c1_atlas.py); -pfbody=N01 -pfkeeperbody=NK1 for the old ones
-				  static bool bRd = false; if (!bRd) { bRd = true; FParse::Value(FCommandLine::Get(), TEXT("pfbody="), FB); FParse::Value(FCommandLine::Get(), TEXT("pfkeeperbody="), FK); if (FB == TEXT("mixed")) { FB.Reset(); FK.Reset(); } }
-				  if (!Pl.bKeeper && !FB.IsEmpty()) Want = FB; if (Pl.bKeeper && !FK.IsEmpty()) Want = FK;
-				  // v0.10.1 sprite A/B: -pfbodyab draws the home side with the v0.10.0 atlas copy (<body>_v100), the away side as built
-				  static const bool bAB = FParse::Param(FCommandLine::Get(), TEXT("pfbodyab"));
-				  if (bAB && t == 0 && FPaths::FileExists(PF::DataPath(FString::Printf(TEXT("GameData/Sprites/%s_v100.json"), *Want)))) Want += TEXT("_v100"); }
-				const bool bHave = FPaths::FileExists(PF::DataPath(FString::Printf(TEXT("GameData/Sprites/%s.json"), *Want)));
-				Pl.SpriteSet = SpriteFor(bHave ? Want : (Pl.bKeeper ? FString(TEXT("BK1")) : FString(TEXT("B01"))));
-			}
+			// v0.12 (owner: "remove the pixel players from the game because now we are using these sprites ... no animations go
+			// into the match engine unless I approve it"): every player is the owner's WC98 man in his nation's kit, a still
+			// figure until a take is approved. The old bodies (O, K, B, N, P01, PK1, Clubs) are gone from the game; git has them.
+			const FString Fig = TS.Figure.IsEmpty() ? FString(t == 0 ? TEXT("france") : TEXT("brazil")) : TS.Figure;
+			Pl.SpriteSet = SpriteFor(FString::Printf(TEXT("W98/%s_%s"), *Fig, Pl.bKeeper ? TEXT("keeper") : TS.bAwayKit ? TEXT("away") : TEXT("player")));
 			Pl.AIThink = Rng.Range(0, 0.3f);
 			P.Add(Pl);
 		}
@@ -4914,10 +4871,10 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	{
 		FVector2D Hc;
 		if (const FVector2D* H = Set.HandAt(Dir, Pose)) Hc = *H;
-		else Hc = FVector2D(Set.Pivot.X, Set.Pivot.Y - 42.f);      // no anchor: in front of the chest
+		else Hc = FVector2D(Set.Pivot.X, Set.Pivot.Y - 42.f * Set.Texels);      // no anchor: in front of the chest
 		if (bFlipX) Hc.X = Set.Cell - Hc.X;
 		(void)bBehind;
-		DrawBallAt(TopLeft + Hc * SpriteScale, true);
+		DrawBallAt(TopLeft + Hc * (SpriteScale / Set.Texels), true);
 		return true;
 	};
 	for (const FDrawItem& It : Items)
@@ -5004,17 +4961,26 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		}
 		const FPFFrame& F = Set.Get(DrawDir, Pose);
 		if (!F.bValid) continue;
+		const float SpS = SpriteScale / Set.Texels;   // v0.12: screen pixels per atlas texel
 		const bool bHolds = It.Kind == 0 && HeldBy == Pl.Index;
 		const bool bAway = uint8(DrawDir) >= uint8(EPFDir::NE) && uint8(DrawDir) <= uint8(EPFDir::NW);
 		const FVector2D Feet = ToScreen(Proj.GroundToAtlas(Pl.Pos));
 		if (It.Kind == 0 && HeadScreen.IsValidIndex(It.Idx)) HeadScreen[It.Idx] = FVector2D(Feet.X, Feet.Y - 66.f * SpriteScale);
-		const FVector2D Size(Set.Cell * SpriteScale, Set.Cell * SpriteScale);
+		const FVector2D Size(Set.Cell * SpS, Set.Cell * SpS);
 		// v0.10.3 (play test S08): a locomotion frame drawn with its feet above the pivot is lowered onto the ground (shadow)
-		const FVector2D Pos(FMath::RoundToFloat(Feet.X - Set.Pivot.X * SpriteScale), FMath::RoundToFloat(Feet.Y - (Set.Pivot.Y - F.Lift) * SpriteScale));   // whole pixels: no sub-texel bleed (v0.8 audit)
+		const FVector2D Pos(FMath::RoundToFloat(Feet.X - Set.Pivot.X * SpS), FMath::RoundToFloat(Feet.Y - (Set.Pivot.Y - F.Lift) * SpS));   // whole pixels: no sub-texel bleed (v0.8 audit)
 		UMaterialInstanceDynamic* Mid = MidFor(SpriteMat, Pl.SpriteSet, Kit);
+		// v0.12: the hi-res art carries its own colours (no kit keys) and its own mips, so it is drawn straight from the texture:
+		// the kit material samples it point by point and darkened it
+		const bool bArt = Set.Texels > 1.01f && Set.Atlas;
+		auto Tile = [&](const FVector2D& At, const FVector2D& A, const FVector2D& B)
+		{
+			if (!bArt) return FCanvasTileItem(At, Mid->GetRenderProxy(), Size, A, B);
+			FCanvasTileItem I(At, Set.Atlas->GetResource(), Size, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; return I;
+		};
 		FVector2D UV0 = F.UV0, UV1 = F.UV1;
 		if (F.bFlip) Swap(UV0.X, UV1.X);
-		if (It.Kind == 0 && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (Pose.ToString().StartsWith(TEXT("gk_dive_")) || Pose.ToString().StartsWith(TEXT("gk_getup")) || Pose.ToString().StartsWith(TEXT("gk_smother"))) && Pose.ToString().Contains(TEXT("_f")))
+		if (It.Kind == 0 && !Set.bStatic && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (Pose.ToString().StartsWith(TEXT("gk_dive_")) || Pose.ToString().StartsWith(TEXT("gk_getup")) || Pose.ToString().StartsWith(TEXT("gk_smother"))) && Pose.ToString().Contains(TEXT("_f")))
 		{
 			// v0.9.9: the owner's approved dive, drawn as it was approved (front-on, diving to screen-left = his right);
 			// a dive to screen-right is the same take mirrored. The game moves him; the art carries the height.
@@ -5024,13 +4990,13 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 				const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0;
 				FVector2D U0 = DF.UV0, U1 = DF.UV1;
 				if (bRight != DF.bFlip) Swap(U0.X, U1.X);
-				FCanvasTileItem DT(Pos, Mid->GetRenderProxy(), Size, U0, U1);
+				FCanvasTileItem DT = Tile(Pos, U0, U1);
 				C->DrawItem(DT);
 				if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos, bRight, false);
 				continue;
 			}
 		}
-		if (It.Kind == 0 && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && !Pose.ToString().Contains(TEXT("_f")))   // v0.10: approved frames (the get-up's settle) are drawn as they are
+		if (It.Kind == 0 && !Set.bStatic && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && !Pose.ToString().Contains(TEXT("_f")))   // v0.10: approved frames (the get-up's settle) are drawn as they are
 		{
 			const FString ClipPose = PFClips::Get(Pl.Clip).At(Pl.ActT * Pl.A.AnimRate).ToString();
 			if (ClipPose.StartsWith(TEXT("gk_stretch")))
@@ -5058,7 +5024,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 					const FVector2D DTL(FMath::RoundToFloat(Body.X - Set.Pivot.X * SpriteScale), FMath::RoundToFloat(Body.Y - Set.Pivot.Y * SpriteScale));
 					FVector2D U0 = FF.UV0, U1 = FF.UV1;
 					if (FF.bFlip) Swap(U0.X, U1.X);
-					FCanvasTileItem DT(DTL, Mid->GetRenderProxy(), Size, U0, U1);
+					FCanvasTileItem DT = Tile(DTL, U0, U1);
 					C->DrawItem(DT);
 					if (bHolds) HeldBall(Set, EPFDir::S, FP, DTL, false, false);
 					continue;
@@ -5082,7 +5048,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 					const FVector2D DTL(Body.X - Set.Pivot.X * SpriteScale, Body.Y - Set.Pivot.Y * SpriteScale);
 					FVector2D U0 = FF.UV0, U1 = FF.UV1;
 					if (bMir != FF.bFlip) Swap(U0.X, U1.X);
-					FCanvasTileItem DT(DTL, Mid->GetRenderProxy(), Size, U0, U1);
+					FCanvasTileItem DT = Tile(DTL, U0, U1);
 					C->DrawItem(DT);
 					if (bHolds) HeldBall(Set, EPFDir::S, FP, DTL, bMir, false);
 					continue;
@@ -5096,7 +5062,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 					const FVector2D Piv(0.5f, 56.f / 96.f);
 					FVector2D SU0 = SF.UV0, SU1 = SF.UV1;
 					if (SF.bFlip) Swap(SU0.X, SU1.X);
-					FCanvasTileItem DT(Body - Size * Piv, Mid->GetRenderProxy(), Size, SU0, SU1);
+					FCanvasTileItem DT = Tile(Body - Size * Piv, SU0, SU1);
 					DT.Rotation = FRotator(0, Ang, 0); DT.PivotPoint = Piv;
 					C->DrawItem(DT);
 					continue;
@@ -5104,7 +5070,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			}
 		}
 		if (bHolds && bAway) HeldBall(Set, DrawDir, Pose, Pos, false, true);
-		FCanvasTileItem T(Pos, Mid->GetRenderProxy(), Size, UV0, UV1);
+		FCanvasTileItem T = Tile(Pos, UV0, UV1);
 		C->DrawItem(T);
 		if (bHolds && !bAway) HeldBall(Set, DrawDir, Pose, Pos, false, false);
 		// the card in the referee's raised hand

@@ -1,13 +1,12 @@
-# Proper Football
+# COUPE 98 (working title)
 
-An arcade English football game in Unreal Engine 5.8, inspired by the feel of the SNES-era classics: a close, diagonal camera, chunky pixel art, fast play, simple menus. Offline only.
+Arcade football in the summer of 1998, in Unreal Engine 5.8: 32 nations, a close diagonal camera, pixel art, fast play. Single player, offline. (The project and the exe are still called ProperFootball.)
 
-- **Play** any match yourself with a controller, or **manage** it and watch the highlights.
-- **Endless career** across five English tiers. Start at a random League Two club, survive, climb, get sacked, move on.
-- **Youth academy and scouting.** You never see a youth player's stats while scouting: you watch them play. Talent is obvious on the pitch.
+- **Play Now:** any of the 32 nations against any other.
+- **My Nation:** build one side from every nation's players. Win francs on the pitch, buy packs, collect stickers in eight tiers from Blanc to Légende.
+- **Sticker album:** 704 players, 22 from each nation, eight versions of each.
 
-![Match](docs/images/match.png)
-![Career office](docs/images/career_office.png)
+Player figures are the owner's 1998 sprites. They stand still on purpose: each animation goes into the match only when the owner has approved it.
 
 ## Running it
 
@@ -17,7 +16,9 @@ Requirements: Unreal Engine 5.8 (source build at `D:\Epic Games\UE_5.8`), Visual
 bash Tools/ue/build.sh                  # build the game module
 bash Tools/ue/run_game.sh               # play (windowed 1920x1080)
 bash Tools/ue/run_game.sh -pfmatch      # straight into a friendly
-bash Tools/ue/run_game.sh -pfcareertest=10   # headless: simulate 10 career seasons and log them
+bash Tools/ue/run_game.sh -pfnationtest -nullrhi   # headless: packs, odds, squads, kit clashes
+bash Tools/ue/run_game.sh -pfmenushots   # a screenshot of every screen
+python -I Tools/coupe/build_nations.py   # rebuild squads and sprites (also flags.py, build_ui.py, fans.py)
 ```
 
 Controls (pad first, keyboard fallback):

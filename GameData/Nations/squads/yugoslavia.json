@@ -1,0 +1,468 @@
+{
+ "club": "yugoslavia",
+ "formation": "4-4-2",
+ "players": [
+  {
+   "name": "L. Takovac",
+   "position": "GK",
+   "age": 31,
+   "number": 1,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 48,
+    "accel": 64,
+    "agility": 79,
+    "control": 61,
+    "passing": 67,
+    "shooting": 43,
+    "heading": 67,
+    "tackling": 46,
+    "positioning": 70,
+    "reactions": 78,
+    "stamina": 77,
+    "keeping": 82
+   }
+  },
+  {
+   "name": "A. Homoljac",
+   "position": "DEF",
+   "age": 29,
+   "number": 2,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 73,
+    "accel": 76,
+    "agility": 64,
+    "control": 66,
+    "passing": 70,
+    "shooting": 62,
+    "heading": 72,
+    "tackling": 82,
+    "positioning": 74,
+    "reactions": 67,
+    "stamina": 71,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "L. Jablanic",
+   "position": "DEF",
+   "age": 25,
+   "number": 3,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 81,
+    "accel": 68,
+    "agility": 67,
+    "control": 66,
+    "passing": 72,
+    "shooting": 60,
+    "heading": 70,
+    "tackling": 88,
+    "positioning": 71,
+    "reactions": 73,
+    "stamina": 75,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "I. Kosmajac",
+   "position": "DEF",
+   "age": 23,
+   "number": 4,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 68,
+    "accel": 65,
+    "agility": 67,
+    "control": 67,
+    "passing": 66,
+    "shooting": 63,
+    "heading": 74,
+    "tackling": 72,
+    "positioning": 72,
+    "reactions": 75,
+    "stamina": 64,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "I. Resavac",
+   "position": "DEF",
+   "age": 20,
+   "number": 5,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 74,
+    "accel": 66,
+    "agility": 64,
+    "control": 68,
+    "passing": 75,
+    "shooting": 60,
+    "heading": 87,
+    "tackling": 79,
+    "positioning": 83,
+    "reactions": 77,
+    "stamina": 80,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "J. Drinjanin",
+   "position": "MID",
+   "age": 31,
+   "number": 6,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 76,
+    "accel": 74,
+    "agility": 80,
+    "control": 85,
+    "passing": 77,
+    "shooting": 75,
+    "heading": 77,
+    "tackling": 72,
+    "positioning": 75,
+    "reactions": 73,
+    "stamina": 78,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "M. Lazarevac",
+   "position": "MID",
+   "age": 33,
+   "number": 7,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 72,
+    "accel": 72,
+    "agility": 70,
+    "control": 69,
+    "passing": 83,
+    "shooting": 71,
+    "heading": 62,
+    "tackling": 72,
+    "positioning": 78,
+    "reactions": 63,
+    "stamina": 66,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "S. Sumadinac",
+   "position": "MID",
+   "age": 27,
+   "number": 8,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 69,
+    "accel": 65,
+    "agility": 73,
+    "control": 79,
+    "passing": 75,
+    "shooting": 66,
+    "heading": 72,
+    "tackling": 76,
+    "positioning": 80,
+    "reactions": 69,
+    "stamina": 74,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "V. Dunavac",
+   "position": "MID",
+   "age": 31,
+   "number": 9,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 77,
+    "accel": 65,
+    "agility": 82,
+    "control": 72,
+    "passing": 86,
+    "shooting": 74,
+    "heading": 72,
+    "tackling": 80,
+    "positioning": 75,
+    "reactions": 73,
+    "stamina": 73,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "G. Gavrilac",
+   "position": "FWD",
+   "age": 30,
+   "number": 10,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 78,
+    "accel": 77,
+    "agility": 69,
+    "control": 77,
+    "passing": 65,
+    "shooting": 78,
+    "heading": 68,
+    "tackling": 48,
+    "positioning": 70,
+    "reactions": 74,
+    "stamina": 73,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "M. Avalski",
+   "position": "FWD",
+   "age": 33,
+   "number": 11,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 82,
+    "accel": 82,
+    "agility": 82,
+    "control": 81,
+    "passing": 83,
+    "shooting": 93,
+    "heading": 80,
+    "tackling": 63,
+    "positioning": 80,
+    "reactions": 79,
+    "stamina": 82,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "I. Nisavic",
+   "position": "GK",
+   "age": 24,
+   "number": 12,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 46,
+    "accel": 62,
+    "agility": 65,
+    "control": 56,
+    "passing": 57,
+    "shooting": 37,
+    "heading": 66,
+    "tackling": 40,
+    "positioning": 67,
+    "reactions": 74,
+    "stamina": 61,
+    "keeping": 66
+   }
+  },
+  {
+   "name": "L. Zlatibor",
+   "position": "DEF",
+   "age": 20,
+   "number": 13,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 72,
+    "accel": 60,
+    "agility": 62,
+    "control": 64,
+    "passing": 59,
+    "shooting": 60,
+    "heading": 72,
+    "tackling": 82,
+    "positioning": 68,
+    "reactions": 72,
+    "stamina": 71,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "Z. Moravac",
+   "position": "DEF",
+   "age": 33,
+   "number": 14,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 61,
+    "accel": 68,
+    "agility": 63,
+    "control": 53,
+    "passing": 62,
+    "shooting": 49,
+    "heading": 72,
+    "tackling": 80,
+    "positioning": 66,
+    "reactions": 68,
+    "stamina": 58,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "S. Palisadic",
+   "position": "DEF",
+   "age": 29,
+   "number": 15,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 66,
+    "accel": 68,
+    "agility": 68,
+    "control": 71,
+    "passing": 67,
+    "shooting": 66,
+    "heading": 76,
+    "tackling": 77,
+    "positioning": 67,
+    "reactions": 75,
+    "stamina": 70,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "A. Vranjanac",
+   "position": "MID",
+   "age": 28,
+   "number": 16,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 64,
+    "accel": 68,
+    "agility": 70,
+    "control": 64,
+    "passing": 72,
+    "shooting": 66,
+    "heading": 58,
+    "tackling": 57,
+    "positioning": 67,
+    "reactions": 64,
+    "stamina": 69,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "S. Fruskic",
+   "position": "MID",
+   "age": 22,
+   "number": 17,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 58,
+    "accel": 62,
+    "agility": 66,
+    "control": 62,
+    "passing": 74,
+    "shooting": 67,
+    "heading": 51,
+    "tackling": 64,
+    "positioning": 63,
+    "reactions": 72,
+    "stamina": 61,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "L. Uzickic",
+   "position": "MID",
+   "age": 22,
+   "number": 18,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 76,
+    "accel": 67,
+    "agility": 63,
+    "control": 72,
+    "passing": 77,
+    "shooting": 71,
+    "heading": 63,
+    "tackling": 73,
+    "positioning": 69,
+    "reactions": 66,
+    "stamina": 75,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "D. Brankovac",
+   "position": "FWD",
+   "age": 24,
+   "number": 19,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 74,
+    "accel": 75,
+    "agility": 72,
+    "control": 61,
+    "passing": 66,
+    "shooting": 87,
+    "heading": 78,
+    "tackling": 58,
+    "positioning": 69,
+    "reactions": 72,
+    "stamina": 70,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "L. Tarabic",
+   "position": "FWD",
+   "age": 21,
+   "number": 20,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 77,
+    "accel": 68,
+    "agility": 66,
+    "control": 65,
+    "passing": 74,
+    "shooting": 80,
+    "heading": 66,
+    "tackling": 54,
+    "positioning": 74,
+    "reactions": 72,
+    "stamina": 69,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "R. Obrenic",
+   "position": "FWD",
+   "age": 20,
+   "number": 21,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 66,
+    "accel": 72,
+    "agility": 77,
+    "control": 73,
+    "passing": 71,
+    "shooting": 79,
+    "heading": 68,
+    "tackling": 53,
+    "positioning": 63,
+    "reactions": 66,
+    "stamina": 67,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "L. Cvetanic",
+   "position": "GK",
+   "age": 20,
+   "number": 22,
+   "nationality": "Yugoslavia",
+   "stats": {
+    "pace": 40,
+    "accel": 45,
+    "agility": 67,
+    "control": 59,
+    "passing": 61,
+    "shooting": 28,
+    "heading": 51,
+    "tackling": 34,
+    "positioning": 66,
+    "reactions": 62,
+    "stamina": 66,
+    "keeping": 80
+   }
+  }
+ ]
+}

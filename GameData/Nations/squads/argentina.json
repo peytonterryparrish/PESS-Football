@@ -1,0 +1,468 @@
+{
+ "club": "argentina",
+ "formation": "4-4-2",
+ "players": [
+  {
+   "name": "I. Zarate",
+   "position": "GK",
+   "age": 25,
+   "number": 1,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 60,
+    "accel": 68,
+    "agility": 80,
+    "control": 60,
+    "passing": 70,
+    "shooting": 44,
+    "heading": 66,
+    "tackling": 59,
+    "positioning": 77,
+    "reactions": 79,
+    "stamina": 82,
+    "keeping": 86
+   }
+  },
+  {
+   "name": "I. Rivadavia",
+   "position": "DEF",
+   "age": 21,
+   "number": 2,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 81,
+    "accel": 70,
+    "agility": 75,
+    "control": 67,
+    "passing": 76,
+    "shooting": 55,
+    "heading": 86,
+    "tackling": 85,
+    "positioning": 78,
+    "reactions": 68,
+    "stamina": 72,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "P. Moreno",
+   "position": "DEF",
+   "age": 27,
+   "number": 3,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 77,
+    "accel": 76,
+    "agility": 82,
+    "control": 64,
+    "passing": 74,
+    "shooting": 67,
+    "heading": 79,
+    "tackling": 83,
+    "positioning": 81,
+    "reactions": 69,
+    "stamina": 80,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "P. Dorrego",
+   "position": "DEF",
+   "age": 32,
+   "number": 4,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 84,
+    "accel": 87,
+    "agility": 85,
+    "control": 71,
+    "passing": 71,
+    "shooting": 64,
+    "heading": 86,
+    "tackling": 96,
+    "positioning": 87,
+    "reactions": 78,
+    "stamina": 82,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "A. Urquiza",
+   "position": "DEF",
+   "age": 23,
+   "number": 5,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 77,
+    "accel": 74,
+    "agility": 76,
+    "control": 69,
+    "passing": 83,
+    "shooting": 65,
+    "heading": 89,
+    "tackling": 87,
+    "positioning": 75,
+    "reactions": 76,
+    "stamina": 69,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "I. Pampero",
+   "position": "MID",
+   "age": 24,
+   "number": 6,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 71,
+    "accel": 78,
+    "agility": 79,
+    "control": 73,
+    "passing": 71,
+    "shooting": 79,
+    "heading": 76,
+    "tackling": 73,
+    "positioning": 77,
+    "reactions": 76,
+    "stamina": 82,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "I. Quilmes",
+   "position": "MID",
+   "age": 22,
+   "number": 7,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 91,
+    "accel": 86,
+    "agility": 78,
+    "control": 76,
+    "passing": 90,
+    "shooting": 95,
+    "heading": 86,
+    "tackling": 73,
+    "positioning": 83,
+    "reactions": 83,
+    "stamina": 85,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "F. Lavalleja",
+   "position": "MID",
+   "age": 19,
+   "number": 8,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 79,
+    "accel": 75,
+    "agility": 82,
+    "control": 74,
+    "passing": 69,
+    "shooting": 65,
+    "heading": 72,
+    "tackling": 72,
+    "positioning": 73,
+    "reactions": 79,
+    "stamina": 77,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "J. Caminito",
+   "position": "MID",
+   "age": 19,
+   "number": 9,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 79,
+    "accel": 75,
+    "agility": 74,
+    "control": 86,
+    "passing": 93,
+    "shooting": 72,
+    "heading": 64,
+    "tackling": 78,
+    "positioning": 75,
+    "reactions": 81,
+    "stamina": 79,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "I. Vallejos",
+   "position": "FWD",
+   "age": 22,
+   "number": 10,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 98,
+    "accel": 90,
+    "agility": 89,
+    "control": 84,
+    "passing": 83,
+    "shooting": 90,
+    "heading": 85,
+    "tackling": 68,
+    "positioning": 93,
+    "reactions": 87,
+    "stamina": 80,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "O. Jujeno",
+   "position": "FWD",
+   "age": 33,
+   "number": 11,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 73,
+    "accel": 82,
+    "agility": 73,
+    "control": 84,
+    "passing": 77,
+    "shooting": 85,
+    "heading": 80,
+    "tackling": 55,
+    "positioning": 81,
+    "reactions": 78,
+    "stamina": 74,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "S. Echague",
+   "position": "GK",
+   "age": 32,
+   "number": 12,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 59,
+    "accel": 64,
+    "agility": 75,
+    "control": 59,
+    "passing": 61,
+    "shooting": 33,
+    "heading": 61,
+    "tackling": 44,
+    "positioning": 79,
+    "reactions": 70,
+    "stamina": 78,
+    "keeping": 75
+   }
+  },
+  {
+   "name": "O. Hurlingham",
+   "position": "DEF",
+   "age": 30,
+   "number": 13,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 79,
+    "accel": 75,
+    "agility": 59,
+    "control": 61,
+    "passing": 60,
+    "shooting": 67,
+    "heading": 70,
+    "tackling": 77,
+    "positioning": 77,
+    "reactions": 70,
+    "stamina": 74,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "A. Santelmo",
+   "position": "DEF",
+   "age": 24,
+   "number": 14,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 76,
+    "accel": 68,
+    "agility": 73,
+    "control": 64,
+    "passing": 71,
+    "shooting": 61,
+    "heading": 83,
+    "tackling": 81,
+    "positioning": 72,
+    "reactions": 70,
+    "stamina": 65,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "I. Fierro",
+   "position": "DEF",
+   "age": 32,
+   "number": 15,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 71,
+    "accel": 71,
+    "agility": 66,
+    "control": 67,
+    "passing": 79,
+    "shooting": 58,
+    "heading": 78,
+    "tackling": 79,
+    "positioning": 71,
+    "reactions": 68,
+    "stamina": 70,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "R. Gualeguay",
+   "position": "MID",
+   "age": 29,
+   "number": 16,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 67,
+    "accel": 67,
+    "agility": 75,
+    "control": 73,
+    "passing": 75,
+    "shooting": 72,
+    "heading": 69,
+    "tackling": 63,
+    "positioning": 69,
+    "reactions": 68,
+    "stamina": 70,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "V. Olavarria",
+   "position": "MID",
+   "age": 20,
+   "number": 17,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 64,
+    "accel": 66,
+    "agility": 73,
+    "control": 75,
+    "passing": 81,
+    "shooting": 66,
+    "heading": 72,
+    "tackling": 76,
+    "positioning": 70,
+    "reactions": 78,
+    "stamina": 74,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "L. Iturraspe",
+   "position": "MID",
+   "age": 29,
+   "number": 18,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 61,
+    "accel": 66,
+    "agility": 73,
+    "control": 67,
+    "passing": 75,
+    "shooting": 66,
+    "heading": 56,
+    "tackling": 65,
+    "positioning": 62,
+    "reactions": 70,
+    "stamina": 68,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "V. Balvanera",
+   "position": "FWD",
+   "age": 19,
+   "number": 19,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 77,
+    "accel": 74,
+    "agility": 77,
+    "control": 63,
+    "passing": 65,
+    "shooting": 82,
+    "heading": 71,
+    "tackling": 52,
+    "positioning": 67,
+    "reactions": 77,
+    "stamina": 68,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "N. Neuquen",
+   "position": "FWD",
+   "age": 27,
+   "number": 20,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 66,
+    "accel": 70,
+    "agility": 70,
+    "control": 71,
+    "passing": 69,
+    "shooting": 80,
+    "heading": 63,
+    "tackling": 48,
+    "positioning": 71,
+    "reactions": 73,
+    "stamina": 64,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "R. Aconcagua",
+   "position": "FWD",
+   "age": 33,
+   "number": 21,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 78,
+    "accel": 72,
+    "agility": 71,
+    "control": 70,
+    "passing": 71,
+    "shooting": 80,
+    "heading": 71,
+    "tackling": 42,
+    "positioning": 75,
+    "reactions": 60,
+    "stamina": 72,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "J. Tandil",
+   "position": "GK",
+   "age": 34,
+   "number": 22,
+   "nationality": "Argentina",
+   "stats": {
+    "pace": 52,
+    "accel": 59,
+    "agility": 66,
+    "control": 51,
+    "passing": 58,
+    "shooting": 29,
+    "heading": 60,
+    "tackling": 38,
+    "positioning": 65,
+    "reactions": 72,
+    "stamina": 60,
+    "keeping": 75
+   }
+  }
+ ]
+}

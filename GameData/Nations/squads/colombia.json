@@ -1,0 +1,468 @@
+{
+ "club": "colombia",
+ "formation": "4-4-2",
+ "players": [
+  {
+   "name": "A. Buenaventura",
+   "position": "GK",
+   "age": 29,
+   "number": 1,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 52,
+    "accel": 58,
+    "agility": 66,
+    "control": 53,
+    "passing": 62,
+    "shooting": 30,
+    "heading": 66,
+    "tackling": 39,
+    "positioning": 64,
+    "reactions": 73,
+    "stamina": 67,
+    "keeping": 70
+   }
+  },
+  {
+   "name": "F. Marulanda",
+   "position": "DEF",
+   "age": 28,
+   "number": 2,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 77,
+    "accel": 65,
+    "agility": 69,
+    "control": 61,
+    "passing": 63,
+    "shooting": 47,
+    "heading": 83,
+    "tackling": 78,
+    "positioning": 74,
+    "reactions": 64,
+    "stamina": 78,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "G. Villamizar",
+   "position": "DEF",
+   "age": 31,
+   "number": 3,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 66,
+    "accel": 68,
+    "agility": 67,
+    "control": 54,
+    "passing": 59,
+    "shooting": 49,
+    "heading": 75,
+    "tackling": 76,
+    "positioning": 64,
+    "reactions": 70,
+    "stamina": 62,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "E. Zipaquira",
+   "position": "DEF",
+   "age": 25,
+   "number": 4,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 71,
+    "accel": 68,
+    "agility": 66,
+    "control": 63,
+    "passing": 66,
+    "shooting": 64,
+    "heading": 74,
+    "tackling": 74,
+    "positioning": 67,
+    "reactions": 73,
+    "stamina": 78,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "D. Urrego",
+   "position": "DEF",
+   "age": 28,
+   "number": 5,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 69,
+    "accel": 77,
+    "agility": 68,
+    "control": 68,
+    "passing": 63,
+    "shooting": 56,
+    "heading": 83,
+    "tackling": 84,
+    "positioning": 74,
+    "reactions": 56,
+    "stamina": 70,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "L. Palomino",
+   "position": "MID",
+   "age": 28,
+   "number": 6,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 68,
+    "accel": 63,
+    "agility": 68,
+    "control": 72,
+    "passing": 69,
+    "shooting": 66,
+    "heading": 63,
+    "tackling": 71,
+    "positioning": 66,
+    "reactions": 70,
+    "stamina": 70,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "B. Sanclemente",
+   "position": "MID",
+   "age": 23,
+   "number": 7,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 78,
+    "accel": 84,
+    "agility": 72,
+    "control": 75,
+    "passing": 79,
+    "shooting": 71,
+    "heading": 68,
+    "tackling": 70,
+    "positioning": 83,
+    "reactions": 70,
+    "stamina": 77,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "F. Jaramar",
+   "position": "MID",
+   "age": 28,
+   "number": 8,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 77,
+    "accel": 75,
+    "agility": 65,
+    "control": 70,
+    "passing": 74,
+    "shooting": 65,
+    "heading": 64,
+    "tackling": 68,
+    "positioning": 67,
+    "reactions": 73,
+    "stamina": 66,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "R. Londono",
+   "position": "MID",
+   "age": 22,
+   "number": 9,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 67,
+    "accel": 63,
+    "agility": 69,
+    "control": 78,
+    "passing": 75,
+    "shooting": 61,
+    "heading": 62,
+    "tackling": 71,
+    "positioning": 81,
+    "reactions": 71,
+    "stamina": 71,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "V. Caicedonia",
+   "position": "FWD",
+   "age": 32,
+   "number": 10,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 82,
+    "accel": 80,
+    "agility": 74,
+    "control": 82,
+    "passing": 65,
+    "shooting": 77,
+    "heading": 71,
+    "tackling": 59,
+    "positioning": 61,
+    "reactions": 84,
+    "stamina": 66,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "S. Escarpeta",
+   "position": "FWD",
+   "age": 32,
+   "number": 11,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 63,
+    "accel": 73,
+    "agility": 64,
+    "control": 74,
+    "passing": 65,
+    "shooting": 74,
+    "heading": 72,
+    "tackling": 61,
+    "positioning": 69,
+    "reactions": 65,
+    "stamina": 76,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "R. Guatavita",
+   "position": "GK",
+   "age": 23,
+   "number": 12,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 50,
+    "accel": 53,
+    "agility": 61,
+    "control": 47,
+    "passing": 59,
+    "shooting": 39,
+    "heading": 51,
+    "tackling": 44,
+    "positioning": 66,
+    "reactions": 61,
+    "stamina": 54,
+    "keeping": 70
+   }
+  },
+  {
+   "name": "N. Neiva",
+   "position": "DEF",
+   "age": 24,
+   "number": 13,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 68,
+    "accel": 59,
+    "agility": 61,
+    "control": 60,
+    "passing": 55,
+    "shooting": 53,
+    "heading": 64,
+    "tackling": 69,
+    "positioning": 69,
+    "reactions": 56,
+    "stamina": 64,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "L. Delgadillo",
+   "position": "DEF",
+   "age": 22,
+   "number": 14,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 59,
+    "accel": 58,
+    "agility": 65,
+    "control": 53,
+    "passing": 75,
+    "shooting": 54,
+    "heading": 62,
+    "tackling": 67,
+    "positioning": 70,
+    "reactions": 61,
+    "stamina": 60,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "R. Restrepo",
+   "position": "DEF",
+   "age": 19,
+   "number": 15,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 68,
+    "accel": 62,
+    "agility": 59,
+    "control": 49,
+    "passing": 64,
+    "shooting": 43,
+    "heading": 68,
+    "tackling": 72,
+    "positioning": 61,
+    "reactions": 64,
+    "stamina": 62,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "J. Orjuela",
+   "position": "MID",
+   "age": 24,
+   "number": 16,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 72,
+    "accel": 57,
+    "agility": 65,
+    "control": 74,
+    "passing": 68,
+    "shooting": 61,
+    "heading": 66,
+    "tackling": 67,
+    "positioning": 69,
+    "reactions": 63,
+    "stamina": 76,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "D. Quimbaya",
+   "position": "MID",
+   "age": 30,
+   "number": 17,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 65,
+    "accel": 59,
+    "agility": 69,
+    "control": 67,
+    "passing": 66,
+    "shooting": 63,
+    "heading": 59,
+    "tackling": 64,
+    "positioning": 65,
+    "reactions": 64,
+    "stamina": 64,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "C. Frailejon",
+   "position": "MID",
+   "age": 24,
+   "number": 18,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 57,
+    "accel": 52,
+    "agility": 61,
+    "control": 66,
+    "passing": 70,
+    "shooting": 64,
+    "heading": 53,
+    "tackling": 58,
+    "positioning": 57,
+    "reactions": 52,
+    "stamina": 55,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "C. Hinestroza",
+   "position": "FWD",
+   "age": 21,
+   "number": 19,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 61,
+    "accel": 75,
+    "agility": 61,
+    "control": 65,
+    "passing": 57,
+    "shooting": 67,
+    "heading": 67,
+    "tackling": 34,
+    "positioning": 51,
+    "reactions": 56,
+    "stamina": 54,
+    "keeping": 11
+   }
+  },
+  {
+   "name": "N. Ibague",
+   "position": "FWD",
+   "age": 25,
+   "number": 20,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 73,
+    "accel": 71,
+    "agility": 57,
+    "control": 64,
+    "passing": 58,
+    "shooting": 67,
+    "heading": 64,
+    "tackling": 49,
+    "positioning": 66,
+    "reactions": 66,
+    "stamina": 64,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "G. Arboleda",
+   "position": "FWD",
+   "age": 19,
+   "number": 21,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 61,
+    "accel": 63,
+    "agility": 68,
+    "control": 78,
+    "passing": 67,
+    "shooting": 79,
+    "heading": 67,
+    "tackling": 51,
+    "positioning": 62,
+    "reactions": 63,
+    "stamina": 66,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "R. Tolima",
+   "position": "GK",
+   "age": 33,
+   "number": 22,
+   "nationality": "Colombia",
+   "stats": {
+    "pace": 42,
+    "accel": 45,
+    "agility": 50,
+    "control": 46,
+    "passing": 52,
+    "shooting": 39,
+    "heading": 50,
+    "tackling": 39,
+    "positioning": 61,
+    "reactions": 68,
+    "stamina": 56,
+    "keeping": 68
+   }
+  }
+ ]
+}

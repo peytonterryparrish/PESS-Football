@@ -1,0 +1,468 @@
+{
+ "club": "chile",
+ "formation": "5-3-2",
+ "players": [
+  {
+   "name": "J. Ossandon",
+   "position": "GK",
+   "age": 25,
+   "number": 1,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 52,
+    "accel": 60,
+    "agility": 75,
+    "control": 59,
+    "passing": 59,
+    "shooting": 42,
+    "heading": 70,
+    "tackling": 44,
+    "positioning": 73,
+    "reactions": 84,
+    "stamina": 76,
+    "keeping": 81
+   }
+  },
+  {
+   "name": "E. Quilodran",
+   "position": "DEF",
+   "age": 31,
+   "number": 2,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 68,
+    "accel": 72,
+    "agility": 62,
+    "control": 59,
+    "passing": 67,
+    "shooting": 59,
+    "heading": 73,
+    "tackling": 75,
+    "positioning": 71,
+    "reactions": 71,
+    "stamina": 68,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "C. Donoso",
+   "position": "DEF",
+   "age": 21,
+   "number": 3,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 61,
+    "accel": 63,
+    "agility": 64,
+    "control": 64,
+    "passing": 68,
+    "shooting": 56,
+    "heading": 70,
+    "tackling": 76,
+    "positioning": 62,
+    "reactions": 64,
+    "stamina": 64,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "M. Iriarte",
+   "position": "DEF",
+   "age": 33,
+   "number": 4,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 68,
+    "accel": 68,
+    "agility": 64,
+    "control": 59,
+    "passing": 69,
+    "shooting": 61,
+    "heading": 64,
+    "tackling": 79,
+    "positioning": 81,
+    "reactions": 70,
+    "stamina": 73,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "S. Cauquenes",
+   "position": "DEF",
+   "age": 33,
+   "number": 5,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 70,
+    "accel": 66,
+    "agility": 56,
+    "control": 62,
+    "passing": 68,
+    "shooting": 67,
+    "heading": 75,
+    "tackling": 82,
+    "positioning": 66,
+    "reactions": 66,
+    "stamina": 63,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "R. Sotomayor",
+   "position": "DEF",
+   "age": 26,
+   "number": 6,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 70,
+    "accel": 72,
+    "agility": 70,
+    "control": 60,
+    "passing": 72,
+    "shooting": 57,
+    "heading": 74,
+    "tackling": 71,
+    "positioning": 77,
+    "reactions": 72,
+    "stamina": 78,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "I. Huenchumil",
+   "position": "MID",
+   "age": 32,
+   "number": 7,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 67,
+    "accel": 59,
+    "agility": 72,
+    "control": 65,
+    "passing": 62,
+    "shooting": 67,
+    "heading": 62,
+    "tackling": 63,
+    "positioning": 65,
+    "reactions": 64,
+    "stamina": 71,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "F. Fuenzalida",
+   "position": "MID",
+   "age": 22,
+   "number": 8,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 68,
+    "accel": 70,
+    "agility": 77,
+    "control": 70,
+    "passing": 81,
+    "shooting": 69,
+    "heading": 64,
+    "tackling": 72,
+    "positioning": 79,
+    "reactions": 79,
+    "stamina": 74,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "C. Yrarrazabal",
+   "position": "MID",
+   "age": 31,
+   "number": 9,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 66,
+    "accel": 67,
+    "agility": 77,
+    "control": 71,
+    "passing": 74,
+    "shooting": 74,
+    "heading": 62,
+    "tackling": 72,
+    "positioning": 74,
+    "reactions": 65,
+    "stamina": 65,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "C. Undurraga",
+   "position": "FWD",
+   "age": 19,
+   "number": 10,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 80,
+    "accel": 75,
+    "agility": 69,
+    "control": 74,
+    "passing": 77,
+    "shooting": 83,
+    "heading": 73,
+    "tackling": 51,
+    "positioning": 77,
+    "reactions": 78,
+    "stamina": 78,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "S. Larrain",
+   "position": "FWD",
+   "age": 22,
+   "number": 11,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 68,
+    "accel": 66,
+    "agility": 67,
+    "control": 69,
+    "passing": 70,
+    "shooting": 71,
+    "heading": 68,
+    "tackling": 49,
+    "positioning": 63,
+    "reactions": 71,
+    "stamina": 66,
+    "keeping": 12
+   }
+  },
+  {
+   "name": "J. Gallardete",
+   "position": "GK",
+   "age": 25,
+   "number": 12,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 40,
+    "accel": 51,
+    "agility": 52,
+    "control": 51,
+    "passing": 45,
+    "shooting": 32,
+    "heading": 52,
+    "tackling": 36,
+    "positioning": 54,
+    "reactions": 64,
+    "stamina": 61,
+    "keeping": 65
+   }
+  },
+  {
+   "name": "L. Manquehue",
+   "position": "DEF",
+   "age": 26,
+   "number": 13,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 71,
+    "accel": 69,
+    "agility": 68,
+    "control": 57,
+    "passing": 62,
+    "shooting": 51,
+    "heading": 76,
+    "tackling": 77,
+    "positioning": 70,
+    "reactions": 66,
+    "stamina": 66,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "F. Bustamante",
+   "position": "DEF",
+   "age": 28,
+   "number": 14,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 61,
+    "accel": 64,
+    "agility": 62,
+    "control": 58,
+    "passing": 57,
+    "shooting": 54,
+    "heading": 68,
+    "tackling": 71,
+    "positioning": 63,
+    "reactions": 63,
+    "stamina": 61,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "V. Echeverria",
+   "position": "MID",
+   "age": 26,
+   "number": 15,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 62,
+    "accel": 63,
+    "agility": 63,
+    "control": 72,
+    "passing": 67,
+    "shooting": 64,
+    "heading": 62,
+    "tackling": 63,
+    "positioning": 58,
+    "reactions": 60,
+    "stamina": 71,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "C. Pichilemu",
+   "position": "MID",
+   "age": 23,
+   "number": 16,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 57,
+    "accel": 51,
+    "agility": 61,
+    "control": 61,
+    "passing": 63,
+    "shooting": 56,
+    "heading": 51,
+    "tackling": 54,
+    "positioning": 61,
+    "reactions": 61,
+    "stamina": 61,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "A. Valdivieso",
+   "position": "MID",
+   "age": 19,
+   "number": 17,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 66,
+    "accel": 67,
+    "agility": 65,
+    "control": 64,
+    "passing": 61,
+    "shooting": 60,
+    "heading": 69,
+    "tackling": 70,
+    "positioning": 64,
+    "reactions": 59,
+    "stamina": 75,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "L. Aravena",
+   "position": "MID",
+   "age": 23,
+   "number": 18,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 64,
+    "accel": 58,
+    "agility": 69,
+    "control": 65,
+    "passing": 74,
+    "shooting": 68,
+    "heading": 58,
+    "tackling": 57,
+    "positioning": 69,
+    "reactions": 66,
+    "stamina": 71,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "R. Nahuelpan",
+   "position": "FWD",
+   "age": 19,
+   "number": 19,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 63,
+    "accel": 76,
+    "agility": 67,
+    "control": 67,
+    "passing": 54,
+    "shooting": 66,
+    "heading": 66,
+    "tackling": 48,
+    "positioning": 61,
+    "reactions": 61,
+    "stamina": 68,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "I. Retamal",
+   "position": "FWD",
+   "age": 25,
+   "number": 20,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 69,
+    "accel": 72,
+    "agility": 68,
+    "control": 72,
+    "passing": 69,
+    "shooting": 74,
+    "heading": 63,
+    "tackling": 54,
+    "positioning": 66,
+    "reactions": 68,
+    "stamina": 68,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "D. Jaraquemada",
+   "position": "FWD",
+   "age": 26,
+   "number": 21,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 65,
+    "accel": 65,
+    "agility": 62,
+    "control": 67,
+    "passing": 63,
+    "shooting": 65,
+    "heading": 63,
+    "tackling": 39,
+    "positioning": 77,
+    "reactions": 65,
+    "stamina": 57,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "R. Tronquoy",
+   "position": "GK",
+   "age": 20,
+   "number": 22,
+   "nationality": "Chile",
+   "stats": {
+    "pace": 36,
+    "accel": 48,
+    "agility": 53,
+    "control": 48,
+    "passing": 48,
+    "shooting": 28,
+    "heading": 45,
+    "tackling": 28,
+    "positioning": 63,
+    "reactions": 76,
+    "stamina": 63,
+    "keeping": 68
+   }
+  }
+ ]
+}

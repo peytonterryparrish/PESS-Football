@@ -1,0 +1,468 @@
+{
+ "club": "jamaica",
+ "formation": "5-3-2",
+ "players": [
+  {
+   "name": "T. Maroon",
+   "position": "GK",
+   "age": 20,
+   "number": 1,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 45,
+    "accel": 49,
+    "agility": 59,
+    "control": 48,
+    "passing": 54,
+    "shooting": 35,
+    "heading": 54,
+    "tackling": 46,
+    "positioning": 67,
+    "reactions": 61,
+    "stamina": 64,
+    "keeping": 64
+   }
+  },
+  {
+   "name": "L. Negrilman",
+   "position": "DEF",
+   "age": 24,
+   "number": 2,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 65,
+    "accel": 60,
+    "agility": 59,
+    "control": 50,
+    "passing": 56,
+    "shooting": 51,
+    "heading": 67,
+    "tackling": 75,
+    "positioning": 68,
+    "reactions": 64,
+    "stamina": 57,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "F. Rutherglen",
+   "position": "DEF",
+   "age": 26,
+   "number": 3,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 49,
+    "accel": 53,
+    "agility": 52,
+    "control": 53,
+    "passing": 55,
+    "shooting": 48,
+    "heading": 57,
+    "tackling": 65,
+    "positioning": 54,
+    "reactions": 65,
+    "stamina": 57,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "B. Trelawny",
+   "position": "DEF",
+   "age": 28,
+   "number": 4,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 70,
+    "accel": 66,
+    "agility": 58,
+    "control": 56,
+    "passing": 75,
+    "shooting": 52,
+    "heading": 73,
+    "tackling": 70,
+    "positioning": 62,
+    "reactions": 63,
+    "stamina": 63,
+    "keeping": 10
+   }
+  },
+  {
+   "name": "B. Portlander",
+   "position": "DEF",
+   "age": 19,
+   "number": 5,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 54,
+    "accel": 49,
+    "agility": 52,
+    "control": 47,
+    "passing": 58,
+    "shooting": 32,
+    "heading": 62,
+    "tackling": 59,
+    "positioning": 52,
+    "reactions": 55,
+    "stamina": 57,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "C. Delapenha",
+   "position": "DEF",
+   "age": 33,
+   "number": 6,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 59,
+    "accel": 66,
+    "agility": 63,
+    "control": 58,
+    "passing": 62,
+    "shooting": 50,
+    "heading": 65,
+    "tackling": 64,
+    "positioning": 61,
+    "reactions": 70,
+    "stamina": 68,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "J. Easington",
+   "position": "MID",
+   "age": 31,
+   "number": 7,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 52,
+    "accel": 51,
+    "agility": 56,
+    "control": 73,
+    "passing": 58,
+    "shooting": 60,
+    "heading": 50,
+    "tackling": 51,
+    "positioning": 58,
+    "reactions": 67,
+    "stamina": 68,
+    "keeping": 4
+   }
+  },
+  {
+   "name": "A. Junor",
+   "position": "MID",
+   "age": 21,
+   "number": 8,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 53,
+    "accel": 64,
+    "agility": 70,
+    "control": 63,
+    "passing": 69,
+    "shooting": 52,
+    "heading": 52,
+    "tackling": 56,
+    "positioning": 60,
+    "reactions": 61,
+    "stamina": 59,
+    "keeping": 13
+   }
+  },
+  {
+   "name": "M. Oracabessa",
+   "position": "MID",
+   "age": 33,
+   "number": 9,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 66,
+    "accel": 64,
+    "agility": 57,
+    "control": 72,
+    "passing": 70,
+    "shooting": 53,
+    "heading": 58,
+    "tackling": 61,
+    "positioning": 63,
+    "reactions": 64,
+    "stamina": 64,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "R. Bogle",
+   "position": "FWD",
+   "age": 22,
+   "number": 10,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 69,
+    "accel": 76,
+    "agility": 78,
+    "control": 70,
+    "passing": 69,
+    "shooting": 71,
+    "heading": 68,
+    "tackling": 57,
+    "positioning": 65,
+    "reactions": 67,
+    "stamina": 70,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "E. Upton",
+   "position": "FWD",
+   "age": 22,
+   "number": 11,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 60,
+    "accel": 65,
+    "agility": 54,
+    "control": 63,
+    "passing": 54,
+    "shooting": 66,
+    "heading": 61,
+    "tackling": 39,
+    "positioning": 61,
+    "reactions": 65,
+    "stamina": 52,
+    "keeping": 3
+   }
+  },
+  {
+   "name": "P. Irons",
+   "position": "GK",
+   "age": 33,
+   "number": 12,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 49,
+    "accel": 40,
+    "agility": 46,
+    "control": 41,
+    "passing": 48,
+    "shooting": 32,
+    "heading": 52,
+    "tackling": 32,
+    "positioning": 61,
+    "reactions": 63,
+    "stamina": 46,
+    "keeping": 59
+   }
+  },
+  {
+   "name": "D. Lionel",
+   "position": "DEF",
+   "age": 28,
+   "number": 13,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 51,
+    "accel": 47,
+    "agility": 42,
+    "control": 39,
+    "passing": 54,
+    "shooting": 42,
+    "heading": 58,
+    "tackling": 59,
+    "positioning": 60,
+    "reactions": 49,
+    "stamina": 49,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "B. Kingsway",
+   "position": "DEF",
+   "age": 20,
+   "number": 14,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 55,
+    "accel": 44,
+    "agility": 50,
+    "control": 51,
+    "passing": 45,
+    "shooting": 38,
+    "heading": 60,
+    "tackling": 69,
+    "positioning": 54,
+    "reactions": 48,
+    "stamina": 56,
+    "keeping": 14
+   }
+  },
+  {
+   "name": "T. Campbellton",
+   "position": "MID",
+   "age": 27,
+   "number": 15,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 51,
+    "accel": 55,
+    "agility": 50,
+    "control": 60,
+    "passing": 64,
+    "shooting": 49,
+    "heading": 57,
+    "tackling": 52,
+    "positioning": 49,
+    "reactions": 52,
+    "stamina": 52,
+    "keeping": 9
+   }
+  },
+  {
+   "name": "E. Flamstead",
+   "position": "MID",
+   "age": 28,
+   "number": 16,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 56,
+    "accel": 50,
+    "agility": 56,
+    "control": 52,
+    "passing": 62,
+    "shooting": 58,
+    "heading": 46,
+    "tackling": 47,
+    "positioning": 58,
+    "reactions": 56,
+    "stamina": 65,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "T. Hanover",
+   "position": "MID",
+   "age": 23,
+   "number": 17,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 42,
+    "accel": 47,
+    "agility": 47,
+    "control": 47,
+    "passing": 54,
+    "shooting": 56,
+    "heading": 45,
+    "tackling": 49,
+    "positioning": 55,
+    "reactions": 50,
+    "stamina": 55,
+    "keeping": 5
+   }
+  },
+  {
+   "name": "D. Spaldings",
+   "position": "MID",
+   "age": 27,
+   "number": 18,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 61,
+    "accel": 54,
+    "agility": 49,
+    "control": 60,
+    "passing": 53,
+    "shooting": 50,
+    "heading": 46,
+    "tackling": 53,
+    "positioning": 47,
+    "reactions": 59,
+    "stamina": 59,
+    "keeping": 6
+   }
+  },
+  {
+   "name": "D. Garveyson",
+   "position": "FWD",
+   "age": 33,
+   "number": 19,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 60,
+    "accel": 53,
+    "agility": 59,
+    "control": 63,
+    "passing": 53,
+    "shooting": 60,
+    "heading": 52,
+    "tackling": 52,
+    "positioning": 55,
+    "reactions": 64,
+    "stamina": 61,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "S. Westmoor",
+   "position": "FWD",
+   "age": 23,
+   "number": 20,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 57,
+    "accel": 59,
+    "agility": 57,
+    "control": 58,
+    "passing": 51,
+    "shooting": 67,
+    "heading": 60,
+    "tackling": 39,
+    "positioning": 55,
+    "reactions": 61,
+    "stamina": 56,
+    "keeping": 7
+   }
+  },
+  {
+   "name": "N. Yallahs",
+   "position": "FWD",
+   "age": 33,
+   "number": 21,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 58,
+    "accel": 61,
+    "agility": 57,
+    "control": 62,
+    "passing": 59,
+    "shooting": 68,
+    "heading": 57,
+    "tackling": 35,
+    "positioning": 51,
+    "reactions": 63,
+    "stamina": 59,
+    "keeping": 8
+   }
+  },
+  {
+   "name": "P. Ainsworth",
+   "position": "GK",
+   "age": 20,
+   "number": 22,
+   "nationality": "Jamaica",
+   "stats": {
+    "pace": 38,
+    "accel": 42,
+    "agility": 49,
+    "control": 30,
+    "passing": 42,
+    "shooting": 27,
+    "heading": 36,
+    "tackling": 21,
+    "positioning": 51,
+    "reactions": 56,
+    "stamina": 55,
+    "keeping": 52
+   }
+  }
+ ]
+}
