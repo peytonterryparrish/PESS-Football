@@ -374,3 +374,14 @@ if __name__ == "__main__":
     for c in CATS:
         t = takes(c); [clean_words(x[1]) for x in t]
         print("%-18s nearest pair %.2f m  median %.2f m  | %s" % (c, min(x[3] for x in t), np.median([x[3] for x in t]), t[1][1][:90]))
+
+# ------------------------------------------------------------------------------------------------ remakes from the owner's notes (2026-12-03)
+# walk: "too unnatural, make it more relaxed and casual"; jog: "a more relaxed and natural jog"; shoot: "leans forward and strikes and a little hop
+# like real players when they shoot hard". New categories, so the old take numbers keep their meaning.
+RELAX = dict(el=[82, 92, 100], sb=[3, 7], cross=[0, 6, 10], twist=[6, 9, 12], roll=[1, 2, 3], bob=[.3, .45, .6], head=[-3, 0, 4], hb=[2, 3])
+CATS.update({
+ "walk_easy": (P, "Walk (relaxed)", gaiter(12, air=0), w_gait("strolling casually"), gaitopts(.75, [.48, .55, .62], [1, 3, 5], [.28, .34, .4], [.38, .46], [12, 17, 22], [0], **RELAX), True, .1),
+ "jog_easy": (P, "Jog (relaxed)", gaiter(12), w_gait("an easy relaxed jog"), gaitopts(1.0, [.68, .76, .85], [4, 7, 10], [.6, .7, .8], [.75, .9, 1.0], [26, 32, 38], [.02, .035, .05], **RELAX), True, .08),
+ "shoot_hop": (P, "Shoot (lean and hop)", kick_long, w_kick("a dancer leaning forward over his left foot and swinging his right leg powerfully straight through"),
+               dict(kickopts([-24, -18, -12], [64, 72, 80], [86, 100, 114], [-6, 4, 12], [4, 12, 20]), app=[1, 2, 3], land=["right"], skip=[0, 1], bound=[.12, .18]), False, .065),
+})

@@ -44,17 +44,22 @@ def remake(cat, opts):
     """the sideways landing after going over the bar came back broken, so remakes land on the feet"""
     if cat in ("gk_tip_over", "gk_fly_over") and opts.get("end") == "side":
         opts = dict(opts, end="land"); return mv.CATS[cat][2](opts), mv.CATS[cat][3](opts), opts
-def one(nation, cat, i, seed=0):
+def one(nation, cat, i, seed=0, face=None):
+    """face: draw the same take facing another way, into <take>/<face>/ (the take's own facing stays in <take>/)"""
     role, label, fn, w, o, lp, dt = mv.CATS[cat]; d = os.path.join(ROOT, "ArtWork", "wc98", "takes", nation, cat, "%02d" % i)
+    if face and face != mv.facing(cat): d = os.path.join(d, face)
+    else: face = None
     if os.path.exists(d + "/meta.json"): return cat, i, "kept"
     frames, words, opts, far = mv.takes(cat)[i]
     if seed and remake(cat, opts): frames, words, opts = remake(cat, opts)
     words = mv.clean_words(words)
     if seed and role == "keeper": words = "seen from the front, " + words[:740] + ", chest and face turned towards the viewer the whole time, his back is never seen"
-    face = mv.facing(cat); hold = None
+    face = face or mv.facing(cat); hold = None
+    if seed and face.startswith("north") and role == "player":       # some first drawings facing away turned round to show the face
+        words = "seen from behind, his back and the number 10 toward the viewer the whole time, his face is never seen, " + words[:760]
     if not lp: frames, hold = smooth(frames, 14); frames = frames + [dict(frames[-1])]   # the 15th drawing often breaks: it repeats the pose and is dropped
     st, first, kps, off = place(nation, role, frames, face)
-    ims, _ = pl.pose_frames(st, first, kps, DESC[nation][role], words[:900], face, seed=1998 + i * 31 + seed * 977, tag="wc98_%s_%s_%02d" % (nation, cat, i))
+    ims, _ = pl.pose_frames(st, first, kps, DESC[nation][role], words[:900], face, seed=1998 + i * 31 + seed * 977, tag="wc98_%s_%s_%02d%s" % (nation, cat, i, "_" + face if face != mv.facing(cat) else ""))
     ims = [pl.lone(im, 25) for im in ims][:len(kps)]
     if not lp: ims, kps = ims[:14], kps[:14]
     if cat in mv.REVERSED: ims = ims[::-1]; kps = kps[::-1]; hold = hold[::-1]
@@ -84,7 +89,11 @@ if __name__ == "__main__":
         sys.exit()
     for r in {(mv.CATS[c][0], mv.facing(c)) for c in cats}: base(nation, *r)
     for c in cats: [mv.clean_words(t[1]) for t in mv.takes(c)]          # every prompt is checked before anything is paid for
-    jobs = [(nation, c, i, int(op.get("seed", 0))) for i in only for c in cats if todo is None or "%s/%02d" % (c, i) in todo]; print(len(jobs), "jobs", flush=True)
+    if "faces" in op:                                                   # {"cat/NN": ["north", ...]}: other facings of chosen takes
+        fj = json.load(open(op["faces"])); jobs = [(nation, k.split("/")[0], int(k.split("/")[1]), int(op.get("seed", 0)), f) for k, fs in fj.items() for f in fs]
+        for r in {(mv.CATS[j[1]][0], j[4]) for j in jobs}: base(nation, *r)
+    else: jobs = [(nation, c, i, int(op.get("seed", 0))) for i in only for c in cats if todo is None or "%s/%02d" % (c, i) in todo]
+    print(len(jobs), "jobs", flush=True)
     with cf.ThreadPoolExecutor(int(os.environ.get("PF_PAR", "18"))) as ex:
         for f in cf.as_completed([ex.submit(one, *j) for j in jobs]):
             try: print(*f.result(), flush=True)

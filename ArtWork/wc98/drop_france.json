@@ -1,1 +1,28 @@
-{"gk_low_right": ["16", "18", "20"], "gk_mid_right": ["15", "18", "23"], "gk_short_right": ["03", "07", "19", "20", "21"], "gk_dramatic_right": ["09"], "celebrate": ["03"]}
+{
+ "gk_low_right": [
+  "16",
+  "18",
+  "20"
+ ],
+ "gk_mid_right": [
+  "15",
+  "18",
+  "23"
+ ],
+ "gk_short_right": [
+  "03",
+  "07",
+  "19",
+  "20",
+  "21"
+ ],
+ "gk_dramatic_right": [
+  "09"
+ ],
+ "celebrate": [
+  "03"
+ ],
+ "shoot_hop": [
+  "04"
+ ]
+}
