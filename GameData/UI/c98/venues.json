@@ -1,0 +1,179 @@
+{
+ "venues": [
+  {
+   "id": "saint-denis",
+   "town": "SAINT-DENIS",
+   "day": [
+    "2005",
+    "1990"
+   ],
+   "evening": [
+    "2006",
+    "1989"
+   ],
+   "night": [
+    "2008",
+    "1988"
+   ],
+   "cloud": [
+    "2007"
+   ]
+  },
+  {
+   "id": "marseille",
+   "town": "MARSEILLE",
+   "day": [
+    "2017"
+   ],
+   "evening": [
+    "2027"
+   ],
+   "night": [
+    "2037"
+   ],
+   "cloud": [
+    "2013"
+   ]
+  },
+  {
+   "id": "paris",
+   "town": "PARIS",
+   "day": [
+    "1993"
+   ],
+   "evening": [
+    "1992"
+   ],
+   "night": [
+    "2026"
+   ],
+   "cloud": [
+    "1998"
+   ]
+  },
+  {
+   "id": "lyon",
+   "town": "LYON",
+   "day": [
+    "2001"
+   ],
+   "evening": [
+    "2002"
+   ],
+   "night": [
+    "2003"
+   ],
+   "cloud": [
+    "2004"
+   ]
+  },
+  {
+   "id": "lens",
+   "town": "LENS",
+   "day": [
+    "2018"
+   ],
+   "evening": [
+    "2030"
+   ],
+   "night": [
+    "1999"
+   ],
+   "cloud": [
+    "2020"
+   ]
+  },
+  {
+   "id": "nantes",
+   "town": "NANTES",
+   "day": [
+    "2019"
+   ],
+   "evening": [
+    "2028"
+   ],
+   "night": [
+    "2029"
+   ],
+   "cloud": [
+    "2024"
+   ]
+  },
+  {
+   "id": "bordeaux",
+   "town": "BORDEAUX",
+   "day": [
+    "1994"
+   ],
+   "evening": [
+    "1996"
+   ],
+   "night": [
+    "1992"
+   ],
+   "cloud": [
+    "2012"
+   ]
+  },
+  {
+   "id": "toulouse",
+   "town": "TOULOUSE",
+   "day": [
+    "2035"
+   ],
+   "evening": [
+    "2032"
+   ],
+   "night": [
+    "2037"
+   ],
+   "cloud": [
+    "2036"
+   ]
+  },
+  {
+   "id": "montpellier",
+   "town": "MONTPELLIER",
+   "day": [
+    "2025"
+   ],
+   "evening": [
+    "2030"
+   ],
+   "night": [
+    "1997"
+   ],
+   "cloud": [
+    "2015"
+   ]
+  },
+  {
+   "id": "saint-etienne",
+   "town": "SAINT-ÉTIENNE",
+   "day": [
+    "2034"
+   ],
+   "evening": [
+    "2031"
+   ],
+   "night": [
+    "2009"
+   ],
+   "cloud": [
+    "2010",
+    "2033",
+    "1995"
+   ]
+  }
+ ],
+ "rain": [
+  "2021",
+  "1991"
+ ],
+ "snow": [
+  "2022"
+ ],
+ "fog": [
+  "2023"
+ ]
+}

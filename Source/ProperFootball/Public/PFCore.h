@@ -16,6 +16,7 @@ namespace PF
 	// Decodes a PNG into a transient, nearest-filtered, unmipped texture. bSRGB=false keeps raw 8-bit codes (kit key colours).
 	UTexture2D* LoadTexture(const FString& Rel, bool bSRGB = true, bool bSmooth = false, bool bMips = false);   // bSmooth: bilinear (HD art), else nearest (pixel art); bMips (v0.12): a mip chain, for art drawn much smaller than it is
 	// v0.10.3: the decoded BGRA pixels of a PNG (sprite foot rows, the referee's change kit), and a texture made from them
+	bool ImageSize(const FString& Rel, int32& OutW, int32& OutH);   // v0.13: from the header alone
 	bool LoadPngRaw(const FString& Rel, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH);
 	UTexture2D* MakeTexture(const TArray<uint8>& BGRA, int32 W, int32 H, bool bSRGB = true, bool bSmooth = false, bool bMips = false);
 

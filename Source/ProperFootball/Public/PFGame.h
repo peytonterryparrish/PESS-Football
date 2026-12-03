@@ -23,6 +23,8 @@ struct FPFPadState
 	bool bA = false, bB = false, bX = false, bY = false, bLB = false, bRB = false, bStart = false, bBack = false;     // held
 	bool pA = false, pB = false, pX = false, pY = false, pLB = false, pRB = false, pStart = false, pBack = false;     // pressed this frame
 	bool rX = false; bool rB = false; FVector2D Look = FVector2D::ZeroVector; bool pFlickL = false, pFlickR = false;   // B released; right stick and its flicks (skill moves)                                                                                                  // X released this frame
+	bool pEsc = false, pClick = false, pRClick = false, bMouse = false, bPadUsed = false, bKeyUsed = false; int32 Wheel = 0;      // v0.13: mouse and keyboard in the menus
+	FVector2D Mouse = FVector2D(-1, -1); TArray<TCHAR> Typed; bool pBackspace = false, pEnter = false;
 	bool pUp = false, pDown = false, pLeft = false, pRight = false;                                                   // menu navigation (stick or d-pad, repeating)
 };
 

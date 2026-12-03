@@ -87,7 +87,12 @@ inline const FPFCamPreset* CamPresets()
 }
 
 UENUM()
-enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Options, PreMatch, Nation };
+enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Options, PreMatch, Nation, Cup, Editor };
+
+// v0.13: a host town and its painted scenes (GameData/UI/c98/venues.json)
+struct FPFVenue { FString Id, Town; TArray<FString> Scene[4]; };   // day, evening, floodlights, overcast
+// v0.13: a place on screen the mouse can point at (design units): pointing puts *Sel on Idx, a click presses Key
+struct FPFHot { FBox2D B; int32* Sel; int32 Idx; TCHAR Key; };
 
 UCLASS()
 class PROPERFOOTBALL_API UPFFlow : public UGameInstanceSubsystem
@@ -149,6 +154,39 @@ public:
 	void CFlag(UCanvas* C, const FString& Nation, float X, float Y, float W, float H, bool bWave, float A = 1.f);
 	void CTier(UCanvas* C, int32 N, float X, float Y, float H);
 	void CBack(UCanvas* C, bool bAlbum = false, bool bSky = true);
+	// ---- v0.13 the 1998 kit (GameData/UI/c98, cut from the owner's sheets by Tools/wc98/ui/build_ui98.py)
+	FPFFont FontPx, FontPxW;
+	void CPx(UCanvas* C, const FString& S, float X, float Y, float Size, EPFAlign Al = EPFAlign::Left, bool bWhite = false, float MaxW = 0.f, float A = 1.f);   // gold (or white) pixel capitals, 17 x Size high, Y = their top
+	float CPxW(const FString& S, float Size) const;
+	void CWin(UCanvas* C, float X, float Y, float W, float H, const FString& Title = FString(), bool bHero = false, float A = 1.f);
+	void CNine(UCanvas* C, const TCHAR* Part, float X, float Y, float W, float H, float A = 1.f, float S = 3.f);
+	void CPart(UCanvas* C, const TCHAR* Part, float X, float Y, float S = 3.f, FLinearColor Tint = FLinearColor::White);   // a px part, S units a pixel
+	void CIcon(UCanvas* C, const TCHAR* Icon, float X, float Y, float W, float H, float A = 1.f);                          // an ic picture fitted into the box
+	void CBg(UCanvas* C, const FString& Scene, float Scrim = 0.f);    // a painted scene; "" = the workshop grid, "album" = the album desk
+	void CKitPic(UCanvas* C, const FPFKit& K, float X, float Y, float H, float A = 1.f);
+	void CShirtBack(UCanvas* C, const FPFKit& K, const FString& Name, int32 No, float X, float Y, float W);
+	void CMeter(UCanvas* C, float X, float Y, float W, float H, float F, uint32 Col);
+	void CTag(UCanvas* C, int32 Role, float X, float Y, float H);     // GK DF MF FW
+	void CRibbon(UCanvas* C, const FString& S, int32 Tint, float Cx, float Y, float W, float A = 1.f, float Size = 3.f);   // 0 gold 1 red 2 blue 3 grey; 90 units high
+	void CRow(UCanvas* C, float X, float Y, float W, float H, bool bSel, float A = 1.f);
+	void CList(UCanvas* C, TArray<FPFMenuItem>& Items, int32* S, float X, float Y, float W, float RowH, float Gap, int32 Shown);   // long lists scroll
+	void CWeather(UCanvas* C, int32 Wx);
+	void CStadiumLine(UCanvas* C, const FPFMatch& M);
+	void Hot(float X, float Y, float W, float H, int32* S, int32 Idx, TCHAR Key = 'A') { Hots.Add({ FBox2D(FVector2D(X, Y), FVector2D(X + W, Y + H)), S, Idx, Key }); }
+	TArray<FPFHot> Hots;
+	FVector2D MouseU = FVector2D(-1, -1); float MouseShow = 0.f; bool bPadLast = false;
+	const TArray<FPFVenue>& Venues();
+	FString VenueScene(int32 Venue, int32 Light, int32 Wx);           // Light: 0 day 1 evening 2 floodlights
+	FString MatchScene(const FPFMatchSetup& S);
+	FString PlaceLine(const FPFMatchSetup& S);
+	int32 FriendlyVenue = 0, FriendlyWx = 0, KitPickH = 0, KitPickA = 0;   // Kit: 0 automatic, 1 first, 2 second
+	// text entry: a keyboard on screen (pad, mouse) that also takes real typing
+	bool bTyping = false; FString TypeText, TypeTitle; int32 TypeMax = 24, TypeSel = 0; TFunction<void(const FString&)> TypeDone;
+	void AskText(const FString& Title, const FString& Now, int32 Max, TFunction<void(const FString&)> Done);
+	void TickTyping(const FPFPadState& Pad); void DrawTyping(UCanvas* C);
+	void DropPictures() { TArray<FString> K; TexCache.GetKeys(K); for (const FString& P : K) if (P.Contains(TEXT("/Images/")) || P.Contains(TEXT("/figures/")) || P.Contains(TEXT("/busts/"))) TexCache.Remove(P); }
+	void CTickMain(const FPFPadState& Pad);
+	TArray<FString> BgUse;                                            // the painted scenes in memory, newest last (the oldest go)
 	void CHead(UCanvas* C, const FString& Title, const FString& Sub, const FString& Right = FString(), const FString& Right2 = FString());
 	void CHints(UCanvas* C, const TArray<FString>& Hints);
 	void CMenu(UCanvas* C, TArray<FPFMenuItem>& Items, int32 S, float X, float Y, float W, float RowH, float Gap);
@@ -181,6 +219,7 @@ public:
 	void CrowdMix(float Dt, const FPFMatch& M);
 	void StopCrowdLayers();
 	void StartFriendly();
+	FPFMatchSetup NationMatch(const FPFClub& H, const FPFClub& A, int32 Side);   // v0.13: shared by Play Now and the cup
 	void RunCareerTest(int32 Seasons);
 	void RunMatchTest(int32 N);
 	void RunFeelTest();

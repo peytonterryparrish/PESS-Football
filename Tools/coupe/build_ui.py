@@ -242,7 +242,7 @@ def font(name, ttf, px, chars, hud=0):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     background(); skyline(); cockade(); panels(); stickers(); packs()
-    cap = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?&%+-/.,:'()#*=<>ÀÂÇÈÉÊËÎÏÔÙÛŒÑÁÍÓÚÜÖÄØÅ·×°«»"
+    cap = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?&%+-/.,:'()#*=<>ÀÂÇÈÉÊËÎÏÔÙÛŒÑÁÍÓÚÜÖÄØÅ·×°«»;_"
     font("disp", "Roboto-BlackItalic.ttf", 110, cap); font("cond", "Roboto-BoldCondensed.ttf", 56, cap + "abcdefghijklmnopqrstuvwxyzàâçèéêëîïôùûœñáíóúüöäøå")
     font("score", "Roboto-BlackItalic.ttf", 38, "".join(chr(c) for c in range(33, 127) if c not in (94, 96, 123, 125, 126)) + cap[cap.index("À"):] + "àâçèéêëîïôùûœñáíóúüöäøå£–—…€", hud=37)
     json.dump(KIT, open(os.path.join(OUT, "kit.json"), "w"), indent=1)

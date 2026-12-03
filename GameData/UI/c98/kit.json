@@ -1,0 +1,182 @@
+{
+ "GameData/UI/c98/px/win.png": {
+  "m": [
+   10,
+   10,
+   10,
+   10
+  ]
+ },
+ "GameData/UI/c98/px/hero.png": {
+  "m": [
+   10,
+   10,
+   10,
+   10
+  ]
+ },
+ "GameData/UI/c98/px/btn.png": {
+  "m": [
+   4,
+   4,
+   4,
+   4
+  ]
+ },
+ "GameData/UI/c98/px/btn_sel.png": {
+  "m": [
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ "GameData/UI/c98/px/btn_dis.png": {
+  "m": [
+   4,
+   4,
+   4,
+   4
+  ]
+ },
+ "GameData/UI/c98/px/row.png": {
+  "m": [
+   3,
+   3,
+   3,
+   3
+  ]
+ },
+ "GameData/UI/c98/px/row_sel.png": {
+  "m": [
+   4,
+   4,
+   4,
+   4
+  ]
+ },
+ "GameData/UI/c98/px/row_dark.png": {
+  "m": [
+   3,
+   3,
+   3,
+   3
+  ]
+ },
+ "GameData/UI/c98/px/rib_gold.png": {
+  "m": [
+   42,
+   8,
+   42,
+   10
+  ]
+ },
+ "GameData/UI/c98/px/rib_red.png": {
+  "m": [
+   42,
+   8,
+   42,
+   10
+  ]
+ },
+ "GameData/UI/c98/px/rib_blue.png": {
+  "m": [
+   42,
+   8,
+   42,
+   10
+  ]
+ },
+ "GameData/UI/c98/px/rib_grey.png": {
+  "m": [
+   42,
+   8,
+   42,
+   10
+  ]
+ },
+ "GameData/UI/c98/px/plate.png": {
+  "m": [
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ "GameData/UI/c98/px/track.png": {
+  "m": [
+   3,
+   3,
+   3,
+   3
+  ]
+ },
+ "GameData/UI/c98/px/shell.png": {
+  "m": [
+   22,
+   5,
+   22,
+   5
+  ]
+ },
+ "GameData/UI/c98/px/tab.png": {
+  "m": [
+   14,
+   4,
+   14,
+   4
+  ]
+ },
+ "GameData/UI/c98/ic/key.png": {
+  "m": [
+   35,
+   35,
+   35,
+   49
+  ]
+ },
+ "GameData/UI/c98/px/sel.png": {
+  "m": [
+   3,
+   3,
+   3,
+   3
+  ]
+ },
+ "GameData/UI/c98/px/row_lit.png": {
+  "m": [
+   3,
+   3,
+   3,
+   3
+  ]
+ },
+ "GameData/UI/c98/px/paper.png": {
+  "m": [
+   3,
+   3,
+   3,
+   3
+  ]
+ },
+ "GameData/UI/c98/px/slot.png": {
+  "m": [
+   3,
+   3,
+   3,
+   3
+  ]
+ },
+ "kit_size": {
+  "w": 264,
+  "h": 314
+ },
+ "GameData/UI/c98/px/ring.png": {
+  "m": [
+   4,
+   4,
+   4,
+   4
+  ]
+ }
+}

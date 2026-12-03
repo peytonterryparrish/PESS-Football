@@ -21,6 +21,8 @@ void UPFFlow::BeginLayout(UCanvas* C)
 	if (!FontPix.Tex) { FontPix.Load(TEXT("pix")); if (FontPix.Tex) Keep.Add(FontPix.Tex); }
 	if (!FontDisp.Tex) { FontDisp.Load(TEXT("disp")); if (FontDisp.Tex) Keep.Add(FontDisp.Tex); }
 	if (!FontCond.Tex) { FontCond.Load(TEXT("cond")); if (FontCond.Tex) Keep.Add(FontCond.Tex); }
+	if (!FontPx.Tex) { FontPx.Load(TEXT("px98")); if (FontPx.Tex) Keep.Add(FontPx.Tex); }
+	if (!FontPxW.Tex) { FontPxW.Load(TEXT("px98w")); if (FontPxW.Tex) Keep.Add(FontPxW.Tex); }
 	if (!FontGold.Tex) { FontGold.Load(TEXT("gold")); if (FontGold.Tex) Keep.Add(FontGold.Tex); }
 }
 
@@ -29,7 +31,7 @@ const FPFNine* UPFFlow::Nine(const FString& Name)
 	if (!bKitLoaded)
 	{
 		bKitLoaded = true;
-		for (const TCHAR* KitFile : { TEXT("GameData/UI/nov28/kit.json"), TEXT("GameData/UI/coupe/kit.json") })   // v0.12: the COUPE 98 boxes are keyed by full path
+		for (const TCHAR* KitFile : { TEXT("GameData/UI/nov28/kit.json"), TEXT("GameData/UI/coupe/kit.json"), TEXT("GameData/UI/c98/kit.json") })   // v0.12: the COUPE 98 boxes are keyed by full path
 		if (TSharedPtr<FJsonObject> J = PF::LoadJson(KitFile))
 			for (const auto& KV : J->Values)
 			{

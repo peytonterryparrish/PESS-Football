@@ -47,7 +47,7 @@ void APFMatchActor::Tick(float Dt)
 // ------------------------------------------------------------------------------------------------ controller
 APFPlayerController::APFPlayerController()
 {
-	bShowMouseCursor = false;
+	bShowMouseCursor = true; DefaultMouseCursor = EMouseCursor::None; CurrentMouseCursor = EMouseCursor::None;   // v0.13: the menus draw their own pointer
 	// Enhanced Input must be the player-input class; don't rely on DefaultInput.ini alone (v0.1.0 shipped without it and ignored every key).
 	OverridePlayerInputClass = UEnhancedPlayerInput::StaticClass();
 }
@@ -106,6 +106,7 @@ void APFPlayerController::SetupInputComponent()
 		EIC->BindAction(IA_Move, ETriggerEvent::Triggered, this, &APFPlayerController::OnMove);
 		EIC->BindAction(IA_Move, ETriggerEvent::Completed, this, &APFPlayerController::OnMoveDone);
 	}
+	{ FInputModeGameAndUI Im; Im.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); Im.SetHideCursorDuringCapture(false); SetInputMode(Im); }   // v0.13: so the pointer moves in the menus
 	if (ULocalPlayer* LP = GetLocalPlayer())
 		if (UEnhancedInputLocalPlayerSubsystem* Sub = LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
 			Sub->AddMappingContext(Ctx, 0);
@@ -160,6 +161,27 @@ void APFPlayerController::PlayerTick(float Dt)
 	if (Nav != PrevNav) { NavRepeat = 0.38f; if (!Nav.IsZero()) { N.pLeft = Nav.X < 0; N.pRight = Nav.X > 0; N.pUp = Nav.Y < 0; N.pDown = Nav.Y > 0; } }
 	else if (!Nav.IsZero()) { NavRepeat -= Dt; if (NavRepeat <= 0) { NavRepeat = 0.11f; N.pLeft = Nav.X < 0; N.pRight = Nav.X > 0; N.pUp = Nav.Y < 0; N.pDown = Nav.Y > 0; } }
 	PrevNav = Nav;
+	// v0.13: the mouse and typing (menus only; UPFFlow decides)
+	{
+		float Mx = -1.f, My = -1.f;
+		if (GetMousePosition(Mx, My)) { N.Mouse = FVector2D(Mx, My); N.bMouse = (N.Mouse - Prev.Mouse).SizeSquared() > 4.f; }
+		N.pClick = WasInputKeyJustPressed(EKeys::LeftMouseButton); N.pRClick = WasInputKeyJustPressed(EKeys::RightMouseButton);
+		N.Wheel = (WasInputKeyJustPressed(EKeys::MouseScrollDown) ? 1 : 0) - (WasInputKeyJustPressed(EKeys::MouseScrollUp) ? 1 : 0);
+		N.pEsc = WasInputKeyJustPressed(EKeys::Escape); N.pBackspace = WasInputKeyJustPressed(EKeys::BackSpace); N.pEnter = WasInputKeyJustPressed(EKeys::Enter);
+		const bool bShift = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
+		static TArray<FKey> All; if (!All.Num()) EKeys::GetAllKeys(All);
+		for (const FKey& K : All)
+		{
+			if (K.IsAxis1D() || K.IsAxis2D() || K.IsAxis3D() || !WasInputKeyJustPressed(K)) continue;
+			if (K.IsGamepadKey()) { N.bPadUsed = true; continue; }
+			if (K.IsMouseButton()) continue;
+			N.bKeyUsed = true;
+			if (K == EKeys::SpaceBar) { N.Typed.Add(TEXT(' ')); continue; }
+			const uint32 *Kc = nullptr, *Cc = nullptr; FInputKeyManager::Get().GetCodesFromKey(K, Kc, Cc);
+			if (Cc && *Cc > 32 && *Cc < 0x250) N.Typed.Add(bShift ? FChar::ToUpper(TCHAR(*Cc)) : FChar::ToLower(TCHAR(*Cc)));
+		}
+		if (FVector2D(StickX, StickY).SizeSquared() > 0.1f) N.bPadUsed = true;
+	}
 	Pad = N;
 	if (N.pA || N.pB || N.pStart || N.pUp || N.pDown || N.pLeft || N.pRight)
 		UE_LOG(LogPF, Log, TEXT("PF input A%d B%d Start%d U%d D%d L%d R%d (player input %s)"), N.pA, N.pB, N.pStart, N.pUp, N.pDown, N.pLeft, N.pRight,

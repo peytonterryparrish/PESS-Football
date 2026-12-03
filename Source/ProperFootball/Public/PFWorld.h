@@ -18,6 +18,7 @@ struct FPFClub
 	// v0.12 nations (GameData/Nations/nations.json)
 	FString Group, Formation;     // "A".."H"; the squad file's formation
 	int32 Rating = 70;            // how strong the first eleven is
+	FString Crest;                // v0.13: an optional crest picture (edits)
 	int32 FirstSticker = 1;       // album number of shirt 1 (22 a nation)
 };
 
@@ -28,6 +29,7 @@ struct FPFLeague { FString Id, Name, Short, Emblem; };
 struct FPFSquadPlayer
 {
 	FString Name;
+	FString Shirt;                // v0.13: what is printed on his back; empty = his surname
 	EPFRole Role = EPFRole::MID;
 	int32 Age = 24;
 	int32 Number = 0;             // 0 = give him a free shirt
@@ -48,6 +50,18 @@ namespace PFWorld
 	// v0.12: the 32 nations of the 1998 summer, in group order (A1..A4, B1..)
 	const TArray<FPFClub>& Nations();
 	const FPFClub* FindNation(const FString& Id);
+	// v0.13: a figure (menu figure, bust or match atlas cell, BGRA) of <nation> in an edited kit: cloth of the shipped colours takes
+	// the new ones. Kind: "player" / "away" / "keeper". Does nothing when that kit is as shipped.
+	void RecolourFigure(TArray<uint8>& Px, int32 W, int32 H, const FString& Nation, const FString& Kind);
+	void ReloadNations();                                         // v0.13: after an edit (PFEdit)
+	FString FlagPath(const FString& Id);
+	FString ShirtName(const FString& Name, const FString& Shirt); // "J. Bloggs" -> "BLOGGS"
+	bool ParseHex(const FString& In, FLinearColor& Out);
+	bool ParseRole(const FString& In, EPFRole& R);
+	void MergeKit(FPFKit& K, const TSharedPtr<class FJsonObject>& O, const FString& Ctx);
+	static constexpr int32 NumStats = 12;
+	const TCHAR* StatName(int32 i);                               // pace, accel .. keeping (the squad files' keys)
+	uint8& StatRef(FPFStats& S, int32 i);
 	bool LoadNationSquad(const FString& Id, FPFSquadFile& Out);   // Mods/Nations/<id>.json if valid, else the shipped squad
 	FPFTeamSetup NationTeam(const FPFClub& N);                    // his first eleven in their home kit
 	void DressTeams(FPFMatchSetup& S, const FPFKitSet& H, const FPFKitSet& A);   // kit clashes: change shirts, keepers

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "PFWorld.h"
+#include "PFEdit.h"
 #include "PFNation.generated.h"
 
 class UCanvas;
@@ -30,7 +31,10 @@ public:
 	void Tick(float Dt, const FPFPadState& Pad);
 	void Draw(UCanvas* C);
 	// W is the sticker's width in design units (its height is 4/3 of that)
-	void DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A = 1.f, float Squash = 1.f);
+	void DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A = 1.f, float Squash = 1.f, bool bRated = false);
+	void DrawFace(UCanvas* C, const FString& Key, float X, float Y, float W, float H, float A);   // his head, cut from his portrait
+	static FLinearColor GroundOf(const FPFClub& N);   // the colour behind a nation's men on their stickers (kit codes)
+	int32 FindPerson(const FString& Key);       // "<nation>_<place>" -> person, -1 none
 	void DrawSlot(UCanvas* C, int32 Person, float X, float Y, float W);     // the album's place for him: his best version, or the empty slot
 	float AlbumShare() const;                   // players found / 704
 	int32 NumPeople() { Load(); return People.Num(); }
@@ -44,7 +48,8 @@ public:
 	int32 Shown = 0; float OpenT = 0.f, FlipT = 0.f;
 
 private:
-	struct FPerson { int32 Nation = 0, Idx = 0, Ovr = 50; FPFSquadPlayer P; FString Portrait; };
+	struct FPerson { int32 Nation = 0, Idx = 0, Ovr = 50; FPFSquadPlayer P; FString Portrait; PFEdit::FSticker St; };
+	int32 EditVer = 0;
 	TArray<FPerson> People;
 	TMap<int32, int32> Own;                     // key (person * 8 + tier) -> copies
 	int32 XI[11];
@@ -57,7 +62,7 @@ private:
 	PF::FRng Rng;
 
 	UPFFlow* F() const;
-	void Load(); void Save(); void Start();
+	void Load(); void ReadPeople(); void ReadSave(); void Save(); void Start();
 	void Say(const FString& A, const FString& B, EPFNScreen Next) { Msg = A; Msg2 = B; MsgNext = Next; Screen = EPFNScreen::Message; }
 	int32 Best(int32 Person) const;             // best tier owned, -1 none
 	int32 Ovr(int32 Key) const;

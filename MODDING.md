@@ -31,12 +31,70 @@ The shipped files to copy from:
 
 Don't edit the shipped files themselves: copy what you need into `Mods`.
 
-## Nations and player portraits (v0.12, COUPE 98)
+## COUPE 98: the editor (the easy way, v0.13)
 
-The game is now played between 32 nations. Two things can be changed without a build:
+**EDITOR** in the main menu changes any of the 32 nations, 704 players and 704 stickers while you look at them:
 
-- **Squads:** copy `GameData/Nations/squads/<nation>.json` to `Mods/Nations/<nation>.json` and edit names, positions, ages, numbers and stats. Keep 22 players: the sticker album has 22 places a nation. The shipped names are invented.
-- **Portraits:** put `<nation>_<place>.png` (place 1 to 22, the order in the squad file) in `Mods/Portraits/`. A transparent PNG of 800 x 900 px or more works best. It replaces the placeholder on every version of that player's sticker.
+| What | What you can change |
+|---|---|
+| Nation | name, code, formation, flag picture, crest picture, both kits (shirt, trim, shorts, socks, pattern) |
+| Player | name, name on the shirt, number, position, age, twelve ratings, portrait |
+| Sticker | picture, text, print (each version's own, or always the same one), background colour |
+
+- Left / right steps a value; Enter (A) types a name or a colour. Every step is saved at once.
+- Changes show in menus, squads, packs, the album, the line-ups, the match score board and name plates. An edited kit colours the kit pictures, the stickers' shirt numbers and the figures in the match. A figure is recoloured by machine, so keep to clear, plain colours. The portrait on a sticker is a picture: it keeps the shirt it was drawn in.
+- **Reset** a player, sticker or nation in its own list, or everything in the editor's first list. Press twice; a full reset keeps your old changes in `edits_before.json`.
+- **Export** writes one file with all your changes and pictures in it. **Import** reads such a file and replaces your changes (a copy is kept).
+
+### Where it is kept
+
+| How you run the game | The editor's folder |
+|---|---|
+| The packaged game | `%LOCALAPPDATA%\ProperFootball\Saved\Coupe98` |
+| From the Unreal project | `<project>\Saved\Coupe98` |
+| Any build, launched with `-pfedits=D:\MyEdits` | the folder you give |
+
+EDITOR, OPEN THE FOLDER opens it. It is outside the game's own files, so a new version of the game leaves it alone.
+
+```
+Coupe98\
+  edits.json         your changes
+  edits_before.json  what they were before the last import or full reset
+  Images\            put your pictures here: .png or .jpg, 32 to 2048 pixels a side, at most 20 MB
+  Shared\            exported files, and files from friends to import
+```
+
+### The mod file (the same format by hand)
+
+`edits.json`, an exported file, and a hand-made `Mods\coupe98.json` (pictures in `Mods\Images\`) all have the same form. The game lays them over its own data in this order: shipped, `Mods\Nations` and `Mods\Portraits` (below), `Mods\coupe98.json`, the editor's changes. Give only what you change:
+
+```json
+{
+  "format": "coupe98-mod",
+  "version": 1,
+  "nations": {
+    "france": {
+      "name": "France", "short": "FRA", "formation": "4-3-3", "flag": "my_flag.png", "crest": "my_crest.png",
+      "kits": { "home": { "shirt": "#2048C8", "trim": "#F4F4F4", "shorts": "#F4F4F4", "socks": "#D42430", "pattern": "solid" } },
+      "players": {
+        "10": { "name": "S. Navarre", "shirt": "NAVARRE", "number": 10, "position": "FWD", "age": 26, "portrait": "navarre.png",
+                "stats": { "pace": 84, "shooting": 90 } }
+      }
+    }
+  },
+  "stickers": { "france_10": { "picture": "navarre2.png", "caption": "NAVARRE", "frame": 3, "back": "#1F3FB8" } }
+}
+```
+
+- Nation ids are the file names in `GameData\Nations\squads`; players and stickers go by squad place, 1 to 22.
+- `name` up to 24 characters, `short` 2 to 4, `shirt` up to 14, `number` 1 to 99, ratings 1 to 99 (pace, accel, agility, control, passing, shooting, heading, tackling, positioning, reactions, stamina, keeping), `position` GK, DEF, MID or FWD, `pattern` solid, vertical, hoops or halves, `frame` 0 (Blanc) to 7 (Légende) or -1 for each version's own.
+- Pictures are plain file names in the Images folder beside the file. Paths, drives and web addresses are refused. A portrait looks best at 280 x 420 pixels or the same shape, transparent, head in the middle.
+- A bad value is left out and logged; a broken file or picture is ignored. Neither stops the game.
+
+### Whole squads and portraits as separate files (v0.12, still works)
+
+- **Squads:** copy `GameData/Nations/squads/<nation>.json` to `Mods/Nations/<nation>.json` and edit it. Keep 22 players: the album has 22 places a nation. The shipped names are invented.
+- **Portraits:** put `<nation>_<place>.png` in `Mods/Portraits/`.
 
 The club files described below belong to the club career, which is no longer in the menu.
 

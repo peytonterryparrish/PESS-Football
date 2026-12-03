@@ -2,9 +2,11 @@
 
 Arcade football in the summer of 1998, in Unreal Engine 5.8: 32 nations, a close diagonal camera, pixel art, fast play. Single player, offline. (The project and the exe are still called ProperFootball.)
 
-- **Play Now:** any of the 32 nations against any other.
+- **Coupe:** take a nation through the groups, the knockout rounds and penalties to the cup.
+- **Play Now:** any of the 32 nations against any other, on ten grounds, in three lights and five kinds of weather.
 - **My Nation:** build one side from every nation's players. Win francs on the pitch, buy packs, collect stickers in eight tiers from Blanc to Légende.
-- **Sticker album:** 704 players, 22 from each nation, eight versions of each.
+- **Sticker album:** 704 players, 22 from each nation, each with his own portrait, eight versions of each.
+- **Editor:** change any nation, player or sticker in the game, and share it as one file (see `MODDING.md`).
 
 Player figures are the owner's 1998 sprites. They stand still on purpose: each animation goes into the match only when the owner has approved it.
 
@@ -17,7 +19,10 @@ bash Tools/ue/build.sh                  # build the game module
 bash Tools/ue/run_game.sh               # play (windowed 1920x1080)
 bash Tools/ue/run_game.sh -pfmatch      # straight into a friendly
 bash Tools/ue/run_game.sh -pfnationtest -nullrhi   # headless: packs, odds, squads, kit clashes
+bash Tools/ue/run_game.sh -pfedittest -pfedits=<empty folder>   # the edit layer: edit, save, reload, export, reset, import, bad files
+bash Tools/ue/run_game.sh -pfcuptest     # 400 whole cups
 bash Tools/ue/run_game.sh -pfmenushots   # a screenshot of every screen
+python Tools/wc98/ui/build_ui98.py       # the 1998 interface kit from the owner's sheets (portraits.py: the stickers' faces; catalog.py: what became of every sheet)
 python -I Tools/coupe/build_nations.py   # rebuild squads and sprites (also flags.py, build_ui.py, fans.py)
 ```
 
@@ -37,9 +42,11 @@ Controls (pad first, keyboard fallback):
 | Sprint | RT | Shift |
 | Pause | Start | Esc / P |
 
+Menus also take the mouse: point, click, wheel, right click for back.
+
 Your keeper is yours when he has the ball. In his hands he can carry it anywhere in his area: A throws it to the team-mate you point at, X throws it long, Y rolls it out, and B kicks it out of his hands. At throw-ins, rings mark your three nearest team-mates. Point at one and press A.
 
-Options has music, effects, half length and camera distance (near / medium / far).
+Options has music, effects, half length, twelve cameras and the game speed.
 
 ## Where things are
 

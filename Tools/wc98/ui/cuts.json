@@ -1,0 +1,670 @@
+{
+ "2043": [
+  {
+   "file": "GameData/UI/c98/px/rib_gold.png",
+   "box": [
+    85,
+    1315,
+    705,
+    1460
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/rib_red.png",
+   "box": [
+    742,
+    1315,
+    1362,
+    1460
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/rib_blue.png",
+   "box": [
+    1396,
+    1315,
+    2016,
+    1460
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/rib_grey.png",
+   "box": [
+    2050,
+    1315,
+    2670,
+    1460
+   ]
+  }
+ ],
+ "2074": [
+  {
+   "file": "GameData/UI/c98/px/shell.png",
+   "box": [
+    612,
+    740,
+    1462,
+    838
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/swoosh.png",
+   "box": [
+    1472,
+    78,
+    2136,
+    314
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/arc.png",
+   "box": [
+    100,
+    74,
+    756,
+    350
+   ]
+  }
+ ],
+ "2042": [
+  {
+   "file": "GameData/UI/c98/px/ball.png",
+   "box": [
+    2478,
+    1243,
+    2660,
+    1418
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/knob.png",
+   "box": [
+    368,
+    903,
+    478,
+    1014
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/st_l.png",
+   "box": [
+    1718,
+    915,
+    1860,
+    1062
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/st_r.png",
+   "box": [
+    1888,
+    915,
+    2032,
+    1062
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/hand.png",
+   "box": [
+    2030,
+    1228,
+    2200,
+    1426
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/arrow.png",
+   "box": [
+    2262,
+    1228,
+    2395,
+    1426
+   ]
+  }
+ ],
+ "2073": [
+  {
+   "file": "GameData/UI/c98/px/star.png",
+   "box": [
+    382,
+    518,
+    452,
+    570
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/px/coq.png",
+   "box": [
+    1040,
+    510,
+    1105,
+    574
+   ]
+  }
+ ],
+ "1940": [
+  {
+   "file": "GameData/UI/c98/ic/face_5.png",
+   "box": [
+    76,
+    30,
+    316,
+    340
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/face_4.png",
+   "box": [
+    351,
+    104,
+    586,
+    340
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/face_3.png",
+   "box": [
+    625,
+    104,
+    861,
+    340
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/face_2.png",
+   "box": [
+    895,
+    104,
+    1127,
+    340
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/face_1.png",
+   "box": [
+    1169,
+    104,
+    1402,
+    340
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/card_y.png",
+   "box": [
+    1455,
+    118,
+    1622,
+    326
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/card_r.png",
+   "box": [
+    1656,
+    118,
+    1819,
+    326
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/medic.png",
+   "box": [
+    2161,
+    136,
+    2341,
+    322
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/sun.png",
+   "box": [
+    75,
+    469,
+    322,
+    725
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/rain.png",
+   "box": [
+    341,
+    472,
+    611,
+    716
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/wind.png",
+   "box": [
+    925,
+    486,
+    1200,
+    711
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/clock.png",
+   "box": [
+    1225,
+    466,
+    1436,
+    716
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/whistle.png",
+   "box": [
+    1475,
+    505,
+    1711,
+    705
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/gear.png",
+   "box": [
+    2005,
+    488,
+    2230,
+    716
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/pad_a.png",
+   "box": [
+    86,
+    894,
+    258,
+    1075
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/pad_b.png",
+   "box": [
+    283,
+    894,
+    452,
+    1075
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/pad_x.png",
+   "box": [
+    475,
+    894,
+    644,
+    1075
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/pad_y.png",
+   "box": [
+    669,
+    894,
+    841,
+    1075
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/pad_l1.png",
+   "box": [
+    66,
+    1213,
+    275,
+    1400
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/pad_r1.png",
+   "box": [
+    294,
+    1213,
+    500,
+    1400
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/pad_l2.png",
+   "box": [
+    522,
+    1213,
+    727,
+    1400
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/pad_r2.png",
+   "box": [
+    750,
+    1213,
+    955,
+    1400
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/dpad.png",
+   "box": [
+    1413,
+    841,
+    1688,
+    1125
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/key_enter.png",
+   "box": [
+    994,
+    1216,
+    1255,
+    1400
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/key_esc.png",
+   "box": [
+    1294,
+    1216,
+    1561,
+    1400
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ar_up.png",
+   "box": [
+    2213,
+    905,
+    2447,
+    1175
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ar_l.png",
+   "box": [
+    1611,
+    1175,
+    1872,
+    1422
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ar_r.png",
+   "box": [
+    1905,
+    1175,
+    2166,
+    1422
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/key.png",
+   "box": null
+  }
+ ],
+ "2048": [
+  {
+   "file": "GameData/UI/c98/ic/wx_sun.png",
+   "box": [
+    777,
+    494,
+    1030,
+    733
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/wx_night.png",
+   "box": [
+    1091,
+    494,
+    1344,
+    733
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/wx_rain.png",
+   "box": [
+    1405,
+    494,
+    1658,
+    733
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/wx_cloud.png",
+   "box": [
+    1716,
+    494,
+    1972,
+    733
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ground_nantes.png",
+   "box": [
+    58,
+    66,
+    588,
+    354
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ground_toulouse.png",
+   "box": [
+    752,
+    66,
+    1311,
+    354
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ground_lens.png",
+   "box": [
+    1433,
+    66,
+    1986,
+    354
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ground_bordeaux.png",
+   "box": [
+    2115,
+    66,
+    2675,
+    354
+   ]
+  }
+ ],
+ "2050": [
+  {
+   "file": "GameData/UI/c98/ic/deck_back.png",
+   "box": [
+    75,
+    894,
+    252,
+    1066
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/deck_play.png",
+   "box": [
+    284,
+    894,
+    462,
+    1066
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/deck_pause.png",
+   "box": [
+    494,
+    894,
+    672,
+    1066
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/deck_next.png",
+   "box": [
+    702,
+    894,
+    880,
+    1066
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/deck_fast.png",
+   "box": [
+    911,
+    894,
+    1088,
+    1066
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/tile_play.png",
+   "box": [
+    762,
+    178,
+    1298,
+    376
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/tile_blank.png",
+   "box": null
+  }
+ ],
+ "2046": [
+  {
+   "file": "GameData/UI/c98/ic/ground_saint-denis.png",
+   "box": [
+    58,
+    66,
+    593,
+    354
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ground_marseille.png",
+   "box": [
+    752,
+    66,
+    1316,
+    354
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ground_paris.png",
+   "box": [
+    1433,
+    66,
+    1991,
+    354
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ground_lyon.png",
+   "box": [
+    2119,
+    66,
+    2677,
+    354
+   ]
+  }
+ ],
+ "2049": [
+  {
+   "file": "GameData/UI/c98/ic/ground_montpellier.png",
+   "box": [
+    58,
+    66,
+    588,
+    354
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/ground_saint-etienne.png",
+   "box": [
+    752,
+    66,
+    1311,
+    354
+   ]
+  }
+ ],
+ "2051": [
+  {
+   "file": "GameData/UI/c98/ic/tile_cup.png",
+   "box": [
+    82,
+    178,
+    614,
+    378
+   ]
+  }
+ ],
+ "2055": [
+  {
+   "file": "GameData/UI/c98/ic/tile_nation.png",
+   "box": [
+    82,
+    178,
+    614,
+    380
+   ]
+  },
+  {
+   "file": "GameData/UI/c98/ic/tile_editor.png",
+   "box": [
+    766,
+    178,
+    1298,
+    380
+   ]
+  }
+ ],
+ "1944": [
+  {
+   "file": "GameData/UI/c98/ic/pitch.png",
+   "box": null
+  }
+ ],
+ "1949": [
+  {
+   "file": "GameData/UI/c98/ic/_kitraw.png",
+   "box": null
+  },
+  {
+   "file": "GameData/UI/c98/ic/kit_shirt.png",
+   "box": null
+  },
+  {
+   "file": "GameData/UI/c98/ic/kit_trim.png",
+   "box": null
+  },
+  {
+   "file": "GameData/UI/c98/ic/kit_shorts.png",
+   "box": null
+  },
+  {
+   "file": "GameData/UI/c98/ic/kit_socks.png",
+   "box": null
+  },
+  {
+   "file": "GameData/UI/c98/ic/kit_stripes.png",
+   "box": null
+  },
+  {
+   "file": "GameData/UI/c98/ic/kit_hoops.png",
+   "box": null
+  },
+  {
+   "file": "GameData/UI/c98/ic/kit_halves.png",
+   "box": null
+  },
+  {
+   "file": "GameData/UI/c98/ic/kit_line.png",
+   "box": null
+  }
+ ]
+}

@@ -29,7 +29,7 @@ mv "$OUT.staging/Windows" "$OUT" && rm -rf "$OUT.staging"
 cp "$REPO/MODDING.md" "$OUT/MODDING.md"
 mkdir -p "$OUT/Mods/_examples"
 cp -r "$REPO/docs/mod_examples/." "$OUT/Mods/_examples/"
-printf 'Put your mod files here (clubs.json, leagues.json, Badges\\, Leagues\\, Squads\\). See ..\\MODDING.md.\r\nThe _examples folder is never read: copy what you want out of it.\r\n' > "$OUT/Mods/README.txt"
+printf 'The easy way is EDITOR in the main menu. By hand: coupe98.json (pictures in Images\\\\), Nations\\\\, Portraits\\\\, or the club files (clubs.json, leagues.json, Badges\\, Leagues\\, Squads\\). See ..\\MODDING.md.\r\nThe _examples folder is never read: copy what you want out of it.\r\n' > "$OUT/Mods/README.txt"
 du -sh "$OUT"
 (cd "$(dirname "$OUT")" && rm -f "$(basename "$OUT").zip" && powershell.exe -NoProfile -Command "Compress-Archive -Path '$(cygpath -w "$OUT")\\*' -DestinationPath '$(cygpath -w "$OUT").zip' -CompressionLevel Optimal")
 ls -la "$OUT.zip"

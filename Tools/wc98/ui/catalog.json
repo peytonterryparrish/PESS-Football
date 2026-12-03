@@ -1,0 +1,2819 @@
+{
+ "pack": "ArtSource/WC98/ui_incoming",
+ "files": 129,
+ "missing": {
+  "italy": "no sheet in the pack: 22 men made from other squads' heads in a blue shirt"
+ },
+ "sheets": {
+  "IMG_1939.JPG": {
+   "sha1": "69505111315ea7f67544fb3b5e05338855f5524f",
+   "bytes": 700435,
+   "content": "gold pixel alphabet, digits, symbols, gauges, sliders, check boxes",
+   "used": true,
+   "where": "the whole alphabet and digits, rebuilt on a 17-pixel grid with accents: every title, score and call-out (font_px98)",
+   "not_used": "gauges and sliders: one meter style is used everywhere (2043's empty track); its captions are baked text; the digit row repeats 2 and 3",
+   "crops": []
+  },
+  "IMG_1940.JPG": {
+   "sha1": "648e95d89740d2d630ec26ed585fc75be6e0d563",
+   "bytes": 609296,
+   "content": "icons: condition faces, cards, sub arrows, medical cross, boot, cup, weather, clock, whistle, sound, gear, pad, keys, arrows",
+   "used": true,
+   "where": "pad glyphs A B X Y L1 R1 and d-pad in the hint bar; gear and clock on the options tile; whistle, cards and clock on match call-outs; wind for snow; sun, rain, faces, arrows and keys cut and ready",
+   "not_used": "boot and SNES-like pad: too close to real products; floodlight picture: 2048's weather tile is used; keyboard keys are drawn live so any key can be named",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/ic/face_5.png",
+     "box": [
+      76,
+      30,
+      316,
+      340
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/face_4.png",
+     "box": [
+      351,
+      104,
+      586,
+      340
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/face_3.png",
+     "box": [
+      625,
+      104,
+      861,
+      340
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/face_2.png",
+     "box": [
+      895,
+      104,
+      1127,
+      340
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/face_1.png",
+     "box": [
+      1169,
+      104,
+      1402,
+      340
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/card_y.png",
+     "box": [
+      1455,
+      118,
+      1622,
+      326
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/card_r.png",
+     "box": [
+      1656,
+      118,
+      1819,
+      326
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/medic.png",
+     "box": [
+      2161,
+      136,
+      2341,
+      322
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/sun.png",
+     "box": [
+      75,
+      469,
+      322,
+      725
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/rain.png",
+     "box": [
+      341,
+      472,
+      611,
+      716
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/wind.png",
+     "box": [
+      925,
+      486,
+      1200,
+      711
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/clock.png",
+     "box": [
+      1225,
+      466,
+      1436,
+      716
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/whistle.png",
+     "box": [
+      1475,
+      505,
+      1711,
+      705
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/gear.png",
+     "box": [
+      2005,
+      488,
+      2230,
+      716
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/pad_a.png",
+     "box": [
+      86,
+      894,
+      258,
+      1075
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/pad_b.png",
+     "box": [
+      283,
+      894,
+      452,
+      1075
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/pad_x.png",
+     "box": [
+      475,
+      894,
+      644,
+      1075
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/pad_y.png",
+     "box": [
+      669,
+      894,
+      841,
+      1075
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/pad_l1.png",
+     "box": [
+      66,
+      1213,
+      275,
+      1400
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/pad_r1.png",
+     "box": [
+      294,
+      1213,
+      500,
+      1400
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/pad_l2.png",
+     "box": [
+      522,
+      1213,
+      727,
+      1400
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/pad_r2.png",
+     "box": [
+      750,
+      1213,
+      955,
+      1400
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/dpad.png",
+     "box": [
+      1413,
+      841,
+      1688,
+      1125
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/key_enter.png",
+     "box": [
+      994,
+      1216,
+      1255,
+      1400
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/key_esc.png",
+     "box": [
+      1294,
+      1216,
+      1561,
+      1400
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ar_up.png",
+     "box": [
+      2213,
+      905,
+      2447,
+      1175
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ar_l.png",
+     "box": [
+      1611,
+      1175,
+      1872,
+      1422
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ar_r.png",
+     "box": [
+      1905,
+      1175,
+      2166,
+      1422
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/key.png",
+     "box": null
+    }
+   ]
+  },
+  "IMG_1941.JPG": {
+   "sha1": "f52ba659280434f9c575e0649424f2fe3cf52aab",
+   "bytes": 637865,
+   "content": "32 waving flags",
+   "used": true,
+   "where": "checked against the game's own 1998 flags",
+   "not_used": "not drawn: they are clipped emoji-style shapes at 220 px; the game's flags are sharper, flat (they wave in code) and 1998-correct",
+   "crops": []
+  },
+  "IMG_1942.JPG": {
+   "sha1": "ff3f689dc88c78a8a6399c57e2c0ea9579f2a8d4",
+   "bytes": 608345,
+   "content": "9-slice frames, ribbons, bars, tabs, button states, scoreboard shells",
+   "used": true,
+   "where": "model for the gold / blue / silver bevels and the tricolour rule under every header",
+   "not_used": "frames and buttons themselves: a second frame family beside 2073's would look stuck together; state names are baked text",
+   "crops": []
+  },
+  "IMG_1943.JPG": {
+   "sha1": "56bb6aea163cfe48325d1f0762a470fd44d3b75c",
+   "bytes": 1024829,
+   "content": "12 ground thumbnails in frames",
+   "used": true,
+   "where": "the same grounds are cut from 2046, 2048 and 2049, where they are larger",
+   "not_used": "second, smaller drawing of the same grounds",
+   "crops": []
+  },
+  "IMG_1944.JPG": {
+   "sha1": "4d1b562c41286af64893bcd363b6b05f52ddc352",
+   "bytes": 687836,
+   "content": "four pitches from above",
+   "used": true,
+   "where": "striped pitch (top left), turned upright: team management",
+   "not_used": "chequered, muddy and tactics-board pitches: no such screen or surface in the game",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/ic/pitch.png",
+     "box": null
+    }
+   ]
+  },
+  "IMG_1945.JPG": {
+   "sha1": "074efd086e8c49fcb194a21b52f44349bc9ebf51",
+   "bytes": 794410,
+   "content": "goals, balls, corner flags",
+   "used": false,
+   "where": "none",
+   "not_used": "match goals and flags are part of the 3D ground; two balls follow a real tournament ball's pattern; the game uses the five original balls",
+   "crops": []
+  },
+  "IMG_1948.PNG": {
+   "sha1": "360689e3a47082a7242273a37a2c8a89afd7918c",
+   "bytes": 3733411,
+   "content": "phone screenshot of a chat",
+   "used": false,
+   "why_not": "not an asset; its small preview is sheet 1949"
+  },
+  "IMG_1949.JPG": {
+   "sha1": "de6b0eec7029078a6c8bae97ad25852c09ae4a9a",
+   "bytes": 629015,
+   "content": "HOME / AWAY frames, 12 kits, four sticker panel templates",
+   "used": true,
+   "where": "the plain shirt, shorts and socks, with the crest painted out, as tintable plates: kits of all 32 nations on every screen, shirt backs",
+   "not_used": "the other kits carry crests and maker's marks; stone, gold and cyan panels: another frame family; baked words",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/ic/_kitraw.png",
+     "box": null
+    },
+    {
+     "file": "GameData/UI/c98/ic/kit_shirt.png",
+     "box": null
+    },
+    {
+     "file": "GameData/UI/c98/ic/kit_trim.png",
+     "box": null
+    },
+    {
+     "file": "GameData/UI/c98/ic/kit_shorts.png",
+     "box": null
+    },
+    {
+     "file": "GameData/UI/c98/ic/kit_socks.png",
+     "box": null
+    },
+    {
+     "file": "GameData/UI/c98/ic/kit_stripes.png",
+     "box": null
+    },
+    {
+     "file": "GameData/UI/c98/ic/kit_hoops.png",
+     "box": null
+    },
+    {
+     "file": "GameData/UI/c98/ic/kit_halves.png",
+     "box": null
+    },
+    {
+     "file": "GameData/UI/c98/ic/kit_line.png",
+     "box": null
+    }
+   ]
+  },
+  "IMG_1953.JPG": {
+   "sha1": "95b26f37d876caf303560132bd19621ef383bc29",
+   "bytes": 625794,
+   "content": "spain squad portraits",
+   "nation": "spain",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "heads_lent_to_other_squads": [
+    7
+   ],
+   "short_sheet": "squad places 18, 19, 20 have heads redrawn from other sheets"
+  },
+  "IMG_1954.JPG": {
+   "sha1": "f39c279e03c4c1a746a197445ea0aa8c7a32a89d",
+   "bytes": 696427,
+   "content": "nigeria squad portraits",
+   "nation": "nigeria",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "heads_lent_to_other_squads": [],
+   "note": "23 portraits; no. 16 (a repeat of the first keeper in a field shirt) is left out"
+  },
+  "IMG_1955.JPG": {
+   "sha1": "b535cd746fcbd08010810092a9b819c8709a8e84",
+   "bytes": 678072,
+   "content": "paraguay squad portraits",
+   "nation": "paraguay",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "heads_lent_to_other_squads": [
+    10,
+    15,
+    16,
+    18
+   ],
+   "short_sheet": "squad places 12, 22 have heads redrawn from other sheets"
+  },
+  "IMG_1956.JPG": {
+   "sha1": "0f5002ff442a7a48c88293cb270f8ecc78208fbe",
+   "bytes": 653800,
+   "content": "bulgaria squad portraits",
+   "nation": "bulgaria",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "heads_lent_to_other_squads": [
+    2,
+    7
+   ],
+   "short_sheet": "squad places 11, 19, 20 have heads redrawn from other sheets"
+  },
+  "IMG_1957.JPG": {
+   "sha1": "a50a6e5f698e3679f66f56b3e73d1f137d444d4a",
+   "bytes": 705559,
+   "content": "netherlands squad portraits",
+   "nation": "netherlands",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "heads_lent_to_other_squads": [
+    5
+   ],
+   "short_sheet": "squad places 17 have heads redrawn from other sheets"
+  },
+  "IMG_1958.JPG": {
+   "sha1": "cd012920dfd097718fc44aba25ec7cefa64b9e7a",
+   "bytes": 692207,
+   "content": "belgium squad portraits",
+   "nation": "belgium",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "heads_lent_to_other_squads": [
+    12
+   ],
+   "short_sheet": "squad places 9, 15, 16 have heads redrawn from other sheets"
+  },
+  "IMG_1959.JPG": {
+   "sha1": "321d785db1aa3a1e902536d21b520d9be4438f8c",
+   "bytes": 704308,
+   "content": "south-korea squad portraits",
+   "nation": "south-korea",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "heads_lent_to_other_squads": [
+    5,
+    13,
+    17
+   ],
+   "short_sheet": "squad places 16, 17, 18 have heads redrawn from other sheets"
+  },
+  "IMG_1960.JPG": {
+   "sha1": "d59e124bbcd377ae28acf46a66a0c58c60fe6d72",
+   "bytes": 712077,
+   "content": "mexico squad portraits",
+   "nation": "mexico",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "heads_lent_to_other_squads": [
+    3,
+    13
+   ],
+   "short_sheet": "squad places 21 have heads redrawn from other sheets"
+  },
+  "IMG_1961.JPG": {
+   "sha1": "2d0badfc3f3d0a9c60d7aa601cebd79993c390f7",
+   "bytes": 706900,
+   "content": "germany squad portraits",
+   "nation": "germany",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "heads_lent_to_other_squads": [],
+   "short_sheet": "squad places 16, 17 have heads redrawn from other sheets"
+  },
+  "IMG_1962.JPG": {
+   "sha1": "b523418947ed1e7ece96f1e6a3263d3b7a82bcf4",
+   "bytes": 707317,
+   "content": "usa squad portraits",
+   "nation": "usa",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": []
+  },
+  "IMG_1963.JPG": {
+   "sha1": "21556edb6f9182f3f04ce0c313e60e47799fc526",
+   "bytes": 686336,
+   "content": "yugoslavia squad portraits",
+   "nation": "yugoslavia",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    11,
+    13,
+    15
+   ],
+   "replaced": "two white shoulder bars became one plain band"
+  },
+  "IMG_1964.JPG": {
+   "sha1": "bfe792447f714cdf4fa0892e3d3d08125c6923e8",
+   "bytes": 686395,
+   "content": "Yugoslavia squad, second version",
+   "used": false,
+   "why_not": "1963 is the same squad; one is used"
+  },
+  "IMG_1965.JPG": {
+   "sha1": "f2d20162885705641b3d4dac147a201ffe456f8b",
+   "bytes": 732381,
+   "content": "iran squad portraits",
+   "nation": "iran",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": []
+  },
+  "IMG_1966.JPG": {
+   "sha1": "d797143d09ade696e7575f8b34cc175b602f0236",
+   "bytes": 717602,
+   "content": "romania squad portraits",
+   "nation": "romania",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    3
+   ]
+  },
+  "IMG_1967.JPG": {
+   "sha1": "7b04059ddfc52c02c4e5d6e046ea5c8ca20228fb",
+   "bytes": 723599,
+   "content": "colombia squad portraits",
+   "nation": "colombia",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": []
+  },
+  "IMG_1968.JPG": {
+   "sha1": "ce5d86c23d6517b70f6c17e347659a9f302ddca2",
+   "bytes": 716904,
+   "content": "england squad portraits",
+   "nation": "england",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    15
+   ]
+  },
+  "IMG_1969.JPG": {
+   "sha1": "3dd185443d426a36291bd269484d845e56f0f7bd",
+   "bytes": 698697,
+   "content": "tunisia squad portraits",
+   "nation": "tunisia",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": []
+  },
+  "IMG_1970.JPG": {
+   "sha1": "b9a6a78b0f2e2374e10c771670d3e3f68a566251",
+   "bytes": 760605,
+   "content": "argentina squad portraits",
+   "nation": "argentina",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    3,
+    8,
+    9,
+    11,
+    13,
+    16
+   ]
+  },
+  "IMG_1971.JPG": {
+   "sha1": "f2655072f94e36af5f1b61ef54bdbf7242f67585",
+   "bytes": 108201,
+   "content": "Croatia squad, 512 px preview",
+   "used": false,
+   "why_not": "1974 is the full-size sheet"
+  },
+  "IMG_1972.JPG": {
+   "sha1": "8e58698f009e9f962f72aeccb1f54de15da1d2e1",
+   "bytes": 102596,
+   "content": "japan squad portraits",
+   "nation": "japan",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [],
+   "note": "only exists as a 512 px preview: rebuilt pixel by pixel, coarser than the rest"
+  },
+  "IMG_1973.JPG": {
+   "sha1": "c451eba0612c812c1ef5445aa03f6f84f6387b38",
+   "bytes": 725748,
+   "content": "jamaica squad portraits",
+   "nation": "jamaica",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": []
+  },
+  "IMG_1974.JPG": {
+   "sha1": "b96586180331d6ae09635158f67140fe5cf4e7b7",
+   "bytes": 756198,
+   "content": "croatia squad portraits",
+   "nation": "croatia",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    9,
+    12,
+    13,
+    17
+   ]
+  },
+  "IMG_1975.JPG": {
+   "sha1": "50577241ee0e8cff910bdbe4e89d38c329cc63d9",
+   "bytes": 698409,
+   "content": "brazil squad portraits",
+   "nation": "brazil",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    9
+   ]
+  },
+  "IMG_1976.JPG": {
+   "sha1": "3d8859f39db9df238cb84d8d64a7e87353024aa5",
+   "bytes": 673622,
+   "content": "scotland squad portraits",
+   "nation": "scotland",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": []
+  },
+  "IMG_1977 (1).JPG": {
+   "sha1": "a9e387d798b76001f9d05e4c30df0248ea901a56",
+   "bytes": 635665,
+   "content": "morocco squad portraits",
+   "nation": "morocco",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [],
+   "replaced": "two white shoulder bars became one plain band"
+  },
+  "IMG_1977.JPG": {
+   "sha1": "a9e387d798b76001f9d05e4c30df0248ea901a56",
+   "bytes": 635665,
+   "content": "exact duplicate",
+   "used": false,
+   "why_not": "same file as IMG_1977 (1).JPG"
+  },
+  "IMG_1978 (1).JPG": {
+   "sha1": "20480130d0040304785c1ca8446b4447310e31e3",
+   "bytes": 653348,
+   "content": "norway squad portraits",
+   "nation": "norway",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    14
+   ],
+   "replaced": "two white shoulder bars became one plain band"
+  },
+  "IMG_1978.JPG": {
+   "sha1": "20480130d0040304785c1ca8446b4447310e31e3",
+   "bytes": 653348,
+   "content": "exact duplicate",
+   "used": false,
+   "why_not": "same file as IMG_1978 (1).JPG"
+  },
+  "IMG_1981.JPG": {
+   "sha1": "71c80fd336b2d5f4367276fdf7524e1c58a27b72",
+   "bytes": 607363,
+   "content": "chile squad portraits",
+   "nation": "chile",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    7,
+    15,
+    19
+   ]
+  },
+  "IMG_1982.JPG": {
+   "sha1": "bc92f7c9771ded19b197b367066ed819f4efc179",
+   "bytes": 641835,
+   "content": "cameroon squad portraits",
+   "nation": "cameroon",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": []
+  },
+  "IMG_1983.JPG": {
+   "sha1": "821ba1628147ed1764ac0f6f0035afc7d09ae02a",
+   "bytes": 622681,
+   "content": "austria squad portraits",
+   "nation": "austria",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    7
+   ]
+  },
+  "IMG_1984.JPG": {
+   "sha1": "2ab2c5f0c7a544dad1aea03af43bf9b4a1a63379",
+   "bytes": 633160,
+   "content": "france squad portraits",
+   "nation": "france",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    15,
+    18
+   ],
+   "replaced": "two white shoulder bars became one plain band"
+  },
+  "IMG_1985.JPG": {
+   "sha1": "56e23e25fe602d3f281e480781f83a91346f5e44",
+   "bytes": 643670,
+   "content": "south-africa squad portraits",
+   "nation": "south-africa",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": []
+  },
+  "IMG_1986.JPG": {
+   "sha1": "24ea018fed1af9c2c683c4bb9ac3d1c0db727565",
+   "bytes": 665269,
+   "content": "saudi-arabia squad portraits",
+   "nation": "saudi-arabia",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    2
+   ]
+  },
+  "IMG_1987.JPG": {
+   "sha1": "e7dde2a9df11e1f4c5977684da696173abb39f89",
+   "bytes": 602935,
+   "content": "denmark squad portraits",
+   "nation": "denmark",
+   "used": true,
+   "where": "stickers, album, packs, editor, match plates and line-ups",
+   "portraits_used": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "heads_lent_to_other_squads": [
+    11,
+    13
+   ],
+   "replaced": "maker's chevrons on the sleeves became plain white sleeves"
+  },
+  "IMG_1988.JPG": {
+   "sha1": "619edd5d314e23fbf727bbdc152c91cf8629eda7",
+   "bytes": 847495,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-DENIS (night); another nation wins the cup",
+   "file": "GameData/UI/c98/bg/1988.jpg",
+   "painted_out": [
+    "ad board lettering 'ATTION'",
+    "ad board '1998 CHAMPIONSHIP'",
+    "ad board garbled lettering/logo",
+    "ad board lettering 'HIBBLEX'",
+    "small logo glyph on red board",
+    "green board lettering",
+    "ad board lettering 'LOTO'",
+    "yellow ad board logo lettering",
+    "foreground corner board '1998'",
+    "red swirl mark beside 1998",
+    "red flame swirl marks on corner board",
+    "scoreboard digits and team codes"
+   ]
+  },
+  "IMG_1989.JPG": {
+   "sha1": "f9cbbd882c672bbb1015ea32084037727c35f020",
+   "bytes": 804920,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-DENIS (evening)",
+   "file": "GameData/UI/c98/bg/1989.jpg",
+   "painted_out": [
+    "white garbled letter blobs on ad board",
+    "yellow garbled lettering on blue board",
+    "garbled lettering on board",
+    "garbled board end lettering",
+    "green board garbled lettering",
+    "scoreboard digits and team codes"
+   ]
+  },
+  "IMG_1990.JPG": {
+   "sha1": "6e1c9cf397c40cc57452f6c3da3a2f8ebc63da1f",
+   "bytes": 784186,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-DENIS (day)",
+   "file": "GameData/UI/c98/bg/1990.jpg",
+   "painted_out": [
+    "scoreboard digits and team codes"
+   ]
+  },
+  "IMG_1991.JPG": {
+   "sha1": "e3809d90537e5c16c92e4e12c61803f21b9ca307",
+   "bytes": 749508,
+   "content": "painted scene",
+   "used": true,
+   "where": "any ground in rain",
+   "file": "GameData/UI/c98/bg/1991.jpg",
+   "painted_out": [
+    "scoreboard digits and team codes",
+    "white lettering blobs on blue board"
+   ]
+  },
+  "IMG_1992.JPG": {
+   "sha1": "6e83502f3faf1ba77addf8ff7b74ef82f5a22c01",
+   "bytes": 713851,
+   "content": "painted scene",
+   "used": true,
+   "where": "PARIS (evening); BORDEAUX (night)",
+   "file": "GameData/UI/c98/bg/1992.jpg",
+   "painted_out": []
+  },
+  "IMG_1993.JPG": {
+   "sha1": "926ed9a9d311a91a0120d9fb70c6bdb33d5edbe9",
+   "bytes": 749476,
+   "content": "painted scene",
+   "used": true,
+   "where": "PARIS (day)",
+   "file": "GameData/UI/c98/bg/1993.jpg",
+   "painted_out": []
+  },
+  "IMG_1994.JPG": {
+   "sha1": "6ee1ccdd0f07b3d8fe8ede9ce7b25327d502703b",
+   "bytes": 747994,
+   "content": "painted scene",
+   "used": true,
+   "where": "BORDEAUX (day)",
+   "file": "GameData/UI/c98/bg/1994.jpg",
+   "painted_out": []
+  },
+  "IMG_1995.JPG": {
+   "sha1": "47e1e80bb7c92b5e1b504e1715cb757915ee750e",
+   "bytes": 751614,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-ÉTIENNE (cloud)",
+   "file": "GameData/UI/c98/bg/1995.jpg",
+   "painted_out": []
+  },
+  "IMG_1996.JPG": {
+   "sha1": "48672d3a8bde4a82642932d58e188049afda9ca6",
+   "bytes": 759250,
+   "content": "painted scene",
+   "used": true,
+   "where": "BORDEAUX (evening)",
+   "file": "GameData/UI/c98/bg/1996.jpg",
+   "painted_out": []
+  },
+  "IMG_1997.JPG": {
+   "sha1": "0732a44b1cbdaa5207e29b362d22b73593f1fa75",
+   "bytes": 745938,
+   "content": "painted scene",
+   "used": true,
+   "where": "MONTPELLIER (night)",
+   "file": "GameData/UI/c98/bg/1997.jpg",
+   "painted_out": []
+  },
+  "IMG_1998.JPG": {
+   "sha1": "20ac58d01889e29ac3eca16494624cc570c34168",
+   "bytes": 722642,
+   "content": "painted scene",
+   "used": true,
+   "where": "PARIS (cloud)",
+   "file": "GameData/UI/c98/bg/1998.jpg",
+   "painted_out": []
+  },
+  "IMG_1999.JPG": {
+   "sha1": "8a3069265bb648e75977b3137b7166a233921508",
+   "bytes": 714099,
+   "content": "painted scene",
+   "used": true,
+   "where": "LENS (night)",
+   "file": "GameData/UI/c98/bg/1999.jpg",
+   "painted_out": []
+  },
+  "IMG_2001.JPG": {
+   "sha1": "3d45d0c4d7f508c4e819d7829aff0a51283309e5",
+   "bytes": 800173,
+   "content": "painted scene",
+   "used": true,
+   "where": "LYON (day)",
+   "file": "GameData/UI/c98/bg/2001.jpg",
+   "painted_out": [
+    "scoreboard digits and team codes"
+   ]
+  },
+  "IMG_2002.JPG": {
+   "sha1": "90054d0faf44dd9af7ae31d6675d21eb87678235",
+   "bytes": 769214,
+   "content": "painted scene",
+   "used": true,
+   "where": "LYON (evening)",
+   "file": "GameData/UI/c98/bg/2002.jpg",
+   "painted_out": [
+    "scoreboard digits and team codes"
+   ]
+  },
+  "IMG_2003.JPG": {
+   "sha1": "ec9e9fb5c7413b41a05169973bd42e1707dfbb46",
+   "bytes": 693338,
+   "content": "painted scene",
+   "used": true,
+   "where": "LYON (night); nation select",
+   "file": "GameData/UI/c98/bg/2003.jpg",
+   "painted_out": [
+    "scoreboard digits and team codes"
+   ]
+  },
+  "IMG_2004.JPG": {
+   "sha1": "61279913fd9bebbb8808bf9a1b4591605112ab0d",
+   "bytes": 680489,
+   "content": "painted scene",
+   "used": true,
+   "where": "LYON (cloud)",
+   "file": "GameData/UI/c98/bg/2004.jpg",
+   "painted_out": [
+    "scoreboard digits and team codes"
+   ]
+  },
+  "IMG_2005.JPG": {
+   "sha1": "8f25333c2c69eba3738b5a9cf214ab7ec0b6a6e3",
+   "bytes": 801548,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-DENIS (day); title screen",
+   "file": "GameData/UI/c98/bg/2005.jpg",
+   "painted_out": []
+  },
+  "IMG_2006.JPG": {
+   "sha1": "7a0ad9aaf5423fcb53db835d78d33759869b6226",
+   "bytes": 807776,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-DENIS (evening)",
+   "file": "GameData/UI/c98/bg/2006.jpg",
+   "painted_out": []
+  },
+  "IMG_2007.JPG": {
+   "sha1": "8c509d3e3654efc1a3cb8d04c7ffbdc13cb1f7dd",
+   "bytes": 761793,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-DENIS (cloud)",
+   "file": "GameData/UI/c98/bg/2007.jpg",
+   "painted_out": []
+  },
+  "IMG_2008.JPG": {
+   "sha1": "c865190a2e3cf9e347df46a3ddff9acdb5b85103",
+   "bytes": 711735,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-DENIS (night); penalties, cup menu",
+   "file": "GameData/UI/c98/bg/2008.jpg",
+   "painted_out": [
+    "scoreboard digits and team codes"
+   ]
+  },
+  "IMG_2009.JPG": {
+   "sha1": "84a2a19c1a02d787ad585a8687fd73dab6ee14e9",
+   "bytes": 798603,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-ÉTIENNE (night)",
+   "file": "GameData/UI/c98/bg/2009.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2010 (1).JPG": {
+   "sha1": "3ad910e603247984a3b5e17724b334642a3349b9",
+   "bytes": 785825,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-ÉTIENNE (cloud)",
+   "file": "GameData/UI/c98/bg/2010.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2010.JPG": {
+   "sha1": "3ad910e603247984a3b5e17724b334642a3349b9",
+   "bytes": 785825,
+   "content": "exact duplicate",
+   "used": false,
+   "why_not": "same file as IMG_2010 (1).JPG"
+  },
+  "IMG_2012.JPG": {
+   "sha1": "278defc3a98f3044ab0f6722bf3c13711b0b0867",
+   "bytes": 736435,
+   "content": "painted scene",
+   "used": true,
+   "where": "BORDEAUX (cloud)",
+   "file": "GameData/UI/c98/bg/2012.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2013 (1).JPG": {
+   "sha1": "d55593869ab63e8311f69120f046e7ed3558c631",
+   "bytes": 750045,
+   "content": "painted scene",
+   "used": true,
+   "where": "MARSEILLE (cloud)",
+   "file": "GameData/UI/c98/bg/2013.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2013.JPG": {
+   "sha1": "d55593869ab63e8311f69120f046e7ed3558c631",
+   "bytes": 750045,
+   "content": "exact duplicate",
+   "used": false,
+   "why_not": "same file as IMG_2013 (1).JPG"
+  },
+  "IMG_2015 (1).JPG": {
+   "sha1": "0e74c7a5464a76c2216eeb2ec4518924d2d19f62",
+   "bytes": 739590,
+   "content": "painted scene",
+   "used": true,
+   "where": "MONTPELLIER (cloud)",
+   "file": "GameData/UI/c98/bg/2015.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2015.JPG": {
+   "sha1": "0e74c7a5464a76c2216eeb2ec4518924d2d19f62",
+   "bytes": 739590,
+   "content": "exact duplicate",
+   "used": false,
+   "why_not": "same file as IMG_2015 (1).JPG"
+  },
+  "IMG_2017.JPG": {
+   "sha1": "5e2a3a18d49559c0f956cd26bac378a42695a1bb",
+   "bytes": 763418,
+   "content": "painted scene",
+   "used": true,
+   "where": "MARSEILLE (day)",
+   "file": "GameData/UI/c98/bg/2017.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2018.JPG": {
+   "sha1": "e7c4f22687d3fc806e78c3b99c4df7167d453953",
+   "bytes": 791014,
+   "content": "painted scene",
+   "used": true,
+   "where": "LENS (day)",
+   "file": "GameData/UI/c98/bg/2018.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2019.JPG": {
+   "sha1": "c3afdaaac4361dc173428f08fde7db3b0c1fa0cc",
+   "bytes": 778139,
+   "content": "painted scene",
+   "used": true,
+   "where": "NANTES (day)",
+   "file": "GameData/UI/c98/bg/2019.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2020.JPG": {
+   "sha1": "16a5c9be1e26f07e9c2d782223293895589c28c6",
+   "bytes": 739361,
+   "content": "painted scene",
+   "used": true,
+   "where": "LENS (cloud)",
+   "file": "GameData/UI/c98/bg/2020.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2021.JPG": {
+   "sha1": "3ce6e6f84db9a1298808e626ae1750ec7e9af97e",
+   "bytes": 814603,
+   "content": "painted scene",
+   "used": true,
+   "where": "any ground in rain",
+   "file": "GameData/UI/c98/bg/2021.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2022.JPG": {
+   "sha1": "146d7439bc1e1ff7508cac408e33c10f6c77bc09",
+   "bytes": 900315,
+   "content": "painted scene",
+   "used": true,
+   "where": "any ground in snow",
+   "file": "GameData/UI/c98/bg/2022.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2023.JPG": {
+   "sha1": "263418475841ceebc8c54d62344a0c0b96cadcb1",
+   "bytes": 688246,
+   "content": "painted scene",
+   "used": true,
+   "where": "any ground in fog",
+   "file": "GameData/UI/c98/bg/2023.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2024.JPG": {
+   "sha1": "744833fedc43a718a4efa57d7f55336731ff32b4",
+   "bytes": 723215,
+   "content": "painted scene",
+   "used": true,
+   "where": "NANTES (cloud)",
+   "file": "GameData/UI/c98/bg/2024.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2025.JPG": {
+   "sha1": "cc33dbf39cc062c566fe12cf9a4a9b39a32a3964",
+   "bytes": 789006,
+   "content": "painted scene",
+   "used": true,
+   "where": "MONTPELLIER (day)",
+   "file": "GameData/UI/c98/bg/2025.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2026.JPG": {
+   "sha1": "ed24a6f88585dff3e9b45dae23e3882ad071924d",
+   "bytes": 743100,
+   "content": "painted scene",
+   "used": true,
+   "where": "PARIS (night); opponent select",
+   "file": "GameData/UI/c98/bg/2026.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2027.JPG": {
+   "sha1": "b617821f227534f3687d99ef7c30750c580641a2",
+   "bytes": 772481,
+   "content": "painted scene",
+   "used": true,
+   "where": "MARSEILLE (evening)",
+   "file": "GameData/UI/c98/bg/2027.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2028.JPG": {
+   "sha1": "041ab278c030fa974797179b9eca2ff157ad4b9f",
+   "bytes": 764216,
+   "content": "painted scene",
+   "used": true,
+   "where": "NANTES (evening)",
+   "file": "GameData/UI/c98/bg/2028.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2029.JPG": {
+   "sha1": "46b9a0b0ab318ca0401850d9b1f0f7085020cc69",
+   "bytes": 736787,
+   "content": "painted scene",
+   "used": true,
+   "where": "NANTES (night)",
+   "file": "GameData/UI/c98/bg/2029.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2030.JPG": {
+   "sha1": "4d9a455c9ea1e8ee74664b584582094f2279b73e",
+   "bytes": 759432,
+   "content": "painted scene",
+   "used": true,
+   "where": "LENS (evening); MONTPELLIER (evening)",
+   "file": "GameData/UI/c98/bg/2030.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2031.JPG": {
+   "sha1": "46f2dc4dab3d71daaa10d4fba246d26ddea349c4",
+   "bytes": 745921,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-ÉTIENNE (evening)",
+   "file": "GameData/UI/c98/bg/2031.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2032.JPG": {
+   "sha1": "261242113de453bdf43bd565ab3bdd4f3c083c33",
+   "bytes": 759206,
+   "content": "painted scene",
+   "used": true,
+   "where": "TOULOUSE (evening)",
+   "file": "GameData/UI/c98/bg/2032.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2033.JPG": {
+   "sha1": "92f9f13330f9ff09cefc5d4d52aaac6ef1523963",
+   "bytes": 767668,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-ÉTIENNE (cloud)",
+   "file": "GameData/UI/c98/bg/2033.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2034.JPG": {
+   "sha1": "de63412b40577f68372fdf10016063c3e0e94c5d",
+   "bytes": 762728,
+   "content": "painted scene",
+   "used": true,
+   "where": "SAINT-ÉTIENNE (day)",
+   "file": "GameData/UI/c98/bg/2034.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2035.JPG": {
+   "sha1": "c61ee84be1cdcb106f1175cd0ed031a70dd8bf02",
+   "bytes": 784727,
+   "content": "painted scene",
+   "used": true,
+   "where": "TOULOUSE (day)",
+   "file": "GameData/UI/c98/bg/2035.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2036.JPG": {
+   "sha1": "0fb66c94a46aecd2d8a7255b9b5e58dc26af9cb4",
+   "bytes": 780124,
+   "content": "painted scene",
+   "used": true,
+   "where": "TOULOUSE (cloud)",
+   "file": "GameData/UI/c98/bg/2036.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2037.JPG": {
+   "sha1": "b0fb00a34311e3d5767ad9fb2ec76fa0e89472cc",
+   "bytes": 694428,
+   "content": "painted scene",
+   "used": true,
+   "where": "MARSEILLE (night); TOULOUSE (night)",
+   "file": "GameData/UI/c98/bg/2037.jpg",
+   "painted_out": [
+    "white hand banner with scribbled lettering in stand"
+   ]
+  },
+  "IMG_2038.JPG": {
+   "sha1": "ca43906a4816c4c65647fc78fab2f314e24d0ed6",
+   "bytes": 685738,
+   "content": "painted room / street scene",
+   "used": true,
+   "where": "dressing room: MY NATION, team management, name & kit",
+   "file": "GameData/UI/c98/bg/2038.jpg",
+   "painted_out": [
+    "France shirt crest (hanging)",
+    "brand logo on hanging France shirt",
+    "sleeve stripes hanging France shirt",
+    "sleeve stripes hanging France shirt",
+    "crest on red shirt",
+    "crest on white shirt",
+    "brand logo on white shirt",
+    "crest/logo on yellow shirt",
+    "France shirt crest (locker)",
+    "brand logo on locker France shirt",
+    "crest on tracksuit jacket",
+    "three-stripe sleeve on jacket",
+    "three-stripe sleeve on jacket",
+    "crest on red shirt",
+    "logo on dark shirt",
+    "crest on white shirt",
+    "crest on yellow shirt",
+    "crest on blue shirt",
+    "crest on white shirt",
+    "crest on yellow shirt",
+    "crest on white shirt",
+    "sleeve stripes on player",
+    "France crest on player shirt",
+    "logo on shorts",
+    "sleeve stripes on player",
+    "crest on player shirt",
+    "shorts stripes",
+    "sleeve stripes on back player",
+    "shorts stripes",
+    "red boots with three stripes",
+    "black boots with three stripes",
+    "boots with three stripes",
+    "boots with stripes",
+    "coach tracksuit three stripes and logo",
+    "tracksuit leg stripes",
+    "tracksuit sleeve stripes",
+    "tracksuit trouser stripe",
+    "folded tracksuit stripes"
+   ]
+  },
+  "IMG_2039.JPG": {
+   "sha1": "cb255a4fec931cffca93ed2852e83dfcdb242d7b",
+   "bytes": 693767,
+   "content": "painted room / street scene",
+   "used": true,
+   "where": "press room: cup groups, messages",
+   "file": "GameData/UI/c98/bg/2039.jpg",
+   "painted_out": [
+    "wall timer digits 'OE:00'",
+    "wall timer digits '00:45'",
+    "desk front blue board with lettering",
+    "desk front red board gibberish lettering",
+    "desk front red board lettering",
+    "desk front blue board lettering",
+    "name placard lettering",
+    "name placard lettering",
+    "coach tracksuit three stripes and logo",
+    "France shirt sleeve stripes"
+   ]
+  },
+  "IMG_2040.JPG": {
+   "sha1": "f92f3e0862bd811eef855f8dce8e0605b214d871",
+   "bytes": 633621,
+   "content": "painted room / street scene",
+   "used": true,
+   "where": "tunnel: before a match",
+   "file": "GameData/UI/c98/bg/2040.jpg",
+   "painted_out": [
+    "banner lettering 'FRANCE' garbled",
+    "flag with football federation style shield crest",
+    "poster with dragon logo and lettering",
+    "Brazil flag with CBF style shield",
+    "poster garbled lettering",
+    "France crest on shirt",
+    "France crest on shirt",
+    "France crest on shirt",
+    "France crest on shirt",
+    "three-stripe sleeve",
+    "three-stripe sleeve",
+    "three-stripe sleeve",
+    "shorts side stripes",
+    "shorts side stripes",
+    "shorts side stripes",
+    "boots with three stripes",
+    "boots with three stripes",
+    "referee crest",
+    "referee crest",
+    "referee crest",
+    "Nike swoosh on Brazil shirt",
+    "CBF crest on Brazil shirt",
+    "swoosh on Brazil shorts",
+    "swoosh on grey jacket"
+   ]
+  },
+  "IMG_2041.JPG": {
+   "sha1": "40c32f858dd9bc705489e1dc6aebf4e9a081c9ab",
+   "bytes": 662098,
+   "content": "painted room / street scene",
+   "used": true,
+   "where": "TV gallery: options, knockout rounds, full time",
+   "file": "GameData/UI/c98/bg/2041.jpg",
+   "painted_out": [
+    "monitor screen heading and list",
+    "monitor graphic heading and list",
+    "monitor stats table lettering",
+    "monitor list lettering",
+    "TV lower-third caption"
+   ]
+  },
+  "IMG_2042.JPG": {
+   "sha1": "4d89cc71393626b20ffce14587a372a218675215",
+   "bytes": 465212,
+   "content": "panels, sliders, arrows, bracket, pointers, ball (fine pixel art)",
+   "used": true,
+   "where": "ball (menu pointer, strength balls, penalties), slider knob, arrow pointer; its bars and steppers are the model for the buttons",
+   "not_used": "window shells: 2073's frame is the one used; bracket: redrawn in code to fit 16 teams",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/px/ball.png",
+     "box": [
+      2478,
+      1243,
+      2660,
+      1418
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/knob.png",
+     "box": [
+      368,
+      903,
+      478,
+      1014
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/st_l.png",
+     "box": [
+      1718,
+      915,
+      1860,
+      1062
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/st_r.png",
+     "box": [
+      1888,
+      915,
+      2032,
+      1062
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/hand.png",
+     "box": [
+      2030,
+      1228,
+      2200,
+      1426
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/arrow.png",
+     "box": [
+      2262,
+      1228,
+      2395,
+      1426
+     ]
+    }
+   ]
+  },
+  "IMG_2043 (1).JPG": {
+   "sha1": "c51ebf3071a5f11a4e74ba46838695326914c834",
+   "bytes": 573610,
+   "content": "scoreboards, name plates, bars, radars, ribbons",
+   "used": true,
+   "where": "four ribbons with the words taken off and clean corners: every call-out, prices, tiers; empty track: every meter; plate: model for the name plates",
+   "not_used": "baked words (GOAL, HALF TIME, Player Name, SCORE); round radars: the game's radar shows the real pitch",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/px/rib_gold.png",
+     "box": [
+      85,
+      1315,
+      705,
+      1460
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/rib_red.png",
+     "box": [
+      742,
+      1315,
+      1362,
+      1460
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/rib_blue.png",
+     "box": [
+      1396,
+      1315,
+      2016,
+      1460
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/rib_grey.png",
+     "box": [
+      2050,
+      1315,
+      2670,
+      1460
+     ]
+    }
+   ]
+  },
+  "IMG_2043.JPG": {
+   "sha1": "c51ebf3071a5f11a4e74ba46838695326914c834",
+   "bytes": 573610,
+   "content": "exact duplicate",
+   "used": false,
+   "why_not": "same file as IMG_2043 (1).JPG"
+  },
+  "IMG_2044.JPG": {
+   "sha1": "91ffa019aa1d3e4cea98b3f669a61797a58ebf94",
+   "bytes": 828782,
+   "content": "mock-up of a formation screen",
+   "used": false,
+   "where": "layout idea only",
+   "not_used": "real players' surnames, a rival game's screen layout and WORLD CUP 98 lettering",
+   "crops": []
+  },
+  "IMG_2045.JPG": {
+   "sha1": "242c42a3c286c69e862350ff0a36ce75bb273f13",
+   "bytes": 766424,
+   "content": "nine sample stickers and a kit selection mock-up",
+   "used": false,
+   "where": "layout idea only",
+   "not_used": "portraits with real crests and look-alike faces; baked words",
+   "crops": []
+  },
+  "IMG_2046.JPG": {
+   "sha1": "fd92843b01654e96dcbf11d6e18b1f720332483b",
+   "bytes": 950983,
+   "content": "grounds, goals, balls, flags, faces, buttons, boxes, bars, arrows, condensed pixel alphabet",
+   "used": true,
+   "where": "four ground pictures (Saint-Denis, Marseille, Paris, Lyon), captions left off",
+   "not_used": "wrong flags (Portugal twice), garbled caption, a ball with a real pattern; second alphabet: one pixel alphabet is used",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/ic/ground_saint-denis.png",
+     "box": [
+      58,
+      66,
+      593,
+      354
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ground_marseille.png",
+     "box": [
+      752,
+      66,
+      1316,
+      354
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ground_paris.png",
+     "box": [
+      1433,
+      66,
+      1991,
+      354
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ground_lyon.png",
+     "box": [
+      2119,
+      66,
+      2677,
+      354
+     ]
+    }
+   ]
+  },
+  "IMG_2048.JPG": {
+   "sha1": "74e376de46fcc406b40b9665dd5e730f214120a6",
+   "bytes": 862236,
+   "content": "grounds, tactics pitch, weather tiles, trophies, flags, position badges, nameplates, stage banners",
+   "used": true,
+   "where": "four ground pictures (Nantes, Toulouse, Lens, Bordeaux); sun, night, rain and cloud tiles in match setup",
+   "not_used": "the real World Cup trophy; baked words; Yugoslavia's flag with a star is wrong for 1998",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/ic/wx_sun.png",
+     "box": [
+      777,
+      494,
+      1030,
+      733
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/wx_night.png",
+     "box": [
+      1091,
+      494,
+      1344,
+      733
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/wx_rain.png",
+     "box": [
+      1405,
+      494,
+      1658,
+      733
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/wx_cloud.png",
+     "box": [
+      1716,
+      494,
+      1972,
+      733
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ground_nantes.png",
+     "box": [
+      58,
+      66,
+      588,
+      354
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ground_toulouse.png",
+     "box": [
+      752,
+      66,
+      1311,
+      354
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ground_lens.png",
+     "box": [
+      1433,
+      66,
+      1986,
+      354
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ground_bordeaux.png",
+     "box": [
+      2115,
+      66,
+      2675,
+      354
+     ]
+    }
+   ]
+  },
+  "IMG_2049.JPG": {
+   "sha1": "4f2818e2c73468e55c3ddd312b3d6ee3e2bde5a1",
+   "bytes": 816660,
+   "content": "grounds, sticker frames, kit selection, set-piece meters, flags, lights, icons, banners",
+   "used": true,
+   "where": "two ground pictures (Montpellier, Saint-Etienne); the white sticker frame is the model for the sticker's paper border; penalty lights are redrawn",
+   "not_used": "real console pad and memory card, three-stripe boot, crests on kits, baked words",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/ic/ground_montpellier.png",
+     "box": [
+      58,
+      66,
+      588,
+      354
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/ground_saint-etienne.png",
+     "box": [
+      752,
+      66,
+      1311,
+      354
+     ]
+    }
+   ]
+  },
+  "IMG_2050.JPG": {
+   "sha1": "ef18f481d9c405d66978dc1c61ce5c7ae84fbce5",
+   "bytes": 747014,
+   "content": "mode boards, formations, strategy, replay deck, stats, cursors, digits, map of France",
+   "used": true,
+   "where": "exhibition picture on the PLAY NOW tile, its bare gold behind the sticker and options tiles; deck buttons cut and ready",
+   "not_used": "the World Cup board shows the real trophy; baked words; blurred COUNTER badge",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/ic/deck_back.png",
+     "box": [
+      75,
+      894,
+      252,
+      1066
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/deck_play.png",
+     "box": [
+      284,
+      894,
+      462,
+      1066
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/deck_pause.png",
+     "box": [
+      494,
+      894,
+      672,
+      1066
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/deck_next.png",
+     "box": [
+      702,
+      894,
+      880,
+      1066
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/deck_fast.png",
+     "box": [
+      911,
+      894,
+      1088,
+      1066
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/tile_play.png",
+     "box": [
+      762,
+      178,
+      1298,
+      376
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/tile_blank.png",
+     "box": null
+    }
+   ]
+  },
+  "IMG_2051.JPG": {
+   "sha1": "442e0cfff91ceeab3cc1734d5f9b7174072ac923",
+   "bytes": 768250,
+   "content": "mode boards, strategy, audio, stats",
+   "used": true,
+   "where": "two cups and a bracket on the COUPE tile",
+   "not_used": "real trophy and console card on other boards; baked words",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/ic/tile_cup.png",
+     "box": [
+      82,
+      178,
+      614,
+      378
+     ]
+    }
+   ]
+  },
+  "IMG_2052.JPG": {
+   "sha1": "b31d7d69722735b6fe85387a719b1ef2ee7794ca",
+   "bytes": 726643,
+   "content": "position, set-piece, camera and fitness boards",
+   "used": false,
+   "where": "none",
+   "not_used": "no such screens (kickers, captain, fitness) in the game; baked words",
+   "crops": []
+  },
+  "IMG_2053.JPG": {
+   "sha1": "5e6e400d109b14635b4b40df507a4791cd8103cb",
+   "bytes": 789761,
+   "content": "teams, jerseys, trophy, credits boards",
+   "used": false,
+   "where": "none",
+   "not_used": "repeat of 2055 with the real trophy; baked words",
+   "crops": []
+  },
+  "IMG_2054.JPG": {
+   "sha1": "9f5e29a9a15e1e731d90c79a8e4a22d959025ef7",
+   "bytes": 779497,
+   "content": "VS, practice, LAN, records boards",
+   "used": false,
+   "where": "none",
+   "not_used": "modes the game doesn't have; pads of a real console; baked words",
+   "crops": []
+  },
+  "IMG_2055.JPG": {
+   "sha1": "651ab7d34eb4f5e1b3bd19d139eeddeeaeedc7ce",
+   "bytes": 770943,
+   "content": "teams, jerseys, trophy, credits boards",
+   "used": true,
+   "where": "shirts and globe on the MY NATION tile, shirts and sliders on the EDITOR tile",
+   "not_used": "real trophy on the trophy board; baked words",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/ic/tile_nation.png",
+     "box": [
+      82,
+      178,
+      614,
+      380
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/ic/tile_editor.png",
+     "box": [
+      766,
+      178,
+      1298,
+      380
+     ]
+    }
+   ]
+  },
+  "IMG_2056.JPG": {
+   "sha1": "8d9abf7e7cb30f41a94528462479f981def94be4",
+   "bytes": 979378,
+   "content": "a collage of small boards",
+   "used": false,
+   "where": "none",
+   "not_used": "small repeats of the other sheets; baked words",
+   "crops": []
+  },
+  "IMG_2057.JPG": {
+   "sha1": "6c67272a2abc87bc2e84903f1ab5f1ae65f510e5",
+   "bytes": 761626,
+   "content": "squad boards, replay deck, cursors",
+   "used": false,
+   "where": "none",
+   "not_used": "repeats; half-erased STATS panel; baked words",
+   "crops": []
+  },
+  "IMG_2058.JPG": {
+   "sha1": "5db63fc158a53cf4f84fbdedfafcfeba5f38ecd1",
+   "bytes": 766054,
+   "content": "team options, role badges, presets, words",
+   "used": false,
+   "where": "none",
+   "not_used": "repeats; badges are drawn live; baked words",
+   "crops": []
+  },
+  "IMG_2059.JPG": {
+   "sha1": "ae17034b06275c14fea7db45c41c5c41fadf3dcf",
+   "bytes": 807605,
+   "content": "strategy boards, events, highlights",
+   "used": false,
+   "where": "none",
+   "not_used": "repeats; a highlight with real-looking lettering; baked words",
+   "crops": []
+  },
+  "IMG_2060.JPG": {
+   "sha1": "2f3232cb4b94198ee8b49acced6972f74d6af592",
+   "bytes": 796347,
+   "content": "training, weather, cameras, words",
+   "used": false,
+   "where": "none",
+   "not_used": "modes the game doesn't have; BETTY is gibberish; baked words",
+   "crops": []
+  },
+  "IMG_2061.JPG": {
+   "sha1": "515b6825b416116057fb05970216cbfa7ecdbeb1",
+   "bytes": 806132,
+   "content": "career boards, events, words",
+   "used": false,
+   "where": "none",
+   "not_used": "repeats; IN-GULE, Whistte and BETTY are gibberish",
+   "crops": []
+  },
+  "IMG_2062.JPG": {
+   "sha1": "6331b9c0eddeb9fe7cce2debdfbf498dd487ccbe",
+   "bytes": 776286,
+   "content": "tour, squad, hall of fame, stats boards",
+   "used": false,
+   "where": "none",
+   "not_used": "repeats of 2061 with the same gibberish",
+   "crops": []
+  },
+  "IMG_2063.JPG": {
+   "sha1": "0aa0bc4c010b75b41e224ec6102c599f68d6da2e",
+   "bytes": 918212,
+   "content": "nation name plates, VS badges, scoreboard, digits",
+   "used": false,
+   "where": "none",
+   "not_used": "plates with wrong and half-erased nations (CHOAI, two Englands); VS is drawn live",
+   "crops": []
+  },
+  "IMG_2064.JPG": {
+   "sha1": "eea38796ede16ec72c0d53a31b3dcb806601a728",
+   "bytes": 890090,
+   "content": "TV scoreboard, GOAL / PENALTY boards, referee calls, player HUD, radar",
+   "used": false,
+   "where": "the idea of a fixed colour and icon for each call",
+   "not_used": "baked words; cartoon boards in a third style; three-stripe boot",
+   "crops": []
+  },
+  "IMG_2065.JPG": {
+   "sha1": "1bcce76c07b8e573399a7654ade1117a206283e7",
+   "bytes": 1049285,
+   "content": "host city pictures, French banners, badges, player HUD",
+   "used": false,
+   "where": "none",
+   "not_used": "real player names, FRANCE '98 / MONDIAL '98 / COUPE DU MONDE banners, real ground names",
+   "crops": []
+  },
+  "IMG_2066.JPG": {
+   "sha1": "731bc59108928a9a8a2a29049e9658a5e3c3c8d6",
+   "bytes": 754991,
+   "content": "supporters with flares",
+   "used": false,
+   "where": "none",
+   "not_used": "McDonald's and FIFA boards and garbled lettering all along the stand",
+   "crops": []
+  },
+  "IMG_2067.JPG": {
+   "sha1": "bd052193cda2b72fcaaaebde83e3dc8036a2166b",
+   "bytes": 620356,
+   "content": "painted room / street scene",
+   "used": true,
+   "where": "French supporters: winning the cup",
+   "file": "GameData/UI/c98/bg/2067.jpg",
+   "painted_out": [
+    "FFF rooster crest on shirt",
+    "FFF rooster crest on shirt",
+    "adidas style triangle logo on shirt",
+    "FFF rooster crest on shirt",
+    "adidas style triangle logo on shirt",
+    "crest on background shirt",
+    "crest on background shirt",
+    "three-stripe sleeve",
+    "three-stripe sleeve",
+    "banner lettering partly cut off",
+    "vest lettering 'ITY'",
+    "crest on shirt",
+    "crest on shirt",
+    "crest on shirt",
+    "three-stripe sleeve",
+    "three-stripe sleeve",
+    "red banner with partial logo/lettering",
+    "vest lettering 'SEC'"
+   ]
+  },
+  "IMG_2068.JPG": {
+   "sha1": "d4f88d5f2e1959c837f2a39fc64166dfb98a94d7",
+   "bytes": 731210,
+   "content": "painted room / street scene",
+   "used": true,
+   "where": "Paris street: main menu, packs, album cover page",
+   "file": "GameData/UI/c98/bg/2068.jpg",
+   "painted_out": [
+    "poster with logo and lettering",
+    "crest on shirt",
+    "crest on shirt",
+    "three-stripe sleeve",
+    "three-stripe sleeve",
+    "crest on shirt",
+    "three-stripe sleeve",
+    "three-stripe sleeve",
+    "logo on shorts",
+    "shoe three stripes",
+    "shoe three stripes",
+    "jacket stripes",
+    "jacket logo",
+    "garbled name on jersey back",
+    "crest on blue shirt",
+    "crest on shirt",
+    "three-stripe sleeve",
+    "track jacket shoulder stripes"
+   ]
+  },
+  "IMG_2069.JPG": {
+   "sha1": "5ab59191124785a90494f0aa2e317f653e8ff3b2",
+   "bytes": 642593,
+   "content": "painted room / street scene",
+   "used": true,
+   "where": "TV gallery celebrating: full time when you win",
+   "file": "GameData/UI/c98/bg/2069.jpg",
+   "painted_out": [
+    "monitor list lettering",
+    "monitor heading lettering",
+    "monitor heading lettering",
+    "monitor stats table lettering",
+    "TV caption"
+   ]
+  },
+  "IMG_2071.JPG": {
+   "sha1": "04832b5386a5fd1c3fe6c8ae7ee4595f4d0f6be3",
+   "bytes": 758947,
+   "content": "balls",
+   "used": false,
+   "where": "none",
+   "not_used": "the real 1998 tournament ball with its emblem, and copies of its pattern; the five original balls are used instead",
+   "crops": []
+  },
+  "IMG_2072.JPG": {
+   "sha1": "3843226790e2d49985678ff3a2dfe373005a1465",
+   "bytes": 751352,
+   "content": "manager boards over a TV gallery",
+   "used": false,
+   "where": "none",
+   "not_used": "two sheets blended into each other, half of it erased",
+   "crops": []
+  },
+  "IMG_2073.JPG": {
+   "sha1": "3e71d03bf70ef636ac3e7c56229b48ef359e3263",
+   "bytes": 626949,
+   "content": "windows, ribbons, sticker frames, slots, badges",
+   "used": true,
+   "where": "window 1 and window 4 are the model for every panel (silver and gold keyline, gold corners, blue left and red right edge), the hexagon tab for panel titles",
+   "not_used": "ribbons: 2043's are used; sticker frames with a French flag baked in",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/px/star.png",
+     "box": [
+      382,
+      518,
+      452,
+      570
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/coq.png",
+     "box": [
+      1040,
+      510,
+      1105,
+      574
+     ]
+    }
+   ]
+  },
+  "IMG_2074.JPG": {
+   "sha1": "c761e0494c1b3765be7f3bfe67407d138a4768c3",
+   "bytes": 701719,
+   "content": "hero banners, portrait slots, HUD shells, small parts, words",
+   "used": true,
+   "where": "tricolour banner behind the title; gold arc with flags at the trophy; trapezoid shell: the score board in the match",
+   "not_used": "laurel with CHAMPIONSHIP HEADER baked in; MONDIAL 98; placeholder letters A B C",
+   "crops": [
+    {
+     "file": "GameData/UI/c98/px/shell.png",
+     "box": [
+      612,
+      740,
+      1462,
+      838
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/swoosh.png",
+     "box": [
+      1472,
+      78,
+      2136,
+      314
+     ]
+    },
+    {
+     "file": "GameData/UI/c98/px/arc.png",
+     "box": [
+      100,
+      74,
+      756,
+      350
+     ]
+    }
+   ]
+  }
+ }
+}

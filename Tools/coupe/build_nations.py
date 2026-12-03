@@ -100,6 +100,7 @@ BIAS = {"GK": [-15, -10, 0, -12, -6, -30, -8, -25, 2, 4, 0, 7], "DEF": [0, 0, -1
 
 
 def build_data():
+    REN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "wc98", "ui", "renames.json"), encoding="utf-8"))
     os.makedirs(os.path.join(NAT, "squads"), exist_ok=True)
     items, no = [], 1
     for gi in "ABCDEFGH":
@@ -124,7 +125,8 @@ def build_data():
                 o = ovr + (star.get(i, 0) if i < 11 else -6) + rng.randint(-3, 3) - (4 if i == 21 else 0)
                 st = {k: int(np.clip(round(o + b + rng.gauss(0, 4.5)), 5, 99)) for k, b in zip(KEYS, BIAS[r])}
                 if r != "GK": st["keeping"] = rng.randint(3, 14)
-                pl.append({"name": f"{rng.choice(ini)}. {order[i]}", "position": r, "age": rng.randint(19, 34), "number": i + 1, "nationality": name, "stats": st})
+                nm = f"{rng.choice(ini)}. {order[i]}"; nm = REN.get(nid, {}).get(nm, nm)      # v0.13: names too close to a real one (Tools/wc98/ui/renames.json)
+                pl.append({"name": nm, "position": r, "age": rng.randint(19, 34), "number": i + 1, "nationality": name, "stats": st})
             json.dump({"club": nid, "formation": form, "players": pl}, open(os.path.join(NAT, "squads", nid + ".json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
             no += 22
     json.dump({"items": items}, open(os.path.join(NAT, "nations.json"), "w", encoding="utf-8"), indent=1)

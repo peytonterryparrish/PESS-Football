@@ -3,7 +3,7 @@
  "formation": "4-4-2",
  "players": [
   {
-   "name": "K. Ouazzani",
+   "name": "K. Benkirane",
    "position": "GK",
    "age": 33,
    "number": 1,
@@ -192,7 +192,7 @@
    }
   },
   {
-   "name": "O. Haddaoui",
+   "name": "O. Ghalbouni",
    "position": "FWD",
    "age": 23,
    "number": 10,
@@ -444,7 +444,7 @@
    }
   },
   {
-   "name": "M. Rifai",
+   "name": "M. Benjelloun",
    "position": "GK",
    "age": 28,
    "number": 22,

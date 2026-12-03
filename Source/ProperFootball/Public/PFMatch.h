@@ -49,6 +49,7 @@ enum class EPFRole : uint8 { GK, DEF, MID, FWD };
 struct FPFPlayerSetup
 {
 	FString Name = TEXT("Player");
+	FString Shirt, Portrait;          // v0.13: the name on his back (empty = surname); "<nation>_<squad place>" for his picture
 	int32 Number = 1;
 	EPFRole Role = EPFRole::MID;
 	FPFStats Stats;
@@ -85,6 +86,8 @@ struct FPFMatchSetup
 	float HalfSeconds = 150.f;         // real seconds per half
 	uint64 Seed = 1;
 	bool bWatchOnly = false;           // manager mode watch: both teams AI
+	FString Venue;                     // v0.13: the host town (GameData/UI/c98/venues.json), empty = none chosen
+	int32 Weather = 0;                 // v0.13: 0 dry, 1 rain, 2 snow, 3 fog, 4 overcast (drawn only; the ball runs the same)
 	bool bTraining = false;            // v0.1 sandbox: one player, an empty pitch and two keepers
 };
 

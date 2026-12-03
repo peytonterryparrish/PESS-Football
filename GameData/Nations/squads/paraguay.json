@@ -3,7 +3,7 @@
  "formation": "5-3-2",
  "players": [
   {
-   "name": "C. Caballer",
+   "name": "C. Benegas",
    "position": "GK",
    "age": 23,
    "number": 1,
@@ -87,7 +87,7 @@
    }
   },
   {
-   "name": "L. Villarrica",
+   "name": "L. Rolon",
    "position": "DEF",
    "age": 21,
    "number": 5,
@@ -171,7 +171,7 @@
    }
   },
   {
-   "name": "V. Riquelme",
+   "name": "V. Penayo",
    "position": "MID",
    "age": 22,
    "number": 9,
@@ -276,7 +276,7 @@
    }
   },
   {
-   "name": "M. Yegros",
+   "name": "M. Zarza",
    "position": "DEF",
    "age": 25,
    "number": 14,
@@ -402,7 +402,7 @@
    }
   },
   {
-   "name": "L. Barreto",
+   "name": "L. Ybarrola",
    "position": "FWD",
    "age": 19,
    "number": 20,
@@ -423,7 +423,7 @@
    }
   },
   {
-   "name": "F. Ferreiro",
+   "name": "F. Insfran",
    "position": "FWD",
    "age": 27,
    "number": 21,

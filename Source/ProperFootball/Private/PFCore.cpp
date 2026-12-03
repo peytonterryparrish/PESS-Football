@@ -45,6 +45,23 @@ namespace PF
 		return Obj;
 	}
 
+	// v0.13: PNG or JPEG, told apart by the first bytes
+	static TSharedPtr<IImageWrapper> Wrap(const TArray<uint8>& B)
+	{
+		if (B.Num() < 64) return nullptr;
+		IImageWrapperModule& IWM = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
+		const bool bPng = B[0] == 0x89 && B[1] == 'P' && B[2] == 'N', bJpg = B[0] == 0xFF && B[1] == 0xD8;
+		if (!bPng && !bJpg) return nullptr;
+		TSharedPtr<IImageWrapper> W = IWM.CreateImageWrapper(bPng ? EImageFormat::PNG : EImageFormat::JPEG);
+		return W.IsValid() && W->SetCompressed(B.GetData(), B.Num()) ? W : nullptr;
+	}
+	bool ImageSize(const FString& Rel, int32& Wd, int32& Ht)
+	{
+		TArray<uint8> Bytes; if (!FFileHelper::LoadFileToArray(Bytes, *DataPath(Rel), FILEREAD_Silent)) return false;
+		TSharedPtr<IImageWrapper> W = Wrap(Bytes); if (!W.IsValid()) return false;
+		Wd = W->GetWidth(); Ht = W->GetHeight(); return true;
+	}
+
 	bool LoadPngRaw(const FString& Rel, TArray<uint8>& Raw, int32& Wd, int32& Ht)
 	{
 		TArray<uint8> Bytes;
@@ -53,9 +70,8 @@ namespace PF
 			UE_LOG(LogPF, Warning, TEXT("PF missing png %s"), *Rel);
 			return false;
 		}
-		IImageWrapperModule& IWM = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
-		TSharedPtr<IImageWrapper> W = IWM.CreateImageWrapper(EImageFormat::PNG);
-		if (!W.IsValid() || !W->SetCompressed(Bytes.GetData(), Bytes.Num()) || !W->GetRaw(ERGBFormat::BGRA, 8, Raw)) return false;
+		TSharedPtr<IImageWrapper> W = Wrap(Bytes);
+		if (!W.IsValid() || W->GetWidth() <= 0 || W->GetHeight() <= 0 || W->GetWidth() > 16384 || W->GetHeight() > 16384 || !W->GetRaw(ERGBFormat::BGRA, 8, Raw)) return false;
 		Wd = W->GetWidth(); Ht = W->GetHeight();
 		return true;
 	}

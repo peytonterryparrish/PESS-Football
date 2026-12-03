@@ -341,7 +341,7 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 	if (bStadium3D)
 	{
 		FPFProjection Pv = Proj; Pv.Az *= HeightScale;
-		Stadium3D.Build(Pv, FString::Printf(TEXT("GameData/Fans/%s.png"), Setup.Home.ClubSlug.IsEmpty() ? *Setup.StadiumSlug : *Setup.Home.ClubSlug), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.StadiumSlug));
+		Stadium3D.Build(Pv, FString::Printf(TEXT("GameData/Fans/%s.png"), Setup.Home.ClubSlug.IsEmpty() ? *Setup.StadiumSlug : *Setup.Home.ClubSlug), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.Venue.IsEmpty() ? Setup.StadiumSlug : Setup.Venue));
 	}
 
 	P.Reset();
@@ -4500,7 +4500,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 
 	if (bStadium3D)
 	{
-		if (!Stadium3D.BuiltFor(Pv)) Stadium3D.Build(Pv, FString::Printf(TEXT("GameData/Fans/%s.png"), Setup.Home.ClubSlug.IsEmpty() ? *Setup.StadiumSlug : *Setup.Home.ClubSlug), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.StadiumSlug));
+		if (!Stadium3D.BuiltFor(Pv)) Stadium3D.Build(Pv, FString::Printf(TEXT("GameData/Fans/%s.png"), Setup.Home.ClubSlug.IsEmpty() ? *Setup.StadiumSlug : *Setup.Home.ClubSlug), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.Venue.IsEmpty() ? Setup.StadiumSlug : Setup.Venue));
 		Stadium3D.DrawGround(C, TL, Zoom);
 	}
 	if (Stadium && !bStadium3D)

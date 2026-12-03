@@ -1,0 +1,2024 @@
+{
+ "1988": [
+  {
+   "box": [
+    88,
+    1076,
+    92,
+    30
+   ],
+   "what": "ad board lettering 'ATTION'",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    540,
+    1064,
+    285,
+    34
+   ],
+   "what": "ad board '1998 CHAMPIONSHIP'",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    835,
+    1060,
+    135,
+    28
+   ],
+   "what": "ad board garbled lettering/logo",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1070,
+    1058,
+    100,
+    26
+   ],
+   "what": "ad board lettering 'HIBBLEX'",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1195,
+    1050,
+    35,
+    28
+   ],
+   "what": "small logo glyph on red board",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1256,
+    1054,
+    86,
+    22
+   ],
+   "what": "green board lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2210,
+    1068,
+    75,
+    28
+   ],
+   "what": "ad board lettering 'LOTO'",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2355,
+    1074,
+    75,
+    24
+   ],
+   "what": "yellow ad board logo lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1740,
+    1365,
+    145,
+    92
+   ],
+   "what": "foreground corner board '1998'",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1685,
+    1415,
+    60,
+    35
+   ],
+   "what": "red swirl mark beside 1998",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1890,
+    1360,
+    50,
+    100
+   ],
+   "what": "red flame swirl marks on corner board",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1945,
+    548,
+    245,
+    115
+   ],
+   "what": "scoreboard digits and team codes",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "1989": [
+  {
+   "box": [
+    1926,
+    1065,
+    108,
+    24
+   ],
+   "what": "white garbled letter blobs on ad board",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2346,
+    1072,
+    88,
+    20
+   ],
+   "what": "yellow garbled lettering on blue board",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1528,
+    1058,
+    175,
+    26
+   ],
+   "what": "garbled lettering on board",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    835,
+    1060,
+    135,
+    28
+   ],
+   "what": "garbled board end lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1256,
+    1054,
+    86,
+    22
+   ],
+   "what": "green board garbled lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1945,
+    548,
+    245,
+    115
+   ],
+   "what": "scoreboard digits and team codes",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "1990": [
+  {
+   "box": [
+    1945,
+    548,
+    245,
+    115
+   ],
+   "what": "scoreboard digits and team codes",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "1991": [
+  {
+   "box": [
+    1945,
+    548,
+    245,
+    115
+   ],
+   "what": "scoreboard digits and team codes",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1946,
+    1068,
+    88,
+    18
+   ],
+   "what": "white lettering blobs on blue board",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "1992": [],
+ "1993": [],
+ "1994": [],
+ "1995": [],
+ "1996": [],
+ "1997": [],
+ "1998": [],
+ "1999": [],
+ "2001": [
+  {
+   "box": [
+    2115,
+    520,
+    180,
+    88
+   ],
+   "what": "scoreboard digits and team codes",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2002": [
+  {
+   "box": [
+    2115,
+    520,
+    180,
+    88
+   ],
+   "what": "scoreboard digits and team codes",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2003": [
+  {
+   "box": [
+    2115,
+    520,
+    180,
+    88
+   ],
+   "what": "scoreboard digits and team codes",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2004": [
+  {
+   "box": [
+    2115,
+    520,
+    180,
+    88
+   ],
+   "what": "scoreboard digits and team codes",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2005": [],
+ "2006": [],
+ "2007": [],
+ "2008": [
+  {
+   "box": [
+    1945,
+    548,
+    245,
+    115
+   ],
+   "what": "scoreboard digits and team codes",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2009": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2010": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2012": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2013": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2015": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2017": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2018": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2019": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2020": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2021": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2022": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2023": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2024": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2025": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2026": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2027": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2028": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2029": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2030": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2031": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2032": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2033": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2034": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2035": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2036": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2037": [
+  {
+   "box": [
+    2428,
+    894,
+    92,
+    72
+   ],
+   "what": "white hand banner with scribbled lettering in stand",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2038": [
+  {
+   "box": [
+    358,
+    236,
+    26,
+    30
+   ],
+   "what": "France shirt crest (hanging)",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    306,
+    234,
+    24,
+    16
+   ],
+   "what": "brand logo on hanging France shirt",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    252,
+    178,
+    36,
+    110
+   ],
+   "what": "sleeve stripes hanging France shirt",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    380,
+    200,
+    38,
+    108
+   ],
+   "what": "sleeve stripes hanging France shirt",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    556,
+    292,
+    24,
+    34
+   ],
+   "what": "crest on red shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    702,
+    345,
+    22,
+    28
+   ],
+   "what": "crest on white shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    660,
+    342,
+    22,
+    14
+   ],
+   "what": "brand logo on white shirt",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    815,
+    382,
+    30,
+    25
+   ],
+   "what": "crest/logo on yellow shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    170,
+    670,
+    26,
+    40
+   ],
+   "what": "France shirt crest (locker)",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    146,
+    642,
+    24,
+    24
+   ],
+   "what": "brand logo on locker France shirt",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    374,
+    670,
+    22,
+    34
+   ],
+   "what": "crest on tracksuit jacket",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    286,
+    630,
+    28,
+    130
+   ],
+   "what": "three-stripe sleeve on jacket",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    390,
+    640,
+    28,
+    128
+   ],
+   "what": "three-stripe sleeve on jacket",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    536,
+    670,
+    24,
+    38
+   ],
+   "what": "crest on red shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    680,
+    676,
+    24,
+    28
+   ],
+   "what": "logo on dark shirt",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2234,
+    382,
+    22,
+    32
+   ],
+   "what": "crest on white shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2457,
+    262,
+    30,
+    28
+   ],
+   "what": "crest on yellow shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2270,
+    684,
+    24,
+    34
+   ],
+   "what": "crest on blue shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2362,
+    686,
+    26,
+    32
+   ],
+   "what": "crest on white shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2494,
+    688,
+    24,
+    32
+   ],
+   "what": "crest on yellow shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2634,
+    672,
+    24,
+    40
+   ],
+   "what": "crest on white shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    518,
+    888,
+    32,
+    100
+   ],
+   "what": "sleeve stripes on player",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    556,
+    936,
+    28,
+    30
+   ],
+   "what": "France crest on player shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    480,
+    1020,
+    30,
+    24
+   ],
+   "what": "logo on shorts",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    730,
+    836,
+    34,
+    84
+   ],
+   "what": "sleeve stripes on player",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    782,
+    880,
+    24,
+    28
+   ],
+   "what": "crest on player shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    686,
+    942,
+    50,
+    28
+   ],
+   "what": "shorts stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    900,
+    1088,
+    50,
+    82
+   ],
+   "what": "sleeve stripes on back player",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    858,
+    1246,
+    70,
+    30
+   ],
+   "what": "shorts stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    240,
+    1250,
+    155,
+    75
+   ],
+   "what": "red boots with three stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    988,
+    1364,
+    200,
+    85
+   ],
+   "what": "black boots with three stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    545,
+    1141,
+    135,
+    75
+   ],
+   "what": "boots with three stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    428,
+    1180,
+    105,
+    60
+   ],
+   "what": "boots with stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    1005,
+    770,
+    70,
+    320
+   ],
+   "what": "coach tracksuit three stripes and logo",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    1938,
+    858,
+    56,
+    205
+   ],
+   "what": "tracksuit leg stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    1960,
+    768,
+    60,
+    62
+   ],
+   "what": "tracksuit sleeve stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    2104,
+    828,
+    40,
+    250
+   ],
+   "what": "tracksuit trouser stripe",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    1934,
+    1248,
+    140,
+    140
+   ],
+   "what": "folded tracksuit stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  }
+ ],
+ "2039": [
+  {
+   "box": [
+    518,
+    252,
+    165,
+    125
+   ],
+   "what": "wall timer digits 'OE:00'",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2498,
+    175,
+    142,
+    152
+   ],
+   "what": "wall timer digits '00:45'",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    875,
+    920,
+    130,
+    115
+   ],
+   "what": "desk front blue board with lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1005,
+    890,
+    86,
+    112
+   ],
+   "what": "desk front red board gibberish lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1096,
+    860,
+    68,
+    95
+   ],
+   "what": "desk front red board lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1165,
+    840,
+    55,
+    55
+   ],
+   "what": "desk front blue board lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    945,
+    826,
+    85,
+    40
+   ],
+   "what": "name placard lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1058,
+    796,
+    70,
+    36
+   ],
+   "what": "name placard lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    560,
+    740,
+    100,
+    130
+   ],
+   "what": "coach tracksuit three stripes and logo",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    915,
+    690,
+    120,
+    80
+   ],
+   "what": "France shirt sleeve stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  }
+ ],
+ "2040": [
+  {
+   "box": [
+    656,
+    566,
+    96,
+    114
+   ],
+   "what": "banner lettering 'FRANCE' garbled",
+   "kind": "text",
+   "fix": "flat"
+  },
+  {
+   "box": [
+    92,
+    505,
+    66,
+    260
+   ],
+   "what": "flag with football federation style shield crest",
+   "kind": "crest",
+   "fix": "flat"
+  },
+  {
+   "box": [
+    2036,
+    556,
+    56,
+    236
+   ],
+   "what": "poster with dragon logo and lettering",
+   "kind": "brand",
+   "fix": "flat"
+  },
+  {
+   "box": [
+    2570,
+    468,
+    90,
+    215
+   ],
+   "what": "Brazil flag with CBF style shield",
+   "kind": "crest",
+   "fix": "flat"
+  },
+  {
+   "box": [
+    2358,
+    578,
+    80,
+    100
+   ],
+   "what": "poster garbled lettering",
+   "kind": "text",
+   "fix": "flat"
+  },
+  {
+   "box": [
+    706,
+    822,
+    32,
+    40
+   ],
+   "what": "France crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    792,
+    800,
+    22,
+    34
+   ],
+   "what": "France crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    890,
+    786,
+    28,
+    34
+   ],
+   "what": "France crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1000,
+    768,
+    24,
+    28
+   ],
+   "what": "France crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    588,
+    806,
+    56,
+    92
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    798,
+    768,
+    86,
+    100
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    928,
+    798,
+    74,
+    72
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    752,
+    982,
+    34,
+    118
+   ],
+   "what": "shorts side stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    822,
+    958,
+    26,
+    102
+   ],
+   "what": "shorts side stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    922,
+    918,
+    26,
+    102
+   ],
+   "what": "shorts side stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    600,
+    1286,
+    70,
+    40
+   ],
+   "what": "boots with three stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    740,
+    1285,
+    60,
+    45
+   ],
+   "what": "boots with three stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    1250,
+    772,
+    34,
+    30
+   ],
+   "what": "referee crest",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1394,
+    768,
+    30,
+    24
+   ],
+   "what": "referee crest",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1538,
+    768,
+    28,
+    30
+   ],
+   "what": "referee crest",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1960,
+    848,
+    34,
+    20
+   ],
+   "what": "Nike swoosh on Brazil shirt",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2028,
+    840,
+    34,
+    38
+   ],
+   "what": "CBF crest on Brazil shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2056,
+    1084,
+    22,
+    20
+   ],
+   "what": "swoosh on Brazil shorts",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1858,
+    806,
+    40,
+    20
+   ],
+   "what": "swoosh on grey jacket",
+   "kind": "brand",
+   "fix": "fill"
+  }
+ ],
+ "2041": [
+  {
+   "box": [
+    518,
+    300,
+    98,
+    145
+   ],
+   "what": "monitor screen heading and list",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2424,
+    155,
+    170,
+    220
+   ],
+   "what": "monitor graphic heading and list",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2494,
+    578,
+    168,
+    130
+   ],
+   "what": "monitor stats table lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2496,
+    798,
+    168,
+    212
+   ],
+   "what": "monitor list lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2278,
+    646,
+    130,
+    40
+   ],
+   "what": "TV lower-third caption",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2066": [
+  {
+   "box": [
+    1596,
+    1208,
+    345,
+    150
+   ],
+   "what": "McDonald's ad board with arches",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1941,
+    1153,
+    200,
+    115
+   ],
+   "what": "FIFA ad board lettering",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2176,
+    1083,
+    285,
+    105
+   ],
+   "what": "garbled lettering seen through goal net",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2571,
+    1058,
+    85,
+    50
+   ],
+   "what": "McDonald's arches board right",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2469,
+    1063,
+    37,
+    55
+   ],
+   "what": "board lettering 'IEL'",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ],
+ "2067": [
+  {
+   "box": [
+    338,
+    918,
+    48,
+    56
+   ],
+   "what": "FFF rooster crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    715,
+    934,
+    52,
+    60
+   ],
+   "what": "FFF rooster crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    600,
+    952,
+    48,
+    34
+   ],
+   "what": "adidas style triangle logo on shirt",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1155,
+    914,
+    45,
+    56
+   ],
+   "what": "FFF rooster crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1050,
+    931,
+    45,
+    30
+   ],
+   "what": "adidas style triangle logo on shirt",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    135,
+    900,
+    35,
+    40
+   ],
+   "what": "crest on background shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    940,
+    884,
+    42,
+    42
+   ],
+   "what": "crest on background shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    500,
+    858,
+    115,
+    125
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    740,
+    825,
+    185,
+    170
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    270,
+    1403,
+    300,
+    50
+   ],
+   "what": "banner lettering partly cut off",
+   "kind": "text",
+   "fix": "flat"
+  },
+  {
+   "box": [
+    92,
+    1403,
+    80,
+    48
+   ],
+   "what": "vest lettering 'ITY'",
+   "kind": "text",
+   "fix": "flat"
+  },
+  {
+   "box": [
+    1418,
+    930,
+    32,
+    42
+   ],
+   "what": "crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2202,
+    944,
+    36,
+    44
+   ],
+   "what": "crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2440,
+    934,
+    40,
+    46
+   ],
+   "what": "crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1524,
+    876,
+    100,
+    115
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    2014,
+    840,
+    80,
+    115
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    2090,
+    1326,
+    395,
+    130
+   ],
+   "what": "red banner with partial logo/lettering",
+   "kind": "text",
+   "fix": "flat"
+  },
+  {
+   "box": [
+    2590,
+    1396,
+    70,
+    40
+   ],
+   "what": "vest lettering 'SEC'",
+   "kind": "text",
+   "fix": "flat"
+  }
+ ],
+ "2068": [
+  {
+   "box": [
+    805,
+    645,
+    110,
+    205
+   ],
+   "what": "poster with logo and lettering",
+   "kind": "brand",
+   "fix": "flat"
+  },
+  {
+   "box": [
+    528,
+    1004,
+    30,
+    34
+   ],
+   "what": "crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    728,
+    990,
+    28,
+    34
+   ],
+   "what": "crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    535,
+    936,
+    62,
+    50
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    730,
+    926,
+    62,
+    58
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    1122,
+    858,
+    28,
+    32
+   ],
+   "what": "crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1026,
+    796,
+    52,
+    46
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    1170,
+    806,
+    60,
+    50
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    712,
+    1144,
+    30,
+    22
+   ],
+   "what": "logo on shorts",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    690,
+    1385,
+    75,
+    45
+   ],
+   "what": "shoe three stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    765,
+    1305,
+    70,
+    45
+   ],
+   "what": "shoe three stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    160,
+    1070,
+    100,
+    80
+   ],
+   "what": "jacket stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    315,
+    1105,
+    30,
+    35
+   ],
+   "what": "jacket logo",
+   "kind": "brand",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1631,
+    958,
+    70,
+    22
+   ],
+   "what": "garbled name on jersey back",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1536,
+    904,
+    40,
+    30
+   ],
+   "what": "crest on blue shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1372,
+    950,
+    32,
+    40
+   ],
+   "what": "crest on shirt",
+   "kind": "crest",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    1400,
+    918,
+    90,
+    110
+   ],
+   "what": "three-stripe sleeve",
+   "kind": "stripes",
+   "fix": "stripes"
+  },
+  {
+   "box": [
+    2076,
+    1013,
+    235,
+    100
+   ],
+   "what": "track jacket shoulder stripes",
+   "kind": "stripes",
+   "fix": "stripes"
+  }
+ ],
+ "2069": [
+  {
+   "box": [
+    518,
+    300,
+    102,
+    150
+   ],
+   "what": "monitor list lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2455,
+    180,
+    90,
+    30
+   ],
+   "what": "monitor heading lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2535,
+    818,
+    92,
+    30
+   ],
+   "what": "monitor heading lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2496,
+    575,
+    165,
+    130
+   ],
+   "what": "monitor stats table lettering",
+   "kind": "text",
+   "fix": "fill"
+  },
+  {
+   "box": [
+    2278,
+    646,
+    132,
+    42
+   ],
+   "what": "TV caption",
+   "kind": "text",
+   "fix": "fill"
+  }
+ ]
+}

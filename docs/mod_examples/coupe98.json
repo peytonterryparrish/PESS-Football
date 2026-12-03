@@ -1,0 +1,24 @@
+{
+  "format": "coupe98-mod",
+  "version": 1,
+  "nations": {
+    "france": {
+      "players": {
+        "10": {
+          "name": "S. Navarre",
+          "shirt": "NAVARRE",
+          "number": 10,
+          "stats": {
+            "shooting": 85
+          }
+        }
+      }
+    }
+  },
+  "stickers": {
+    "france_10": {
+      "caption": "NAVARRE",
+      "frame": 3
+    }
+  }
+}

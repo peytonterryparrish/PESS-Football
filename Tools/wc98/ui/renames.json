@@ -1,0 +1,134 @@
+{
+ "argentina": {
+  "P. Moreno": "P. Quiroga",
+  "I. Fierro": "I. Lavagnino",
+  "O. Hurlingham": "O. Lihuel"
+ },
+ "austria": {
+  "D. Krennmayr": "D. Pernsteiner",
+  "K. Obermair": "K. Mairhofer"
+ },
+ "brazil": {
+  "N. Quaresma": "N. Pimentel",
+  "F. Candeia": "F. Caninde",
+  "F. Sabia": "F. Bittencourt"
+ },
+ "bulgaria": {
+  "M. Hadjiev": "M. Belchev",
+  "D. Filipkov": "D. Vutov",
+  "L. Lozanski": "L. Dobrev"
+ },
+ "cameroon": {
+  "N. Abanda": "N. Bekono",
+  "E. Ebanda": "E. Mvondo",
+  "Y. Tchamba": "Y. Fouda",
+  "N. Mbarga": "N. Nyemeck"
+ },
+ "chile": {
+  "J. Gallardete": "J. Valladares"
+ },
+ "colombia": {
+  "G. Villamizar": "G. Zuluaga",
+  "N. Neiva": "N. Tayrona",
+  "L. Delgadillo": "L. Tibacuy"
+ },
+ "croatia": {
+  "N. Lavandic": "N. Pavlinic",
+  "B. Maslinic": "B. Dubravec",
+  "L. Cetinski": "L. Krapinec"
+ },
+ "denmark": {
+  "J. Winther": "J. Vestergren"
+ },
+ "france": {
+  "Y. Carpentier": "Y. Delacroix"
+ },
+ "germany": {
+  "R. Ziegenhals": "R. Wolfgramm",
+  "S. Winterfeld": "S. Rosenbaum",
+  "G. Pfefferkorn": "G. Hagedorn"
+ },
+ "iran": {
+  "M. Chamani": "M. Kordestani",
+  "R. Bahrami": "R. Dashtestani"
+ },
+ "jamaica": {
+  "T. Campbellton": "T. Rattray",
+  "S. Westmoor": "S. Fairclough"
+ },
+ "japan": {
+  "M. Arashi": "M. Kuroda",
+  "W. Kirishima": "W. Tsukamoto"
+ },
+ "mexico": {
+  "J. Lizarraga": "J. Zubiaur"
+ },
+ "morocco": {
+  "O. Haddaoui": "O. Ghalbouni",
+  "K. Ouazzani": "K. Benkirane",
+  "M. Rifai": "M. Benjelloun"
+ },
+ "netherlands": {
+  "L. Jongbloed": "L. Veldkamp"
+ },
+ "nigeria": {
+  "S. Babayemi": "S. Ogunleye",
+  "U. Wokocha": "U. Nwosu"
+ },
+ "norway": {
+  "O. Westgard": "O. Sundby"
+ },
+ "paraguay": {
+  "C. Caballer": "C. Benegas",
+  "V. Riquelme": "V. Penayo",
+  "M. Yegros": "M. Zarza",
+  "L. Barreto": "L. Ybarrola",
+  "F. Ferreiro": "F. Insfran",
+  "L. Villarrica": "L. Rolon"
+ },
+ "romania": {
+  "R. Moldoveanu": "R. Barbulescu",
+  "N. Prahoveanu": "N. Sofronie",
+  "H. Rotaru": "H. Bratu",
+  "S. Lupulescu": "S. Ghiurca"
+ },
+ "saudi-arabia": {
+  "T. Al-Ghanim": "T. Al-Muraikhi",
+  "Y. Al-Dakhil": "Y. Al-Mutairi",
+  "N. Al-Omair": "N. Al-Zahrani",
+  "K. Al-Saif": "K. Al-Ruwaili",
+  "M. Al-Juhani": "M. Al-Shammari"
+ },
+ "south-africa": {
+  "D. Phiri": "D. Mthembu",
+  "M. Mokwena": "M. Ngcobo",
+  "M. Radebane": "M. Maphumulo",
+  "E. Sithole": "E. Mhlongo",
+  "A. Jacobsz": "A. Ngcongo"
+ },
+ "south-korea": {
+  "J. Cha": "J. Bong",
+  "D. Seo": "D. Shin",
+  "G. Jang": "G. Hyun"
+ },
+ "spain": {
+  "P. Valderrey": "P. Echavarri",
+  "P. Lizarralde": "P. Mendiluce",
+  "V. Santillana": "V. Goitia"
+ },
+ "tunisia": {
+  "J. Trabelsia": "J. Mellouli",
+  "C. Bouzidi": "C. Karray"
+ },
+ "usa": {
+  "B. Ortega": "B. Hartwell",
+  "G. Nakamura": "G. Whitlow"
+ },
+ "yugoslavia": {
+  "L. Takovac": "L. Raskovac",
+  "D. Brankovac": "D. Milisavac"
+ },
+ "belgium": {
+  "H. Claesen": "H. Wauthier"
+ }
+}

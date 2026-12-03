@@ -1,4 +1,5 @@
 #include "PFWorld.h"
+#include "PFEdit.h"
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
@@ -30,7 +31,7 @@ namespace PFWorld
 		return Dir;
 	}
 
-	static bool ParseHex(const FString& In, FLinearColor& Out)
+	bool ParseHex(const FString& In, FLinearColor& Out)
 	{
 		FString H = In.TrimStartAndEnd();
 		if (H.StartsWith(TEXT("#"))) H.RightChopInline(1);
@@ -52,7 +53,7 @@ namespace PFWorld
 		return 0;
 	}
 
-	static void MergeKit(FPFKit& K, const TSharedPtr<FJsonObject>& O, const FString& Ctx)
+	void MergeKit(FPFKit& K, const TSharedPtr<FJsonObject>& O, const FString& Ctx)
 	{
 		if (!O.IsValid()) return;
 		struct FField { const TCHAR* Key; FLinearColor FPFKit::* M; };
@@ -213,12 +214,58 @@ namespace PFWorld
 		return nullptr;
 	}
 
-	const TArray<FPFClub>& Nations()
+	static TArray<FPFClub>& NationList() { static TArray<FPFClub> C; return C; }
+	static void ReadNations(TArray<FPFClub>& C);
+	const TArray<FPFClub>& Nations() { TArray<FPFClub>& C = NationList(); if (!C.Num()) ReadNations(C); return C; }
+	// v0.13: filled in place, so a reference to a nation stays good through an edit
+	void ReloadNations() { TArray<FPFClub> N; ReadNations(N); TArray<FPFClub>& C = NationList(); if (C.Num() == N.Num()) { for (int32 i = 0; i < N.Num(); ++i) C[i] = N[i]; } else C = N; }
+	void RecolourFigure(TArray<uint8>& Px, int32 W, int32 H, const FString& Nation, const FString& Kind)
 	{
-		static TArray<FPFClub> C;
-		if (C.Num()) return C;
+		const bool bAway = Kind == TEXT("away"); if (Kind == TEXT("keeper") || !PFEdit::KitEdited(Nation, bAway)) return;
+		static TMap<FString, FPFKitSet> Shipped;
+		if (!Shipped.Num())
+			if (TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/Nations/nations.json")))
+				for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("items"))) { FPFClub N; N.Id = V->AsObject()->GetStringField(TEXT("id")); ApplyClub(N, V->AsObject(), false); Shipped.Add(N.Id, N.Kits); }
+		const FPFKitSet* S0 = Shipped.Find(Nation); const FPFClub* Nw = FindNation(Nation); if (!S0 || !Nw) return;
+		const FPFKit& A = bAway ? S0->Away : S0->Home; const FPFKit& B = bAway ? Nw->Kits.Away : Nw->Kits.Home;
+		int32 Y0 = H, Y1 = 0; for (int32 y = 0; y < H; ++y) for (int32 x = 0; x < W; x += 2) if (Px[(y * W + x) * 4 + 3] > 128) { Y0 = FMath::Min(Y0, y); Y1 = FMath::Max(Y1, y); break; }
+		const float Span = FMath::Max(1, Y1 - Y0); const bool bBust = Span < H * 0.98f ? false : W < 460 && H < 380;
+		auto Like = [](float r, float g, float b, const FLinearColor& c)
+		{
+			const FLinearColor Pq = FLinearColor(r, g, b).LinearRGBToHSV(), Cq = c.LinearRGBToHSV();
+			if (Cq.G < 0.18f) return Cq.B > 0.5f ? Pq.G < 0.22f && Pq.B > 0.45f : Pq.B < 0.30f && Pq.B > 0.07f && Pq.G < 0.5f;
+			const float Dh = FMath::Abs(FMath::FindDeltaAngleDegrees(Pq.R, Cq.R)); return Dh < 17.f && Pq.G > 0.45f * Cq.G && Pq.B > 0.12f;
+		};
+		for (int32 y = Y0; y <= Y1 && y < H; ++y)
+		{
+			const float f = bBust ? 0.3f : (y - Y0) / Span; if (f < 0.13f) continue;      // the head stays as it is
+			const FLinearColor& Fa = f < 0.50f ? A.Shirt : f < 0.68f ? A.Shorts : A.Socks; const FLinearColor& Fb = f < 0.50f ? B.Shirt : f < 0.68f ? B.Shorts : B.Socks;
+			for (int32 x = 0; x < W; ++x)
+			{
+				uint8* Q = &Px[(y * W + x) * 4]; if (Q[3] < 20) continue;
+				const float b = Q[0] / 255.f, g = Q[1] / 255.f, r = Q[2] / 255.f; const FLinearColor* To = Like(r, g, b, Fa) ? &Fb : Like(r, g, b, A.Trim) ? &B.Trim : nullptr; if (!To) continue;
+				const FLinearColor& Fr = To == &Fb ? Fa : A.Trim; const float K = FMath::Clamp(FMath::Max3(r, g, b) / FMath::Max(0.2f, FMath::Max3(Fr.R, Fr.G, Fr.B)), 0.35f, 1.1f);
+				Q[2] = uint8(FMath::Clamp(To->R * K, 0.f, 1.f) * 255); Q[1] = uint8(FMath::Clamp(To->G * K, 0.f, 1.f) * 255); Q[0] = uint8(FMath::Clamp(To->B * K, 0.f, 1.f) * 255);
+			}
+		}
+	}
+
+	FString FlagPath(const FString& Id) { const FPFClub* N = FindNation(Id); return N ? N->Badge : FString::Printf(TEXT("GameData/Nations/flags/%s.png"), *Id); }
+	FString ShirtName(const FString& Name, const FString& Shirt)
+	{
+		if (!Shirt.IsEmpty()) return Shirt.ToUpper();
+		FString A, B; return (Name.Len() > 3 && Name[1] == '.' && Name.Split(TEXT(" "), &A, &B) ? B : Name).ToUpper();
+	}
+	struct FPFStatKey { const TCHAR* Key; uint8 FPFStats::* M; };
+	static const FPFStatKey StatKeys[NumStats] = { { TEXT("pace"), &FPFStats::Pace }, { TEXT("accel"), &FPFStats::Accel }, { TEXT("agility"), &FPFStats::Agility }, { TEXT("control"), &FPFStats::Control }, { TEXT("passing"), &FPFStats::Passing }, { TEXT("shooting"), &FPFStats::Shooting },
+		{ TEXT("heading"), &FPFStats::Heading }, { TEXT("tackling"), &FPFStats::Tackling }, { TEXT("positioning"), &FPFStats::Positioning }, { TEXT("reactions"), &FPFStats::Reactions }, { TEXT("stamina"), &FPFStats::Stamina }, { TEXT("keeping"), &FPFStats::Keeping } };
+	const TCHAR* StatName(int32 i) { return StatKeys[i].Key; }
+	uint8& StatRef(FPFStats& S, int32 i) { return S.*StatKeys[i].M; }
+
+	static void ReadNations(TArray<FPFClub>& C)
+	{
 		TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/Nations/nations.json"));
-		if (!J.IsValid()) return C;
+		if (!J.IsValid()) return;
 		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("items")))
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
@@ -229,10 +276,10 @@ namespace PFWorld
 			O->TryGetStringField(TEXT("group"), N.Group); O->TryGetStringField(TEXT("formation"), N.Formation);
 			N.Rating = O->GetIntegerField(TEXT("rating")); N.FirstSticker = O->GetIntegerField(TEXT("first_sticker"));
 			N.Stadium = N.Id;
+			PFEdit::ApplyNation(N);
 			C.Add(N);
 		}
-		UE_LOG(LogPF, Log, TEXT("PF nations loaded: %d"), C.Num());
-		return C;
+		UE_LOG(LogPF, Verbose, TEXT("PF nations loaded: %d"), C.Num());
 	}
 
 	const FPFClub* FindNation(const FString& Id)
@@ -282,7 +329,7 @@ namespace PFWorld
 	}
 
 	// ---- starting squads
-	static bool ParseRole(const FString& In, EPFRole& R)
+	bool ParseRole(const FString& In, EPFRole& R)
 	{
 		const FString S = In.TrimStartAndEnd().ToUpper();
 		static const TCHAR* GK[] = { TEXT("GK"), TEXT("G"), TEXT("GOALKEEPER"), TEXT("KEEPER") };
@@ -378,10 +425,12 @@ namespace PFWorld
 		const FString Mod = ModsDir() / TEXT("Nations") / (Id + TEXT(".json"));
 		if (FPaths::FileExists(Mod))
 		{
-			if (ParseSquad(Mod, Id, Ovr, Out, Why)) { Out.Source = TEXT("mod"); return true; }
+			if (ParseSquad(Mod, Id, Ovr, Out, Why)) { Out.Source = TEXT("mod"); PFEdit::ApplySquad(Id, Out); return true; }
 			UE_LOG(LogPF, Warning, TEXT("PF mod Nations/%s.json %s - using the shipped squad"), *Id, *Why);
 		}
-		return ParseSquad(FString::Printf(TEXT("GameData/Nations/squads/%s.json"), *Id), Id, Ovr, Out, Why);
+		if (!ParseSquad(FString::Printf(TEXT("GameData/Nations/squads/%s.json"), *Id), Id, Ovr, Out, Why)) return false;
+		PFEdit::ApplySquad(Id, Out);
+		return true;
 	}
 
 	FPFTeamSetup NationTeam(const FPFClub& N)
@@ -403,7 +452,7 @@ namespace PFWorld
 			Used.Add(Pick);
 			const FPFSquadPlayer& S = Sq.Players[Pick];
 			FPFPlayerSetup P;
-			P.Name = S.Name; P.Number = S.Number > 0 ? S.Number : i + 1; P.Role = Roles[i]; P.Slot = Slots[i]; P.Stats = S.Stats; P.Sprite = N.Id;
+			P.Name = S.Name; P.Number = S.Number > 0 ? S.Number : i + 1; P.Role = Roles[i]; P.Slot = Slots[i]; P.Stats = S.Stats; P.Sprite = N.Id; P.Shirt = S.Shirt; P.Portrait = FString::Printf(TEXT("%s_%d"), *N.Id, Pick + 1);
 			T.XI.Add(P);
 		}
 		return T;

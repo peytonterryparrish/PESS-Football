@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.13.0: the owner's 1998 art on every screen, portraits on every sticker, the cup, and the in-game editor
+
+The owner's pack of 129 UI images is now the game's interface. Every file is accounted for in `Tools/wc98/ui/catalog.json`: what was cut from it, where it is drawn, or why it is left out.
+
+**One look, drawn sharp.** Panels, buttons, ribbons and HUD boards sit on a 640x360 pixel grid and are drawn with whole pixels at 1280x720, 1920x1080 and 2560x1440. The gold lettering is the pack's own alphabet rebuilt on its pixel grid, with French accents. No words are baked into pictures: every label is live text.
+- **53 painted scenes** are the backdrops, one to one at 2560x1440: ten host towns by day, evening, floodlight, overcast, rain, snow and fog, plus the dressing room, the tunnel, the press room, the TV gallery and a Paris street.
+- **New:** the mouse works in every menu, and the bar at the foot shows pad or keyboard buttons, whichever you used last.
+
+**Coupe.** Take a nation through eight groups, the last sixteen, quarter-finals, semi-finals and the final. The other matches are worked out from the sides' ratings. A knockout draw goes to penalties: stop the bar, pick a side, then dive. It is saved after every round.
+
+**Stickers.** All 704 players have a portrait from the owner's sheets. They now look like album stickers: white paper border, plain ground, printed caption. The eight versions differ in print, and the rating is only shown in the team screens.
+- **Italy** had no sheet: 22 men were made from other squads' heads in a blue shirt. **Japan** only existed as a small preview, so it is coarser. Eighteen places in eight short squads were filled the same way as Italy.
+
+**Editor.** Change any nation, player or sticker in the game: names, shirt names, numbers, positions, ratings, formation, kits, flags, portraits, sticker prints. Export everything as one file, or import a friend's. Changes are kept outside the game's own files. See `MODDING.md`.
+- An edited kit recolours the match figures by machine. The portraits keep the shirt they were drawn in.
+
+**Play Now** has the ground, the light, the weather and both kits. Weather is a picture only: the ball runs the same.
+
+**The match** has a new score board and clock, name plates with the player's face, coloured ribbons for the calls, and bigger dots on the radar.
+
+**74 invented names were changed** because they were too close to a real 1998 squad player, a famous footballer or didn't fit the portrait.
+
+**Left out or redrawn:** the World Cup trophy (an invented cup is drawn instead), the 1998 match ball, FIFA, McDonald's and console marks, crests, three-stripe trim, chevrons, real player names, and the FRANCE '98 / MONDIAL '98 banners.
+
+**Not changed:** match animations. The figures still stand still until the owner approves takes.
+
+**Tested:** every screen at 2560x1440 and 1280x720, plus matches in rain, snow and floodlight. The edit layer's own test passed (edit, save, reload, export, reset, import, broken files and pictures), as did 400 whole cups with no faults (2.7 goals a game). The pack odds, saves and kit clashes, 60 simulated matches (3.1 goals a match) and the passing and set-piece tests passed too. In the packaged game, with real keys and mouse: a rename and a kit colour were made, survived a restart and were seen in a match, then exported, reset and imported. A cup was played with the scripted pad through three group matches, the last sixteen and into a shoot-out.
+
 ## v0.12.0: COUPE 98 - 32 nations, the owner's new players, French menus, My Nation and the sticker album
 
 The owner is turning the game into the 1998 World Cup with completely new art. "COUPE 98" is a working title: the official tournament name and marks are not used, and a rename is planned.

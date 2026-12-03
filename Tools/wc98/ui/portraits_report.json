@@ -1,0 +1,4290 @@
+{
+ "argentina": {
+  "1": {
+   "name": "I. Zarate",
+   "position": "GK",
+   "source": "IMG_1970 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "I. Rivadavia",
+   "position": "DEF",
+   "source": "IMG_1970 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "P. Quiroga",
+   "position": "DEF",
+   "source": "IMG_1970 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "P. Dorrego",
+   "position": "DEF",
+   "source": "IMG_1970 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "A. Urquiza",
+   "position": "DEF",
+   "source": "IMG_1970 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "I. Pampero",
+   "position": "MID",
+   "source": "IMG_1970 no. 12",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "I. Quilmes",
+   "position": "MID",
+   "source": "IMG_1970 no. 13",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "F. Lavalleja",
+   "position": "MID",
+   "source": "IMG_1970 no. 14",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "J. Caminito",
+   "position": "MID",
+   "source": "IMG_1970 no. 18",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "I. Vallejos",
+   "position": "FWD",
+   "source": "IMG_1970 no. 15",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "O. Jujeno",
+   "position": "FWD",
+   "source": "IMG_1970 no. 16",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "S. Echague",
+   "position": "GK",
+   "source": "IMG_1970 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "O. Lihuel",
+   "position": "DEF",
+   "source": "IMG_1970 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "A. Santelmo",
+   "position": "DEF",
+   "source": "IMG_1970 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "I. Lavagnino",
+   "position": "DEF",
+   "source": "IMG_1970 no. 10",
+   "sheet_role": "DF"
+  },
+  "16": {
+   "name": "R. Gualeguay",
+   "position": "MID",
+   "source": "IMG_1970 no. 22",
+   "sheet_role": "FW"
+  },
+  "17": {
+   "name": "V. Olavarria",
+   "position": "MID",
+   "source": "IMG_1970 no. 11",
+   "sheet_role": "DF"
+  },
+  "18": {
+   "name": "L. Iturraspe",
+   "position": "MID",
+   "source": "IMG_1970 no. 19",
+   "sheet_role": "DF"
+  },
+  "19": {
+   "name": "V. Balvanera",
+   "position": "FWD",
+   "source": "IMG_1970 no. 17",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "N. Neuquen",
+   "position": "FWD",
+   "source": "IMG_1970 no. 20",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "R. Aconcagua",
+   "position": "FWD",
+   "source": "IMG_1970 no. 21",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "J. Tandil",
+   "position": "GK",
+   "source": "IMG_1970 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "austria": {
+  "1": {
+   "name": "D. Pernsteiner",
+   "position": "GK",
+   "source": "IMG_1983 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "M. Pichlbauer",
+   "position": "DEF",
+   "source": "IMG_1983 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "C. Dornauer",
+   "position": "DEF",
+   "source": "IMG_1983 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "C. Felbermayr",
+   "position": "DEF",
+   "source": "IMG_1983 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "R. Thalhammer",
+   "position": "DEF",
+   "source": "IMG_1983 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "T. Unterberger",
+   "position": "DEF",
+   "source": "IMG_1983 no. 8",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "R. Vorderegg",
+   "position": "MID",
+   "source": "IMG_1983 no. 12",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "M. Steinlechner",
+   "position": "MID",
+   "source": "IMG_1983 no. 13",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "T. Schneeweis",
+   "position": "MID",
+   "source": "IMG_1983 no. 14",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "N. Kaltenegger",
+   "position": "FWD",
+   "source": "IMG_1983 no. 17",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "F. Lechthaler",
+   "position": "FWD",
+   "source": "IMG_1983 no. 18",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "L. Waldegger",
+   "position": "GK",
+   "source": "IMG_1983 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "B. Gschwandtl",
+   "position": "DEF",
+   "source": "IMG_1983 no. 9",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "L. Rauchegger",
+   "position": "DEF",
+   "source": "IMG_1983 no. 10",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "G. Moosbrugger",
+   "position": "MID",
+   "source": "IMG_1983 no. 15",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "P. Hinterholz",
+   "position": "MID",
+   "source": "IMG_1983 no. 16",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "C. Bergmoser",
+   "position": "MID",
+   "source": "IMG_1983 no. 22",
+   "sheet_role": "FW"
+  },
+  "18": {
+   "name": "K. Mairhofer",
+   "position": "MID",
+   "source": "IMG_1983 no. 11",
+   "sheet_role": "DF"
+  },
+  "19": {
+   "name": "C. Zirbenauer",
+   "position": "FWD",
+   "source": "IMG_1983 no. 19",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "R. Edlinger",
+   "position": "FWD",
+   "source": "IMG_1983 no. 20",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "P. Achleitner",
+   "position": "FWD",
+   "source": "IMG_1983 no. 21",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "J. Neuwirth",
+   "position": "GK",
+   "source": "IMG_1983 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "belgium": {
+  "1": {
+   "name": "R. Meulenaer",
+   "position": "GK",
+   "source": "IMG_1958 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "B. Pirotte",
+   "position": "DEF",
+   "source": "IMG_1958 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "J. Yserbyt",
+   "position": "DEF",
+   "source": "IMG_1958 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "H. Fonteyne",
+   "position": "DEF",
+   "source": "IMG_1958 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "J. Lambrechts",
+   "position": "DEF",
+   "source": "IMG_1958 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "F. Neerinckx",
+   "position": "MID",
+   "source": "IMG_1958 no. 10",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "B. Ooststroom",
+   "position": "MID",
+   "source": "IMG_1958 no. 11",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "T. Tervuren",
+   "position": "MID",
+   "source": "IMG_1958 no. 12",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "B. Evrardin",
+   "position": "MID",
+   "source": "redrawn from netherlands 5",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "L. Boonaerts",
+   "position": "FWD",
+   "source": "IMG_1958 no. 13",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "B. Quaghebeur",
+   "position": "FWD",
+   "source": "IMG_1958 no. 14",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "C. Kortrijks",
+   "position": "GK",
+   "source": "IMG_1958 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "H. Wauthier",
+   "position": "DEF",
+   "source": "IMG_1958 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "E. Hautmont",
+   "position": "DEF",
+   "source": "IMG_1958 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "W. Stavelot",
+   "position": "DEF",
+   "source": "redrawn from denmark 13",
+   "sheet_role": "DF"
+  },
+  "16": {
+   "name": "J. Waterlot",
+   "position": "MID",
+   "source": "redrawn from england 15",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "M. Ardennois",
+   "position": "MID",
+   "source": "IMG_1958 no. 18",
+   "sheet_role": "FW"
+  },
+  "18": {
+   "name": "W. Rosseels",
+   "position": "MID",
+   "source": "IMG_1958 no. 19",
+   "sheet_role": "FW"
+  },
+  "19": {
+   "name": "B. Goedhart",
+   "position": "FWD",
+   "source": "IMG_1958 no. 15",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "D. Verbrugghe",
+   "position": "FWD",
+   "source": "IMG_1958 no. 16",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "J. Dewaele",
+   "position": "FWD",
+   "source": "IMG_1958 no. 17",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "T. Janssegers",
+   "position": "GK",
+   "source": "IMG_1958 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "brazil": {
+  "1": {
+   "name": "T. Pitanga",
+   "position": "GK",
+   "source": "IMG_1975 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "F. Bittencourt",
+   "position": "DEF",
+   "source": "IMG_1975 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "D. Lacerda",
+   "position": "DEF",
+   "source": "IMG_1975 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "R. Andarilho",
+   "position": "DEF",
+   "source": "IMG_1975 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "E. Mourao",
+   "position": "DEF",
+   "source": "IMG_1975 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "W. Oitica",
+   "position": "MID",
+   "source": "IMG_1975 no. 10",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "T. Figueira",
+   "position": "MID",
+   "source": "IMG_1975 no. 11",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "N. Pimentel",
+   "position": "MID",
+   "source": "IMG_1975 no. 12",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "C. Xavante",
+   "position": "MID",
+   "source": "IMG_1975 no. 13",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "N. Tavora",
+   "position": "FWD",
+   "source": "IMG_1975 no. 14",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "W. Itapua",
+   "position": "FWD",
+   "source": "IMG_1975 no. 15",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "F. Caninde",
+   "position": "GK",
+   "source": "IMG_1975 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "N. Nogueira",
+   "position": "DEF",
+   "source": "IMG_1975 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "N. Bezerra",
+   "position": "DEF",
+   "source": "IMG_1975 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "M. Rezende",
+   "position": "DEF",
+   "source": "IMG_1975 no. 22",
+   "sheet_role": "FW"
+  },
+  "16": {
+   "name": "N. Drumond",
+   "position": "MID",
+   "source": "IMG_1975 no. 19",
+   "sheet_role": "FW"
+  },
+  "17": {
+   "name": "E. Urubatan",
+   "position": "MID",
+   "source": "IMG_1975 no. 20",
+   "sheet_role": "FW"
+  },
+  "18": {
+   "name": "W. Vasques",
+   "position": "MID",
+   "source": "IMG_1975 no. 21",
+   "sheet_role": "FW"
+  },
+  "19": {
+   "name": "F. Zanoni",
+   "position": "FWD",
+   "source": "IMG_1975 no. 16",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "F. Jatoba",
+   "position": "FWD",
+   "source": "IMG_1975 no. 17",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "F. Espindola",
+   "position": "FWD",
+   "source": "IMG_1975 no. 18",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "V. Guimar",
+   "position": "GK",
+   "source": "IMG_1975 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "bulgaria": {
+  "1": {
+   "name": "M. Belchev",
+   "position": "GK",
+   "source": "IMG_1956 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "V. Balkandji",
+   "position": "DEF",
+   "source": "IMG_1956 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "I. Vitoshki",
+   "position": "DEF",
+   "source": "IMG_1956 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "D. Vutov",
+   "position": "DEF",
+   "source": "IMG_1956 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "I. Rodopov",
+   "position": "DEF",
+   "source": "IMG_1956 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "K. Slavchev",
+   "position": "MID",
+   "source": "IMG_1956 no. 9",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "R. Trakiev",
+   "position": "MID",
+   "source": "IMG_1956 no. 10",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "K. Garvanov",
+   "position": "MID",
+   "source": "IMG_1956 no. 11",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "B. Maritsov",
+   "position": "FWD",
+   "source": "IMG_1956 no. 13",
+   "sheet_role": "FW"
+  },
+  "10": {
+   "name": "I. Aprilski",
+   "position": "FWD",
+   "source": "IMG_1956 no. 19",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "L. Dobrev",
+   "position": "FWD",
+   "source": "redrawn from yugoslavia 11",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "V. Uzunov",
+   "position": "GK",
+   "source": "IMG_1956 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "B. Zlatarski",
+   "position": "DEF",
+   "source": "IMG_1956 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "D. Orehov",
+   "position": "DEF",
+   "source": "IMG_1956 no. 14",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "B. Nestorov",
+   "position": "DEF",
+   "source": "IMG_1956 no. 15",
+   "sheet_role": "DF"
+  },
+  "16": {
+   "name": "B. Pirinski",
+   "position": "MID",
+   "source": "IMG_1956 no. 12",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "D. Yavorov",
+   "position": "MID",
+   "source": "IMG_1956 no. 16",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "K. Elenkov",
+   "position": "MID",
+   "source": "IMG_1956 no. 18",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "D. Chavdarov",
+   "position": "MID",
+   "source": "redrawn from argentina 11",
+   "sheet_role": "MF"
+  },
+  "20": {
+   "name": "L. Kalofer",
+   "position": "FWD",
+   "source": "redrawn from croatia 13",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "R. Dragalev",
+   "position": "FWD",
+   "source": "IMG_1956 no. 17",
+   "sheet_role": "DF"
+  },
+  "22": {
+   "name": "R. Iskarov",
+   "position": "GK",
+   "source": "IMG_1956 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "cameroon": {
+  "1": {
+   "name": "J. Zambo",
+   "position": "GK",
+   "source": "IMG_1982 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "B. Atemkeng",
+   "position": "DEF",
+   "source": "IMG_1982 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "F. Ondobo",
+   "position": "DEF",
+   "source": "IMG_1982 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "A. Fotso",
+   "position": "DEF",
+   "source": "IMG_1982 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "N. Nyemeck",
+   "position": "DEF",
+   "source": "IMG_1982 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "A. Heumou",
+   "position": "MID",
+   "source": "IMG_1982 no. 10",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "N. Bekono",
+   "position": "MID",
+   "source": "IMG_1982 no. 11",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "L. Yombi",
+   "position": "MID",
+   "source": "IMG_1982 no. 12",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "F. Njifon",
+   "position": "MID",
+   "source": "IMG_1982 no. 13",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "P. Mvogo",
+   "position": "FWD",
+   "source": "IMG_1982 no. 16",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "M. Dibango",
+   "position": "FWD",
+   "source": "IMG_1982 no. 17",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "M. Penda",
+   "position": "GK",
+   "source": "IMG_1982 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "N. Nkolo",
+   "position": "DEF",
+   "source": "IMG_1982 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "L. Kamdem",
+   "position": "DEF",
+   "source": "IMG_1982 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "T. Wandji",
+   "position": "DEF",
+   "source": "IMG_1982 no. 22",
+   "sheet_role": "FW"
+  },
+  "16": {
+   "name": "T. Loumou",
+   "position": "MID",
+   "source": "IMG_1982 no. 14",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "N. Bikoro",
+   "position": "MID",
+   "source": "IMG_1982 no. 15",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "N. Sangong",
+   "position": "MID",
+   "source": "IMG_1982 no. 21",
+   "sheet_role": "FW"
+  },
+  "19": {
+   "name": "E. Mvondo",
+   "position": "FWD",
+   "source": "IMG_1982 no. 18",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "Y. Fouda",
+   "position": "FWD",
+   "source": "IMG_1982 no. 19",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "B. Ruben",
+   "position": "FWD",
+   "source": "IMG_1982 no. 20",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "F. Gwangwa",
+   "position": "GK",
+   "source": "IMG_1982 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "chile": {
+  "1": {
+   "name": "J. Ossandon",
+   "position": "GK",
+   "source": "IMG_1981 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "E. Quilodran",
+   "position": "DEF",
+   "source": "IMG_1981 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "C. Donoso",
+   "position": "DEF",
+   "source": "IMG_1981 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "M. Iriarte",
+   "position": "DEF",
+   "source": "IMG_1981 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "S. Cauquenes",
+   "position": "DEF",
+   "source": "IMG_1981 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "R. Sotomayor",
+   "position": "DEF",
+   "source": "IMG_1981 no. 8",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "I. Huenchumil",
+   "position": "MID",
+   "source": "IMG_1981 no. 12",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "F. Fuenzalida",
+   "position": "MID",
+   "source": "IMG_1981 no. 13",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "C. Yrarrazabal",
+   "position": "MID",
+   "source": "IMG_1981 no. 14",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "C. Undurraga",
+   "position": "FWD",
+   "source": "IMG_1981 no. 17",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "S. Larrain",
+   "position": "FWD",
+   "source": "IMG_1981 no. 18",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "J. Valladares",
+   "position": "GK",
+   "source": "IMG_1981 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "L. Manquehue",
+   "position": "DEF",
+   "source": "IMG_1981 no. 9",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "F. Bustamante",
+   "position": "DEF",
+   "source": "IMG_1981 no. 10",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "V. Echeverria",
+   "position": "MID",
+   "source": "IMG_1981 no. 15",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "C. Pichilemu",
+   "position": "MID",
+   "source": "IMG_1981 no. 16",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "A. Valdivieso",
+   "position": "MID",
+   "source": "IMG_1981 no. 22",
+   "sheet_role": "FW"
+  },
+  "18": {
+   "name": "L. Aravena",
+   "position": "MID",
+   "source": "IMG_1981 no. 11",
+   "sheet_role": "DF"
+  },
+  "19": {
+   "name": "R. Nahuelpan",
+   "position": "FWD",
+   "source": "IMG_1981 no. 19",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "I. Retamal",
+   "position": "FWD",
+   "source": "IMG_1981 no. 20",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "D. Jaraquemada",
+   "position": "FWD",
+   "source": "IMG_1981 no. 21",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "R. Tronquoy",
+   "position": "GK",
+   "source": "IMG_1981 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "colombia": {
+  "1": {
+   "name": "A. Buenaventura",
+   "position": "GK",
+   "source": "IMG_1967 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "F. Marulanda",
+   "position": "DEF",
+   "source": "IMG_1967 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "G. Zuluaga",
+   "position": "DEF",
+   "source": "IMG_1967 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "E. Zipaquira",
+   "position": "DEF",
+   "source": "IMG_1967 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "D. Urrego",
+   "position": "DEF",
+   "source": "IMG_1967 no. 11",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "L. Palomino",
+   "position": "MID",
+   "source": "IMG_1967 no. 7",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "B. Sanclemente",
+   "position": "MID",
+   "source": "IMG_1967 no. 8",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "F. Jaramar",
+   "position": "MID",
+   "source": "IMG_1967 no. 9",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "R. Londono",
+   "position": "MID",
+   "source": "IMG_1967 no. 10",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "V. Caicedonia",
+   "position": "FWD",
+   "source": "IMG_1967 no. 16",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "S. Escarpeta",
+   "position": "FWD",
+   "source": "IMG_1967 no. 20",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "R. Guatavita",
+   "position": "GK",
+   "source": "IMG_1967 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "N. Tayrona",
+   "position": "DEF",
+   "source": "IMG_1967 no. 15",
+   "sheet_role": "MF"
+  },
+  "14": {
+   "name": "L. Tibacuy",
+   "position": "DEF",
+   "source": "IMG_1967 no. 17",
+   "sheet_role": "MF"
+  },
+  "15": {
+   "name": "R. Restrepo",
+   "position": "DEF",
+   "source": "IMG_1967 no. 18",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "J. Orjuela",
+   "position": "MID",
+   "source": "IMG_1967 no. 12",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "D. Quimbaya",
+   "position": "MID",
+   "source": "IMG_1967 no. 13",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "C. Frailejon",
+   "position": "MID",
+   "source": "IMG_1967 no. 14",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "C. Hinestroza",
+   "position": "FWD",
+   "source": "IMG_1967 no. 21",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "N. Ibague",
+   "position": "FWD",
+   "source": "IMG_1967 no. 22",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "G. Arboleda",
+   "position": "FWD",
+   "source": "IMG_1967 no. 19",
+   "sheet_role": "MF"
+  },
+  "22": {
+   "name": "R. Tolima",
+   "position": "GK",
+   "source": "IMG_1967 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "croatia": {
+  "1": {
+   "name": "N. Zagorac",
+   "position": "GK",
+   "source": "IMG_1974 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "S. Jelsic",
+   "position": "DEF",
+   "source": "IMG_1974 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "Z. Dalmatic",
+   "position": "DEF",
+   "source": "IMG_1974 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "N. Pavlinic",
+   "position": "DEF",
+   "source": "IMG_1974 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "G. Plitvic",
+   "position": "DEF",
+   "source": "IMG_1974 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "T. Trogirac",
+   "position": "DEF",
+   "source": "IMG_1974 no. 8",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "K. Uskokic",
+   "position": "MID",
+   "source": "IMG_1974 no. 12",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "I. Biokovic",
+   "position": "MID",
+   "source": "IMG_1974 no. 13",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "B. Fortunic",
+   "position": "MID",
+   "source": "IMG_1974 no. 14",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "S. Korculan",
+   "position": "FWD",
+   "source": "IMG_1974 no. 17",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "S. Galebic",
+   "position": "FWD",
+   "source": "IMG_1974 no. 18",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "Z. Ravnokotar",
+   "position": "GK",
+   "source": "IMG_1974 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "Z. Neretvan",
+   "position": "DEF",
+   "source": "IMG_1974 no. 9",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "B. Adrijanic",
+   "position": "DEF",
+   "source": "IMG_1974 no. 10",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "J. Hvaranin",
+   "position": "MID",
+   "source": "IMG_1974 no. 15",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "B. Istrijan",
+   "position": "MID",
+   "source": "IMG_1974 no. 16",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "V. Slavonac",
+   "position": "MID",
+   "source": "IMG_1974 no. 22",
+   "sheet_role": "FW"
+  },
+  "18": {
+   "name": "D. Mosorac",
+   "position": "MID",
+   "source": "IMG_1974 no. 11",
+   "sheet_role": "DF"
+  },
+  "19": {
+   "name": "L. Krapinec",
+   "position": "FWD",
+   "source": "IMG_1974 no. 19",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "V. Velebitic",
+   "position": "FWD",
+   "source": "IMG_1974 no. 20",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "T. Otocanin",
+   "position": "FWD",
+   "source": "IMG_1974 no. 21",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "B. Dubravec",
+   "position": "GK",
+   "source": "IMG_1974 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "denmark": {
+  "1": {
+   "name": "G. Dybvad",
+   "position": "GK",
+   "source": "IMG_1987 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "R. Skovgaard",
+   "position": "DEF",
+   "source": "IMG_1987 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "C. Hvidberg",
+   "position": "DEF",
+   "source": "IMG_1987 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "T. Ravnsborg",
+   "position": "DEF",
+   "source": "IMG_1987 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "A. Overgaard",
+   "position": "DEF",
+   "source": "IMG_1987 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "M. Vestergreen",
+   "position": "MID",
+   "source": "IMG_1987 no. 11",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "E. Kjeldgaard",
+   "position": "MID",
+   "source": "IMG_1987 no. 12",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "F. Gammelgaard",
+   "position": "MID",
+   "source": "IMG_1987 no. 13",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "H. Ostergreen",
+   "position": "MID",
+   "source": "IMG_1987 no. 14",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "P. Noerregaard",
+   "position": "FWD",
+   "source": "IMG_1987 no. 18",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "M. Isager",
+   "position": "FWD",
+   "source": "IMG_1987 no. 19",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "E. Jernholm",
+   "position": "GK",
+   "source": "IMG_1987 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "M. Birkeholm",
+   "position": "DEF",
+   "source": "IMG_1987 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "E. Aabenraa",
+   "position": "DEF",
+   "source": "IMG_1987 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "J. Egeskov",
+   "position": "DEF",
+   "source": "IMG_1987 no. 10",
+   "sheet_role": "DF"
+  },
+  "16": {
+   "name": "F. Lindegaard",
+   "position": "MID",
+   "source": "IMG_1987 no. 15",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "J. Vestergren",
+   "position": "MID",
+   "source": "IMG_1987 no. 16",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "L. Fuglsang",
+   "position": "MID",
+   "source": "IMG_1987 no. 17",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "N. Thorsager",
+   "position": "FWD",
+   "source": "IMG_1987 no. 20",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "L. Uldall",
+   "position": "FWD",
+   "source": "IMG_1987 no. 21",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "R. Bakkegaard",
+   "position": "FWD",
+   "source": "IMG_1987 no. 22",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "P. Mosegaard",
+   "position": "GK",
+   "source": "IMG_1987 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "england": {
+  "1": {
+   "name": "B. Greenhalgh",
+   "position": "GK",
+   "source": "IMG_1968 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "R. Thornbury",
+   "position": "DEF",
+   "source": "IMG_1968 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "W. Silverwood",
+   "position": "DEF",
+   "source": "IMG_1968 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "W. Hawksworth",
+   "position": "DEF",
+   "source": "IMG_1968 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "H. Copperfield",
+   "position": "DEF",
+   "source": "IMG_1968 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "B. Merriweather",
+   "position": "DEF",
+   "source": "IMG_1968 no. 8",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "D. Yelverton",
+   "position": "MID",
+   "source": "IMG_1968 no. 10",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "W. Larkspur",
+   "position": "MID",
+   "source": "IMG_1968 no. 11",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "W. Dunstable",
+   "position": "MID",
+   "source": "IMG_1968 no. 12",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "B. Netherfield",
+   "position": "FWD",
+   "source": "IMG_1968 no. 18",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "R. Fairweather",
+   "position": "FWD",
+   "source": "IMG_1968 no. 19",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "C. Stonebridge",
+   "position": "GK",
+   "source": "IMG_1968 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "I. Eversley",
+   "position": "DEF",
+   "source": "IMG_1968 no. 9",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "A. Oakhurst",
+   "position": "DEF",
+   "source": "IMG_1968 no. 17",
+   "sheet_role": "MF"
+  },
+  "15": {
+   "name": "A. Ravenscroft",
+   "position": "MID",
+   "source": "IMG_1968 no. 13",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "G. Penhaligon",
+   "position": "MID",
+   "source": "IMG_1968 no. 14",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "E. Blackthorn",
+   "position": "MID",
+   "source": "IMG_1968 no. 15",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "E. Applegarth",
+   "position": "MID",
+   "source": "IMG_1968 no. 16",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "J. Wetherby",
+   "position": "FWD",
+   "source": "IMG_1968 no. 20",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "P. Kingsnorth",
+   "position": "FWD",
+   "source": "IMG_1968 no. 21",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "J. Ilkeston",
+   "position": "FWD",
+   "source": "IMG_1968 no. 22",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "A. Ashdown",
+   "position": "GK",
+   "source": "IMG_1968 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "france": {
+  "1": {
+   "name": "F. Villebois",
+   "position": "GK",
+   "source": "IMG_1984 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "P. Garance",
+   "position": "DEF",
+   "source": "IMG_1984 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "S. Belmontet",
+   "position": "DEF",
+   "source": "IMG_1984 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "G. Quincampoix",
+   "position": "DEF",
+   "source": "IMG_1984 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "N. Chantereau",
+   "position": "DEF",
+   "source": "IMG_1984 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "L. Aubrac",
+   "position": "MID",
+   "source": "IMG_1984 no. 10",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "Y. Perigault",
+   "position": "MID",
+   "source": "IMG_1984 no. 12",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "R. Rochebrune",
+   "position": "MID",
+   "source": "IMG_1984 no. 13",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "C. Delacourt",
+   "position": "FWD",
+   "source": "IMG_1984 no. 16",
+   "sheet_role": "FW"
+  },
+  "10": {
+   "name": "S. Navarre",
+   "position": "FWD",
+   "source": "IMG_1984 no. 17",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "D. Lavandier",
+   "position": "FWD",
+   "source": "IMG_1984 no. 18",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "Y. Vauclair",
+   "position": "GK",
+   "source": "IMG_1984 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "T. Montclar",
+   "position": "DEF",
+   "source": "IMG_1984 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "J. Sauvignac",
+   "position": "DEF",
+   "source": "IMG_1984 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "Y. Delacroix",
+   "position": "DEF",
+   "source": "IMG_1984 no. 11",
+   "sheet_role": "DF"
+  },
+  "16": {
+   "name": "P. Esterel",
+   "position": "MID",
+   "source": "IMG_1984 no. 14",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "F. Ormesson",
+   "position": "MID",
+   "source": "IMG_1984 no. 15",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "M. Jolivet",
+   "position": "MID",
+   "source": "IMG_1984 no. 21",
+   "sheet_role": "FW"
+  },
+  "19": {
+   "name": "P. Beauchene",
+   "position": "MID",
+   "source": "IMG_1984 no. 22",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "L. Hautefeuille",
+   "position": "FWD",
+   "source": "IMG_1984 no. 19",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "L. Fontenoy",
+   "position": "FWD",
+   "source": "IMG_1984 no. 20",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "S. Tourneciel",
+   "position": "GK",
+   "source": "IMG_1984 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "germany": {
+  "1": {
+   "name": "H. Eisenbach",
+   "position": "GK",
+   "source": "IMG_1961 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "M. Rosenthal",
+   "position": "DEF",
+   "source": "IMG_1961 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "G. Hagedorn",
+   "position": "DEF",
+   "source": "IMG_1961 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "M. Schwarzwald",
+   "position": "DEF",
+   "source": "IMG_1961 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "B. Immergrun",
+   "position": "DEF",
+   "source": "IMG_1961 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "T. Dornbusch",
+   "position": "DEF",
+   "source": "IMG_1961 no. 8",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "F. Tannenberg",
+   "position": "MID",
+   "source": "IMG_1961 no. 11",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "U. Jungblut",
+   "position": "MID",
+   "source": "IMG_1961 no. 12",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "P. Voglsang",
+   "position": "MID",
+   "source": "IMG_1961 no. 13",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "B. Osterkamp",
+   "position": "FWD",
+   "source": "IMG_1961 no. 15",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "U. Mohrenfeld",
+   "position": "FWD",
+   "source": "IMG_1961 no. 16",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "A. Uhlenbrock",
+   "position": "GK",
+   "source": "IMG_1961 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "R. Wolfgramm",
+   "position": "DEF",
+   "source": "IMG_1961 no. 9",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "C. Lindenau",
+   "position": "DEF",
+   "source": "IMG_1961 no. 10",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "H. Nachtigall",
+   "position": "MID",
+   "source": "IMG_1961 no. 14",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "U. Ackermann",
+   "position": "MID",
+   "source": "redrawn from norway 14",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "D. Falkenrath",
+   "position": "MID",
+   "source": "redrawn from denmark 11",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "O. Birkenfeld",
+   "position": "MID",
+   "source": "IMG_1961 no. 20",
+   "sheet_role": "FW"
+  },
+  "19": {
+   "name": "R. Grunewald",
+   "position": "FWD",
+   "source": "IMG_1961 no. 17",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "D. Hohenfels",
+   "position": "FWD",
+   "source": "IMG_1961 no. 18",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "M. Kaltenbach",
+   "position": "FWD",
+   "source": "IMG_1961 no. 19",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "S. Rosenbaum",
+   "position": "GK",
+   "source": "IMG_1961 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "iran": {
+  "1": {
+   "name": "B. Farahmand",
+   "position": "GK",
+   "source": "IMG_1965 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "H. Hafezi",
+   "position": "DEF",
+   "source": "IMG_1965 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "S. Yazdani",
+   "position": "DEF",
+   "source": "IMG_1965 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "M. Kordestani",
+   "position": "DEF",
+   "source": "IMG_1965 no. 9",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "F. Sepehri",
+   "position": "DEF",
+   "source": "IMG_1965 no. 10",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "K. Tabrizi",
+   "position": "DEF",
+   "source": "IMG_1965 no. 11",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "R. Dashtestani",
+   "position": "MID",
+   "source": "IMG_1965 no. 6",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "R. Rostamian",
+   "position": "MID",
+   "source": "IMG_1965 no. 13",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "M. Qaemi",
+   "position": "MID",
+   "source": "IMG_1965 no. 14",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "B. Zagrosi",
+   "position": "FWD",
+   "source": "IMG_1965 no. 7",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "F. Lorestani",
+   "position": "FWD",
+   "source": "IMG_1965 no. 8",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "H. Parsa",
+   "position": "GK",
+   "source": "IMG_1965 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "H. Ebtekar",
+   "position": "DEF",
+   "source": "IMG_1965 no. 12",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "E. Golestani",
+   "position": "DEF",
+   "source": "IMG_1965 no. 19",
+   "sheet_role": "MF"
+  },
+  "15": {
+   "name": "N. Iravani",
+   "position": "MID",
+   "source": "IMG_1965 no. 15",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "N. Jamshidi",
+   "position": "MID",
+   "source": "IMG_1965 no. 16",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "P. Kermanshah",
+   "position": "MID",
+   "source": "IMG_1965 no. 17",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "M. Omidvar",
+   "position": "MID",
+   "source": "IMG_1965 no. 18",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "K. Damavandi",
+   "position": "FWD",
+   "source": "IMG_1965 no. 21",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "F. Nowruzi",
+   "position": "FWD",
+   "source": "IMG_1965 no. 22",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "S. Mehrabani",
+   "position": "FWD",
+   "source": "IMG_1965 no. 20",
+   "sheet_role": "MF"
+  },
+  "22": {
+   "name": "S. Alvandi",
+   "position": "GK",
+   "source": "IMG_1965 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "italy": {
+  "1": {
+   "name": "D. Tagliaferri",
+   "position": "GK",
+   "source": "redrawn from argentina 3",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "S. Pontevecchio",
+   "position": "DEF",
+   "source": "redrawn from argentina 8",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "N. Gualandri",
+   "position": "DEF",
+   "source": "redrawn from croatia 9",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "R. Dellamorte",
+   "position": "DEF",
+   "source": "redrawn from yugoslavia 13",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "G. Ermellino",
+   "position": "DEF",
+   "source": "redrawn from bulgaria 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "V. Mezzanotte",
+   "position": "MID",
+   "source": "redrawn from spain 7",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "G. Cardellini",
+   "position": "MID",
+   "source": "redrawn from chile 7",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "R. Ughetti",
+   "position": "MID",
+   "source": "redrawn from france 15",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "D. Orsolini",
+   "position": "MID",
+   "source": "redrawn from brazil 9",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "V. Castelnovo",
+   "position": "FWD",
+   "source": "redrawn from paraguay 10",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "G. Zampieri",
+   "position": "FWD",
+   "source": "redrawn from mexico 13",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "L. Acquaviva",
+   "position": "GK",
+   "source": "redrawn from bulgaria 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "M. Valsecchi",
+   "position": "DEF",
+   "source": "redrawn from croatia 12",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "L. Invernizzi",
+   "position": "DEF",
+   "source": "redrawn from yugoslavia 15",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "E. Quattrini",
+   "position": "DEF",
+   "source": "redrawn from argentina 16",
+   "sheet_role": "DF"
+  },
+  "16": {
+   "name": "R. Roccaforte",
+   "position": "MID",
+   "source": "redrawn from argentina 13",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "G. Santarossa",
+   "position": "MID",
+   "source": "redrawn from paraguay 18",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "T. Bracciolini",
+   "position": "MID",
+   "source": "redrawn from austria 7",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "L. Fontebasso",
+   "position": "FWD",
+   "source": "redrawn from chile 15",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "P. Bellafonte",
+   "position": "FWD",
+   "source": "redrawn from croatia 17",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "I. Nardicchia",
+   "position": "FWD",
+   "source": "redrawn from france 18",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "M. Lanciani",
+   "position": "GK",
+   "source": "redrawn from saudi-arabia 2",
+   "sheet_role": "GK"
+  }
+ },
+ "jamaica": {
+  "1": {
+   "name": "T. Maroon",
+   "position": "GK",
+   "source": "IMG_1973 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "L. Negrilman",
+   "position": "DEF",
+   "source": "IMG_1973 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "F. Rutherglen",
+   "position": "DEF",
+   "source": "IMG_1973 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "B. Trelawny",
+   "position": "DEF",
+   "source": "IMG_1973 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "B. Portlander",
+   "position": "DEF",
+   "source": "IMG_1973 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "C. Delapenha",
+   "position": "DEF",
+   "source": "IMG_1973 no. 8",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "J. Easington",
+   "position": "MID",
+   "source": "IMG_1973 no. 12",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "A. Junor",
+   "position": "MID",
+   "source": "IMG_1973 no. 13",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "M. Oracabessa",
+   "position": "MID",
+   "source": "IMG_1973 no. 14",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "R. Bogle",
+   "position": "FWD",
+   "source": "IMG_1973 no. 17",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "E. Upton",
+   "position": "FWD",
+   "source": "IMG_1973 no. 18",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "P. Irons",
+   "position": "GK",
+   "source": "IMG_1973 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "D. Lionel",
+   "position": "DEF",
+   "source": "IMG_1973 no. 9",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "B. Kingsway",
+   "position": "DEF",
+   "source": "IMG_1973 no. 10",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "T. Rattray",
+   "position": "MID",
+   "source": "IMG_1973 no. 15",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "E. Flamstead",
+   "position": "MID",
+   "source": "IMG_1973 no. 16",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "T. Hanover",
+   "position": "MID",
+   "source": "IMG_1973 no. 22",
+   "sheet_role": "FW"
+  },
+  "18": {
+   "name": "D. Spaldings",
+   "position": "MID",
+   "source": "IMG_1973 no. 11",
+   "sheet_role": "DF"
+  },
+  "19": {
+   "name": "D. Garveyson",
+   "position": "FWD",
+   "source": "IMG_1973 no. 19",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "S. Fairclough",
+   "position": "FWD",
+   "source": "IMG_1973 no. 20",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "N. Yallahs",
+   "position": "FWD",
+   "source": "IMG_1973 no. 21",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "P. Ainsworth",
+   "position": "GK",
+   "source": "IMG_1973 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "japan": {
+  "1": {
+   "name": "M. Kuroda",
+   "position": "GK",
+   "source": "IMG_1972 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "T. Akizuki",
+   "position": "DEF",
+   "source": "IMG_1972 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "W. Tsukamoto",
+   "position": "DEF",
+   "source": "IMG_1972 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "W. Otowa",
+   "position": "DEF",
+   "source": "IMG_1972 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "M. Kurosawa",
+   "position": "DEF",
+   "source": "IMG_1972 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "H. Hoshino",
+   "position": "DEF",
+   "source": "IMG_1972 no. 8",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "S. Natsuki",
+   "position": "MID",
+   "source": "IMG_1972 no. 12",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "W. Fujikawa",
+   "position": "MID",
+   "source": "IMG_1972 no. 13",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "H. Yukimura",
+   "position": "MID",
+   "source": "IMG_1972 no. 14",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "J. Minazuki",
+   "position": "FWD",
+   "source": "IMG_1972 no. 20",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "S. Sakuraba",
+   "position": "FWD",
+   "source": "IMG_1972 no. 21",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "A. Shiranui",
+   "position": "GK",
+   "source": "IMG_1972 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "E. Asagiri",
+   "position": "DEF",
+   "source": "IMG_1972 no. 9",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "Y. Takigawa",
+   "position": "DEF",
+   "source": "IMG_1972 no. 10",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "H. Hayasaka",
+   "position": "MID",
+   "source": "IMG_1972 no. 15",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "J. Kazehaya",
+   "position": "MID",
+   "source": "IMG_1972 no. 16",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "O. Izumida",
+   "position": "MID",
+   "source": "IMG_1972 no. 17",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "O. Nagareya",
+   "position": "MID",
+   "source": "IMG_1972 no. 18",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "I. Hinode",
+   "position": "FWD",
+   "source": "IMG_1972 no. 22",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "E. Yamabuki",
+   "position": "FWD",
+   "source": "IMG_1972 no. 19",
+   "sheet_role": "MF"
+  },
+  "21": {
+   "name": "O. Tsukishiro",
+   "position": "FWD",
+   "source": "IMG_1972 no. 11",
+   "sheet_role": "DF"
+  },
+  "22": {
+   "name": "R. Umezono",
+   "position": "GK",
+   "source": "IMG_1972 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "mexico": {
+  "1": {
+   "name": "O. Velarde",
+   "position": "GK",
+   "source": "IMG_1960 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "J. Montemayor",
+   "position": "DEF",
+   "source": "IMG_1960 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "H. Uribarri",
+   "position": "DEF",
+   "source": "IMG_1960 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "F. Navarrete",
+   "position": "DEF",
+   "source": "IMG_1960 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "A. Jaramillo",
+   "position": "DEF",
+   "source": "IMG_1960 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "J. Renteria",
+   "position": "MID",
+   "source": "IMG_1960 no. 11",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "F. Anahuac",
+   "position": "MID",
+   "source": "IMG_1960 no. 12",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "J. Zubiaur",
+   "position": "MID",
+   "source": "IMG_1960 no. 13",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "C. Figueroa",
+   "position": "MID",
+   "source": "IMG_1960 no. 14",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "E. Tehuacan",
+   "position": "FWD",
+   "source": "IMG_1960 no. 18",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "D. Pedraza",
+   "position": "FWD",
+   "source": "IMG_1960 no. 19",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "F. Xochitl",
+   "position": "GK",
+   "source": "IMG_1960 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "L. Izquierdo",
+   "position": "DEF",
+   "source": "IMG_1960 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "S. Huizar",
+   "position": "DEF",
+   "source": "IMG_1960 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "H. Cardenal",
+   "position": "DEF",
+   "source": "IMG_1960 no. 10",
+   "sheet_role": "DF"
+  },
+  "16": {
+   "name": "E. Orozco",
+   "position": "MID",
+   "source": "IMG_1960 no. 15",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "I. Barrientos",
+   "position": "MID",
+   "source": "IMG_1960 no. 16",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "F. Escamilla",
+   "position": "MID",
+   "source": "IMG_1960 no. 17",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "F. Quezada",
+   "position": "FWD",
+   "source": "IMG_1960 no. 20",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "R. Zaragoza",
+   "position": "FWD",
+   "source": "IMG_1960 no. 21",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "R. Guadarrama",
+   "position": "FWD",
+   "source": "redrawn from paraguay 16",
+   "sheet_role": "MF"
+  },
+  "22": {
+   "name": "E. Saldivar",
+   "position": "GK",
+   "source": "IMG_1960 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "morocco": {
+  "1": {
+   "name": "K. Benkirane",
+   "position": "GK",
+   "source": "IMG_1977 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "O. Jabrane",
+   "position": "DEF",
+   "source": "IMG_1977 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "O. Sefrioui",
+   "position": "DEF",
+   "source": "IMG_1977 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "Z. Fassili",
+   "position": "DEF",
+   "source": "IMG_1977 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "M. Mernissi",
+   "position": "DEF",
+   "source": "IMG_1977 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "A. Bensaid",
+   "position": "MID",
+   "source": "IMG_1977 no. 10",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "B. Essaouri",
+   "position": "MID",
+   "source": "IMG_1977 no. 11",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "N. Guennouni",
+   "position": "MID",
+   "source": "IMG_1977 no. 12",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "B. Tazi",
+   "position": "MID",
+   "source": "IMG_1977 no. 13",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "O. Ghalbouni",
+   "position": "FWD",
+   "source": "IMG_1977 no. 15",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "H. Qabbaj",
+   "position": "FWD",
+   "source": "IMG_1977 no. 16",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "R. Yacoubi",
+   "position": "GK",
+   "source": "IMG_1977 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "S. Wahbi",
+   "position": "DEF",
+   "source": "IMG_1977 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "M. Zemmouri",
+   "position": "DEF",
+   "source": "IMG_1977 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "K. Cherradi",
+   "position": "DEF",
+   "source": "IMG_1977 no. 22",
+   "sheet_role": "FW"
+  },
+  "16": {
+   "name": "T. Aberkane",
+   "position": "MID",
+   "source": "IMG_1977 no. 14",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "M. Idrissi",
+   "position": "MID",
+   "source": "IMG_1977 no. 20",
+   "sheet_role": "FW"
+  },
+  "18": {
+   "name": "K. Lahlou",
+   "position": "MID",
+   "source": "IMG_1977 no. 21",
+   "sheet_role": "FW"
+  },
+  "19": {
+   "name": "O. Kettani",
+   "position": "FWD",
+   "source": "IMG_1977 no. 17",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "H. Nejjari",
+   "position": "FWD",
+   "source": "IMG_1977 no. 18",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "M. Doukkali",
+   "position": "FWD",
+   "source": "IMG_1977 no. 19",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "M. Benjelloun",
+   "position": "GK",
+   "source": "IMG_1977 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "netherlands": {
+  "1": {
+   "name": "H. Kuiperdal",
+   "position": "GK",
+   "source": "IMG_1957 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "K. Nieuwland",
+   "position": "DEF",
+   "source": "IMG_1957 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "P. Tulpenveld",
+   "position": "DEF",
+   "source": "IMG_1957 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "E. Schoonhoven",
+   "position": "DEF",
+   "source": "IMG_1957 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "P. Leeuwenhoek",
+   "position": "DEF",
+   "source": "IMG_1957 no. 9",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "M. Elzinga",
+   "position": "MID",
+   "source": "IMG_1957 no. 7",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "N. Hoogland",
+   "position": "MID",
+   "source": "IMG_1957 no. 8",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "M. Zeedijk",
+   "position": "MID",
+   "source": "IMG_1957 no. 12",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "G. Grachtdijk",
+   "position": "MID",
+   "source": "IMG_1957 no. 13",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "K. Polderman",
+   "position": "FWD",
+   "source": "IMG_1957 no. 15",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "L. Molenbeek",
+   "position": "FWD",
+   "source": "IMG_1957 no. 16",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "L. Veldkamp",
+   "position": "GK",
+   "source": "IMG_1957 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "E. Fokkema",
+   "position": "DEF",
+   "source": "IMG_1957 no. 10",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "N. Van Vliet",
+   "position": "DEF",
+   "source": "IMG_1957 no. 11",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "J. Aardema",
+   "position": "DEF",
+   "source": "IMG_1957 no. 21",
+   "sheet_role": "FW"
+  },
+  "16": {
+   "name": "E. Roozendaal",
+   "position": "MID",
+   "source": "IMG_1957 no. 14",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "N. Coenraad",
+   "position": "MID",
+   "source": "redrawn from belgium 12",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "B. Dijkzicht",
+   "position": "MID",
+   "source": "IMG_1957 no. 20",
+   "sheet_role": "FW"
+  },
+  "19": {
+   "name": "J. Waterman",
+   "position": "FWD",
+   "source": "IMG_1957 no. 17",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "T. Oosterbaan",
+   "position": "FWD",
+   "source": "IMG_1957 no. 18",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "A. Ijsselstein",
+   "position": "FWD",
+   "source": "IMG_1957 no. 19",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "N. Boogaert",
+   "position": "GK",
+   "source": "IMG_1957 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "nigeria": {
+  "1": {
+   "name": "F. Maduabuchi",
+   "position": "GK",
+   "source": "IMG_1954 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "C. Falodun",
+   "position": "DEF",
+   "source": "IMG_1954 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "F. Tijjani",
+   "position": "DEF",
+   "source": "IMG_1954 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "U. Chukwuka",
+   "position": "DEF",
+   "source": "IMG_1954 no. 9",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "S. Yerima",
+   "position": "DEF",
+   "source": "IMG_1954 no. 10",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "S. Ogunleye",
+   "position": "MID",
+   "source": "IMG_1954 no. 6",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "O. Gbadamosi",
+   "position": "MID",
+   "source": "IMG_1954 no. 7",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "D. Danjuma",
+   "position": "MID",
+   "source": "IMG_1954 no. 11",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "N. Udogwu",
+   "position": "MID",
+   "source": "IMG_1954 no. 12",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "T. Lawanson",
+   "position": "FWD",
+   "source": "IMG_1954 no. 8",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "B. Jegede",
+   "position": "FWD",
+   "source": "IMG_1954 no. 22",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "G. Abiodun",
+   "position": "GK",
+   "source": "IMG_1954 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "B. Onwuemelie",
+   "position": "DEF",
+   "source": "IMG_1954 no. 17",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "T. Igwebuike",
+   "position": "DEF",
+   "source": "IMG_1954 no. 18",
+   "sheet_role": "MF"
+  },
+  "15": {
+   "name": "U. Nwosu",
+   "position": "DEF",
+   "source": "IMG_1954 no. 19",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "B. Kalejaiye",
+   "position": "MID",
+   "source": "IMG_1954 no. 13",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "T. Nnadozie",
+   "position": "MID",
+   "source": "IMG_1954 no. 14",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "E. Zakariya",
+   "position": "MID",
+   "source": "IMG_1954 no. 15",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "E. Obiakor",
+   "position": "FWD",
+   "source": "IMG_1954 no. 23",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "S. Sanusi",
+   "position": "FWD",
+   "source": "IMG_1954 no. 20",
+   "sheet_role": "MF"
+  },
+  "21": {
+   "name": "F. Ogunsola",
+   "position": "FWD",
+   "source": "IMG_1954 no. 21",
+   "sheet_role": "MF"
+  },
+  "22": {
+   "name": "N. Ebiloma",
+   "position": "GK",
+   "source": "IMG_1954 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "norway": {
+  "1": {
+   "name": "O. Sundby",
+   "position": "GK",
+   "source": "IMG_1978 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "L. Tveitvik",
+   "position": "DEF",
+   "source": "IMG_1978 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "B. Jorvik",
+   "position": "DEF",
+   "source": "IMG_1978 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "H. Aasgard",
+   "position": "DEF",
+   "source": "IMG_1978 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "T. Lundvoll",
+   "position": "DEF",
+   "source": "IMG_1978 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "S. Grindem",
+   "position": "MID",
+   "source": "IMG_1978 no. 9",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "T. Brattvik",
+   "position": "MID",
+   "source": "IMG_1978 no. 10",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "S. Kvernes",
+   "position": "MID",
+   "source": "IMG_1978 no. 11",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "B. Moldestad",
+   "position": "FWD",
+   "source": "IMG_1978 no. 17",
+   "sheet_role": "FW"
+  },
+  "10": {
+   "name": "L. Dalheim",
+   "position": "FWD",
+   "source": "IMG_1978 no. 18",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "B. Engelund",
+   "position": "FWD",
+   "source": "IMG_1978 no. 19",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "R. Ulvestad",
+   "position": "GK",
+   "source": "IMG_1978 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "B. Vikoren",
+   "position": "DEF",
+   "source": "IMG_1978 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "F. Pryvik",
+   "position": "DEF",
+   "source": "IMG_1978 no. 16",
+   "sheet_role": "MF"
+  },
+  "15": {
+   "name": "P. Skogheim",
+   "position": "DEF",
+   "source": "IMG_1978 no. 22",
+   "sheet_role": "FW"
+  },
+  "16": {
+   "name": "F. Haugland",
+   "position": "MID",
+   "source": "IMG_1978 no. 12",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "F. Ytrehus",
+   "position": "MID",
+   "source": "IMG_1978 no. 13",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "R. Oppdal",
+   "position": "MID",
+   "source": "IMG_1978 no. 14",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "K. Fossvik",
+   "position": "MID",
+   "source": "IMG_1978 no. 15",
+   "sheet_role": "MF"
+  },
+  "20": {
+   "name": "L. Ravnaas",
+   "position": "FWD",
+   "source": "IMG_1978 no. 20",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "B. Nordbakk",
+   "position": "FWD",
+   "source": "IMG_1978 no. 21",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "R. Isdahl",
+   "position": "GK",
+   "source": "IMG_1978 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "paraguay": {
+  "1": {
+   "name": "C. Benegas",
+   "position": "GK",
+   "source": "IMG_1955 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "V. Aguayo",
+   "position": "DEF",
+   "source": "IMG_1955 no. 2",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "H. Notario",
+   "position": "DEF",
+   "source": "IMG_1955 no. 3",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "S. Samaniego",
+   "position": "DEF",
+   "source": "IMG_1955 no. 9",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "L. Rolon",
+   "position": "DEF",
+   "source": "IMG_1955 no. 10",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "J. Jarolin",
+   "position": "DEF",
+   "source": "IMG_1955 no. 11",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "P. Tacuary",
+   "position": "MID",
+   "source": "IMG_1955 no. 4",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "L. Pirayu",
+   "position": "MID",
+   "source": "IMG_1955 no. 5",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "V. Penayo",
+   "position": "MID",
+   "source": "IMG_1955 no. 6",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "F. Ledesma",
+   "position": "FWD",
+   "source": "IMG_1955 no. 7",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "B. Duarteza",
+   "position": "FWD",
+   "source": "IMG_1955 no. 8",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "S. Quinonez",
+   "position": "GK",
+   "source": "redrawn from mexico 3",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "P. Galeanoz",
+   "position": "DEF",
+   "source": "IMG_1955 no. 18",
+   "sheet_role": "MF"
+  },
+  "14": {
+   "name": "M. Zarza",
+   "position": "DEF",
+   "source": "IMG_1955 no. 19",
+   "sheet_role": "MF"
+  },
+  "15": {
+   "name": "G. Ortigoza",
+   "position": "MID",
+   "source": "IMG_1955 no. 12",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "P. Espinola",
+   "position": "MID",
+   "source": "IMG_1955 no. 13",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "A. Insaurral",
+   "position": "MID",
+   "source": "IMG_1955 no. 15",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "B. Mbaracay",
+   "position": "MID",
+   "source": "IMG_1955 no. 17",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "M. Humaita",
+   "position": "FWD",
+   "source": "IMG_1955 no. 14",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "L. Ybarrola",
+   "position": "FWD",
+   "source": "IMG_1955 no. 16",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "F. Insfran",
+   "position": "FWD",
+   "source": "IMG_1955 no. 20",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "E. Urunday",
+   "position": "GK",
+   "source": "redrawn from romania 3",
+   "sheet_role": "GK"
+  }
+ },
+ "romania": {
+  "1": {
+   "name": "I. Carpatean",
+   "position": "GK",
+   "source": "IMG_1966 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "H. Haiducu",
+   "position": "DEF",
+   "source": "IMG_1966 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "F. Grigorescu",
+   "position": "DEF",
+   "source": "IMG_1966 no. 9",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "C. Sihastru",
+   "position": "DEF",
+   "source": "IMG_1966 no. 10",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "V. Codreanu",
+   "position": "DEF",
+   "source": "IMG_1966 no. 11",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "H. Bratu",
+   "position": "MID",
+   "source": "IMG_1966 no. 5",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "L. Fagaras",
+   "position": "MID",
+   "source": "IMG_1966 no. 6",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "A. Jianu",
+   "position": "MID",
+   "source": "IMG_1966 no. 12",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "I. Zimbru",
+   "position": "MID",
+   "source": "IMG_1966 no. 13",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "T. Vrancean",
+   "position": "FWD",
+   "source": "IMG_1966 no. 7",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "R. Barbulescu",
+   "position": "FWD",
+   "source": "IMG_1966 no. 8",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "E. Bucegi",
+   "position": "GK",
+   "source": "IMG_1966 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "R. Ursulescu",
+   "position": "DEF",
+   "source": "IMG_1966 no. 18",
+   "sheet_role": "MF"
+  },
+  "14": {
+   "name": "H. Ionascu",
+   "position": "DEF",
+   "source": "IMG_1966 no. 19",
+   "sheet_role": "MF"
+  },
+  "15": {
+   "name": "N. Sofronie",
+   "position": "DEF",
+   "source": "IMG_1966 no. 22",
+   "sheet_role": "FW"
+  },
+  "16": {
+   "name": "M. Dobrogeanu",
+   "position": "MID",
+   "source": "IMG_1966 no. 14",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "I. Transilvan",
+   "position": "MID",
+   "source": "IMG_1966 no. 15",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "M. Enescu",
+   "position": "MID",
+   "source": "IMG_1966 no. 17",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "S. Ghiurca",
+   "position": "FWD",
+   "source": "IMG_1966 no. 16",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "D. Oltean",
+   "position": "FWD",
+   "source": "IMG_1966 no. 20",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "P. Negoita",
+   "position": "FWD",
+   "source": "IMG_1966 no. 21",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "S. Albulet",
+   "position": "GK",
+   "source": "IMG_1966 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "saudi-arabia": {
+  "1": {
+   "name": "W. Al-Kathir",
+   "position": "GK",
+   "source": "IMG_1986 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "I. Al-Qahtan",
+   "position": "DEF",
+   "source": "IMG_1986 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "T. Al-Muraikhi",
+   "position": "DEF",
+   "source": "IMG_1986 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "O. Al-Yami",
+   "position": "DEF",
+   "source": "IMG_1986 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "F. Al-Turki",
+   "position": "DEF",
+   "source": "IMG_1986 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "N. Al-Sudais",
+   "position": "MID",
+   "source": "IMG_1986 no. 12",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "Y. Al-Mutairi",
+   "position": "MID",
+   "source": "IMG_1986 no. 13",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "N. Al-Zamil",
+   "position": "MID",
+   "source": "IMG_1986 no. 14",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "O. Al-Wabil",
+   "position": "MID",
+   "source": "IMG_1986 no. 15",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "T. Al-Rashdan",
+   "position": "FWD",
+   "source": "IMG_1986 no. 16",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "N. Al-Zahrani",
+   "position": "FWD",
+   "source": "IMG_1986 no. 17",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "T. Al-Hazmi",
+   "position": "GK",
+   "source": "IMG_1986 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "J. Al-Luhaidan",
+   "position": "DEF",
+   "source": "IMG_1986 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "A. Al-Utaibi",
+   "position": "DEF",
+   "source": "IMG_1986 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "M. Al-Shammari",
+   "position": "DEF",
+   "source": "IMG_1986 no. 10",
+   "sheet_role": "DF"
+  },
+  "16": {
+   "name": "H. Al-Harthi",
+   "position": "MID",
+   "source": "IMG_1986 no. 21",
+   "sheet_role": "FW"
+  },
+  "17": {
+   "name": "K. Al-Mutlaq",
+   "position": "MID",
+   "source": "IMG_1986 no. 22",
+   "sheet_role": "FW"
+  },
+  "18": {
+   "name": "O. Al-Bishi",
+   "position": "MID",
+   "source": "IMG_1986 no. 11",
+   "sheet_role": "DF"
+  },
+  "19": {
+   "name": "K. Al-Ruwaili",
+   "position": "FWD",
+   "source": "IMG_1986 no. 18",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "W. Al-Abdan",
+   "position": "FWD",
+   "source": "IMG_1986 no. 19",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "O. Al-Fahadi",
+   "position": "FWD",
+   "source": "IMG_1986 no. 20",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "N. Al-Najdi",
+   "position": "GK",
+   "source": "IMG_1986 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "scotland": {
+  "1": {
+   "name": "K. Carnegie",
+   "position": "GK",
+   "source": "IMG_1976 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "D. Pitcairn",
+   "position": "DEF",
+   "source": "IMG_1976 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "B. Urquhart",
+   "position": "DEF",
+   "source": "IMG_1976 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "J. Tulloch",
+   "position": "DEF",
+   "source": "IMG_1976 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "S. Kinloch",
+   "position": "DEF",
+   "source": "IMG_1976 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "W. Lochhead",
+   "position": "DEF",
+   "source": "IMG_1976 no. 8",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "C. Heriot",
+   "position": "MID",
+   "source": "IMG_1976 no. 10",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "K. Nairn",
+   "position": "MID",
+   "source": "IMG_1976 no. 11",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "W. Inverarity",
+   "position": "MID",
+   "source": "IMG_1976 no. 12",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "R. Wemyss",
+   "position": "FWD",
+   "source": "IMG_1976 no. 17",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "R. Rannoch",
+   "position": "FWD",
+   "source": "IMG_1976 no. 18",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "D. Elphick",
+   "position": "GK",
+   "source": "IMG_1976 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "K. Balgowan",
+   "position": "DEF",
+   "source": "IMG_1976 no. 9",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "R. MacCorran",
+   "position": "DEF",
+   "source": "IMG_1976 no. 22",
+   "sheet_role": "FW"
+  },
+  "15": {
+   "name": "D. Drummore",
+   "position": "MID",
+   "source": "IMG_1976 no. 13",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "B. Farquhar",
+   "position": "MID",
+   "source": "IMG_1976 no. 14",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "C. Ogilvie",
+   "position": "MID",
+   "source": "IMG_1976 no. 15",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "B. MacAskill",
+   "position": "MID",
+   "source": "IMG_1976 no. 16",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "W. Strachur",
+   "position": "FWD",
+   "source": "IMG_1976 no. 19",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "F. Galbraith",
+   "position": "FWD",
+   "source": "IMG_1976 no. 20",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "J. Jardine",
+   "position": "FWD",
+   "source": "IMG_1976 no. 21",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "E. Abernethy",
+   "position": "GK",
+   "source": "IMG_1976 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "south-africa": {
+  "1": {
+   "name": "B. Cebekhulu",
+   "position": "GK",
+   "source": "IMG_1985 no. 2",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "G. Dlamuka",
+   "position": "DEF",
+   "source": "IMG_1985 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "G. Xulu",
+   "position": "DEF",
+   "source": "IMG_1985 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "J. Gqoba",
+   "position": "DEF",
+   "source": "IMG_1985 no. 7",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "D. Mthembu",
+   "position": "DEF",
+   "source": "IMG_1985 no. 8",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "B. Uys",
+   "position": "MID",
+   "source": "IMG_1985 no. 12",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "J. Kubheka",
+   "position": "MID",
+   "source": "IMG_1985 no. 11",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "M. Ngcobo",
+   "position": "MID",
+   "source": "IMG_1985 no. 13",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "V. Fourie",
+   "position": "MID",
+   "source": "IMG_1985 no. 10",
+   "sheet_role": "DF"
+  },
+  "10": {
+   "name": "G. Vilakazi",
+   "position": "FWD",
+   "source": "IMG_1985 no. 16",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "A. Ngcongo",
+   "position": "FWD",
+   "source": "IMG_1985 no. 17",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "T. Ndimande",
+   "position": "GK",
+   "source": "IMG_1985 no. 3",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "B. Tshivhase",
+   "position": "DEF",
+   "source": "IMG_1985 no. 9",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "A. Steenkamp",
+   "position": "DEF",
+   "source": "IMG_1985 no. 6",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "D. Bhengu",
+   "position": "DEF",
+   "source": "IMG_1985 no. 22",
+   "sheet_role": "FW"
+  },
+  "16": {
+   "name": "V. Lephoto",
+   "position": "MID",
+   "source": "IMG_1985 no. 14",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "P. Zwane",
+   "position": "MID",
+   "source": "IMG_1985 no. 15",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "M. Mabuza",
+   "position": "MID",
+   "source": "IMG_1985 no. 20",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "M. Maphumulo",
+   "position": "FWD",
+   "source": "IMG_1985 no. 18",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "B. Hlatshwayo",
+   "position": "FWD",
+   "source": "IMG_1985 no. 19",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "E. Mhlongo",
+   "position": "FWD",
+   "source": "IMG_1985 no. 21",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "M. Oosthuizen",
+   "position": "GK",
+   "source": "IMG_1985 no. 1",
+   "sheet_role": "GK"
+  }
+ },
+ "south-korea": {
+  "1": {
+   "name": "H. Ryu",
+   "position": "GK",
+   "source": "IMG_1959 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "J. Tak",
+   "position": "DEF",
+   "source": "IMG_1959 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "J. Bong",
+   "position": "DEF",
+   "source": "IMG_1959 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "Y. Ma",
+   "position": "DEF",
+   "source": "IMG_1959 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "D. Shin",
+   "position": "DEF",
+   "source": "IMG_1959 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "T. Do",
+   "position": "DEF",
+   "source": "IMG_1959 no. 8",
+   "sheet_role": "DF"
+  },
+  "7": {
+   "name": "M. Oh",
+   "position": "MID",
+   "source": "IMG_1959 no. 11",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "G. Hyun",
+   "position": "MID",
+   "source": "IMG_1959 no. 12",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "H. Nam",
+   "position": "MID",
+   "source": "IMG_1959 no. 13",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "T. Yeo",
+   "position": "FWD",
+   "source": "IMG_1959 no. 15",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "K. Han",
+   "position": "FWD",
+   "source": "IMG_1959 no. 16",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "K. Gil",
+   "position": "GK",
+   "source": "IMG_1959 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "B. Pyo",
+   "position": "DEF",
+   "source": "IMG_1959 no. 9",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "C. Jeon",
+   "position": "DEF",
+   "source": "IMG_1959 no. 10",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "G. Bae",
+   "position": "MID",
+   "source": "IMG_1959 no. 14",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "J. Kang",
+   "position": "MID",
+   "source": "redrawn from south-korea 5",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "N. Eom",
+   "position": "MID",
+   "source": "redrawn from south-korea 13",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "S. Ahn",
+   "position": "MID",
+   "source": "redrawn from south-korea 17",
+   "sheet_role": "DF"
+  },
+  "19": {
+   "name": "C. Uh",
+   "position": "FWD",
+   "source": "IMG_1959 no. 17",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "B. Wang",
+   "position": "FWD",
+   "source": "IMG_1959 no. 18",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "H. Im",
+   "position": "FWD",
+   "source": "IMG_1959 no. 19",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "C. Baek",
+   "position": "GK",
+   "source": "IMG_1959 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "spain": {
+  "1": {
+   "name": "V. Fuenmayor",
+   "position": "GK",
+   "source": "IMG_1953 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "M. Urdaneta",
+   "position": "DEF",
+   "source": "IMG_1953 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "L. Olmedilla",
+   "position": "DEF",
+   "source": "IMG_1953 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "S. Torrecilla",
+   "position": "DEF",
+   "source": "IMG_1953 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "F. Casariego",
+   "position": "DEF",
+   "source": "IMG_1953 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "R. Hontoria",
+   "position": "MID",
+   "source": "IMG_1953 no. 12",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "N. Ibarguren",
+   "position": "MID",
+   "source": "IMG_1953 no. 13",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "D. Madariaga",
+   "position": "MID",
+   "source": "IMG_1953 no. 14",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "V. Dehesa",
+   "position": "FWD",
+   "source": "IMG_1953 no. 17",
+   "sheet_role": "FW"
+  },
+  "10": {
+   "name": "P. Echavarri",
+   "position": "FWD",
+   "source": "IMG_1953 no. 18",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "I. Robledillo",
+   "position": "FWD",
+   "source": "IMG_1953 no. 19",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "N. Grijalba",
+   "position": "GK",
+   "source": "IMG_1953 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "M. Quintanar",
+   "position": "DEF",
+   "source": "IMG_1953 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "P. Mendiluce",
+   "position": "DEF",
+   "source": "IMG_1953 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "D. Penaranda",
+   "position": "DEF",
+   "source": "IMG_1953 no. 10",
+   "sheet_role": "DF"
+  },
+  "16": {
+   "name": "V. Goitia",
+   "position": "MID",
+   "source": "IMG_1953 no. 15",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "F. Zumarraga",
+   "position": "MID",
+   "source": "IMG_1953 no. 16",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "N. Belmonte",
+   "position": "MID",
+   "source": "redrawn from argentina 9",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "G. Escalante",
+   "position": "MID",
+   "source": "redrawn from paraguay 15",
+   "sheet_role": "MF"
+  },
+  "20": {
+   "name": "V. Jarabo",
+   "position": "FWD",
+   "source": "redrawn from chile 19",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "A. Altamira",
+   "position": "FWD",
+   "source": "IMG_1953 no. 11",
+   "sheet_role": "DF"
+  },
+  "22": {
+   "name": "V. Navacerrada",
+   "position": "GK",
+   "source": "IMG_1953 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "tunisia": {
+  "1": {
+   "name": "M. Zarzisi",
+   "position": "GK",
+   "source": "IMG_1969 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "N. Oueslati",
+   "position": "DEF",
+   "source": "IMG_1969 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "T. Nefzaoui",
+   "position": "DEF",
+   "source": "IMG_1969 no. 9",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "B. Gafsi",
+   "position": "DEF",
+   "source": "IMG_1969 no. 10",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "H. Chaouachi",
+   "position": "DEF",
+   "source": "IMG_1969 no. 11",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "I. Elloumi",
+   "position": "MID",
+   "source": "IMG_1969 no. 5",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "W. Ferchichi",
+   "position": "MID",
+   "source": "IMG_1969 no. 6",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "Z. Utiqui",
+   "position": "MID",
+   "source": "IMG_1969 no. 7",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "L. Laabidi",
+   "position": "MID",
+   "source": "IMG_1969 no. 12",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "J. Mellouli",
+   "position": "FWD",
+   "source": "IMG_1969 no. 8",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "I. Kairouani",
+   "position": "FWD",
+   "source": "IMG_1969 no. 16",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "W. Ayachi",
+   "position": "GK",
+   "source": "IMG_1969 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "F. Hammami",
+   "position": "DEF",
+   "source": "IMG_1969 no. 17",
+   "sheet_role": "MF"
+  },
+  "14": {
+   "name": "H. Jomaa",
+   "position": "DEF",
+   "source": "IMG_1969 no. 18",
+   "sheet_role": "MF"
+  },
+  "15": {
+   "name": "B. Zitouna",
+   "position": "DEF",
+   "source": "IMG_1969 no. 19",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "H. Mahdoui",
+   "position": "MID",
+   "source": "IMG_1969 no. 13",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "C. Karray",
+   "position": "MID",
+   "source": "IMG_1969 no. 14",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "J. Werghi",
+   "position": "MID",
+   "source": "IMG_1969 no. 15",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "K. Bizerti",
+   "position": "FWD",
+   "source": "IMG_1969 no. 20",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "L. Sfaxi",
+   "position": "FWD",
+   "source": "IMG_1969 no. 21",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "F. Djerbi",
+   "position": "FWD",
+   "source": "IMG_1969 no. 22",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "J. Rekik",
+   "position": "GK",
+   "source": "IMG_1969 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "usa": {
+  "1": {
+   "name": "M. Calhoun",
+   "position": "GK",
+   "source": "IMG_1962 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "D. Beauregard",
+   "position": "DEF",
+   "source": "IMG_1962 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "B. Hartwell",
+   "position": "DEF",
+   "source": "IMG_1962 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "S. Fairbanks",
+   "position": "DEF",
+   "source": "IMG_1962 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "S. Yancey",
+   "position": "DEF",
+   "source": "IMG_1962 no. 9",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "W. Dockery",
+   "position": "MID",
+   "source": "IMG_1962 no. 7",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "L. Granger",
+   "position": "MID",
+   "source": "IMG_1962 no. 8",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "S. Remington",
+   "position": "MID",
+   "source": "IMG_1962 no. 11",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "C. Hollister",
+   "position": "MID",
+   "source": "IMG_1962 no. 12",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "L. Eastman",
+   "position": "FWD",
+   "source": "IMG_1962 no. 16",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "C. Ingram",
+   "position": "FWD",
+   "source": "IMG_1962 no. 17",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "R. Stoddard",
+   "position": "GK",
+   "source": "IMG_1962 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "N. Tillman",
+   "position": "DEF",
+   "source": "IMG_1962 no. 10",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "G. Whitlow",
+   "position": "DEF",
+   "source": "IMG_1962 no. 18",
+   "sheet_role": "MF"
+  },
+  "15": {
+   "name": "K. Abernathy",
+   "position": "DEF",
+   "source": "IMG_1962 no. 22",
+   "sheet_role": "FW"
+  },
+  "16": {
+   "name": "M. Monroe",
+   "position": "MID",
+   "source": "IMG_1962 no. 13",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "P. Jeffries",
+   "position": "MID",
+   "source": "IMG_1962 no. 14",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "G. Pruitt",
+   "position": "MID",
+   "source": "IMG_1962 no. 15",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "N. Whitaker",
+   "position": "FWD",
+   "source": "IMG_1962 no. 19",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "K. Lathrop",
+   "position": "FWD",
+   "source": "IMG_1962 no. 20",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "C. Underwood",
+   "position": "FWD",
+   "source": "IMG_1962 no. 21",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "R. Kincaid",
+   "position": "GK",
+   "source": "IMG_1962 no. 3",
+   "sheet_role": "GK"
+  }
+ },
+ "yugoslavia": {
+  "1": {
+   "name": "L. Raskovac",
+   "position": "GK",
+   "source": "IMG_1963 no. 1",
+   "sheet_role": "GK"
+  },
+  "2": {
+   "name": "A. Homoljac",
+   "position": "DEF",
+   "source": "IMG_1963 no. 4",
+   "sheet_role": "DF"
+  },
+  "3": {
+   "name": "L. Jablanic",
+   "position": "DEF",
+   "source": "IMG_1963 no. 5",
+   "sheet_role": "DF"
+  },
+  "4": {
+   "name": "I. Kosmajac",
+   "position": "DEF",
+   "source": "IMG_1963 no. 6",
+   "sheet_role": "DF"
+  },
+  "5": {
+   "name": "I. Resavac",
+   "position": "DEF",
+   "source": "IMG_1963 no. 7",
+   "sheet_role": "DF"
+  },
+  "6": {
+   "name": "J. Drinjanin",
+   "position": "MID",
+   "source": "IMG_1963 no. 10",
+   "sheet_role": "MF"
+  },
+  "7": {
+   "name": "M. Lazarevac",
+   "position": "MID",
+   "source": "IMG_1963 no. 11",
+   "sheet_role": "MF"
+  },
+  "8": {
+   "name": "S. Sumadinac",
+   "position": "MID",
+   "source": "IMG_1963 no. 12",
+   "sheet_role": "MF"
+  },
+  "9": {
+   "name": "V. Dunavac",
+   "position": "MID",
+   "source": "IMG_1963 no. 13",
+   "sheet_role": "MF"
+  },
+  "10": {
+   "name": "G. Gavrilac",
+   "position": "FWD",
+   "source": "IMG_1963 no. 18",
+   "sheet_role": "FW"
+  },
+  "11": {
+   "name": "M. Avalski",
+   "position": "FWD",
+   "source": "IMG_1963 no. 19",
+   "sheet_role": "FW"
+  },
+  "12": {
+   "name": "I. Nisavic",
+   "position": "GK",
+   "source": "IMG_1963 no. 2",
+   "sheet_role": "GK"
+  },
+  "13": {
+   "name": "L. Zlatibor",
+   "position": "DEF",
+   "source": "IMG_1963 no. 8",
+   "sheet_role": "DF"
+  },
+  "14": {
+   "name": "Z. Moravac",
+   "position": "DEF",
+   "source": "IMG_1963 no. 9",
+   "sheet_role": "DF"
+  },
+  "15": {
+   "name": "S. Palisadic",
+   "position": "DEF",
+   "source": "IMG_1963 no. 17",
+   "sheet_role": "MF"
+  },
+  "16": {
+   "name": "A. Vranjanac",
+   "position": "MID",
+   "source": "IMG_1963 no. 14",
+   "sheet_role": "MF"
+  },
+  "17": {
+   "name": "S. Fruskic",
+   "position": "MID",
+   "source": "IMG_1963 no. 15",
+   "sheet_role": "MF"
+  },
+  "18": {
+   "name": "L. Uzickic",
+   "position": "MID",
+   "source": "IMG_1963 no. 16",
+   "sheet_role": "MF"
+  },
+  "19": {
+   "name": "D. Milisavac",
+   "position": "FWD",
+   "source": "IMG_1963 no. 20",
+   "sheet_role": "FW"
+  },
+  "20": {
+   "name": "L. Tarabic",
+   "position": "FWD",
+   "source": "IMG_1963 no. 21",
+   "sheet_role": "FW"
+  },
+  "21": {
+   "name": "R. Obrenic",
+   "position": "FWD",
+   "source": "IMG_1963 no. 22",
+   "sheet_role": "FW"
+  },
+  "22": {
+   "name": "L. Cvetanic",
+   "position": "GK",
+   "source": "IMG_1963 no. 3",
+   "sheet_role": "GK"
+  }
+ }
+}

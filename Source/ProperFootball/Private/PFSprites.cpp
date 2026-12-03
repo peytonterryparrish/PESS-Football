@@ -1,4 +1,5 @@
 #include "PFSprites.h"
+#include "PFWorld.h"
 #include "PFCore.h"
 #include "Engine/Texture2D.h"
 
@@ -32,6 +33,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 	// kit-keyed atlases must keep raw 8-bit codes, so they load as linear textures; the material decodes sRGB itself
 	TArray<uint8> Px; int32 PxW = 0, PxH = 0;
 	if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), Px, PxW, PxH)) return false;
+	if (InId.StartsWith(TEXT("W98/"))) { FString Nt, Kd; if (InId.Mid(4).Split(TEXT("_"), &Nt, &Kd, ESearchCase::IgnoreCase, ESearchDir::FromEnd)) PFWorld::RecolourFigure(Px, PxW, PxH, Nt, Kd); }   // v0.13: an edited kit
 	double Tx = 1.; if (J->TryGetNumberField(TEXT("texels"), Tx)) Texels = FMath::Max(0.25f, float(Tx));
 	J->TryGetBoolField(TEXT("static"), bStatic);
 	Atlas = PF::MakeTexture(Px, PxW, PxH, !bKitKeyed, Texels > 1.01f, Texels > 1.01f);
