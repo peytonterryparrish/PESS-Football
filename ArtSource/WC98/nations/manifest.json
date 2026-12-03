@@ -1,0 +1,600 @@
+{
+ "argentina": {
+  "player": {
+   "file": "Meshy_images_20261202_133353/argentina-1998-retro-player.png_nobg.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144452/argentina-1998-gk-matching-crest.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "austria": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/austria_1998_retro_player.png",
+   "shift": [
+    1,
+    1
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142314/austria-1998-gk.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "belgium": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/belgium-1998-crown-badge.png",
+   "shift": [
+    0,
+    11
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142935/belgium-1998-gk.png",
+   "shift": [
+    1,
+    3
+   ],
+   "other_versions": []
+  }
+ },
+ "brazil": {
+  "player": {
+   "file": "Meshy_images_20261202_133353/brazil-1998-retro-player.png_nobg.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144721/brazil-1998-gk-matching-crest.png",
+   "shift": [
+    0,
+    1
+   ],
+   "other_versions": [
+    "brazil-1998-gk.png"
+   ]
+  }
+ },
+ "bulgaria": {
+  "player": {
+   "file": "Meshy_images_20261202_133256/bulgaria_1998_retro_player.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142437/bulgaria-1998-gk.png",
+   "shift": [
+    0,
+    1
+   ],
+   "other_versions": []
+  }
+ },
+ "cameroon": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/cameroon_1998_clean_crest.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142314/cameroon-1998-gk.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "chile": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/chile_1998_retro_player.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142314/chile-1998-gk.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "colombia": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/colombia-1998-retro-player.png_nobg.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144452/colombia-1998-gk-matching-crest.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": [
+    "colombia-1998-gk-benchmark-style.png"
+   ]
+  }
+ },
+ "croatia": {
+  "player": {
+   "file": "Meshy_images_20261202_133353/croatia-1998-retro-player.png_nobg.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144452/croatia-1998-gk-matching-crest.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": [
+    "croatia-1998-gk-benchmark-style.png"
+   ]
+  }
+ },
+ "denmark": {
+  "player": {
+   "file": "Meshy_images_20261202_133353/denmark_1998_flag_crest.png",
+   "shift": [
+    1,
+    8
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142437/denmark-1998-gk.png",
+   "shift": [
+    0,
+    1
+   ],
+   "other_versions": []
+  }
+ },
+ "england": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/england-1998-retro-player.png_nobg.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144452/england-1998-gk-matching-crest.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": [
+    "england-1998-gk-benchmark-style.png"
+   ]
+  }
+ },
+ "france": {
+  "player": {
+   "file": "Meshy_images_20261202_133256/france_1998_subtle_stylized_crest.png_nobg.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142437/france-1998-gk-matching-crest.png",
+   "shift": [
+    0,
+    -1
+   ],
+   "other_versions": []
+  }
+ },
+ "germany": {
+  "player": {
+   "file": "Meshy_images_20261202_133256/germany-1998-retro-player.png_nobg.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142917/germany-1998-gk-fixed-crest.png",
+   "shift": [
+    0,
+    1
+   ],
+   "other_versions": []
+  }
+ },
+ "iran": {
+  "player": {
+   "file": "Meshy_images_20261202_141236/iran-1998-exact-italy-head.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": [
+    "iran-1998-retro-player.png_nobg.png"
+   ]
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142935/iran-1998-gk.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "italy": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/italy_1998_retro_player.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142314/italy-1998-gk.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "jamaica": {
+  "player": {
+   "file": "Meshy_images_20261202_133353/jamaica-1998-retro-player.png_nobg.png",
+   "shift": [
+    1,
+    5
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144452/jamaica-1998-gk-matching-flag-crest.png",
+   "shift": [
+    0,
+    1
+   ],
+   "other_versions": []
+  }
+ },
+ "japan": {
+  "player": {
+   "file": "Meshy_images_20261202_133353/japan-1998-retro-player.png_nobg.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144452/japan-1998-gk-matching-crest.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": [
+    "japan-1998-gk-benchmark-style.png"
+   ]
+  }
+ },
+ "mexico": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/mexico-1998-traditional-crest.png",
+   "shift": [
+    0,
+    6
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142917/mexico-1998-gk-fixed-crest.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "morocco": {
+  "player": {
+   "file": "Meshy_images_20261202_133256/morocco_1998_retro_player.png",
+   "shift": [
+    1,
+    2
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144721/morocco-1998-gk-matching-crest.png",
+   "shift": [
+    0,
+    1
+   ],
+   "other_versions": [
+    "morocco-1998-gk.png"
+   ]
+  }
+ },
+ "netherlands": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/netherlands-1998-clean-rect-flag.png",
+   "shift": [
+    1,
+    1
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142935/netherlands-1998-gk.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "nigeria": {
+  "player": {
+   "file": "Meshy_images_20261202_141236/nigeria-1998-exact-italy-head.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": [
+    "nigeria_1998_retro_player.png"
+   ]
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142437/nigeria-1998-gk.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "norway": {
+  "player": {
+   "file": "Meshy_images_20261202_133256/norway_1998_retro_player.png",
+   "shift": [
+    1,
+    -1
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142314/norway-1998-gk.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "paraguay": {
+  "player": {
+   "file": "Meshy_images_20261202_133256/paraguay_1998_retro_player.png",
+   "shift": [
+    1,
+    2
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142437/paraguay-1998-gk.png",
+   "shift": [
+    0,
+    1
+   ],
+   "other_versions": []
+  }
+ },
+ "romania": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/romania-1998-retro-player.png_nobg.png",
+   "shift": [
+    0,
+    9
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144452/romania-1998-gk-matching-crest.png",
+   "shift": [
+    0,
+    2
+   ],
+   "other_versions": [
+    "romania-1998-gk-benchmark-style.png"
+   ]
+  }
+ },
+ "saudi-arabia": {
+  "player": {
+   "file": "Meshy_images_20261202_133353/saudi_arabia_1998_retro_player.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142437/saudi-arabia-1998-gk.png",
+   "shift": [
+    1,
+    1
+   ],
+   "other_versions": []
+  }
+ },
+ "scotland": {
+  "player": {
+   "file": "Meshy_images_20261202_133256/scotland_1998_retro_player.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144721/scotland-1998-gk-matching-crest.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": [
+    "scotland-1998-gk.png"
+   ]
+  }
+ },
+ "south-africa": {
+  "player": {
+   "file": "Meshy_images_20261202_133353/south_africa_1998_retro_player.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142437/south-africa-1998-gk.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "south-korea": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/south-korea-1998-stylized-crest.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142935/south-korea-1998-gk.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "spain": {
+  "player": {
+   "file": "Meshy_images_20261202_133256/spain_1998_retro_player.png",
+   "shift": [
+    1,
+    2
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142437/spain-1998-gk.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  }
+ },
+ "tunisia": {
+  "player": {
+   "file": "Meshy_images_20261202_133331/tunisia-1998-retro-player.png_nobg.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_144452/tunisia-1998-gk-matching-crest.png",
+   "shift": [
+    0,
+    0
+   ],
+   "other_versions": [
+    "tunisia-1998-gk-benchmark-style.png"
+   ]
+  }
+ },
+ "usa": {
+  "player": {
+   "file": "Meshy_images_20261202_133256/usa-1998-retro-player.png_nobg.png",
+   "shift": [
+    2,
+    6
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142935/usa-1998-gk.png",
+   "shift": [
+    0,
+    1
+   ],
+   "other_versions": []
+  }
+ },
+ "yugoslavia": {
+  "player": {
+   "file": "Meshy_images_20261202_133256/yugoslavia-1998-retro-player.png_nobg.png",
+   "shift": [
+    1,
+    0
+   ],
+   "other_versions": []
+  },
+  "keeper": {
+   "file": "GK 1998/Meshy_images_20261202_142935/yugoslavia-1998-gk.png",
+   "shift": [
+    -1,
+    0
+   ],
+   "other_versions": []
+  }
+ }
+}
