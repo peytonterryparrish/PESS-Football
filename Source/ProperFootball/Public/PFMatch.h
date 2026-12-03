@@ -5,6 +5,7 @@
 #include "PFCore.h"
 #include "PFSprites.h"
 #include "PFStadium3D.h"
+#include "PFBallPhys.h"
 
 class UCanvas;
 class UTexture2D;
@@ -87,7 +88,7 @@ struct FPFMatchSetup
 	uint64 Seed = 1;
 	bool bWatchOnly = false;           // manager mode watch: both teams AI
 	FString Venue;                     // v0.13: the host town (GameData/UI/c98/venues.json), empty = none chosen
-	int32 Weather = 0;                 // v0.13: 0 dry, 1 rain, 2 snow, 3 fog, 4 overcast (drawn only; the ball runs the same)
+	int32 Weather = 0;                 // v0.13: 0 dry, 1 rain, 2 snow, 3 fog, 4 overcast (drawn; v0.14: rain makes the pitch slick, snow heavy - PFBallPhys)
 	bool bTraining = false;            // v0.1 sandbox: one player, an empty pitch and two keepers
 };
 
@@ -175,6 +176,7 @@ struct FPFBall
 	int32 LastTeam = 0;
 	float Roll = 0;   // distance rolled (sprite rotation)
 	float Curl = 0;
+	float Spin = 0;   // v0.14: r*w along its line (m/s, topspin +; rolling: equal to its ground speed) - PFBallPhys
 	float GuideV = 0;   // its steady speed while guided (m/s)
 	int32 Guide = -1; // v0.8 assisted pass: the team-mate it is being steered onto (-1 = free ball)
 	FVector2D GuideDir0 = FVector2D(1, 0);   // v0.9.8: the line it was struck on (the steering stays within 6 deg of it)
@@ -256,6 +258,8 @@ public:
 	struct FCrew { TObjectPtr<UTexture2D> Tex = nullptr; FVector2D Pos; };
 	TArray<FCrew> Crew;            // camera operators and ball boys (static sideline sprites from the owner's pack)
 	FPFBall Ball;
+	PFBallPhys::FSurface Surf;   // v0.14: the pitch the ball runs on (from the weather)
+	float LastPassErrDeg = 0.f, LastPassPace = 1.f, LastPassSigDeg = 0.f, LastPassSigPace = 0.f;   // v0.14 tests: the error drawn for the last pass (line, pace multiplier)
 	FString Banner;            // "GOAL!", "CORNER KICK" ...
 	float BannerT = 0;
 	// ---- v0.10 presentation (PFPresent.cpp): the goal sequence, the replay, rests and transitions
@@ -532,6 +536,8 @@ private:
 	float RunnerSpeed(const FPFPlayer& R, bool bWithBoost) const;
 	float ThroughBoostFor(const FPFPlayer& R) const;
 	FVector2D ThroughMeet(const FPFPlayer& R, float* OutT = nullptr) const;
+	FVector2D MeetPoint(const FPFPlayer& R, float* OutT = nullptr) const;   // v0.14: where he meets a pass on its real path
+	float PassArrive(float D, bool bPad) const;   // v0.14: the pace a pass of D metres is weighted to reach its man at
 	float ThroughPace(const FPFPlayer& R, float Dist, float T) const;
 	// v0.9.8: the race for one point (the first moment a defender or keeper can reach the ball against the runner);
 	// false when a lofted ball would be blocked at the passer's feet
@@ -549,6 +555,7 @@ private:
 	// PenShotT >= 0 while it is on its way (KeeperAI dives where he guessed)
 	int32 PenGuess = 0, PenWent = 0; float PenShotT = -1.f;
 public:
+	void BallTests();   // v0.14 -pfballtest (PFBallTest.cpp)
 	mutable float DbgThroughMargin = 0, DbgThroughRun = 0, DbgMaxM = 0;   // test: the chosen space's predicted margin over the defence and the runner's time
 private:
 	int32 NearestToBall(int32 Team, bool bOutfieldOnly) const;
@@ -625,3 +632,4 @@ private:
 
 // v0.10 -pfsetpiecetest: the pad's set pieces (PFSetPiece.cpp), PFSETPIECE lines in the log
 void PFSetPieceTests();
+void PFBallTests();   // v0.14: -pfballtest, the ball physics and the pass error spread (PFBallTest.cpp)

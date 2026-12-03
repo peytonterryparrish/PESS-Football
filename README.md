@@ -4,9 +4,11 @@ Arcade football in the summer of 1998, in Unreal Engine 5.8: 32 nations, a close
 
 - **Coupe:** take a nation through the groups, the knockout rounds and penalties to the cup.
 - **Play Now:** any of the 32 nations against any other, on ten grounds, in three lights and five kinds of weather.
-- **My Nation:** build one side from every nation's players. Win francs on the pitch, buy packs, collect stickers in eight tiers from Blanc to Légende.
+- **My Nation:** build one side from every nation's players. Win francs on the pitch, buy packs, collect stickers in eight tiers from White to Legend. Pick your eleven on a 3D pixel pitch in a stadium painted in your nation's colours: pick a sticker up and drop it on another place.
 - **Sticker album:** 704 players, 22 from each nation, each with his own portrait, eight versions of each.
 - **Editor:** change any nation, player or sticker in the game, and share it as one file (see `MODDING.md`).
+
+The ball follows real football physics: it skids, then rolls and always stops; how far it goes follows how hard it was struck; rain makes the pitch slick and snow heavy. A poor passer's ball arrives short, long or off line, and his team-mate has to move to meet it.
 
 Player figures are the owner's 1998 sprites. They stand still on purpose: each animation goes into the match only when the owner has approved it.
 
@@ -21,7 +23,9 @@ bash Tools/ue/run_game.sh -pfmatch      # straight into a friendly
 bash Tools/ue/run_game.sh -pfnationtest -nullrhi   # headless: packs, odds, squads, kit clashes
 bash Tools/ue/run_game.sh -pfedittest -pfedits=<empty folder>   # the edit layer: edit, save, reload, export, reset, import, bad files
 bash Tools/ue/run_game.sh -pfcuptest     # 400 whole cups
-bash Tools/ue/run_game.sh -pfmenushots   # a screenshot of every screen
+bash Tools/ue/run_game.sh -pfballtest    # ball physics against the study's numbers, and the pass error spread
+python Tools/wc98/ui/squad_mockups.py <dir>   # the 15 mock-ups of the 3D team screen
+bash Tools/ue/run_game.sh -pfmenushots   # a screenshot of every screen (-pfmenuonly=a,b for some)
 python Tools/wc98/ui/build_ui98.py       # the 1998 interface kit from the owner's sheets (portraits.py: the stickers' faces; catalog.py: what became of every sheet)
 python -I Tools/coupe/build_nations.py   # rebuild squads and sprites (also flags.py, build_ui.py, fans.py)
 ```

@@ -255,6 +255,7 @@ static UTexture2D* MakeEllipse(int32 W, int32 H, bool bRing)
 void FPFMatch::Init(const FPFMatchSetup& InSetup)
 {
 	Setup = InSetup;
+	Surf = PFBallPhys::Surface(Setup.Weather);
 	// v0.10.3 (play test E03: "T./O. Hartigan in 08, J./L. Illingworth in 05"): no surname twice in a match - a generated
 	// name that repeats one already used (either side) is drawn again from that club's own name stream
 	{
@@ -767,7 +768,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 				const bool bOK = P[Ball.Owner].Team == P[PT_PassFrom].Team && Ball.Owner != PT_PassFrom;
 				if (bOK) PT_PassOK++;
 				if (PT_PassKind == int32(EPFKick::Through)) { PT_ThroughN++; if (bOK) { PT_ThroughOK++; PT_ThroughLen += FVector2D::Distance(PT_PassFromPos, V2(Ball.Pos)); } }
-				if (PT_PassKind == int32(EPFKick::Pass)) { if (bOK) PT_ShortOK++; if (bOK && Ball.Owner == PT_PassTarget) PT_ShortToTarget++; if (!bOK) { PT_ShortLost++; UE_LOG(LogPF, Display, TEXT("PFPASSLOST len %.1f travelled %.1f t %.2f to %d won by %d (%s) guide %d dist-to-target %.1f"), PT_PassLen, (float)FVector2D::Distance(PT_PassFromPos, V2(Ball.Pos)), PT_PassT, PT_PassTarget, Ball.Owner, P[Ball.Owner].bKeeper ? TEXT("keeper") : TEXT("outfield"), Ball.Guide, PT_PassTarget >= 0 ? (float)FVector2D::Distance(P[PT_PassTarget].Pos, V2(Ball.Pos)) : -1.f); } }
+				if (PT_PassKind == int32(EPFKick::Pass)) { if (bOK) PT_ShortOK++; if (bOK && Ball.Owner == PT_PassTarget) PT_ShortToTarget++; if (!bOK) { PT_ShortLost++; UE_LOG(LogPF, Display, TEXT("PFPASSLOST len %.1f launched %.1f kind %d travelled %.1f t %.2f to %d won by %d (%s) guide %d dist-to-target %.1f"), PT_PassLen, Ball.GuideV, Ball.LastKind, (float)FVector2D::Distance(PT_PassFromPos, V2(Ball.Pos)), PT_PassT, PT_PassTarget, Ball.Owner, P[Ball.Owner].bKeeper ? TEXT("keeper") : TEXT("outfield"), Ball.Guide, PT_PassTarget >= 0 ? (float)FVector2D::Distance(P[PT_PassTarget].Pos, V2(Ball.Pos)) : -1.f); } }
 				PT_PassFrom = -1;
 			}
 			else if (PT_PassT > 6.f || Phase != EPFPhase::Play) PT_PassFrom = -1;
@@ -1731,13 +1732,11 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 		}
 		else
 		{
-			const float Tt = FMath::Clamp(FVector2D::DotProduct(H.Pos - BP, BV) / BV.SizeSquared(), 0.f, 2.5f);
-			Goal2 = BP + BV * Tt * 0.8f;
+			Goal2 = MeetPoint(H);   // v0.14: on its real path, where he can first get to it
 		}
 		const FVector2D To = Goal2 - H.Pos;
 		H.bSprint = To.Size() > 6.f;
-		if (Ball.Guide == Human) H.Wish = SafeN(BP - H.Pos) * 0.25f;   // assisted ground pass: it comes to his feet
-		else H.Wish = To.Size() > 0.35f ? SafeN(To) * FMath::Clamp(To.Size() / 2.f, 0.3f, 1.f) : FVector2D::ZeroVector;
+		H.Wish = To.Size() > 0.35f ? SafeN(To) * FMath::Clamp(To.Size() / 2.f, 0.3f, 1.f) : FVector2D::ZeroVector;
 		if (!H.Wish.IsNearlyZero()) H.Facing = SafeN(FMath::Lerp(H.Facing, SafeN(BP - H.Pos, H.Facing), 0.2f));
 		return;
 	}
@@ -2493,12 +2492,9 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 		}
 		else if (Ball.Owner < 0 && Ball.LastTeam == Team && P.IsValidIndex(Ball.LastTouch) && P[Ball.LastTouch].KickTarget == Pl.Index && Ball.Vel.SizeSquared() > 1.f)
 		{
-			// meet it: the nearest point on its path, a little short of where it would reach him
-			const FVector2D BP = V2(Ball.Pos), BV = V2(Ball.Vel);
-			const float Tt = FMath::Clamp(FVector2D::DotProduct(Pl.Pos - BP, BV) / FMath::Max(BV.SizeSquared(), 1.f), 0.f, 2.5f);
-			Target = BP + BV * Tt * 0.85f; Urgency = 1.f;
-			// an assisted pass is steered to him: he checks his run and takes a step toward it (v0.8)
-			if (Ball.Guide == Pl.Index) { Target = Pl.Pos + SafeN(BP - Pl.Pos) * 0.8f; Urgency = 0.35f; }
+			// v0.14: meet it where its real path first reaches him (slowing, off line if misplaced): he moves his feet for it
+			Target = MeetPoint(Pl); Urgency = FVector2D::Distance(Target, Pl.Pos) > 1.2f ? 1.f : 0.35f;
+			if (PFAB(61) && Ball.Guide == Pl.Index) { Target = Pl.Pos + SafeN(V2(Ball.Pos) - Pl.Pos) * 0.8f; Urgency = 0.35f; }
 		}
 		else if (!bInPoss && Ball.Owner < 0 && Ball.LastKind == int32(EPFKick::Through) && Ball.LastTeam != Team && Ball.ThroughT < Pl.A.ReactSec * 0.7f + 0.25f && (Pl.Index == Press || Pl.Index == Cover))
 		{
@@ -3265,16 +3261,44 @@ void FPFMatch::FireKick(FPFPlayer& Pl)
 	Pl.PendingKick = EPFKick::None;
 }
 
-// rolling ball on grass: deceleration RollA + RollB * speed (m/s^2): a 20 m/s drive slows hard, a slow ball stops in a step
-// v0.9.2 (owner: "ball physics more realistic"): closer to a real ball on cut grass (~1.9 m/s^2 at 10 m/s, was 2.7)
-static constexpr float RollA = 1.1f, RollB = 0.08f;
+// v0.14 (owner: "when the ball rolls, it eventually stops rolling"): ground balls follow PFBallPhys - a skid, then a roll
+// slowed by the grass and the air, and a stop. A side-foot pass leaves the boot already half rolling; a drive skids.
+static constexpr float PassSpin = 0.5f;
 // launch speed for a ground ball to cover D metres and still be moving at Arrive m/s when it gets there
-static float RollSpeedFor(float D, float Arrive)
+static float RollSpeedFor(float D, float Arrive, const PFBallPhys::FSurface& Sf, float SpinFrac = PassSpin) { return PFBallPhys::LaunchFor(D, Arrive, SpinFrac, Sf); }
+
+float FPFMatch::PassArrive(float D, bool bPad) const
 {
-	auto Dist = [](float V0, float V1) { return ((V0 - V1) - RollA / RollB * FMath::Loge((RollA + RollB * V0) / (RollA + RollB * V1))) / RollB; };
-	float Lo = Arrive, Hi = 40.f;
-	for (int32 i = 0; i < 30; ++i) { const float Mid = 0.5f * (Lo + Hi); if (Dist(Mid, Arrive) < D) Lo = Mid; else Hi = Mid; }
-	return 0.5f * (Lo + Hi);
+	// crisp to the feet, as the owner's ISS passes were: 10 m/s over 5 m .. 14 at 40 m (launched ~16 m/s over 10 m, ~22 over
+	// 25 m), the pad's bar up to 30% more; v0.14's first 7.5 .. 12 let pressers cut out 4 in 10 short passes in the playtest
+	const float A = FMath::Clamp(9.5f + 0.12f * D, 10.f, 14.f);
+	return bPad && PendPassCharge >= 0.f ? A * (0.9f + 0.4f * PendPassCharge) : A;
+}
+
+// v0.14: where a team-mate meets a pass: the first point on its real path (drag, skid, roll, bounces; off line if it
+// was misplaced) he can get to in time and low enough to take; else where it stops. He has to move his feet for it.
+FVector2D FPFMatch::MeetPoint(const FPFPlayer& R, float* OutT) const
+{
+	FVector Bp = Ball.Pos, Bv = Ball.Vel; float Spn = Ball.Spin;
+	const float Vr = FMath::Max(1.f, RunnerSpeed(R, false));
+	for (float T = 0.f; T < 6.f; T += 0.05f)
+	{
+		const FVector2D B2 = V2(Bp);
+		if (Bp.Z < 1.f && FVector2D::Distance(R.Pos, B2) - 0.6f <= Vr * FMath::Max(0.f, T - 0.15f)) { if (OutT) *OutT = T; return B2; }
+		if (Bp.Z > 0.12f || Bv.Z > 0.1f)
+		{
+			Bv.Z -= G * 0.05f; PFBallPhys::Air(Bv, Spn, 0.05f); Bp += Bv * 0.05f;
+			if (Bp.Z < 0.11f) { Bp.Z = 0.11f; if (Bv.Z < -0.3f) PFBallPhys::Bounce(Bv, Spn, Surf); else Bv.Z = 0.f; }
+		}
+		else
+		{
+			FVector2D H = V2(Bv); PFBallPhys::Ground(H, Spn, Surf, 0.05f);
+			if (H.IsZero()) { if (OutT) *OutT = T; return B2; }
+			Bv = FVector(H, 0.f); Bp += Bv * 0.05f;
+		}
+	}
+	if (OutT) *OutT = 6.f;
+	return V2(Bp);
 }
 
 float FPFMatch::RunnerSpeed(const FPFPlayer& R, bool bWithBoost) const
@@ -3293,21 +3317,21 @@ float FPFMatch::ThroughBoostFor(const FPFPlayer& R) const
 
 // v0.9.4 through balls. Ground: the launch speed that has a ball of D metres get there in Tr seconds, still rolling
 // (1.5 .. 7 m/s on arrival). Lofted (over the top): the horizontal speed that lands it D metres away after Tf seconds.
-static float PFThroughTime(float V0, float D)
+static float PFThroughTime(float V0, float D, const PFBallPhys::FSurface& Sf)
 {
-	float X = 0, Vv = V0, T = 0;
-	while (X < D && T < 8.f && Vv > 0.05f) { Vv = FMath::Max(0.f, Vv - (RollA + RollB * Vv) * 0.02f); X += Vv * 0.02f; T += 0.02f; }
+	FVector2D V(V0, 0.f); float X = 0, T = 0, Spin = PassSpin * V0;
+	while (X < D && T < 8.f && V.X > 0.05f) { PFBallPhys::Ground(V, Spin, Sf, 0.02f); X += V.X * 0.02f; T += 0.02f; }
 	return X >= D ? T : 99.f;
 }
-static float PFThroughGroundV0(float D, float Tr, float VMax = 6.5f)
+static float PFThroughGroundV0(float D, float Tr, const PFBallPhys::FSurface& Sf, float VMax = 6.5f)
 {
 	// v0.9.8: arrives with the runner, still rolling 2.5 m/s .. 2 m/s quicker than his sprint (it comes into his stride
 	// from behind, closing at under 3 m/s, or he runs onto it; v0.9.4 allowed only 1.5 .. 7, so a ball to a man already
 	// well ahead of it reached him late and he had to wait)
-	float Lo = RollSpeedFor(D, 2.5f), Hi = FMath::Max(Lo, FMath::Min(30.f, RollSpeedFor(D, FMath::Max(3.f, VMax))));
-	if (PFThroughTime(Lo, D) <= Tr) return Lo;    // he is slow for it: it dies into the space for him
-	if (PFThroughTime(Hi, D) >= Tr) return Hi;    // he is quick: as firm as it may be
-	for (int32 i = 0; i < 18; ++i) { const float Mid = 0.5f * (Lo + Hi); if (PFThroughTime(Mid, D) > Tr) Lo = Mid; else Hi = Mid; }
+	float Lo = RollSpeedFor(D, 2.5f, Sf), Hi = FMath::Max(Lo, FMath::Min(30.f, RollSpeedFor(D, FMath::Max(3.f, VMax), Sf)));
+	if (PFThroughTime(Lo, D, Sf) <= Tr) return Lo;    // he is slow for it: it dies into the space for him
+	if (PFThroughTime(Hi, D, Sf) >= Tr) return Hi;    // he is quick: as firm as it may be
+	for (int32 i = 0; i < 18; ++i) { const float Mid = 0.5f * (Lo + Hi); if (PFThroughTime(Mid, D, Sf) > Tr) Lo = Mid; else Hi = Mid; }
 	return 0.5f * (Lo + Hi);
 }
 static FVector PFThroughLoftV(FVector2D Dir, float D, float Tf)
@@ -3318,7 +3342,7 @@ static FVector PFThroughLoftV(FVector2D Dir, float D, float Tf)
 	for (int32 It = 0; It < 3; ++It)
 	{
 		FVector P(0, 0, 0.11f), V(Vh, 0, Vz);
-		while (P.Z >= 0.11f && V.Z > -40.f) { V.Z -= G * 0.01f; V -= V * (0.012f * V.Size()) * 0.01f; P += V * 0.01f; }
+		while (P.Z >= 0.11f && V.Z > -40.f) { float Sp = 0.f; V.Z -= G * 0.01f; PFBallPhys::Air(V, Sp, 0.01f); P += V * 0.01f; }
 		Vh *= D / FMath::Max(1.f, (float)P.X);
 	}
 	return FVector(Dir * Vh, Vz);
@@ -3366,8 +3390,8 @@ bool FPFMatch::ThroughRace(const FPFPlayer& R, FVector2D BallP, FVector2D Pt, bo
 	// follow the ball: the first moment a defender can reach it (reads it, then sprints for the spot), and the first
 	// moment the runner can, once it is in the space; v0.9.8: the keeper anywhere within 22 m of his goal (he sweeps)
 	float Tdef = 99.f, Trun = 99.f;
-	FVector2D Bp = BallP; float Sp = bLoft ? 0.f : PFThroughGroundV0(D, Tr, Vr + 2.f), T = 0.f;
-	if (OutWait) *OutWait = bLoft ? 0.f : FMath::Max(0.f, PFThroughTime(Sp, D) - Tr);   // he would be there first and have to wait
+	FVector2D Bp = BallP; float Sp = bLoft ? 0.f : PFThroughGroundV0(D, Tr, Surf, Vr + 2.f), T = 0.f; float RSpin = PassSpin * Sp;
+	if (OutWait) *OutWait = bLoft ? 0.f : FMath::Max(0.f, PFThroughTime(Sp, D, Surf) - Tr);   // he would be there first and have to wait
 	// lands a little before he gets there and sits up for him (never a drilled 30 m/s ball, never a 3 s balloon)
 	const float Tf = FMath::Clamp(FMath::Min(Tr - 0.3f, 1.9f), FMath::Max(1.1f, D / 18.f), 2.3f);   // v0.9.8: up and over, not a flat 20 m/s drive
 	for (int32 k = 0; k < 120 && (Tdef > 98.f || Trun > 98.f); ++k)
@@ -3383,8 +3407,8 @@ bool FPFMatch::ThroughRace(const FPFPlayer& R, FVector2D BallP, FVector2D Pt, bo
 		}
 		else
 		{
-			const float Dec = (RollA + RollB * Sp) * 0.05f;
-			Sp = FMath::Max(0.f, Sp - Dec); Bp += Dir * Sp * 0.05f;
+			{ FVector2D Vv(Sp, 0.f); PFBallPhys::Ground(Vv, RSpin, Surf, 0.05f); Sp = Vv.X; }
+			Bp += Dir * Sp * 0.05f;
 		}
 		if (!bLow) continue;
 		const float DefReach = (!bLoft && Sp > 9.f) ? 0.5f : 0.6f;
@@ -3444,7 +3468,7 @@ FVector2D FPFMatch::ThroughMeet(const FPFPlayer& R, float* OutT) const
 {
 	// where on the ball's path he runs to: the first point in the space it was played into (or beyond) that he reaches
 	// in time, low enough to play and slowed into his stride (he runs onto it, he doesn't wait for it); else where it stops
-	FVector Bp = Ball.Pos, Bv = Ball.Vel;
+	FVector Bp = Ball.Pos, Bv = Ball.Vel; float Spn = Ball.Spin;
 	const float Vr = RunnerSpeed(R, R.BoostT > 0.f);
 	for (float T = 0.f; T < 5.f; T += 0.05f)
 	{
@@ -3460,13 +3484,12 @@ FVector2D FPFMatch::ThroughMeet(const FPFPlayer& R, float* OutT) const
 		if (Sp < 0.2f && Bp.Z < 0.2f) return B2;
 		if (Bp.Z > 0.12f || Bv.Z > 0.1f)
 		{
-			Bv.Z -= G * 0.05f; Bp += Bv * 0.05f;
-			if (Bp.Z < 0.11f) { Bp.Z = 0.11f; if (Bv.Z < -1.8f) { Bv.Z = -Bv.Z * 0.6f; Bv.X *= 0.74f; Bv.Y *= 0.74f; } else Bv.Z = 0.f; }
+			Bv.Z -= G * 0.05f; PFBallPhys::Air(Bv, Spn, 0.05f); Bp += Bv * 0.05f;
+			if (Bp.Z < 0.11f) { Bp.Z = 0.11f; if (Bv.Z < -0.3f) PFBallPhys::Bounce(Bv, Spn, Surf); else Bv.Z = 0.f; }
 		}
 		else
 		{
-			const float Dec = (RollA + RollB * Sp) * 0.05f;
-			const FVector2D Nv = Sp > Dec ? V2d * ((Sp - Dec) / Sp) : FVector2D::ZeroVector;
+			FVector2D Nv = V2d; PFBallPhys::Ground(Nv, Spn, Surf, 0.05f);
 			Bv = FVector(Nv, 0.f); Bp += Bv * 0.05f;
 		}
 	}
@@ -3605,28 +3628,36 @@ void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, 
 			for (int32 It = 0; It < 3; ++It)
 			{
 				const float Dm = FMath::Max(1.f, (float)FVector2D::Distance(Meet, From));
-				const float Tf = Dm / FMath::Clamp(14.f + Dm * 0.25f, 16.f, 22.f);
+				float Tf = 0.f; PFBallPhys::GroundDist(RollSpeedFor(Dm, PassArrive(Dm, bPadSide), Surf), PassArrive(Dm, bPadSide), PassSpin, Surf, &Tf, 1.f / 30.f);
 				Meet = Rc.Pos + Rc.Vel * FMath::Min(Tf, 1.5f) * 0.5f;   // receivers check their run as it comes (TeamAI)
 			}
 			To = Meet + Rc.Facing * 0.3f - From; Dir = SafeN(To, Dir);
 		}
 		const float Dp = FMath::Max(1.f, (float)To.Size());
-		// v0.9.2: the assist steers it, but a poor passer still sends some astray (a 30-rated passer ~9 deg, a 90 ~0)
-		Err = Pl.A.PassErrDeg * (Pl.bSprint ? 1.4f : 1.f) * (bAssist ? (bPadSide ? 0.55f * FMath::Pow(1.f - T01(Pl.Setup.Stats.Passing), 1.6f) : 0.35f) : 1.f);
-		if (Type == EPFKick::Through && Receiver >= 0) Err *= bPadSide ? 0.5f : 0.7f;   // v0.9.4: a weighted pass into space, not a hopeful punt
-		if (bPendSpace) Err *= 0.3f;   // v0.9.8: the pad's ball into space goes along the stick
-		Dir = Rot(Dir, Rng.Gauss() * Err * 0.5f);
+		// v0.14 (owner: "if the guy's horrible passing, and I go to hit the ball long, it's not going to be super accurate"):
+		// the line and the pace are off by the study's spread for his passing, the length, the man on him and his body
+		// shape (PFBallPhys::PassSigma); drawn once at the kick, never more than 2.5 sigma. The pad's side gets no pass.
+		float PaceMul = 1.f;
+		{
+			float Opp = 99.f;
+			for (const FPFPlayer& O : P) if (O.Team != Pl.Team && !O.bSentOff) Opp = FMath::Min(Opp, (float)FVector2D::Distance(O.Pos, Pl.Pos));
+			const float Body = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((float)FVector2D::DotProduct(SafeN(Pl.Facing, Dir), Dir), -1.f, 1.f)));
+			float SigDeg = 0.f, SigPace = 0.f; PFBallPhys::PassSigma(T01(Pl.Setup.Stats.Passing), Dp, Opp, Body, SigDeg, SigPace);
+			if (Pl.bSprint) { SigDeg *= 1.25f; SigPace *= 1.15f; }
+			if (PFAB(60) || PFAB(61)) SigDeg = SigPace = 0.f;   // A/B: no pass error (playtest comparison)
+			Err = FMath::Clamp(Rng.Gauss(), -2.5f, 2.5f) * SigDeg; PaceMul = 1.f + FMath::Clamp(Rng.Gauss(), -2.5f, 2.5f) * SigPace;
+			Dir = Rot(Dir, Err); LastPassErrDeg = Err; LastPassPace = PaceMul; LastPassSigDeg = SigDeg; LastPassSigPace = SigPace;
+		}
 		if (bAssist)
 		{
-			// ISS: the pass travels at a near-constant speed and is stopped dead at the feet (no slow roll-in)
-			Ball.GuideV = FMath::Clamp(14.f + Dp * 0.25f, 16.f, 22.f);   // v0.9: ISS's ~22 m/s short pass (was 12 .. 16.5: passes looked slow at the wider view)
-			// v0.9.8: the pad's bar adds pace (a tap 16-18 m/s, a long one driven at 22-26)
-			if (PendPassCharge >= 0.f && bPadSide) Ball.GuideV = FMath::Clamp(15.f + Dp * 0.22f + 4.f * PendPassCharge + 3.f * (Pl.A.PassPower - 1.f) * 5.f, 15.f, 27.f);   // v0.11.3: crisper from a good passer
-			V = FVector(Dir * Ball.GuideV, 0.f);
-			Ball.Owner = -1; Ball.Vel = V; Ball.LastKind = (int32)Type; Ball.Pos.Z = 0.11f; Ball.Guide = Receiver;
-			Ball.GuideDir0 = bPadSide ? Dir : FVector2D::ZeroVector;   // v0.9.8: the pad's pass is steered no more than 6 deg off its line
-			// v0.9.2: a poor passer's ball isn't always steered home (a 30-rated passer ~25% of the time, 70+ never)
-			if (bPadSide && Rng.Unit() < 0.6f * FMath::Pow(FMath::Max(0.f, 0.7f - T01(Pl.Setup.Stats.Passing)) / 0.7f, 1.5f)) Ball.Guide = -1;
+			// v0.14 (owner: "when we pass to a player, the ball will automatically make it to that player. But if it's a bad
+			// pass..."): weighted to reach his feet at PassArrive m/s, slowing all the way (friction and drag, no held pace);
+			// its pace is off by PaceMul and its line by the error above, and the steering bends it no more than 1.5 deg
+			Ball.GuideV = RollSpeedFor(Dp, PassArrive(Dp, bPadSide), Surf) * (0.97f + 0.03f * Pl.A.PassPower);
+			V = FVector(Dir * FMath::Min(Ball.GuideV * PaceMul, 34.f), 0.f);
+			Ball.Owner = -1; Ball.Vel = V; Ball.LastKind = (int32)Type; Ball.Pos.Z = 0.11f; Ball.Guide = Receiver; Ball.Spin = PassSpin * V.Size();
+			Ball.GuideDir0 = Dir;
+			if (PFAB(61)) { Ball.GuideV = FMath::Clamp(14.f + Dp * 0.25f, 16.f, 22.f); if (PendPassCharge >= 0.f && bPadSide) Ball.GuideV = FMath::Clamp(15.f + Dp * 0.22f + 4.f * PendPassCharge + 3.f * (Pl.A.PassPower - 1.f) * 5.f, 15.f, 27.f); Ball.Vel = V = FVector(Dir * Ball.GuideV, 0.f); Ball.GuideDir0 = bPadSide ? Dir : FVector2D::ZeroVector; }   // A/B: v0.13's guided pass
 			Sfx.Add(TEXT("kick_pass")); Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Ball.Curl = 0;
 			Pl.NoTouch = 0.3f; Pl.KickTarget = Receiver;
 			const FPFTeamSetup& TS0 = Pl.Team == 0 ? Setup.Home : Setup.Away;
@@ -3635,17 +3666,17 @@ void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, 
 		}
 		// weighted to arrive at the receiver's feet still rolling, better passers a touch crisper
 		const float Arrive = FMath::Clamp(6.f + D * 0.12f, 7.f, 11.f);
-		float Spd = FMath::Clamp(RollSpeedFor(D, Arrive) * (0.92f + 0.08f * Pl.A.PassPower), 6.f, 30.f);
+		float Spd = FMath::Clamp(RollSpeedFor(D, Arrive, Surf) * (0.92f + 0.08f * Pl.A.PassPower) * PaceMul, 4.f, 32.f);
 		V = FVector(Dir * Spd, 0.4f);
 		// v0.9.8: the pad's ball into space: weighted to stop where the bar asked (still rolling 1.5 m/s there)
-		if (bPendSpace) V = FVector(Dir * FMath::Clamp(RollSpeedFor(D, 1.5f), 5.f, 30.f), 0.f);
+		if (bPendSpace) V = FVector(Dir * FMath::Clamp(RollSpeedFor(D, 1.5f, Surf) * PaceMul, 3.f, 32.f), 0.f);
 		if (Type == EPFKick::Through)
 		{
 			// v0.9.4: weighted so it reaches the space as the runner does, still rolling (1.5 .. 7 m/s), or lofted over the
 			// top when the ground lane is shut; a poor passer gets the weight wrong (+-10% at 20, +-1% at 90)
-			const float Weight = 1.f + Rng.Gauss() * 0.1f * FMath::Pow(1.f - T01(Pl.Setup.Stats.Passing), 1.3f);
+			const float Weight = PaceMul;   // v0.14: the study's pace error
 			if (PendThroughT < -0.01f) V = PFThroughLoftV(Dir, FMath::Max(8.f, D - 2.5f), -PendThroughT) * FVector(Weight, Weight, 1.f);
-			else V = FVector(Dir * PFThroughGroundV0(D, PendThroughT > 0.f ? PendThroughT : D / 7.f, P.IsValidIndex(Receiver) ? RunnerSpeed(P[Receiver], true) + 2.f : 6.5f) * Weight, 0.4f);
+			else V = FVector(Dir * PFThroughGroundV0(D, PendThroughT > 0.f ? PendThroughT : D / 7.f, Surf, P.IsValidIndex(Receiver) ? RunnerSpeed(P[Receiver], true) + 2.f : 6.5f) * Weight, 0.4f);
 			PendThroughT = 0.f;
 		}
 		break;
@@ -3658,6 +3689,12 @@ void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, 
 	Sfx.Add(Type == EPFKick::Shot || Type == EPFKick::Punt || Type == EPFKick::Clear ? FName(TEXT("kick_shot")) : Type == EPFKick::Header ? FName(TEXT("kick_header")) : Type == EPFKick::Throw ? FName() : FName(TEXT("kick_pass")));
 	Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team;
 	Ball.Curl = 0;
+	{
+		// v0.14: spin off the boot (r*w along its line): a side-foot pass half rolls already, a drive skids, a ball lofted
+		// over the top, chipped or crossed carries backspin and checks when it lands
+		const float Hs = V2(Ball.Vel).Size();
+		Ball.Spin = (Type == EPFKick::Pass || Type == EPFKick::Through) && Ball.Vel.Z < 1.f ? PassSpin * Hs : (Type == EPFKick::Through || Type == EPFKick::Chip || Type == EPFKick::Lob) ? -0.35f * Hs : 0.f;
+	}
 	// v0.9.4 (owner: "add a speed boost to the player that is supposed to run along with it and retrieve it"): the
 	// through ball's runner gets a burst while it travels; any other kick ends everyone's
 	for (FPFPlayer& Q : P) Q.BoostT = 0.f;
@@ -3689,6 +3726,7 @@ void FPFMatch::BallPhysics(float Dt)
 {
 	if (Ball.Owner >= 0)
 	{
+		Ball.Spin = FVector2D(Ball.Vel.X, Ball.Vel.Y).Size();   // at his feet it rolls
 		FPFPlayer& O = P[Ball.Owner];
 		const float BodyK = HeightScale * 2.f;   // v0.9: distances that must read against the drawn body (1 at v0.8's half size)
 		const FVector2D Foot = O.Pos + O.Facing * (0.55f + 0.12f * (BodyK - 1.f));   // 0.67 m at true size: at the boot, not a step away
@@ -3763,15 +3801,12 @@ void FPFMatch::BallPhysics(float Dt)
 	if (Ball.Pos.Z > 0.12f || V.Z > 0.1f)
 	{
 		V.Z -= G * Dt;
-		const float S = V.Size();
-		V -= V * (0.012f * S) * Dt;     // air drag
+		PFBallPhys::Air(V, Ball.Spin, Dt);   // v0.14: drag through the drag crisis (0.012 v^2 was half too weak below 10 m/s)
 	}
 	else
 	{
 		FVector2D H(V.X, V.Y);
-		const float S = H.Size();
-		const float Dec = (RollA + RollB * S) * Dt;
-		H = S > Dec ? H * ((S - Dec) / S) : FVector2D::ZeroVector;
+		PFBallPhys::Ground(H, Ball.Spin, Surf, Dt);   // v0.14: skid, then roll on this grass; it always stops
 		V.X = H.X; V.Y = H.Y; V.Z = 0;
 	}
 	// v0.8 assisted pass: steered onto the receiver's feet (he may move a little while it travels); it turns loose the
@@ -3789,9 +3824,11 @@ void FPFMatch::BallPhysics(float Dt)
 		{
 			FVector2D Nd = SafeN(FMath::Lerp(H2 / Sp, To / Dd, FMath::Min(1.f, Dt * 7.f)));
 			// v0.9.8 (ISS study): it visibly goes where it was struck - the pad's pass is steered no more than 6 deg off its line
-			if (!Ball.GuideDir0.IsZero() && !PFAB(8) && FVector2D::DotProduct(Nd, Ball.GuideDir0) < 0.99452f)
-				Nd = SafeN(Rot(Ball.GuideDir0, FVector2D::CrossProduct(Ball.GuideDir0, Nd) > 0.f ? 6.f : -6.f));
-			const float Ns = FMath::Max(Ball.GuideV, 4.f);   // steady: friction doesn't bite while it is guided
+			// v0.14: no more than 1.5 deg off the line it was really struck on (a misplaced pass stays misplaced)
+			if (!Ball.GuideDir0.IsZero() && !PFAB(8) && FVector2D::DotProduct(Nd, Ball.GuideDir0) < (PFAB(61) ? 0.99452f : 0.99966f))
+				Nd = SafeN(Rot(Ball.GuideDir0, FVector2D::CrossProduct(Ball.GuideDir0, Nd) > 0.f ? (PFAB(61) ? 6.f : 1.5f) : (PFAB(61) ? -6.f : -1.5f)));
+			// v0.14 (owner: "it rolls forever"): the steering turns it, it never holds its pace - friction and drag slow it
+			const float Ns = PFAB(61) ? FMath::Max(Ball.GuideV, 4.f) : Sp;   // A/B 61: v0.13 held its pace while guided
 			V.X = Nd.X * Ns; V.Y = Nd.Y * Ns;
 		}
 	}
@@ -3806,12 +3843,11 @@ void FPFMatch::BallPhysics(float Dt)
 	{
 		Ball.Pos.Z = 0.11f;
 		// v0.9.2: a livelier, more natural bounce on turf (vertical restitution 0.6; the skid takes a little pace off)
-		if (V.Z < -1.8f)
+		if (V.Z < -0.3f)
 		{
 			if (V.Z < -4.f) Sfx.Add(TEXT("ball_bounce"));
-			// v0.9.4: a ball played over the top has backspin: it checks when it lands and sits up for the runner
-			const float Skid = (Ball.LastKind == int32(EPFKick::Through) && Ball.Owner < 0) ? 0.55f : 0.74f;   // v0.9.5: ISS keeps ~69% per bounce (was 0.86)
-			V.Z = -V.Z * 0.6f; V.X *= Skid; V.Y *= Skid;
+			// v0.14: it keeps 45-72% of its fall by how hard it lands; backspin (over the top, chips) checks it, topspin skips on
+			PFBallPhys::Bounce(V, Ball.Spin, Surf);
 		}
 		else V.Z = 0;
 	}
@@ -4830,7 +4866,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	if (Ball.Owner < 0 && Ball.Pos.Z > 1.5f && Phase == EPFPhase::Play)
 	{
 		FVector Bp = Ball.Pos, Bv = Ball.Vel; float T = 0.f;
-		while (Bp.Z > 0.11f && T < 4.f) { Bv.Z -= G * 0.02f; Bv -= Bv * (0.012f * Bv.Size()) * 0.02f; Bp += Bv * 0.02f; T += 0.02f; }
+		while (Bp.Z > 0.11f && T < 4.f) { float Sp_ = 0.f; Bv.Z -= G * 0.02f; PFBallPhys::Air(Bv, Sp_, 0.02f); Bp += Bv * 0.02f; T += 0.02f; }
 		if (T > 0.2f)
 		{
 			const FVector2D S = ToScreen(Proj.GroundToAtlas(V2(Bp)));

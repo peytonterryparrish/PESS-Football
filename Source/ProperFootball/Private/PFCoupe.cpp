@@ -27,7 +27,7 @@ FLinearColor PFKitCol(const FLinearColor& K, float A) { FLinearColor C = FLinear
 
 static const FString& PFVersion()
 {
-	static const FString V = []() { FString S = TEXT("0.13.0"); GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), S, GGameIni); return TEXT("V") + S; }();
+	static const FString V = []() { FString S = TEXT("0.14.0"); GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), S, GGameIni); return TEXT("V") + S; }();
 	return V;
 }
 
@@ -269,13 +269,13 @@ void UPFFlow::CDrawTitle(UCanvas* C)
 	FCanvasTileItem K(DP(960 - 95, 70 + Bob), GetTex(COUPE("cocarde"))->GetResource(), FVector2D(190, 190) * MU, FLinearColor::White);
 	K.Rotation = FRotator(0, Time * 10.f, 0); K.PivotPoint = FVector2D(0.5f, 0.5f); K.BlendMode = SE_BLEND_Translucent; C->DrawItem(K);
 	CPx(C, TEXT("COUPE 98"), 960, 282 + Bob, 6.f, EPFAlign::Center);
-	CRibbon(C, TEXT("32 NATIONS - UN ÉTÉ"), 2, 960, 560, 900, 1.f, 2.f);
+	CRibbon(C, TEXT("32 NATIONS - ONE SUMMER"), 2, 960, 560, 900, 1.f, 2.f);
 	// the parade of flags
 	const TArray<FPFClub>& N = PFWorld::Nations();
 	DBox(C, -400, 876, 2720, 104, PFHex(0x050A1E, 0.75f));
 	const float Sp = 152, Tot = Sp * FMath::Max(1, N.Num()), Off = FMath::Fmod(Time * 46.f, Tot);
 	for (int32 k = 0; k < 2; ++k) for (int32 i = 0; i < N.Num(); ++i) { const float Fx = i * Sp - Off + k * Tot - 140; if (Fx > -600 && Fx < 2500) CFlag(C, N[i].Id, Fx, 888, 120, 80, false); }
-	if (FMath::Fmod(Time, 1.1f) < 0.75f) CPx(C, TEXT("APPUYEZ SUR START - PRESS START"), 960, 770, 2.f, EPFAlign::Center, true);
+	if (FMath::Fmod(Time, 1.1f) < 0.75f) CPx(C, TEXT("PRESS START"), 960, 770, 2.f, EPFAlign::Center, true);
 	CHints(C, { TEXT("A:START") });
 	CTxV(C, PFVersion(), 1872, 1027, 46, 24, PFHex(0xA9B0D0), EPFAlign::Right);
 }
@@ -287,12 +287,12 @@ TArray<FPFMenuItem> UPFFlow::CItems(EPFScreen S)
 	static const TCHAR* LenL[] = { TEXT("1.5 MIN"), TEXT("2.5 MIN"), TEXT("4 MIN"), TEXT("5 MIN") };
 	if (S == EPFScreen::Main)
 	{
-		Add(TEXT("COUPE"), TEXT("LE TOURNOI"), nullptr, nullptr, [this]() { Go(EPFScreen::Cup); if (UPFCup* N = UPFCup::Get(this)) N->Enter(); });
-		Add(TEXT("PLAY NOW"), TEXT("MATCH AMICAL"), nullptr, nullptr, [this]() { Go(EPFScreen::Friendly); PNStage = 0; Sel = FriendlyHome; });
-		Add(TEXT("MY NATION"), TEXT("MA SÉLECTION"), nullptr, nullptr, [this]() { Go(EPFScreen::Nation); if (UPFNation* N = UPFNation::Get(this)) N->Enter(false); });
-		Add(TEXT("STICKERS"), TEXT("L'ALBUM DES VIGNETTES"), nullptr, nullptr, [this]() { Go(EPFScreen::Nation); if (UPFNation* N = UPFNation::Get(this)) N->Enter(true); });
-		Add(TEXT("EDITOR"), TEXT("L'ATELIER"), nullptr, nullptr, [this]() { Go(EPFScreen::Editor); if (UPFEditor* N = UPFEditor::Get(this)) N->Enter(); });
-		Add(TEXT("OPTIONS"), TEXT("RÉGLAGES"), nullptr, nullptr, [this]() { Go(EPFScreen::Options); });
+		Add(TEXT("COUPE"), TEXT("THE TOURNAMENT"), nullptr, nullptr, [this]() { Go(EPFScreen::Cup); if (UPFCup* N = UPFCup::Get(this)) N->Enter(); });
+		Add(TEXT("PLAY NOW"), TEXT("FRIENDLY MATCH"), nullptr, nullptr, [this]() { Go(EPFScreen::Friendly); PNStage = 0; Sel = FriendlyHome; });
+		Add(TEXT("MY NATION"), TEXT("YOUR OWN SQUAD"), nullptr, nullptr, [this]() { Go(EPFScreen::Nation); if (UPFNation* N = UPFNation::Get(this)) N->Enter(false); });
+		Add(TEXT("STICKERS"), TEXT("THE STICKER ALBUM"), nullptr, nullptr, [this]() { Go(EPFScreen::Nation); if (UPFNation* N = UPFNation::Get(this)) N->Enter(true); });
+		Add(TEXT("EDITOR"), TEXT("THE WORKSHOP"), nullptr, nullptr, [this]() { Go(EPFScreen::Editor); if (UPFEditor* N = UPFEditor::Get(this)) N->Enter(); });
+		Add(TEXT("OPTIONS"), TEXT("SETTINGS"), nullptr, nullptr, [this]() { Go(EPFScreen::Options); });
 		Add(TEXT("QUIT"), TEXT(""), nullptr, nullptr, [this]() { if (WorldRef.IsValid()) UKismetSystemLibrary::QuitGame(WorldRef.Get(), nullptr, EQuitPreference::Quit, false); });
 	}
 	else if (S == EPFScreen::Friendly)
@@ -340,7 +340,7 @@ void UPFFlow::CTickMain(const FPFPadState& Pad)
 void UPFFlow::CDrawMain(UCanvas* C)
 {
 	CBg(C, TEXT("2068"), 0.42f);
-	CHead(C, TEXT("COUPE 98"), TEXT("MENU PRINCIPAL  -  MAIN MENU"), TEXT("32 NATIONS"), PFVersion());
+	CHead(C, TEXT("COUPE 98"), TEXT("MAIN MENU"), TEXT("32 NATIONS"), PFVersion());
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Main);
 	const TArray<FPFClub>& N = PFWorld::Nations(); UPFNation* Na = UPFNation::Get(this);
 	static const TCHAR* Pic[6] = { TEXT("tile_cup"), TEXT("tile_play"), TEXT("tile_nation"), TEXT("tile_blank"), TEXT("tile_editor"), TEXT("tile_blank") };
@@ -358,7 +358,7 @@ void UPFFlow::CDrawMain(UCanvas* C)
 	}
 	CNine(C, Sel == 6 ? TEXT("btn_sel") : TEXT("btn"), 456, 788, 384, 70); Hot(456, 788, 384, 70, &Sel, 6); CTxV(C, TEXT("QUIT"), 648, 788, 70, 40, Sel == 6 ? FLinearColor::White : PFHex(0xF4F1E6), EPFAlign::Center, true);
 	static const TCHAR* Say[7] = { TEXT("Take one of the 32 nations through the groups and the knockout rounds to the cup."), TEXT("Any two nations, any of the ten grounds, in sun, floodlight, rain, snow or fog."), TEXT("No flag, every flag: win francs, open packs and build one side from all the nations."),
-		TEXT("704 players, 22 from each nation, every one with his own portrait. Collect them in eight prints."), TEXT("Change any nation, player or sticker: names, shirts, ratings, pictures. Share it as one file."), TEXT("Music, crowd, half length, twelve cameras and the game speed."), TEXT("Back to the desktop. À bientôt!") };
+		TEXT("704 players, 22 from each nation, every one with his own portrait. Collect them in eight prints."), TEXT("Change any nation, player or sticker: names, shirts, ratings, pictures. Share it as one file."), TEXT("Music, crowd, half length, twelve cameras and the game speed."), TEXT("Back to the desktop. See you soon!") };
 	CNine(C, TEXT("win"), 48, 896, 1824, 96); CTxV(C, Say[FMath::Clamp(Sel, 0, 6)], 960, 896, 96, 34, FLinearColor::White, EPFAlign::Center, false, 1740);
 	// the preview
 	const float Px = 1296, Pw = 576;
@@ -415,7 +415,7 @@ void UPFFlow::CDrawFriendly(UCanvas* C)
 	if (PNStage < 2)
 	{
 		CBg(C, TEXT("2003"), 0.55f);
-		CHead(C, TEXT("PLAY NOW"), TEXT("MATCH AMICAL"), T[PNStage], TEXT("32 NATIONS, 8 GROUPS"));
+		CHead(C, TEXT("PLAY NOW"), TEXT("FRIENDLY MATCH"), T[PNStage], TEXT("32 NATIONS, 8 GROUPS"));
 		CTeamCard(C, N[FriendlyHome], TEXT("HOME"), 36, 146, 400, 848, PNStage == 0, false); CTeamCard(C, N[FriendlyAway], TEXT("AWAY"), 1484, 146, 400, 848, PNStage == 1, false);
 		CWin(C, 456, 146, 1008, 848);
 		CNationGrid(C, Sel, PNStage > 0 ? FriendlyHome : -1, -1, 472, 176, 122.f, 190.f, [](int32) { return -1.f; });
@@ -425,7 +425,7 @@ void UPFFlow::CDrawFriendly(UCanvas* C)
 	// the chosen ground in the chosen light is the backdrop
 	CBg(C, VenueScene(FriendlyVenue, FriendlyStage, FriendlyWx)); CWeather(C, FriendlyWx);
 	const FPFVenue& V = Venues()[FriendlyVenue % Venues().Num()];
-	CHead(C, V.Town, TEXT("LE STADE, LA LUMIÈRE, LES MAILLOTS"), N[FriendlyHome].Name.ToUpper() + TEXT("  v  ") + N[FriendlyAway].Name.ToUpper(), T[2]);
+	CHead(C, V.Town, TEXT("GROUND, LIGHT AND KITS"), N[FriendlyHome].Name.ToUpper() + TEXT("  v  ") + N[FriendlyAway].Name.ToUpper(), T[2]);
 	const FPFMatchSetup S = NationMatch(N[FriendlyHome], N[FriendlyAway], FriendlySide);
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Friendly);
 	CWin(C, 48, 400, 720, 594, TEXT("MATCH")); CList(C, Items, &Sel, 76, 436, 664, 60, 6, 8);
@@ -446,7 +446,7 @@ void UPFFlow::CDrawFriendly(UCanvas* C)
 void UPFFlow::CDrawOptions(UCanvas* C)
 {
 	CBg(C, TEXT("2041"), 0.45f);
-	CHead(C, TEXT("OPTIONS"), TEXT("RÉGLAGES"), FString(), PFVersion());
+	CHead(C, TEXT("OPTIONS"), TEXT("SETTINGS"), FString(), PFVersion());
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Options);
 	CWin(C, 420, 250, 1080, 590, TEXT("OPTIONS"), true); CList(C, Items, &Sel, 460, 300, 1000, 74, 12, 6);
 	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:SELECT"), TEXT("B:BACK") });
@@ -461,7 +461,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	CBg(C, bGround ? MatchScene(S) : FString(TEXT("2040")), 0.f); if (bGround) CWeather(C, S.Weather);
 	for (int32 i = 0; i < 8; ++i) Box(C, 0, C->ClipY * (0.45f + i * 0.07f), C->ClipX, C->ClipY * 0.07f + 1, PFHex(0x050A1E, 0.08f + i * 0.05f));
 	const int32 Vi = Venues().IndexOfByPredicate([&S](const FPFVenue& V) { return V.Id == S.Venue; });
-	CHead(C, Vi >= 0 ? Venues()[Vi].Town : FString(TEXT("MATCH DAY")), PlaceLine(S), S.bWatchOnly ? TEXT("CPU V CPU") : TEXT("JOUR DE MATCH"), TEXT("MATCH DAY"));
+	CHead(C, Vi >= 0 ? Venues()[Vi].Town : FString(TEXT("MATCH DAY")), PlaceLine(S), S.bWatchOnly ? TEXT("CPU V CPU") : TEXT("KICK-OFF"), TEXT("MATCH DAY"));
 	UPFNation* Na = UPFNation::Get(this);
 	for (int32 t = 0; t < 2; ++t)
 	{
@@ -499,7 +499,7 @@ void UPFFlow::CDrawPause(UCanvas* C)
 	CWin(C, 600, 280, 720, 480, TEXT("PAUSE"), true);
 	CPx(C, FString::Printf(TEXT("%s %d - %d %s"), *M.Setup.Home.Short, M.Score[0], M.Score[1], *M.Setup.Away.Short), 960, 350, 3.f, EPFAlign::Center, true, 660);
 	TArray<FPFMenuItem> Items; Items.SetNum(2);
-	Items[0].Label = TEXT("RESUME"); Items[0].Icon = TEXT("REPRENDRE"); Items[1].Label = TEXT("QUIT MATCH"); Items[1].Icon = TEXT("ABANDONNER");
+	Items[0].Label = TEXT("RESUME"); Items[0].Icon = TEXT("BACK TO THE GAME"); Items[1].Label = TEXT("QUIT MATCH"); Items[1].Icon = TEXT("LEAVE THE MATCH");
 	CMenu(C, Items, PauseSel, 690, 470, 560, 104, 24);
 	CHints(C, { TEXT("UD:MOVE"), TEXT("A:SELECT"), TEXT("B:RESUME") });
 }

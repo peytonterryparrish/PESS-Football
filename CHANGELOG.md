@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.14.0: real ball physics, passes that can go wrong, team management in 3D, and the game in English
+
+**The ball.** A study of real football physics, by the Fable adviser, is now the match's ball (`PFBallPhys.h`):
+- **Air.** Drag follows the ball's speed, through the drag crisis.
+- **Ground.** A struck ball skids first, then rolls. The grass and the air slow it until it stops. It never rolls forever.
+- **Distance.** How far it goes follows how hard it was hit: a 10 m/s ball stops after about 19 m, a 30 m/s drive after about 76 m.
+- **Bounces.** A ball keeps less of its pace the harder it lands. Backspin makes it check, so balls over the top and chips sit up. Topspin skips on.
+- **Weather.** Rain makes the pitch slick, so the ball runs further. Snow makes it heavy, so the ball dies.
+
+**Passes.** An assisted pass is still aimed at your team-mate, but it slows like any other ball and arrives at his feet at a sensible pace. How far off line and off pace it goes depends on the passer's rating, the length of the pass, how close the nearest opponent is and how square the passer is to the ball.
+- A good passer's 25 m ball reaches the man.
+- A poor passer's ball goes short, long or wide. His team-mate has to move his feet to meet it, and an opponent can get there first.
+
+**Team management in 3D** (the owner's pick of 15 mock-ups: behind the goal). A pixel pitch seen from behind your keeper sits in a stadium painted in your nation's colours, and the main stand holds up the flag.
+- Pick a sticker up and drop it on another place to swap them; the mouse drags.
+- Drag a sticker from the rack on the left onto any place.
+- X opens the full picker, Y picks the best side and LB changes the formation.
+
+**English everywhere.** Subtitles, sticker tiers (White, Bronze, Silver, Gold, Platinum, Sapphire, Ruby, Legend), pack names, results, cup and pause screens are in English. COUPE 98 and the host towns keep their names.
+
+**Tested:** the new ball test (`-pfballtest`) passed with 0 failed. It checks stopping distances and times on dry, wet and heavy ground against the study's table (within 3%), that every ground ball up to 40 m/s stops on every surface, the skid, the launch solver, the bounce, and a 30 m/s match ball stopping at 76 m. It also fires 3,600 passes through the match's own kick: a 20-rated passer misses his man by 0.5, 1.9 and 4.2 m at 10, 25 and 45 m, and a 95-rated one by 0.04, 0.2 and 0.5 m. The new team-screen test (`-pfteamtest`) passed with 0 failed, in the editor build and in the packaged game: pad pick-up and drop, a mouse drag between two places, and a drag from the rack. Every screen was shot at 2560x1440 and 1280x720 and read for French. 60 simulated matches gave 3.15 goals a match and none stuck. Scripted-pad matches were played to full time; the longest loose roll was 6.7 s. The editor, cup (400 cups, 0 faults), pack, set-piece and feel tests passed. Not tried with a real controller.
+
 ## v0.13.0: the owner's 1998 art on every screen, portraits on every sticker, the cup, and the in-game editor
 
 The owner's pack of 129 UI images is now the game's interface. Every file is accounted for in `Tools/wc98/ui/catalog.json`: what was cut from it, where it is drawn, or why it is left out.

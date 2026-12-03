@@ -206,9 +206,9 @@ def stickers():
 
 
 def packs():
-    """paper packets (pochettes): torn-edge top and bottom, the tricolour across, one colour each"""
+    """paper packets: torn-edge top and bottom, the tricolour across, one colour each"""
     dis = ImageFont.truetype(FONTS + "Roboto-BlackItalic.ttf", 56); big = ImageFont.truetype(FONTS + "Roboto-BlackItalic.ttf", 92); sm = ImageFont.truetype(FONTS + "Roboto-BoldCondensed.ttf", 34)
-    for i, (n, c0, c1, t) in enumerate((("CLASSIQUE", (60, 112, 240), (10, 30, 120), "5 VIGNETTES"), ("OR", (255, 208, 74), (176, 110, 10), "5 VIGNETTES"), ("PRESTIGE", (232, 44, 70), (90, 4, 26), "5 VIGNETTES"))):
+    for i, (n, c0, c1, t) in enumerate((("CLASSIC", (60, 112, 240), (10, 30, 120), "5 STICKERS"), ("GOLD", (255, 208, 74), (176, 110, 10), "5 STICKERS"), ("PRESTIGE", (232, 44, 70), (90, 4, 26), "5 STICKERS"))):
         W, H = 420, 600; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); k = (yy / H)[..., None]; fold = (1 + .10 * np.sin(xx / W * 19 + yy / 90) * np.exp(-((xx - W / 2) / W) ** 2))[..., None]
         im = Image.fromarray(np.clip((np.array(c0) * (1 - k) + np.array(c1) * k) * fold, 0, 255).astype(np.uint8)).convert("RGBA"); im.alpha_composite(hexnet((W, H), 46, (255, 255, 255, 40), 3, 9 + i, (255, 255, 255, 26)))
         d = ImageDraw.Draw(im); d.polygon([(0, 372), (W, 300), (W, 342), (0, 414)], fill=rgba(MID)); d.polygon([(0, 414), (W, 342), (W, 384), (0, 456)], fill=rgba(BLANC)); d.polygon([(0, 456), (W, 384), (W, 426), (0, 498)], fill=rgba(ROUGE))

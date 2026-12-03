@@ -121,6 +121,8 @@ void UPFFlow::Begin(UWorld* World)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pffeeltest"))) { RunFeelTest(); return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfattacktest"))) { PFAttackTests(); QuitAt = Time + 0.5f; return; }   // v0.10: attacking runs and the cross bar
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfpasstest"))) { PFPassTests(); QuitAt = Time + 0.5f; return; }   // v0.9.8: only the pad passing tests
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfteamtest"))) { if (UPFNation* Na = UPFNation::Get(this)) { Go(EPFScreen::Nation); Na->Enter(false); Na->TestFill(); Na->Screen = EPFNScreen::Team; Na->Sel = 0; TeamTestT = 0.f; } return; }   // v0.14: the 3D team screen by pad and mouse
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfballtest"))) { PFBallTests(); QuitAt = Time + 0.5f; return; }   // v0.14: ball physics and pass error
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfsetpiecetest"))) { PFSetPieceTests(); QuitAt = Time + 0.5f; return; }   // v0.10: the pad's set pieces (PFSetPiece.cpp)
 	int32 TestSeasons = 0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("pfcareertest="), TestSeasons)) { RunCareerTest(TestSeasons); return; }
@@ -1213,6 +1215,8 @@ void UPFFlow::MenuShotsTick(float Dt)
 	const int32 N = UE_ARRAY_COUNT(Names);
 	if (MenuShot >= N) { if (QuitAt < 0) QuitAt = Time + 1.5f; return; }
 	const FString Nm = Names[MenuShot];
+	{ static FString Only; static bool bRead = false; if (!bRead) { bRead = true; FParse::Value(FCommandLine::Get(), TEXT("pfmenuonly="), Only); }   // v0.14: -pfmenuonly=a,b shoots only those
+	  if (MenuShot > 0 && !Only.IsEmpty() && !(TEXT(",") + Only + TEXT(",")).Contains(TEXT(",") + Nm + TEXT(","))) { MenuShot++; MenuShotT = 0.f; return; } }
 	UPFCareer* Car = UPFCareer::Get(this);
 	if (MenuShotT == 0.f)
 	{
@@ -1303,6 +1307,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 	Time += Dt;
 	// v0.13: the mouse points at what is drawn and clicks press its button; Escape is "back" outside a match; typing has its own box
 	FPFPadState Pad = PadIn;
+	if (TeamTestT >= 0.f) { TeamTestT += Dt; UPFNation* Na = UPFNation::Get(this); if (!Na || !Na->TeamTest(TeamTestT, Pad)) { TeamTestT = -1.f; QuitAt = Time + 1.f; } }   // v0.14
 	if (Pad.bPadUsed) bPadLast = true; else if (Pad.bKeyUsed || Pad.pClick || Pad.bMouse) bPadLast = false;
 	MouseU = (Pad.Mouse - FVector2D(OX, OY)) / FMath::Max(MU, 0.01f);
 	const bool bMenus = Screen != EPFScreen::Match || bPause;
@@ -1877,7 +1882,7 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		{
 			// v0.13: the gallery goes wild when the player has won, is calm otherwise
 			const FPFMatch& Mt = MatchActor->Match; const int32 Hm = Mt.Setup.Home.bHuman ? 0 : Mt.Setup.Away.bHuman ? 1 : -1;
-			CBg(C, Hm >= 0 && Mt.Score[Hm] > Mt.Score[1 - Hm] ? TEXT("2069") : TEXT("2041"), 0.35f); CHead(C, TEXT("FULL TIME"), TEXT("FIN DU MATCH"), FString(), PlaceLine(Mt.Setup));
+			CBg(C, Hm >= 0 && Mt.Score[Hm] > Mt.Score[1 - Hm] ? TEXT("2069") : TEXT("2041"), 0.35f); CHead(C, TEXT("FULL TIME"), TEXT("THE FINAL WHISTLE"), FString(), PlaceLine(Mt.Setup));
 			DrawMatchStats(C, MatchActor->Match, TEXT("RESULT"), 1.f);
 			CHints(C, { TEXT("A:CONTINUE") });
 		}

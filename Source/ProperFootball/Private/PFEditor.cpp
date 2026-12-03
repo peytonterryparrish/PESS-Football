@@ -171,7 +171,7 @@ void UPFEditor::Draw(UCanvas* C)
 	switch (Screen)
 	{
 	case EPFEdScreen::Home:
-		Fl->CHead(C, TEXT("EDITOR"), TEXT("L'ATELIER"), Chg, TEXT("SAVED AS YOU GO"));
+		Fl->CHead(C, TEXT("EDITOR"), TEXT("THE WORKSHOP"), Chg, TEXT("SAVED AS YOU GO"));
 		Fl->CWin(C, 120, 270, 860, 560, TEXT("EDITOR"), true); Fl->CList(C, I, &Sel, 160, 320, 780, 80, 14, 5);
 		Fl->CWin(C, 1040, 270, 760, 560, TEXT("YOUR FOLDER"));
 		Fl->CWrap(C, TEXT("Your changes are kept outside the game's own files, so a new version of the game doesn't touch them. Put your pictures in the Images folder in there (.png or .jpg, 32 to 2048 pixels); files to swap with friends go in Shared."), 1080, 330, 690, 30, Wt);
@@ -179,7 +179,7 @@ void UPFEditor::Draw(UCanvas* C)
 		Fl->CHints(C, { TEXT("UD:MOVE"), TEXT("A:SELECT"), TEXT("B:MAIN MENU") });
 		break;
 	case EPFEdScreen::Nations:
-		Fl->CHead(C, TEXT("CHOOSE A NATION"), TEXT("L'ATELIER"), Chg);
+		Fl->CHead(C, TEXT("CHOOSE A NATION"), TEXT("THE WORKSHOP"), Chg);
 		Fl->CWin(C, 40, 146, 1350, 848); Fl->CNationGrid(C, Sel, -1, -1, 60, 170, 164, 200, [](int32) { return -1.f; });
 		for (int32 i = 0; i < 32; ++i) if (PFEdit::Has(TEXT("nations/") + Ns[i].Id)) Dot(60 + (i / 4) * 164 + 138, 170 + 56 + (i % 4) * 200);
 		Fl->CTeamCard(C, N, TEXT("NATION"), 1420, 146, 440, 848, true, false);

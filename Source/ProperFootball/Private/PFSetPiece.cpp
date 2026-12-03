@@ -44,8 +44,7 @@ namespace
 		for (int32 i = 0; i < 1200; ++i)
 		{
 			V.Z -= G * Dt;
-			const float S = V.Size();
-			V -= V * (0.012f * S) * Dt;
+			{ float Sp = 0.f; PFBallPhys::Air(V, Sp, Dt); }   // v0.14: the match's drag (PFBallPhys)
 			P += V * Dt;
 			R.T += Dt;
 			if (Sgn != 0.f && (P.X - StopX) * Sgn >= 0.f) { R.ZAtX = P.Z; R.AtX = V2(P); return R; }

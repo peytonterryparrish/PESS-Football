@@ -165,7 +165,7 @@ void APFPlayerController::PlayerTick(float Dt)
 	{
 		float Mx = -1.f, My = -1.f;
 		if (GetMousePosition(Mx, My)) { N.Mouse = FVector2D(Mx, My); N.bMouse = (N.Mouse - Prev.Mouse).SizeSquared() > 4.f; }
-		N.pClick = WasInputKeyJustPressed(EKeys::LeftMouseButton); N.pRClick = WasInputKeyJustPressed(EKeys::RightMouseButton);
+		N.pClick = WasInputKeyJustPressed(EKeys::LeftMouseButton); N.bLMB = IsInputKeyDown(EKeys::LeftMouseButton); N.rClick = WasInputKeyJustReleased(EKeys::LeftMouseButton); N.pRClick = WasInputKeyJustPressed(EKeys::RightMouseButton);
 		N.Wheel = (WasInputKeyJustPressed(EKeys::MouseScrollDown) ? 1 : 0) - (WasInputKeyJustPressed(EKeys::MouseScrollUp) ? 1 : 0);
 		N.pEsc = WasInputKeyJustPressed(EKeys::Escape); N.pBackspace = WasInputKeyJustPressed(EKeys::BackSpace); N.pEnter = WasInputKeyJustPressed(EKeys::Enter);
 		const bool bShift = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);

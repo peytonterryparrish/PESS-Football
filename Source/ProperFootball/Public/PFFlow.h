@@ -174,6 +174,9 @@ public:
 	void CStadiumLine(UCanvas* C, const FPFMatch& M);
 	void Hot(float X, float Y, float W, float H, int32* S, int32 Idx, TCHAR Key = 'A') { Hots.Add({ FBox2D(FVector2D(X, Y), FVector2D(X + W, Y + H)), S, Idx, Key }); }
 	TArray<FPFHot> Hots;
+	float TeamTestT = -1.f;   // v0.14 -pfteamtest
+	void PutTex(const FString& K, UTexture2D* T) { TexCache.Add(K, T); }   // v0.14: a picture made in code, drawn by name
+	bool HasTex(const FString& K) const { return TexCache.Contains(K); }
 	FVector2D MouseU = FVector2D(-1, -1); float MouseShow = 0.f; bool bPadLast = false;
 	const TArray<FPFVenue>& Venues();
 	FString VenueScene(int32 Venue, int32 Light, int32 Wx);           // Light: 0 day 1 evening 2 floodlights
