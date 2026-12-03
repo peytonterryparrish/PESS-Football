@@ -122,6 +122,7 @@ void UPFFlow::Begin(UWorld* World)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfattacktest"))) { PFAttackTests(); QuitAt = Time + 0.5f; return; }   // v0.10: attacking runs and the cross bar
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfpasstest"))) { PFPassTests(); QuitAt = Time + 0.5f; return; }   // v0.9.8: only the pad passing tests
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfteamtest"))) { if (UPFNation* Na = UPFNation::Get(this)) { Go(EPFScreen::Nation); Na->Enter(false); Na->TestFill(); Na->Screen = EPFNScreen::Team; Na->Sel = 0; TeamTestT = 0.f; } return; }   // v0.14: the 3D team screen by pad and mouse
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfanimtest"))) { PFAnimTests(); QuitAt = Time + 0.5f; return; }   // v0.14.1
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfballtest"))) { PFBallTests(); QuitAt = Time + 0.5f; return; }   // v0.14: ball physics and pass error
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfsetpiecetest"))) { PFSetPieceTests(); QuitAt = Time + 0.5f; return; }   // v0.10: the pad's set pieces (PFSetPiece.cpp)
 	int32 TestSeasons = 0;

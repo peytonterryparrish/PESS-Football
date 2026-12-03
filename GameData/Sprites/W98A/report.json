@@ -1,0 +1,22 @@
+{
+ "player": {
+  "drawings": 5411,
+  "atlas": [
+   8192,
+   4096
+  ],
+  "used_h": 3698,
+  "frames": 11288,
+  "anims": 102
+ },
+ "keeper": {
+  "drawings": 1007,
+  "atlas": [
+   8192,
+   1024
+  ],
+  "used_h": 708,
+  "frames": 2362,
+  "anims": 161
+ }
+}

@@ -20,6 +20,10 @@ struct FPFFrame
 	// v0.10.3 (play test S08): sprite pixels the drawn feet sit above the pivot in a locomotion frame (the referee's
 	// run frames were baked up to 16 px high); Draw lowers the frame by this much so the feet meet the shadow
 	int8 Lift = 0;
+	// v0.14.1 the owner's approved takes (W98A): each frame is its own rectangle of the atlas (Px, texels), placed Off texels
+	// from the feet (top-left of the rectangle as shown, flips included)
+	bool bRect = false;
+	FVector2D Off = FVector2D::ZeroVector, Px = FVector2D::ZeroVector;
 };
 
 // v0.9.9: an approved animation (Tools/pipeline/build_anim_atlas.py): frames "<anim>_fNN", played at Dt a frame,
@@ -37,6 +41,7 @@ struct FPFAnim
 	TSet<int32> OkSlots;
 	TArray<int32> EvAt;
 	TArray<int32> OffAt;
+	int32 Ground[3] = { -1, -1, -1 };   // v0.14.1: a dive's take-off, landing and last frames (W98A: found from the drawings)
 };
 
 struct FPFSpriteSet
@@ -50,6 +55,8 @@ struct FPFSpriteSet
 	float Texels = 1.f;           // v0.12: atlas texels per old sprite pixel (the man is 64 * Texels tall); > 1 = the owner's hi-res art
 	bool bStatic = false;         // v0.12: one still pose, no approved animation yet: drawn as it is, never turned, tilted or posed
 	bool bKitKeyed = false;       // kit pixels carry key colours that the sprite material recolours
+	bool bTakes = false;          // v0.14.1 (W98A): every action's "_NN" takes are its variety, even beside a plain name
+	bool bRects = false;          // v0.14.1 (W98A): frames are rectangles placed from the feet (FPFFrame::bRect)
 	TArray<uint8> Raw; int32 RawW = 0, RawH = 0;   // v0.10.3: officials keep their decoded atlas (the referee's change kit)
 	TMap<FName, FPFFrame> Frames; // "dir/pose"
 	TSet<FName> Poses;

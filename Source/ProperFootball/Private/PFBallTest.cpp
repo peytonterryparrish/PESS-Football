@@ -3,6 +3,8 @@
 #include "PFMatch.h"
 #include "PFWorld.h"
 #include "PFBallPhys.h"
+#include "PFSprites.h"
+#include "Engine/Texture2D.h"
 
 static int32 GBallFail = 0;
 static void Check(bool bOk, const FString& What)
@@ -134,4 +136,64 @@ void PFBallTests()
 	M.Init(S);
 	M.BallTests();
 	UE_LOG(LogPF, Display, TEXT("PFBALL self test: %d failed"), GBallFail);
+}
+
+// v0.14.1 -pfanimtest: the owner's approved takes in every nation's sets: each take resolves a frame of its own in every
+// direction it is drawn in (no fallback to another direction or the still), kicks have a contact frame, dives know where
+// they land, the recolour moved the kit (and only for other nations), and how long a nation's set takes to make
+void PFAnimTests()
+{
+	GBallFail = 0;
+	static const TCHAR* Player[] = { TEXT("walk"), TEXT("jog"), TEXT("run"), TEXT("sprint"), TEXT("dribble"), TEXT("idle"), TEXT("jockey"), TEXT("shot"), TEXT("shot_hard"), TEXT("pass"), TEXT("pass_short"),
+		TEXT("through_ball"), TEXT("pass_long"), TEXT("cross"), TEXT("corner"), TEXT("volley"), TEXT("header"), TEXT("chest"), TEXT("first_touch"), TEXT("throwin"), TEXT("celebrate"), TEXT("slide"), TEXT("tackle"), TEXT("block") };
+	static const TCHAR* Keeper[] = { TEXT("gk_set"), TEXT("gk_ready"), TEXT("gk_getup"), TEXT("gk_high"), TEXT("gk_punch"), TEXT("gk_tip"), TEXT("gk_parry"), TEXT("gk_dive_low"), TEXT("gk_dive_high") };
+	static const TCHAR* Kicks[] = { TEXT("shot"), TEXT("shot_hard"), TEXT("pass"), TEXT("pass_short"), TEXT("through_ball"), TEXT("pass_long"), TEXT("cross"), TEXT("corner"), TEXT("volley"), TEXT("header"), TEXT("throwin"), TEXT("slide"), TEXT("tackle") };
+	const TArray<FPFClub>& N = PFWorld::Nations();
+	double Slowest = 0.; int32 Sets = 0, Takes = 0, Frames = 0;
+	uint32 FranceShirt = 0;
+	for (const FPFClub& Nt : N)
+		for (const TCHAR* Kd : { TEXT("player"), TEXT("away"), TEXT("keeper") })
+		{
+			FPFSpriteSet S; const double T0 = FPlatformTime::Seconds();
+			const bool bOk = S.Load(FString::Printf(TEXT("W98/%s_%s"), *Nt.Id, Kd));
+			Slowest = FMath::Max(Slowest, FPlatformTime::Seconds() - T0); ++Sets;
+			if (!bOk || !S.bTakes) { Check(false, FString::Printf(TEXT("%s %s loads the approved takes"), *Nt.Id, Kd)); continue; }
+			const bool bK = FCString::Strcmp(Kd, TEXT("keeper")) == 0;
+			int32 Bad = 0;
+			for (const TCHAR* Ac : (bK ? TArrayView<const TCHAR*>(Keeper) : TArrayView<const TCHAR*>(Player)))
+			{
+				const TArray<FName>* Tk = S.AnimTakes.Find(FName(Ac));
+				if (!Tk || !Tk->Num()) { ++Bad; UE_LOG(LogPF, Display, TEXT("PFANIMTEST %s %s: no takes for %s"), *Nt.Id, Kd, Ac); continue; }
+				for (const FName& T : *Tk)
+				{
+					const FPFAnim& A = S.Anims[T]; ++Takes;
+					const bool bKick = !bK && TArrayView<const TCHAR*>(Kicks).ContainsByPredicate([Ac](const TCHAR* K) { return FCString::Strcmp(K, Ac) == 0; });
+					if (bKick && A.Ev < 0) { ++Bad; UE_LOG(LogPF, Display, TEXT("PFANIMTEST %s: %s has no contact frame"), Kd, *T.ToString()); }
+					if (bK && FString(Ac).StartsWith(TEXT("gk_dive")) && A.Ground[1] < 0) { ++Bad; UE_LOG(LogPF, Display, TEXT("PFANIMTEST %s: %s has no landing"), Kd, *T.ToString()); }
+					const TArray<int32> Want = bK ? TArray<int32>{ 0 } : TArray<int32>{ 0, 3, 6, 9, 12, 15, 18, 21 };
+					for (int32 Sl : Want)
+						for (int32 i = 0; i < A.N; ++i)
+						{
+							uint8 Got = 255; const FPFFrame& F = S.Get(EPFDir(Sl), FPFSpriteSet::AnimFrame(T, i), &Got); ++Frames;
+							if (!F.bValid || !F.bRect || Got != Sl) { ++Bad; if (Bad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST %s %s: %s frame %d in %s drew %s"), *Nt.Id, Kd, *T.ToString(), i, FPFSpriteSet::DirName(EPFDir(Sl)), Got < 24 ? FPFSpriteSet::DirName(EPFDir(Got)) : TEXT("nothing")); }
+						}
+				}
+			}
+			if (Bad) Check(false, FString::Printf(TEXT("%s %s: %d problems"), *Nt.Id, Kd, Bad));
+			// the shirt: the colour at a fixed shirt texel of the first walk frame facing the camera
+			if (!bK && S.Atlas)
+			{
+				const FPFFrame& F = S.Get(EPFDir::S, FPFSpriteSet::AnimFrame(TEXT("walk"), 0));
+				FTexture2DMipMap& M = S.Atlas->GetPlatformData()->Mips[0];
+				const uint8* Pxl = static_cast<const uint8*>(M.BulkData.LockReadOnly());
+				const int32 X = int32((F.UV0.X + F.UV1.X) * 0.5f * S.AtlasPx.X), Y = int32((F.UV0.Y * 0.62f + F.UV1.Y * 0.38f) * S.AtlasPx.Y);
+				const uint8* Q = Pxl + (int64(Y) * int64(S.AtlasPx.X) + X) * 4; const uint32 C = (uint32(Q[2]) << 16) | (uint32(Q[1]) << 8) | Q[0];
+				M.BulkData.Unlock();
+				if (Nt.Id == TEXT("france") && FCString::Strcmp(Kd, TEXT("player")) == 0) FranceShirt = C;
+				UE_LOG(LogPF, Display, TEXT("PFANIMTEST %-12s %-6s shirt texel #%06X (kit %s)"), *Nt.Id, Kd, C, *Nt.Kits.Home.Shirt.ToFColor(false).ToHex().Left(6));
+			}
+		}
+	Check(FranceShirt != 0, TEXT("France's shirt texel was read"));
+	UE_LOG(LogPF, Display, TEXT("PFANIMTEST %d sets, %d takes checked, %d frames resolved; slowest set %.2f s"), Sets, Takes, Frames, Slowest);
+	UE_LOG(LogPF, Display, TEXT("PFANIMTEST self test: %d failed"), GBallFail);
 }

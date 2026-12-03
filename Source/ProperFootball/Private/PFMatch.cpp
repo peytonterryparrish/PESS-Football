@@ -4059,6 +4059,7 @@ void FPFMatch::Possession(float Dt)
 	const int32 PrevTeam = Ball.LastTeam;
 	// v0.9.8: a through ball met in stride - his first touch knocks it on and he keeps going (no stop to control it)
 	if (bMeantFor && Ball.LastKind == int32(EPFKick::Through) && Pl.Vel.Size() > 3.f) { Pl.CarryT = 0.45f; Pl.CarryDir = SafeN(Pl.Vel); }
+	if (!Pl.bKeeper && BallSpeed > 3.f) Pl.TouchT = 0.8f;   // v0.14.1: the approved first touch plays as he takes it (PFPresent)
 	Ball.Owner = Best; Ball.LastTouch = Best; Ball.LastTeam = Pl.Team; Ball.LastKind = 0; Ball.Guide = -1;
 	Ball.Vel *= bAssisted ? 0.f : 0.3f;   // an assisted pass is killed dead at his feet
 	bKeeperHands = false;
@@ -4356,7 +4357,7 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 			if (AS && !bOldAnims) if (const FPFAnim* A = AS->Anims.Find(TEXT("gk_ready"))) return FPFSpriteSet::AnimFrame(TEXT("gk_ready"), int32(Tm / FMath::Max(0.05f, A->Dt)) % A->N);
 			return TEXT("gk_ready");
 		}
-		if (AS && !bOldAnims) if (const FPFAnim* A = AS->Anims.Find(TEXT("idle"))) return FPFSpriteSet::AnimFrame(TEXT("idle"), int32(Tm / FMath::Max(0.05f, A->Dt)) % A->N);
+		if (AS && !bOldAnims) { FName Tk; if (const FPFAnim* A = AS->FindAnim(TEXT("idle"), Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, int32(Tm / FMath::Max(0.05f, A->Dt)) % A->N); }   // v0.14.1: each man his own idle
 		// v0.9.2 (owner: idle players "twerking out ... stuttering ... shaking"): a calm stance - the breathing frame
 		// only briefly every few seconds, not every 0.8 s
 		return FMath::Fmod(Pl.Index * 0.73f + MatchClock * 60.f, 4.5f) < 3.6f ? FName(TEXT("idle")) : FName(TEXT("idle_breathe"));
@@ -4393,10 +4394,11 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 			if (Pl.LocoBand >= 2 && AS->DirOff(Nm, WantSlot(Pl, *AS)) > 15) Nm = TEXT("run");
 			// v0.11.4: the approved jog (a steady pace off the ball) and the burst into a sprint
 			FName Tk;
-			if (Pl.LocoBand == 1 && Pl.bJog) if (const FPFAnim* A = AS->FindAnim(TEXT("jog"), Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Min(A->N - 1, int32(Ph * A->N)));
+			// v0.14.1: the owner's relaxed jog (jog_easy, the first take) for two men in three, the other approved jog for the rest
+			if (Pl.LocoBand == 1 && Pl.bJog) if (const FPFAnim* A = AS->FindAnim(TEXT("jog"), AS->bTakes ? (Pl.Index % 3 == 2 ? 1 : 0) : Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Min(A->N - 1, int32(Ph * A->N)));
 			if (Pl.LocoBand == 2 && Pl.BandT < 0.45f) if (const FPFAnim* A = AS->FindAnim(TEXT("burst"), Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Clamp(3 + int32(Pl.BandT / 0.45f * (A->N - 3)), 0, A->N - 1));
 		}
-		if (const FPFAnim* A = AS->Anims.Find(Nm)) return FPFSpriteSet::AnimFrame(Nm, FMath::Min(A->N - 1, int32(Ph * A->N)));
+		{ FName Tk; if (const FPFAnim* A = AS->FindAnim(Nm, Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Min(A->N - 1, int32(Ph * A->N))); }   // v0.14.1: several takes vary by man
 	}
 	if (S < 2.2f)
 	{
@@ -5014,6 +5016,17 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (!bArt) return FCanvasTileItem(At, Mid->GetRenderProxy(), Size, A, B);
 			FCanvasTileItem I(At, Set.Atlas->GetResource(), Size, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; return I;
 		};
+		// v0.14.1: a frame of the owner's approved takes is its own rectangle placed from the feet; bMir mirrors it about them
+		auto TileF = [&](const FPFFrame& Fr, bool bMir)
+		{
+			FVector2D A = Fr.UV0, B = Fr.UV1;
+			if (!Fr.bRect) { if (bMir != Fr.bFlip) Swap(A.X, B.X); return Tile(Pos, A, B); }
+			FVector2D Off = Fr.Off; bool bFl = Fr.bFlip;
+			if (bMir) { Off.X = -(Off.X + Fr.Px.X); bFl = !bFl; }
+			if (bFl) Swap(A.X, B.X);
+			FCanvasTileItem I(FVector2D(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS)), Set.Atlas->GetResource(), Fr.Px * SpS, A, B, FLinearColor::White);
+			I.BlendMode = SE_BLEND_Translucent; return I;
+		};
 		FVector2D UV0 = F.UV0, UV1 = F.UV1;
 		if (F.bFlip) Swap(UV0.X, UV1.X);
 		if (It.Kind == 0 && !Set.bStatic && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (Pose.ToString().StartsWith(TEXT("gk_dive_")) || Pose.ToString().StartsWith(TEXT("gk_getup")) || Pose.ToString().StartsWith(TEXT("gk_smother"))) && Pose.ToString().Contains(TEXT("_f")))
@@ -5024,9 +5037,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (DF.bValid)
 			{
 				const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0;
-				FVector2D U0 = DF.UV0, U1 = DF.UV1;
-				if (bRight != DF.bFlip) Swap(U0.X, U1.X);
-				FCanvasTileItem DT = Tile(Pos, U0, U1);
+				FCanvasTileItem DT = TileF(DF, bRight);
 				C->DrawItem(DT);
 				if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos, bRight, false);
 				continue;
@@ -5106,7 +5117,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			}
 		}
 		if (bHolds && bAway) HeldBall(Set, DrawDir, Pose, Pos, false, true);
-		FCanvasTileItem T = Tile(Pos, UV0, UV1);
+		FCanvasTileItem T = F.bRect ? TileF(F, false) : Tile(Pos, UV0, UV1);
 		C->DrawItem(T);
 		if (bHolds && !bAway) HeldBall(Set, DrawDir, Pose, Pos, false, false);
 		// the card in the referee's raised hand

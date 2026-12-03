@@ -10,7 +10,7 @@ Arcade football in the summer of 1998, in Unreal Engine 5.8: 32 nations, a close
 
 The ball follows real football physics: it skids, then rolls and always stops; how far it goes follows how hard it was struck; rain makes the pitch slick and snow heavy. A poor passer's ball arrives short, long or off line, and his team-mate has to move to meet it.
 
-Player figures are the owner's 1998 sprites. They stand still on purpose: each animation goes into the match only when the owner has approved it.
+Player figures are the owner's 1998 sprites, animated with the 137 takes the owner approved: walking, jogging, running, sprinting, dribbling, every kind of pass and shot, headers, volleys, tackles, throw-ins, celebrations and a keeper's whole repertoire of dives and saves, in eight directions. They are drawn in the France kit and recoloured to each nation's kit when a match loads (`-pfstill` shows the old still figures).
 
 ## Running it
 
@@ -24,6 +24,8 @@ bash Tools/ue/run_game.sh -pfnationtest -nullrhi   # headless: packs, odds, squa
 bash Tools/ue/run_game.sh -pfedittest -pfedits=<empty folder>   # the edit layer: edit, save, reload, export, reset, import, bad files
 bash Tools/ue/run_game.sh -pfcuptest     # 400 whole cups
 bash Tools/ue/run_game.sh -pfballtest    # ball physics against the study's numbers, and the pass error spread
+bash Tools/ue/run_game.sh -pfanimtest    # every approved take in every nation's sets, all directions
+python -I Tools/coupe/build_anims.py     # the approved takes (ArtWork/wc98/approved) into the match atlases
 python Tools/wc98/ui/squad_mockups.py <dir>   # the 15 mock-ups of the 3D team screen
 bash Tools/ue/run_game.sh -pfmenushots   # a screenshot of every screen (-pfmenuonly=a,b for some)
 python Tools/wc98/ui/build_ui98.py       # the 1998 interface kit from the owner's sheets (portraits.py: the stickers' faces; catalog.py: what became of every sheet)

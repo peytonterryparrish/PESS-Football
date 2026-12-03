@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.14.1: the owner's 137 approved animations in the match
+
+The figures move. All 137 takes the owner marked Best on the billboard are in the match, and nothing else:
+- **Each player:** walk, jog, run, sprint, dribble, stand, the ready stance, shots, passes, crosses, volleys, headers, chest control, first touches, slide and standing tackles, throw-ins and celebrations.
+- **The keeper:** his set position, high catches, punches, tips over the bar, parries, and short, low, medium, high, long and dramatic dives to both sides, with his get-up.
+
+How they play:
+- **Directions:** every outfield take plays in all eight directions. Kicks and tackles are drawn for each direction, so he always strikes with his right foot.
+- **Contact:** the ball leaves on the drawing where the boot, head or hands strike.
+- **Dives:** they go to the side the ball is on, and the landing is found from the drawings.
+- **The owner's picks:** the relaxed walk replaces the old walk, and the relaxed jog is the jog for two players in three. A hard shot is struck with the lean-and-hop takes.
+- **Variety:** where an action has several takes, each man has his own.
+
+**Every nation's kit.** The takes are drawn in the France kit and recoloured to each nation's home kit, change kit and keeper kit when the match loads (about a second per side). An edited kit recolours them too. Striped and checked shirts show their main colour.
+
+**Tested:** the new animation test (`-pfanimtest`) passed with 0 failed. It loads every nation's home, change and keeper sets (96 sets) and resolves every take's frames in each direction it is drawn in: 9,856 takes and 624,384 frames, with no fallback to another direction. Kicks have their contact frame, dives their landing, and the kits come out in each nation's colours, change kits included. Matches were watched in the editor build and the packaged game, keeper dives captured on both sides. The ball, team-screen, editor, set-piece and feel tests passed, and 20 simulated matches had none stuck. Not checked: every take frame by frame on screen (the test checks the data, the screenshots show a sample), or a real controller.
+
 ## v0.14.0: real ball physics, passes that can go wrong, team management in 3D, and the game in English
 
 **The ball.** A study of real football physics, by the Fable adviser, is now the match's ball (`PFBallPhys.h`):

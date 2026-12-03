@@ -139,6 +139,7 @@ struct FPFPlayer
 	// v0.10.2 (round 3 picks): which approved kick take a clip draws (pass_short, pass_long, through_ball, cross, corner;
 	// chosen on the clip's first tick, kept through the follow-through; "-" = the clip's own), and the turn-back
 	EPFKick KickKind = EPFKick::None; FName KickAnim;
+	float TouchT = 0.f;   // v0.14.1: a first touch being drawn (s left)
 	float TurnT = 0.f; FVector2D TurnRef = FVector2D(1, 0), TurnFrom = FVector2D(1, 0);
 	bool bRestAdded = false;
 	// v0.11.4: bOneHand: this dive is at full stretch (or beaten), so it is drawn one-handed and pushes the ball wide, never
@@ -632,4 +633,5 @@ private:
 
 // v0.10 -pfsetpiecetest: the pad's set pieces (PFSetPiece.cpp), PFSETPIECE lines in the log
 void PFSetPieceTests();
-void PFBallTests();   // v0.14: -pfballtest, the ball physics and the pass error spread (PFBallTest.cpp)
+void PFBallTests();
+void PFAnimTests();   // v0.14.1: -pfanimtest, the owner's approved takes in every nation's sets (PFBallTest.cpp)   // v0.14: -pfballtest, the ball physics and the pass error spread (PFBallTest.cpp)

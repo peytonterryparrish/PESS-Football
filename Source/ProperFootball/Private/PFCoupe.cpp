@@ -27,7 +27,7 @@ FLinearColor PFKitCol(const FLinearColor& K, float A) { FLinearColor C = FLinear
 
 static const FString& PFVersion()
 {
-	static const FString V = []() { FString S = TEXT("0.14.0"); GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), S, GGameIni); return TEXT("V") + S; }();
+	static const FString V = []() { FString S = TEXT("0.14.1"); GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), S, GGameIni); return TEXT("V") + S; }();
 	return V;
 }
 

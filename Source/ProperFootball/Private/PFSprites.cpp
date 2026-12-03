@@ -2,6 +2,77 @@
 #include "PFWorld.h"
 #include "PFCore.h"
 #include "Engine/Texture2D.h"
+#include "PFEdit.h"
+#include "Misc/Paths.h"
+
+namespace
+{
+	// v0.14.1: the owner's approved takes are drawn in the France kit (Tools/coupe/build_anims.py); each nation's colours come
+	// from the export's kit maps (GameData/Sprites/W98A/kitmaps.json): every pixel near a France kit colour (RGB distance up
+	// to 40) moves by that colour's offset, skin and hair never. An edited kit then takes each colour's part (shirt, trim,
+	// shorts, socks) from the nation's shipped kit.
+	FColor HexC(const FString& H) { const FColor C = FColor::FromHex(H); return FColor(C.R, C.G, C.B); }
+	bool Skin(int32 R, int32 G, int32 B)
+	{
+		const int32 Mx = FMath::Max3(R, G, B), Mn = FMath::Min3(R, G, B); const float Ch = (Mx - Mn) / 255.f, L = (Mx + Mn) / 510.f;
+		if (Ch <= 0.1f || L >= 0.8f) return false;
+		float H = 0.f; const float D = float(Mx - Mn);
+		if (Mx == R) H = 60.f * FMath::Fmod((G - B) / D + 6.f, 6.f); else if (Mx == G) H = 60.f * ((B - R) / D + 2.f); else H = 60.f * ((R - G) / D + 4.f);
+		return H >= 12.f && H <= 45.f;
+	}
+	void RecolourTakes(TArray<uint8>& Px, const FString& Nation, const FString& Kind)
+	{
+		static TSharedPtr<FJsonObject> KM = PF::LoadJson(TEXT("GameData/Sprites/W98A/kitmaps.json"));
+		if (!KM.IsValid() || Nation == TEXT("france") && !PFEdit::KitEdited(Nation, Kind == TEXT("away")) && Kind != TEXT("away")) return;
+		const TSharedPtr<FJsonObject>* NJ; const TSharedPtr<FJsonObject>* MJ;
+		if (!KM->TryGetObjectField(Nation, NJ) || !(*NJ)->TryGetObjectField(Kind == TEXT("keeper") ? TEXT("keeper") : Kind == TEXT("away") ? TEXT("away") : TEXT("player"), MJ)) return;
+		TArray<TPair<FColor, FColor>> Map;
+		for (const auto& KV : (*MJ)->Values) Map.Add({ HexC(FString(*KV.Key)), HexC(KV.Value->AsString()) });
+		// an edited kit: each colour's part of the shipped kit, moved to the edited part's colour at the same brightness
+		if (Kind != TEXT("keeper") && PFEdit::KitEdited(Nation, Kind == TEXT("away")))
+		{
+			static TMap<FString, FPFKitSet> Shipped;
+			if (!Shipped.Num()) if (TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/Nations/nations.json")))
+				for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("items")))
+				{
+					FPFClub N; N.Id = V->AsObject()->GetStringField(TEXT("id")); const TSharedPtr<FJsonObject>& K = V->AsObject()->GetObjectField(TEXT("kits"));
+					auto Kit = [&K](const TCHAR* Nm, FPFKit& O) { const TSharedPtr<FJsonObject>& X = K->GetObjectField(Nm); PFWorld::ParseHex(X->GetStringField(TEXT("shirt")), O.Shirt); PFWorld::ParseHex(X->GetStringField(TEXT("trim")), O.Trim); PFWorld::ParseHex(X->GetStringField(TEXT("shorts")), O.Shorts); PFWorld::ParseHex(X->GetStringField(TEXT("socks")), O.Socks); };
+					FPFKitSet S; Kit(TEXT("home"), S.Home); Kit(TEXT("away"), S.Away); Shipped.Add(N.Id, S);
+				}
+			const FPFKitSet* S0 = Shipped.Find(Nation); const FPFClub* Nw = PFWorld::FindNation(Nation);
+			if (S0 && Nw)
+			{
+				const FPFKit& A = Kind == TEXT("away") ? S0->Away : S0->Home; const FPFKit& B = Kind == TEXT("away") ? Nw->Kits.Away : Nw->Kits.Home;
+				const FLinearColor Fa[4] = { A.Shirt, A.Trim, A.Shorts, A.Socks }, Fb[4] = { B.Shirt, B.Trim, B.Shorts, B.Socks };
+				for (TPair<FColor, FColor>& M : Map)
+				{
+					const FLinearColor C(M.Value.R / 255.f, M.Value.G / 255.f, M.Value.B / 255.f);
+					int32 Bi = 0; float Bd = 1e9f;
+					for (int32 i = 0; i < 4; ++i) { const float D = FMath::Abs(C.R - Fa[i].R) + FMath::Abs(C.G - Fa[i].G) + FMath::Abs(C.B - Fa[i].B); if (D < Bd) { Bd = D; Bi = i; } }
+					const float La = FMath::Max(0.05f, Fa[Bi].GetLuminance()), K = FMath::Clamp(C.GetLuminance() / La, 0.3f, 1.4f);
+					const FLinearColor O = Fb[Bi] * K;
+					M.Value = FColor(uint8(FMath::Clamp(O.R, 0.f, 1.f) * 255.f), uint8(FMath::Clamp(O.G, 0.f, 1.f) * 255.f), uint8(FMath::Clamp(O.B, 0.f, 1.f) * 255.f));
+				}
+			}
+		}
+		TMap<uint32, uint32> Cache; Cache.Reserve(8192);
+		for (int64 i = 0; i < Px.Num(); i += 4)
+		{
+			if (Px[i + 3] == 0) continue;
+			const uint32 K = (uint32(Px[i + 2]) << 16) | (uint32(Px[i + 1]) << 8) | Px[i];
+			if (const uint32* Hit = Cache.Find(K)) { Px[i + 2] = uint8(*Hit >> 16); Px[i + 1] = uint8(*Hit >> 8); Px[i] = uint8(*Hit); continue; }
+			int32 R = Px[i + 2], G = Px[i + 1], B = Px[i];
+			if (!Skin(R, G, B))
+			{
+				int32 Bd = 41; const TPair<FColor, FColor>* Bm = nullptr;
+				for (const TPair<FColor, FColor>& M : Map) { const int32 D = FMath::Abs(R - M.Key.R) + FMath::Abs(G - M.Key.G) + FMath::Abs(B - M.Key.B); if (D < Bd) { Bd = D; Bm = &M; } }
+				if (Bm) { R = FMath::Clamp(R + Bm->Value.R - Bm->Key.R, 0, 255); G = FMath::Clamp(G + Bm->Value.G - Bm->Key.G, 0, 255); B = FMath::Clamp(B + Bm->Value.B - Bm->Key.B, 0, 255); }
+			}
+			const uint32 V = (uint32(R) << 16) | (uint32(G) << 8) | uint32(B); Cache.Add(K, V);
+			Px[i + 2] = uint8(R); Px[i + 1] = uint8(G); Px[i] = uint8(B);
+		}
+	}
+}
 
 const TCHAR* FPFSpriteSet::DirName(EPFDir D)
 {
@@ -21,7 +92,21 @@ int32 FPFSpriteSet::SlotOf(const FString& Name)
 bool FPFSpriteSet::Load(const FString& InId)
 {
 	Id = InId;
-	TSharedPtr<FJsonObject> J = PF::LoadJson(FString::Printf(TEXT("GameData/Sprites/%s.json"), *Id));
+	// v0.14.1: a nation's match figure plays the owner's approved takes (W98A), recoloured to its kit; -pfstill keeps the
+	// v0.12 still pose
+	FString JsonRel = FString::Printf(TEXT("GameData/Sprites/%s.json"), *Id), TakeNation, TakeKind;
+	if (InId.StartsWith(TEXT("W98/")) && !FParse::Param(FCommandLine::Get(), TEXT("pfstill")) && InId.Mid(4).Split(TEXT("_"), &TakeNation, &TakeKind, ESearchCase::IgnoreCase, ESearchDir::FromEnd))
+	{
+		const FString Rel = FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), TakeKind == TEXT("keeper") ? TEXT("keeper") : TEXT("player"));
+		if (FPaths::FileExists(PF::DataPath(Rel))) JsonRel = Rel; else TakeNation.Empty();
+	}
+	else TakeNation.Empty();
+	// a nation's recoloured set is kept for the next match (the last six; each is a 128 MB atlas): a match reuses it
+	static TMap<FString, FPFSpriteSet> Made; static TArray<FString> MadeOrder;
+	if (!TakeNation.IsEmpty()) if (const FPFSpriteSet* Hit = Made.Find(InId)) { *this = *Hit; MadeOrder.Remove(InId); MadeOrder.Add(InId); return true; }
+	static TMap<FString, TSharedPtr<FJsonObject>> JsonCache;   // the takes' manifests are big: read once
+	TSharedPtr<FJsonObject> J = TakeNation.IsEmpty() ? PF::LoadJson(JsonRel) : nullptr;
+	if (!TakeNation.IsEmpty()) { if (TSharedPtr<FJsonObject>* Hit = JsonCache.Find(JsonRel)) J = *Hit; else { J = PF::LoadJson(JsonRel); JsonCache.Add(JsonRel, J); } }
 	if (!J.IsValid()) return false;
 	Kind = J->GetStringField(TEXT("kind"));
 	Cell = J->GetIntegerField(TEXT("cell"));
@@ -32,10 +117,23 @@ bool FPFSpriteSet::Load(const FString& InId)
 	AtlasPx = FVector2D(Sz[0]->AsNumber(), Sz[1]->AsNumber());
 	// kit-keyed atlases must keep raw 8-bit codes, so they load as linear textures; the material decodes sRGB itself
 	TArray<uint8> Px; int32 PxW = 0, PxH = 0;
-	if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), Px, PxW, PxH)) return false;
-	if (InId.StartsWith(TEXT("W98/"))) { FString Nt, Kd; if (InId.Mid(4).Split(TEXT("_"), &Nt, &Kd, ESearchCase::IgnoreCase, ESearchDir::FromEnd)) PFWorld::RecolourFigure(Px, PxW, PxH, Nt, Kd); }   // v0.13: an edited kit
+	if (!TakeNation.IsEmpty())
+	{
+		// the France atlas decoded once, then this nation's copy recoloured
+		struct FRaw { TArray<uint8> Px; int32 W = 0, H = 0; };
+		static TMap<FString, FRaw> RawCache;
+		FRaw* R = RawCache.Find(JsonRel);
+		if (!R) { FRaw N; if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), N.Px, N.W, N.H)) return false; R = &RawCache.Add(JsonRel, MoveTemp(N)); }
+		Px = R->Px; PxW = R->W; PxH = R->H;
+		const double T0 = FPlatformTime::Seconds();
+		RecolourTakes(Px, TakeNation, TakeKind);
+		UE_LOG(LogPF, Log, TEXT("PF takes %s %s: recoloured in %.2f s"), *TakeNation, *TakeKind, FPlatformTime::Seconds() - T0);
+	}
+	else if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), Px, PxW, PxH)) return false;
+	if (InId.StartsWith(TEXT("W98/")) && TakeNation.IsEmpty()) { FString Nt, Kd; if (InId.Mid(4).Split(TEXT("_"), &Nt, &Kd, ESearchCase::IgnoreCase, ESearchDir::FromEnd)) PFWorld::RecolourFigure(Px, PxW, PxH, Nt, Kd); }   // v0.13: an edited kit
 	double Tx = 1.; if (J->TryGetNumberField(TEXT("texels"), Tx)) Texels = FMath::Max(0.25f, float(Tx));
 	J->TryGetBoolField(TEXT("static"), bStatic);
+	J->TryGetBoolField(TEXT("takes"), bTakes); J->TryGetBoolField(TEXT("rects"), bRects);
 	Atlas = PF::MakeTexture(Px, PxW, PxH, !bKitKeyed, Texels > 1.01f, Texels > 1.01f);
 	if (!Atlas) return false;
 	const TSharedPtr<FJsonObject>& F = J->GetObjectField(TEXT("frames"));
@@ -44,6 +142,16 @@ bool FPFSpriteSet::Load(const FString& InId)
 		const FString Key = *KV.Key;
 		const TArray<TSharedPtr<FJsonValue>>& A = KV.Value->AsArray();
 		FPFFrame Fr;
+		if (bRects && A.Num() >= 7)
+		{
+			// v0.14.1: [x, y, flip, w, h, offset x, offset y] in atlas pixels
+			const double X = A[0]->AsNumber(), Y = A[1]->AsNumber(), Wd = A[3]->AsNumber(), Hd = A[4]->AsNumber();
+			Fr.UV0 = FVector2D(X / AtlasPx.X, Y / AtlasPx.Y); Fr.UV1 = FVector2D((X + Wd) / AtlasPx.X, (Y + Hd) / AtlasPx.Y);
+			Fr.bFlip = A[2]->AsNumber() > 0.5; Fr.bValid = true; Fr.bRect = true; Fr.Px = FVector2D(Wd, Hd); Fr.Off = FVector2D(A[5]->AsNumber(), A[6]->AsNumber());
+			Frames.Add(FName(*KV.Key), Fr);
+			FString Dir, Pose; if (FString(*KV.Key).Split(TEXT("/"), &Dir, &Pose)) Poses.Add(FName(*Pose));
+			continue;
+		}
 		const double X = A[0]->AsNumber() * Cell, Y = A[1]->AsNumber() * Cell;
 		Fr.UV0 = FVector2D(X / AtlasPx.X, Y / AtlasPx.Y);
 		Fr.UV1 = FVector2D((X + Cell) / AtlasPx.X, (Y + Cell) / AtlasPx.Y);
@@ -110,13 +218,15 @@ bool FPFSpriteSet::Load(const FString& InId)
 			const TArray<TSharedPtr<FJsonValue>>* OK;
 			if (O->TryGetArrayField(TEXT("dirs_ok"), OK))
 				for (const TSharedPtr<FJsonValue>& V : *OK) { const int32 Sl = SlotOf(V->AsString()); if (Sl >= 0) A.OkSlots.Add(Sl); }
+			const TArray<TSharedPtr<FJsonValue>>* Gr;
+			if (O->TryGetArrayField(TEXT("ground"), Gr) && Gr->Num() >= 3) for (int32 g = 0; g < 3; ++g) A.Ground[g] = FMath::Clamp(int32((*Gr)[g]->AsNumber()), 0, FMath::Max(0, A.N - 1));
 			if (A.N > 0) Anims.Add(FName(*KV.Key), A);
 		}
 	for (const auto& KV : Anims)
 	{
 		// "header_02" with no plain "header": a take of the action "header"
 		FString K = KV.Key.ToString(), Base, Num;
-		if (K.Split(TEXT("_"), &Base, &Num, ESearchCase::IgnoreCase, ESearchDir::FromEnd) && Num.Len() == 2 && Num.IsNumeric() && (Id == TEXT("P01") || Id == TEXT("PK1") || !Anims.Contains(FName(*Base))))
+		if (K.Split(TEXT("_"), &Base, &Num, ESearchCase::IgnoreCase, ESearchDir::FromEnd) && Num.Len() == 2 && Num.IsNumeric() && (Id == TEXT("P01") || Id == TEXT("PK1") || bTakes || !Anims.Contains(FName(*Base))))
 			AnimTakes.FindOrAdd(FName(*Base)).Add(KV.Key);
 	}
 	for (auto& KV : AnimTakes) KV.Value.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
@@ -167,6 +277,11 @@ bool FPFSpriteSet::Load(const FString& InId)
 		}
 	}
 	UE_LOG(LogPF, Log, TEXT("PF sprite set %s: %d frames, %d poses, %d hand anchors, %d-direction art, %d approved animations"), *Id, Frames.Num(), Poses.Num(), Hands.Num(), DirStep < 40.f ? 12 : 8, Anims.Num());
+	if (!TakeNation.IsEmpty() && Atlas)
+	{
+		Atlas->AddToRoot(); Made.Add(InId, *this); MadeOrder.Add(InId);
+		while (MadeOrder.Num() > 6) { if (FPFSpriteSet* Old = Made.Find(MadeOrder[0])) { if (Old->Atlas) Old->Atlas->RemoveFromRoot(); Made.Remove(MadeOrder[0]); } MadeOrder.RemoveAt(0); }
+	}
 	return true;
 }
 

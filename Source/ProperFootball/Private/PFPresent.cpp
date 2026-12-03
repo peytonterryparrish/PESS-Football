@@ -85,9 +85,16 @@ namespace PFPresentNS
 	static const FGround Grounds[] = {
 		{ TEXT("gk_dive_low"), 1, 8, 12 }, { TEXT("gk_dive_high_00"), 3, 10, 13 }, { TEXT("gk_dive_high_07"), 3, 9, 13 },
 		{ TEXT("gk_dive_high_08"), 2, 10, 13 }, { TEXT("gk_dive_high_12"), 2, 10, 13 }, { TEXT("fall"), 0, 4, 8 } };
-	const FGround* FindGround(FName Anim, const FString& SetId)
+	const FGround* FindGround(FName Anim, const FPFSpriteSet& S)
 	{
-		if (SetId == TEXT("PK1")) for (const FGround& G : GroundsPK1) if (Anim == FName(G.Anim)) return &G;
+		if (S.Id == TEXT("PK1")) for (const FGround& G : GroundsPK1) if (Anim == FName(G.Anim)) return &G;
+		// v0.14.1: the owner's approved dives carry their own take-off, landing and last frames (Tools/coupe/build_anims.py)
+		if (S.bTakes) if (const FPFAnim* A = S.Anims.Find(Anim)) if (A->Ground[1] >= 0)
+		{
+			static FGround G[8]; static int32 Gi = 0; FGround& R = G[Gi++ & 7];
+			R.Anim = nullptr; R.Start = A->Ground[0]; R.Land = A->Ground[1]; R.GetUp = FMath::Max(A->Ground[1] + 1, A->Ground[2]);
+			return &R;
+		}
 		for (const FGround& G : Grounds) if (Anim == FName(G.Anim)) return &G;
 		return nullptr;
 	}
@@ -251,7 +258,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 			FName Take;
 			const FPFAnim* A = bDive && Pl.bOneHand ? S.FindAnim(Pl.Clip.ToString().Contains(TEXT("high")) ? TEXT("gk_dive_one_high") : TEXT("gk_dive_one_low"), Pl.Index + Pl.ActN, &Take) : nullptr;
 			if (!A) A = S.FindAnim(*AN, Seed, &Take);
-			const FGround* G = A ? FindGround(Take, S.Id) : nullptr;
+			const FGround* G = A ? FindGround(Take, S) : nullptr;
 			if (A && G)
 			{
 				const bool bHeld = bDive && Ball.Owner == Pl.Index && bKeeperHands;
@@ -334,6 +341,12 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 					if (!bDone) return Frame(Take, F);
 				}
 		}
+	// v0.14.1: the owner's approved first touch, from its contact as the ball reaches him
+	if (Pl.TouchT > 0.f && Ball.Owner == Pl.Index && Spd < 5.5f)
+	{
+		FName Tk;
+		if (const FPFAnim* A = S.FindAnim(TEXT("first_touch"), Pl.Index + Pl.ActN, &Tk)) return Frame(Tk, Spread(FMath::Max(0, S.EvFor(Tk, Slot)), A->N - 1, 1.f - Pl.TouchT / 0.8f));
+	}
 	// v0.10.2: turning back on himself at speed (the approved turn take, drawn from the way he was running: Draw)
 	if (Pl.TurnT > 0.f)
 	{
@@ -427,6 +440,7 @@ void FPFMatch::PresentTick(float Dt)
 		Pl.PrevSpeed = FMath::Max(S, Pl.PrevSpeed - Ds * 8.f);
 		// v0.10.2: a turn back on himself at pace (his facing swung past 120 degrees from where he was heading ~0.3 s ago)
 		Pl.TurnT = FMath::Max(0.f, Pl.TurnT - Ds);
+		Pl.TouchT = FMath::Max(0.f, Pl.TouchT - Ds);
 		if (Pl.Act != EPFAct::None || Ball.Owner == Pl.Index) Pl.TurnT = 0.f;
 		else if (Pl.TurnT <= 0.f && S > 3.f && FVector2D::DotProduct(Pl.Facing, Pl.TurnRef) < -0.5f && Sets.IsValidIndex(Pl.SpriteSet)
 			&& !bOldAnims && Sets[Pl.SpriteSet].FindAnim(TEXT("turn"), 0, nullptr))
@@ -1110,6 +1124,8 @@ FName FPFMatch::ChooseKickAnim(const FPFPlayer& Pl) const
 {
 	const FVector2D To = Pl.KickTarget >= 0 && P.IsValidIndex(Pl.KickTarget) ? P[Pl.KickTarget].Pos : Pl.KickAim;
 	const float Dist = FVector2D::Distance(To, Pl.Pos);
+	// v0.14.1 (owner: lean forward, strike, a little hop): a hard shot is struck with the hop takes
+	if (Pl.Clip == TEXT("shot")) return Pl.KickPower >= 0.78f ? TEXT("shot_hard") : TEXT("-");
 	if (Pl.Clip == TEXT("pass"))
 	{
 		if (Pl.KickKind == EPFKick::Through) return TEXT("through_ball");
