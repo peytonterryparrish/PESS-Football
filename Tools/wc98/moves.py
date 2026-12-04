@@ -385,3 +385,14 @@ CATS.update({
  "shoot_hop": (P, "Shoot (lean and hop)", kick_long, w_kick("a dancer leaning forward over his left foot and swinging his right leg powerfully straight through"),
                dict(kickopts([-24, -18, -12], [64, 72, 80], [86, 100, 114], [-6, 4, 12], [4, 12, 20]), app=[1, 2, 3], land=["right"], skip=[0, 1], bound=[.12, .18]), False, .065),
 })
+
+# ------------------------------------------------------------------------------------------------ keeper gaits (owner, 2026-12-03: "make the keepers walk and run")
+# Drawn facing east like the player gaits, in the keeper kit, so the engine can use all 8 directions (west ones are mirrors).
+GKARM = dict(el=[60, 75, 88], sb=[12, 18, 24], cross=[-6, 0, 6], twist=[6, 10, 14], roll=[1, 3, 5], bob=[.3, .5, .7], head=[-4, 0, 4], hb=[2, 4])
+CATS.update({
+ "gk_walk": (K, "Keeper walk", gaiter(12, air=0), w_gait("goalkeeper walking calmly, gloves held a little out from his sides"), gaitopts(.75, [.45, .55, .65], [0, 3, 6], [.28, .36, .44], [.36, .46], [12, 18, 24], [0], **GKARM), True, .1),
+ "gk_run": (K, "Keeper run", gaiter(12), w_gait("goalkeeper running, gloves pumping"), gaitopts(1.15, [.8, .95, 1.1], [4, 9, 14], [.8, 1.0, 1.2], [.75, .95, 1.15], [30, 42, 54], [.02, .05, .08], **GKARM), True, .07),
+})
+GAITS_K = {"gk_walk", "gk_run"}
+_facing0 = facing
+def facing(cat): return "east" if cat in GAITS_K else _facing0(cat)

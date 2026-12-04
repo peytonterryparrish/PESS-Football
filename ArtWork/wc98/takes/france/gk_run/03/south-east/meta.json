@@ -1,0 +1,35 @@
+{
+ "cat": "gk_run",
+ "role": "keeper",
+ "label": "Keeper run",
+ "take": 3,
+ "frames": 12,
+ "loop": true,
+ "dt": 0.07,
+ "hold": null,
+ "facing": "south-east",
+ "words": "man in gloves running, gloves pumping, smooth strides, upright posture, compact arms, alone on the grass, empty hands",
+ "opts": {
+  "stride": 0.8,
+  "lean": 4,
+  "knee": 1.2,
+  "heel": 0.75,
+  "arm": 54,
+  "air": 0.02,
+  "el": 60,
+  "sb": 12,
+  "cross": 6,
+  "twist": 10,
+  "roll": 5,
+  "bob": 0.3,
+  "head": -4,
+  "hb": 4,
+  "_hi": 1.15
+ },
+ "nearest": 0.08441294843970465,
+ "offset": [
+  1,
+  27
+ ],
+ "seed": 0
+}

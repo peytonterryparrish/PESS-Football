@@ -1,0 +1,35 @@
+{
+ "cat": "gk_walk",
+ "role": "keeper",
+ "label": "Keeper walk",
+ "take": 6,
+ "frames": 12,
+ "loop": true,
+ "dt": 0.1,
+ "hold": null,
+ "facing": "north",
+ "words": "man in gloves walking calmly, gloves held a little out from his sides, long reaching strides, upright posture, compact arms, alone on the grass, empty hands",
+ "opts": {
+  "stride": 0.65,
+  "lean": 3,
+  "knee": 0.28,
+  "heel": 0.46,
+  "arm": 24,
+  "air": 0,
+  "el": 88,
+  "sb": 24,
+  "cross": -6,
+  "twist": 14,
+  "roll": 5,
+  "bob": 0.3,
+  "head": -4,
+  "hb": 4,
+  "_hi": 0.75
+ },
+ "nearest": 0.054271944174228766,
+ "offset": [
+  1,
+  23
+ ],
+ "seed": 0
+}

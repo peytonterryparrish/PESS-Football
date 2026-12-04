@@ -1,0 +1,77 @@
+<title>Keeper Walk and Run</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: the Coupe 98 billboard, one keeper take per row, playing in all 8 directions on a strip of grass. */
+:root{--bg:#f4f5f9;--card:#ffffff;--fg:#141b33;--muted:#59617c;--line:#d3d8e6;--blue:#1f3d99;--red:#c8202f;--grass:#3f8142;--grass2:#387539;--chalk:#e9f3e9;--yes:#1c7a45;--best:#9a6a00;--on:#ffffff;
+--disp:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Inter',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1326;--card:#182040;--fg:#e9ecf7;--muted:#9aa4c4;--line:#2c365e;--blue:#8ba6ff;--red:#ff7180;--yes:#4fc583;--best:#edb73c;--on:#0e1326;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1326;--card:#182040;--fg:#e9ecf7;--muted:#9aa4c4;--line:#2c365e;--blue:#8ba6ff;--red:#ff7180;--yes:#4fc583;--best:#edb73c;--on:#0e1326;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.tri{height:10px;background:linear-gradient(90deg,#1f3d99 0 33.33%,#ffffff 33.33% 66.66%,#d8283c 66.66%)}
+.wrap{max-width:1320px;margin:0 auto;padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+h1,h2{font-family:var(--disp);margin:0;text-wrap:balance;text-transform:uppercase;line-height:1}
+h1{font-size:clamp(2.2rem,6vw,3.6rem)}h1 span{color:var(--red)}
+h2{font-size:2rem;color:var(--blue)}
+p{margin:0;max-width:70ch;color:var(--muted)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:3px solid var(--red);padding-block:10px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:.9rem}
+.bar select{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:4px 8px}
+button{font:inherit;cursor:pointer}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.t{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:4px;padding:3px 12px;font-family:var(--disp);font-size:1.1rem;text-transform:uppercase}
+.t.ok{border-color:var(--best);color:var(--best)}.t[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.list{display:grid;gap:12px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;min-width:0}
+.c.v-yes{border-color:var(--yes);box-shadow:0 0 0 1px var(--yes)}.c.v-best{border-color:var(--best);box-shadow:0 0 0 3px var(--best)}.c.v-no .pitch{opacity:.25}
+.pitch{background:repeating-linear-gradient(90deg,var(--grass) 0 40px,var(--grass2) 40px 80px);display:grid;grid-template-columns:repeat(8,1fr)}
+.pitch figure{margin:0;display:grid;justify-items:center;min-width:0;border-right:1px solid rgba(255,255,255,.12)}
+.pitch figure:last-child{border-right:0}
+.pitch canvas{display:block;width:100%;max-width:150px;height:auto;image-rendering:pixelated}
+.pitch figcaption{font-family:var(--disp);color:var(--chalk);font-size:.95rem;letter-spacing:.06em;padding-bottom:4px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:8px 12px;gap:6px 14px}
+.id{font-family:var(--disp);font-size:1.5rem;line-height:1;min-width:2ch}
+.nm{flex:1 1 260px;font-size:.82rem;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.vb{display:flex;gap:4px}.vb button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:4px;padding:4px 11px;font-size:.85rem}
+.vb .y[aria-pressed="true"]{background:var(--yes);border-color:var(--yes);color:var(--on)}.vb .n[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:var(--on)}.vb .b[aria-pressed="true"]{background:var(--best);border-color:var(--best);color:var(--on)}
+textarea{font:inherit;width:100%;box-sizing:border-box;min-height:74px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:10px}
+:is(button,select,textarea):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.st{color:var(--muted);font-size:.82rem}
+@media (max-width:720px){.pitch{grid-template-columns:repeat(4,1fr)}}
+</style>
+<div class="tri"></div>
+<div class="wrap">
+<header style="display:grid;gap:12px"><h1>Keeper <span>walk and run</span></h1>
+<p>New takes of the France keeper walking and running, for the match. Each row plays one take in all 8 directions, the way the engine will use it: west, north-west and south-west are mirror images. Every drawing was put through the same quality test as the outfield takes, and failures are not shown. Mark Best on the ones that should go into the game; nothing goes in without it.</p></header>
+<div class="bar"><div class="tabs" id="tabs"></div><b id="count"></b><span class="st" id="status">Connecting…</span>
+<label>Speed <select id="spd"><option value="1">Game speed</option><option value="0.5">Half speed</option><option value="0.25">Quarter speed</option></select></label></div>
+<main id="board" style="display:grid;gap:14px"><p>Loading takes…</p></main>
+</div>
+<script>
+const $=s=>document.querySelector(s),votes={},notes={},sheets={},live=new Set();let db=null,speed=1,DATA=[],cur=0,tmr;
+const tid=(a,n)=>a+"_"+String(n).padStart(2,"0"),OK=new Set(["yes","no","best"]);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// the 8 directions: [label, column in the sheet (east, north-east, north, south, south-east), mirrored]
+const FACE=[["E",0,0],["NE",1,0],["N",2,0],["NW",1,1],["W",0,1],["SW",4,1],["S",3,0],["SE",4,0]];
+const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?live.add(e.target):live.delete(e.target)),{rootMargin:"200px"});
+function pick(){const i=DATA.findIndex(d=>d.a===location.hash.slice(1));cur=i<0?0:i;show()}
+function show(){live.clear();io.disconnect();const d=DATA[cur];
+ if(!sheets[d.a]){sheets[d.a]=new Image();sheets[d.a].src="sheets/"+d.a+".png"}
+ $("#board").innerHTML=`<h2>${esc(d.label)}</h2><p>${d.takes.length} takes. They loop.</p><div class="list">${d.takes.map((t,r)=>`<div class="c" data-id="${tid(d.a,t.n)}"><div class="pitch">${FACE.map((f,q)=>`<figure><canvas width="${d.w}" height="${d.h}" data-r="${r}" data-q="${q}" aria-label="${esc(d.label)} take ${t.n}, facing ${f[0]}"></canvas><figcaption>${f[0]}</figcaption></figure>`).join("")}</div><div class="meta"><span class="id">${t.n}</span><span class="nm">${esc(t.nm)}</span><span class="vb"><button class="n" data-v="no">No</button><button class="y" data-v="yes">Yes</button><button class="b" data-v="best">Best</button></span></div></div>`).join("")}</div><label for="note"><b>Notes for ${esc(d.label)}</b></label><textarea id="note" placeholder="What to change or remake"></textarea>`;
+ $("#note").value=notes[d.a]||"";$("#note").addEventListener("input",e=>{const a=d.a,v=e.target.value;notes[a]=v;clearTimeout(tmr);tmr=setTimeout(()=>save("notes/"+a,{v,at:Date.now()}),700)});
+ document.querySelectorAll("canvas").forEach(c=>io.observe(c));paint()}
+async function save(p,v){if(!db)return;try{await db.doc(p).set(v);$("#status").textContent="Saved"}catch(e){$("#status").textContent="Not saved. Marks stay on this screen."}}
+function at(d,h,ms){const u=d.dt*1000/speed,T=h.reduce((a,b)=>a+b,0);let x=(ms/u)%T;for(let k=0;k<h.length;k++){x-=h[k];if(x<0)return k}return h.length-1}
+function tick(ms){const d=DATA[cur],im=sheets[d.a];if(im&&im.naturalWidth)for(const c of live){const t=d.takes[+c.dataset.r],[,col,mir]=FACE[+c.dataset.q],f=at(d,t.h[col],ms);if(c._f===f)continue;c._f=f;const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,d.w,d.h);if(mir)x.setTransform(-1,0,0,1,d.w,0);x.drawImage(im,(col*d.n+f)*d.w,+c.dataset.r*d.h,d.w,d.h,0,0,d.w,d.h)}requestAnimationFrame(tick)}
+function paint(){document.querySelectorAll(".c").forEach(el=>{const v=votes[el.dataset.id]||"";el.className="c"+(v?" v-"+v:"");el.querySelectorAll(".vb button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v)))});let b=0;
+ DATA.forEach((d,i)=>{const k=d.takes.filter(t=>votes[tid(d.a,t.n)]==="best").length;b+=k;const e=document.querySelector(`.t[data-a="${d.a}"]`);e.className="t"+(k?" ok":"");e.setAttribute("aria-pressed",String(i===cur))});$("#count").textContent=`${b} Best${b===1?"":"s"} marked`}
+document.addEventListener("click",e=>{const t=e.target.closest(".t");if(t){location.hash=t.dataset.a;return}
+ const b=e.target.closest(".vb button");if(!b)return;const id=b.closest(".c").dataset.id,v=votes[id]===b.dataset.v?"":b.dataset.v;votes[id]=v;paint();save("picks/"+id,{v,at:Date.now()})});
+$("#spd").addEventListener("change",e=>speed=+e.target.value);addEventListener("hashchange",pick);
+fetch("data.json").then(r=>r.json()).then(d=>{DATA=d;$("#tabs").innerHTML=DATA.map(x=>`<button class="t" data-a="${x.a}">${esc(x.label)}</button>`).join("");pick();requestAnimationFrame(tick)}).catch(()=>{$("#board").innerHTML="<p>The takes didn't load. Reload the page.</p>"});
+(async()=>{const t=setTimeout(()=>{$("#status").textContent="Marks stay on this screen only (no connection)."},10000);try{db=await window.claude?.use?.("db")}catch(e){}
+ if(!db){clearTimeout(t);$("#status").textContent="Marks stay on this screen only.";return}
+ const bad=()=>{clearTimeout(t);$("#status").textContent="Couldn't load saved marks."};
+ db.collection("picks").onSnapshot(s=>{clearTimeout(t);s.docs.forEach(d=>{const v=d.data().v;votes[d.id]=OK.has(v)?v:""});if(DATA.length)paint();$("#status").textContent="Marks save automatically"},bad);
+ db.collection("notes").onSnapshot(s=>{s.docs.forEach(d=>{notes[d.id]=String(d.data().v||"")});const n=$("#note");if(n&&document.activeElement!==n)n.value=notes[DATA[cur].a]||""},bad)})();
+</script>
