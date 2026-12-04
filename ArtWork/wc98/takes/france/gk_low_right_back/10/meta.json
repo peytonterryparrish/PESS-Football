@@ -1,0 +1,46 @@
+{
+ "cat": "gk_low_right_back",
+ "role": "keeper",
+ "label": "Low dive (from behind, to his right)",
+ "take": 10,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.6176807685367494,
+  1.752950038398239,
+  0.895958170791241,
+  0.5521840694063957,
+  0.5835436566960999,
+  0.5988948275323933,
+  0.6144831099622259,
+  0.7229267388206688,
+  1.0093846055322127,
+  1.326769824677223,
+  1.093142543336855,
+  1.4117126821056143,
+  1.8203689642040821,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves diving low along the grass to his right, shuffles across first, pushes off hard, both hands together at full stretch, lands stretched out on his side, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.09,
+  "roll": 80,
+  "hand": "both",
+  "step": 0.6,
+  "pre": "shuffle",
+  "end": "stretched",
+  "arch": 0,
+  "scissor": 0,
+  "tuck": 0,
+  "tw": 0,
+  "travel": 1.0
+ },
+ "nearest": "gk_low_right/02 (new, round 6)",
+ "offset": [
+  -45,
+  10
+ ],
+ "seed": 0
+}

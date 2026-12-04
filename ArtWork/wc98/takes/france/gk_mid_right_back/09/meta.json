@@ -1,0 +1,46 @@
+{
+ "cat": "gk_mid_right_back",
+ "role": "keeper",
+ "label": "Medium dive (from behind, to his right)",
+ "take": 9,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.8793348581403477,
+  1.2980426696653509,
+  0.9189394376771469,
+  0.6630109077010076,
+  0.7225193060899109,
+  0.8120817761181893,
+  1.0942509394976243,
+  1.265913283359251,
+  1.1476442084280922,
+  1.240216853626471,
+  0.9594740670047575,
+  1.077788216588333,
+  0.9207834761035176,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves diving at waist height to his right, shuffles across first, pushes off hard, both hands together at full stretch, heels kicked up behind, slides and comes up onto his knees, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.22,
+  "roll": 80,
+  "hand": "both",
+  "step": 1.0,
+  "pre": "shuffle",
+  "end": "knees",
+  "arch": 6,
+  "scissor": 0,
+  "tuck": 45,
+  "tw": 0,
+  "travel": 0.75
+ },
+ "nearest": "gk_mid_right/00 (new, round 6)",
+ "offset": [
+  -51,
+  12
+ ],
+ "seed": 0
+}

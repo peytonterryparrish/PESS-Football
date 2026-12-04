@@ -1,0 +1,46 @@
+{
+ "cat": "gk_long_right_back",
+ "role": "keeper",
+ "label": "Long extension dive (from behind, to his right)",
+ "take": 13,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.0598287544517644,
+  1.1360097970867422,
+  0.7017394974243336,
+  0.9216037736798817,
+  1.0764791805745948,
+  1.3515491669796704,
+  1.510511200696799,
+  1.2090075938342837,
+  1.0583246508872648,
+  1.0059239133355131,
+  0.9375432297923467,
+  1.0942203660849987,
+  0.937258875171807,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves at full horizontal extension, a long flight to his right, one quick step, pushes off hard, the nearer hand stretched as high as possible, lands and springs up onto one knee, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.4,
+  "roll": 72,
+  "hand": "near_high",
+  "step": 1.4,
+  "pre": "none",
+  "end": "spring",
+  "arch": 0,
+  "scissor": 0,
+  "tuck": 0,
+  "tw": 0,
+  "travel": 1.1
+ },
+ "nearest": "gk_long_right/05 (new, round 6)",
+ "offset": [
+  -51,
+  10
+ ],
+ "seed": 0
+}

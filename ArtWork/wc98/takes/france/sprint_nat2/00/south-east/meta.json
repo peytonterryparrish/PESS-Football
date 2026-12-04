@@ -1,0 +1,36 @@
+{
+ "cat": "sprint_nat2",
+ "role": "player",
+ "label": "Sprint (natural), less lunge, arms across the chest",
+ "take": 0,
+ "frames": 12,
+ "loop": true,
+ "dt": 0.055,
+ "hold": null,
+ "facing": "south-east",
+ "words": "sprinting fast, upright sprinter's form, knees driving up high in front, each foot landing under his hips, heels tucking up quickly under him, leaning slightly into each step, elbows bent and tucked in close to his sides, hands swinging forward and across the front of his chest, a strong rhythmic arm drive, natural human running form like a real athlete, relaxed shoulders, loose open hands, alone on the grass, empty hands",
+ "opts": {
+  "stride": 1.1,
+  "lean": 8,
+  "knee": 1.5,
+  "heel": 1.45,
+  "arm": 58,
+  "air": 0.07,
+  "el": 90,
+  "sb": -6,
+  "cross": 18,
+  "twist": 12,
+  "roll": 3,
+  "bob": 0.35,
+  "head": 0,
+  "hb": 2,
+  "_hi": 1.45,
+  "open": 4
+ },
+ "nearest": 0.03792469765714411,
+ "offset": [
+  1,
+  24
+ ],
+ "seed": 0
+}

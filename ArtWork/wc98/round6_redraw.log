@@ -1,0 +1,19 @@
+gk_long_right_back/08 new drawing {'ghost': [4], 'ragged': [5, 6]}
+gk_mid_right_back/14 new drawing passes
+run_nat2/00/south new drawing {'noshoe': [1, 5, 7, 11]}
+run_nat2/01/south new drawing passes
+run_nat2/03/south new drawing {'noshoe': [1, 5, 7, 11]}
+run_nat2/04/south kept the first drawing {'noshoe': [0, 1, 4, 6, 10]}
+run_nat2/05/south new drawing {'noshoe': [0, 1, 4, 6, 7, 10]}
+run_nat2/07/south new drawing {'noshoe': [1, 5, 7, 11]}
+run_nat2/07/south-east new drawing passes
+run_nat2/08/south new drawing {'noshoe': [0, 1, 4, 5, 6, 7, 11]}
+run_nat2/09/south new drawing passes
+run_nat2/10/south new drawing {'noshoe': [1, 5, 7, 11]}
+run_nat2/11/south new drawing passes
+sprint_nat2/03/south new drawing {'ghost': [0, 5, 6]}
+sprint_nat2/04/south new drawing {'ghost': [11], 'noshoe': [0, 1, 4, 5, 6, 7, 10]}
+sprint_nat2/05/south new drawing {'ghost': [11], 'noshoe': [0, 1, 4, 5, 6, 7, 10]}
+sprint_nat2/05/south-east new drawing passes
+sprint_nat2/07/south-east new drawing passes
+sprint_nat2/11/south new drawing {'noshoe': [0, 4, 6, 10]}

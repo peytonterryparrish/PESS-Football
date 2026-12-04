@@ -1,0 +1,46 @@
+{
+ "cat": "gk_short_right_back",
+ "role": "keeper",
+ "label": "Short extension dive (from behind, to his right)",
+ "take": 10,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.065,
+ "hold": [
+  1.5618097669618036,
+  0.9649060645152581,
+  0.8161909823189255,
+  0.7950502894916509,
+  0.7096784961045062,
+  0.7874305335432856,
+  1.284573302171828,
+  1.2564267066029577,
+  0.9103564317002597,
+  1.5091116843495644,
+  1.3389902609510358,
+  1.003054493305262,
+  1.0624209879836624,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves in a short sharp reaction to his right, one quick step, pushes off hard, both hands scooping low, heels kicked up behind, lands stretched out on his side, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.03,
+  "roll": 84,
+  "hand": "scoop",
+  "step": 0.35,
+  "pre": "none",
+  "end": "stretched",
+  "arch": 0,
+  "scissor": 0.25,
+  "tuck": 45,
+  "tw": 0,
+  "travel": 0.4
+ },
+ "nearest": "gk_short_right/02 (new, round 6)",
+ "offset": [
+  -43,
+  10
+ ],
+ "seed": 0
+}

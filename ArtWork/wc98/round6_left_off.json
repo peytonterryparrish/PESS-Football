@@ -1,0 +1,13 @@
+{
+ "gk_long_right_back/08": {
+  "north-east": {
+   "ghost": [
+    4
+   ],
+   "ragged": [
+    5,
+    6
+   ]
+  }
+ }
+}

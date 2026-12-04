@@ -1,0 +1,1626 @@
+{
+"run_nat2/00": {
+"skip": [],
+"ok": true,
+"fade": 10,
+"bad": {}
+},
+"run_nat2/00/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/00/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/00/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/00/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+5,
+7,
+11
+]
+},
+"accepted": "noshoe: the back foot is hidden behind the front shin when he runs toward the viewer"
+},
+"run_nat2/00/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/01": {
+"skip": [],
+"ok": true,
+"fade": 10,
+"bad": {}
+},
+"run_nat2/01/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/01/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/01/north-west": {
+"skip": [],
+"ok": true,
+"fade": 24,
+"bad": {}
+},
+"run_nat2/01/south": {
+"skip": [
+5,
+10
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+],
+"noshoe": [
+0,
+10
+]
+}
+},
+"run_nat2/01/south-east": {
+"skip": [
+0,
+2
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+0
+],
+"noshoe": [
+2
+]
+}
+},
+"run_nat2/02": {
+"skip": [],
+"ok": true,
+"fade": 22,
+"bad": {}
+},
+"run_nat2/02/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/02/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/02/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/02/south": {
+"skip": [
+7
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+7
+]
+}
+},
+"run_nat2/02/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/03": {
+"skip": [],
+"ok": true,
+"fade": 35,
+"bad": {}
+},
+"run_nat2/03/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/03/north": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"run_nat2/03/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/03/south": {
+"skip": [],
+"ok": true,
+"fade": 6,
+"bad": {
+"noshoe": [
+1,
+5,
+7,
+11
+]
+},
+"accepted": "noshoe: the back foot is hidden behind the front shin when he runs toward the viewer"
+},
+"run_nat2/03/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/04": {
+"skip": [],
+"ok": true,
+"fade": 10,
+"bad": {}
+},
+"run_nat2/04/north-east": {
+"skip": [],
+"ok": true,
+"fade": 10,
+"bad": {}
+},
+"run_nat2/04/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/04/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/04/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+0,
+4,
+6,
+10
+]
+},
+"accepted": "noshoe: the back foot is hidden behind the front shin when he runs toward the viewer"
+},
+"run_nat2/04/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/05": {
+"skip": [],
+"ok": true,
+"fade": 14,
+"bad": {}
+},
+"run_nat2/05/north-east": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 8,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"run_nat2/05/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/05/north-west": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"run_nat2/05/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+0,
+1,
+4,
+6,
+7,
+10
+]
+},
+"accepted": "noshoe: the back foot is hidden behind the front shin when he runs toward the viewer"
+},
+"run_nat2/05/south-east": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+11
+]
+}
+},
+"run_nat2/06": {
+"skip": [],
+"ok": true,
+"fade": 26,
+"bad": {}
+},
+"run_nat2/06/north-east": {
+"skip": [],
+"ok": true,
+"fade": 28,
+"bad": {}
+},
+"run_nat2/06/north": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"run_nat2/06/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/06/south": {
+"skip": [
+7
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+7
+]
+}
+},
+"run_nat2/06/south-east": {
+"skip": [
+0
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+0
+]
+}
+},
+"run_nat2/07": {
+"skip": [
+3,
+9
+],
+"ok": true,
+"fade": 64,
+"bad": {
+"ragged": [
+3,
+9
+]
+}
+},
+"run_nat2/07/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/07/north": {
+"skip": [],
+"ok": true,
+"fade": 10,
+"bad": {}
+},
+"run_nat2/07/north-west": {
+"skip": [],
+"ok": true,
+"fade": 15,
+"bad": {}
+},
+"run_nat2/07/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+5,
+7,
+11
+]
+},
+"accepted": "noshoe: the back foot is hidden behind the front shin when he runs toward the viewer"
+},
+"run_nat2/07/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/08": {
+"skip": [],
+"ok": true,
+"fade": 47,
+"bad": {}
+},
+"run_nat2/08/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/08/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/08/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/08/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+0,
+1,
+4,
+5,
+6,
+7,
+11
+]
+},
+"accepted": "noshoe: the back foot is hidden behind the front shin when he runs toward the viewer"
+},
+"run_nat2/08/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/09": {
+"skip": [
+3
+],
+"ok": true,
+"fade": 18,
+"bad": {
+"ragged": [
+3
+]
+}
+},
+"run_nat2/09/north-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"run_nat2/09/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/09/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/09/south": {
+"skip": [
+7
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+7
+]
+}
+},
+"run_nat2/09/south-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"run_nat2/10": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 20,
+"bad": {
+"ragged": [
+9
+]
+}
+},
+"run_nat2/10/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/10/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/10/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/10/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+5,
+7,
+11
+]
+},
+"accepted": "noshoe: the back foot is hidden behind the front shin when he runs toward the viewer"
+},
+"run_nat2/10/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/11": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/11/north-east": {
+"skip": [],
+"ok": true,
+"fade": 34,
+"bad": {}
+},
+"run_nat2/11/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/11/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat2/11/south": {
+"skip": [
+5,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+5,
+11
+]
+}
+},
+"run_nat2/11/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/00": {
+"skip": [],
+"ok": true,
+"fade": 88,
+"bad": {}
+},
+"sprint_nat2/00/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/00/north": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"sprint_nat2/00/north-west": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"sprint_nat2/00/south": {
+"skip": [
+7,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+11
+],
+"noshoe": [
+7
+]
+}
+},
+"sprint_nat2/00/south-east": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 8,
+"bad": {
+"ghost": [
+11
+]
+}
+},
+"sprint_nat2/01": {
+"skip": [],
+"ok": true,
+"fade": 84,
+"bad": {}
+},
+"sprint_nat2/01/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/01/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/01/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/01/south": {
+"skip": [
+5,
+10
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+],
+"noshoe": [
+10
+]
+}
+},
+"sprint_nat2/01/south-east": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+11
+]
+}
+},
+"sprint_nat2/02": {
+"skip": [],
+"ok": true,
+"fade": 20,
+"bad": {}
+},
+"sprint_nat2/02/north-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"sprint_nat2/02/north": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+9
+]
+}
+},
+"sprint_nat2/02/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/02/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/02/south-east": {
+"skip": [],
+"ok": true,
+"fade": 13,
+"bad": {}
+},
+"sprint_nat2/03": {
+"skip": [],
+"ok": true,
+"fade": 16,
+"bad": {}
+},
+"sprint_nat2/03/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/03/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/03/north-west": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"sprint_nat2/03/south": {
+"skip": [
+0,
+5,
+6
+],
+"ok": false,
+"fade": 0,
+"bad": {
+"ghost": [
+0,
+5,
+6
+]
+}
+},
+"sprint_nat2/03/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/04": {
+"skip": [
+2
+],
+"ok": true,
+"fade": 77,
+"bad": {
+"noshoe": [
+2
+]
+}
+},
+"sprint_nat2/04/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/04/north": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+9
+]
+}
+},
+"sprint_nat2/04/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/04/south": {
+"skip": [
+4,
+5,
+6,
+7,
+10,
+11
+],
+"ok": false,
+"fade": 0,
+"bad": {
+"ghost": [
+11
+],
+"noshoe": [
+0,
+1,
+4,
+5,
+6,
+7,
+10
+]
+}
+},
+"sprint_nat2/04/south-east": {
+"skip": [
+1
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+1
+]
+}
+},
+"sprint_nat2/05": {
+"skip": [],
+"ok": true,
+"fade": 47,
+"bad": {}
+},
+"sprint_nat2/05/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/05/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/05/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/05/south": {
+"skip": [
+4,
+5,
+6,
+7,
+10,
+11
+],
+"ok": false,
+"fade": 18,
+"bad": {
+"ghost": [
+11
+],
+"noshoe": [
+0,
+1,
+4,
+5,
+6,
+7,
+10
+]
+}
+},
+"sprint_nat2/05/south-east": {
+"skip": [
+1
+],
+"ok": true,
+"fade": 6,
+"bad": {
+"ghost": [
+1
+]
+}
+},
+"sprint_nat2/06": {
+"skip": [
+2
+],
+"ok": true,
+"fade": 51,
+"bad": {
+"noshoe": [
+2
+]
+}
+},
+"sprint_nat2/06/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/06/north": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"sprint_nat2/06/north-west": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+9
+]
+}
+},
+"sprint_nat2/06/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1
+]
+}
+},
+"sprint_nat2/06/south-east": {
+"skip": [
+9,
+11
+],
+"ok": true,
+"fade": 6,
+"bad": {
+"ghost": [
+9,
+11
+]
+}
+},
+"sprint_nat2/07": {
+"skip": [],
+"ok": true,
+"fade": 26,
+"bad": {}
+},
+"sprint_nat2/07/north-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"sprint_nat2/07/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/07/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/07/south": {
+"skip": [
+7,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+11
+],
+"noshoe": [
+1,
+7
+]
+}
+},
+"sprint_nat2/07/south-east": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+11
+]
+}
+},
+"sprint_nat2/08": {
+"skip": [],
+"ok": true,
+"fade": 28,
+"bad": {}
+},
+"sprint_nat2/08/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/08/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/08/north-west": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+9
+]
+}
+},
+"sprint_nat2/08/south": {
+"skip": [
+0,
+7
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+0
+],
+"noshoe": [
+1,
+7
+]
+}
+},
+"sprint_nat2/08/south-east": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+11
+]
+}
+},
+"sprint_nat2/09": {
+"skip": [],
+"ok": true,
+"fade": 56,
+"bad": {}
+},
+"sprint_nat2/09/north-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"sprint_nat2/09/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/09/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1
+]
+}
+},
+"sprint_nat2/09/south": {
+"skip": [
+5,
+7,
+10
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+],
+"noshoe": [
+7,
+10
+]
+}
+},
+"sprint_nat2/09/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/10": {
+"skip": [],
+"ok": true,
+"fade": 37,
+"bad": {}
+},
+"sprint_nat2/10/north-east": {
+"skip": [],
+"ok": true,
+"fade": 15,
+"bad": {}
+},
+"sprint_nat2/10/north": {
+"skip": [],
+"ok": true,
+"fade": 10,
+"bad": {}
+},
+"sprint_nat2/10/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/10/south": {
+"skip": [
+7,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+11
+],
+"noshoe": [
+1,
+7
+]
+}
+},
+"sprint_nat2/10/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/11": {
+"skip": [],
+"ok": true,
+"fade": 55,
+"bad": {}
+},
+"sprint_nat2/11/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/11/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat2/11/north-west": {
+"skip": [],
+"ok": true,
+"fade": 10,
+"bad": {}
+},
+"sprint_nat2/11/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+0,
+4,
+6,
+10
+]
+},
+"accepted": "noshoe: the back foot is hidden behind the front shin when he runs toward the viewer"
+},
+"sprint_nat2/11/south-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"gk_long_right_back/08": {
+"skip": [
+4,
+5,
+6
+],
+"ok": false,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+5,
+6
+]
+}
+},
+"gk_long_right_back/09": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_long_right_back/10": {
+"skip": [
+3,
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+],
+"ragged": [
+4
+]
+}
+},
+"gk_long_right_back/11": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_long_right_back/12": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 16,
+"bad": {
+"ragged": [
+9
+]
+}
+},
+"gk_long_right_back/13": {
+"skip": [
+3,
+9
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+3
+],
+"ragged": [
+9
+]
+}
+},
+"gk_long_right_back/14": {
+"skip": [
+5,
+6
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5,
+6
+]
+}
+},
+"gk_long_right_back/15": {
+"skip": [
+4,
+5,
+8
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4,
+5
+],
+"ragged": [
+8
+]
+}
+},
+"gk_long_right_back/16": {
+"skip": [
+4,
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4,
+5
+]
+}
+},
+"gk_long_right_back/17": {
+"skip": [
+3,
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+],
+"ragged": [
+9
+]
+}
+},
+"gk_low_right_back/08": {
+"skip": [
+4,
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+9
+]
+}
+},
+"gk_low_right_back/09": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_low_right_back/10": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_low_right_back/11": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_low_right_back/12": {
+"skip": [
+3,
+4,
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+],
+"ragged": [
+4,
+9
+]
+}
+},
+"gk_low_right_back/13": {
+"skip": [
+5,
+8
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+],
+"ragged": [
+8
+]
+}
+},
+"gk_mid_right_back/09": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_mid_right_back/10": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_mid_right_back/11": {
+"skip": [
+4,
+7
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+7
+]
+}
+},
+"gk_mid_right_back/12": {
+"skip": [
+3,
+4,
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+],
+"ragged": [
+4,
+9
+]
+}
+},
+"gk_mid_right_back/13": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_mid_right_back/14": {
+"skip": [
+3,
+4,
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3,
+4
+],
+"ragged": [
+9
+]
+}
+},
+"gk_short_right_back/08": {
+"skip": [
+3,
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+],
+"ragged": [
+9
+]
+}
+},
+"gk_short_right_back/09": {
+"skip": [
+4,
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4,
+5
+]
+}
+},
+"gk_short_right_back/10": {
+"skip": [
+3
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+]
+}
+},
+"gk_short_right_back/11": {
+"skip": [
+3,
+4
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+3,
+4
+]
+}
+},
+"gk_short_right_back/12": {
+"skip": [
+3,
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+],
+"ragged": [
+9
+]
+}
+},
+"gk_short_right_back/13": {
+"skip": [
+4,
+7,
+8
+],
+"ok": true,
+"fade": 6,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+7,
+8
+]
+}
+}
+}

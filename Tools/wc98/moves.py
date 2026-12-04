@@ -524,3 +524,46 @@ def face_words(cat, face, words):
     if face.startswith("north"): return "seen from behind at an angle, his back and the number %s toward the viewer, moving away from the viewer, " % num + words
     if face == "south": return "seen from the front, chest and face toward the viewer, " + words
     return words
+
+# ------------------------------------------------------------------------------------------------ round 6 (owner's notes on the round 5 board, 2026-12-04), drawn by Tools/wc98/round6.py
+# run_nat 03 (Best): "the N, S, SW, NW, NE and SE run the arms need to go across chest, not flair outwards"
+# sprint_nat 00 (Best): "a little too lunge looking, feet shouldnt go back too far, N and S run the arms flair out too much, the arms need to flow in
+#   front of the chest, not out and away from the chest. try again"
+# gk_long_right_back (no Best): "need to be better, more realistic and no limbs breaking"; low 05 "elbow looks broken"; mid 08 and short 02 "could be better"
+# Arms: hands cross in front of the chest (cross 14..26 with no outward sb), elbows stay bent (open 0..4: the back arm no longer straightens out).
+# Sprint: a shorter stride (the push-off leg reaches less far behind), less lean, high knees in front and quick tucked heels.
+ARMS6 = "elbows bent and tucked in close to his sides, hands swinging forward and across the front of his chest"
+def w_gait6(kind, legs):
+    def f(v): return ", ".join([kind, legs, "tall upright posture" if v["lean"] < 7 else "leaning slightly into each step", ARMS6,
+                                "a relaxed easy arm swing" if v["arm"] < 46 else "a strong rhythmic arm drive", NATURAL])
+    return f
+CATS.update({
+ "run_nat2": (P, "Run (natural), arms across the chest", gaiter(12), w_gait6("running", "smooth natural strides, each foot landing under his hips"),
+              gaitopts(1.1, [.9, .95, 1.0], [4, 6, 8], [.9, 1.0, 1.1], [1.05, 1.15, 1.25], [38, 44, 50], [.06, .08],
+                       el=[88, 96, 104], sb=[-6, -2], cross=[14, 20, 26], open=[0, 4], twist=[10, 13, 16], roll=[2, 3], bob=[.35, .45], head=[0, 3], hb=[2, 3]), True, .065),
+ "sprint_nat2": (P, "Sprint (natural), less lunge, arms across the chest", gaiter(12),
+                 w_gait6("sprinting fast", "upright sprinter's form, knees driving up high in front, each foot landing under his hips, heels tucking up quickly under him"),
+                 gaitopts(1.45, [1.0, 1.1, 1.2], [6, 8, 10], [1.35, 1.5, 1.65], [1.3, 1.45], [52, 58, 64], [.07, .09],
+                          el=[84, 90, 96], sb=[-6, -2], cross=[12, 18, 24], open=[0, 4], twist=[9, 12], roll=[2, 3], bob=[.35, .45], head=[0, 3], hb=[2]), True, .055),
+})
+R5.update({"run_nat2": R5["run_nat"], "sprint_nat2": R5["sprint_nat"]})
+
+# the dives from behind: more takes after the round 5 ones (their numbers never move), built only from untwisted options: no scissor legs, no body
+# twist, no arched back, no arm flung back behind him, no landing twisted on his back
+REAL = "realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, "
+_DIVE_CALM = dict(scissor=[0, .25], tw=[0], arch=[0, 6], end=["curl", "stretched", "spring", "knees"], pre=["none", "shuffle"])
+REAL_MORE = {"gk_long_right_back": ("gk_long_right", 10, dict(_DIVE_CALM, hand=["both", "near", "near_high"])),
+             "gk_low_right_back": ("gk_low_right", 6, dict(_DIVE_CALM, hand=["both_low", "near_low", "scoop", "both"])),
+             "gk_mid_right_back": ("gk_mid_right", 6, dict(_DIVE_CALM, hand=["both", "near", "palms"])),
+             "gk_short_right_back": ("gk_short_right", 6, dict(_DIVE_CALM, hand=["scoop", "palms", "near", "hug"], pre=["none", "hop"]))}
+for _b, (_s, _n, _o) in REAL_MORE.items():
+    _c0 = CATS[_s]; CATS["_real_" + _b] = (K, _c0[1], _c0[2], _c0[3], dict(_c0[4], **_o), False, _c0[6])
+_back5 = back_takes
+def back_takes(cat):
+    out = _back5(cat)
+    if cat in REAL_MORE:
+        seen = [o for _f, _w, o, _s in out]; s, n, _o = REAL_MORE[cat]; k = 0
+        for fr, w, o, _far in _takes0("_real_" + cat, 3 * n):
+            if k >= n: break
+            if o not in seen: out.append((fr, BACK_WORDS + REAL + w, o, "%s/%02d (new, round 6)" % (s, k))); seen.append(o); k += 1
+    return out
