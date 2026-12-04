@@ -1,0 +1,25 @@
+{
+ "cat": "gkick_idle",
+ "role": "keeper",
+ "label": "Goal kick 2: idle, hand up",
+ "take": 9,
+ "frames": 12,
+ "loop": true,
+ "dt": 0.12,
+ "hold": null,
+ "facing": "north",
+ "words": "seen from behind, his back and the number 1 toward the viewer the whole time, his face is never seen, man in gloves standing and waiting, right hand raised beside his head, palm open, other arm held a little out, standing calmly, alone on the grass, empty hands",
+ "opts": {
+  "hand": "right bent",
+  "other": "low",
+  "sway": 0.3,
+  "lean": 4,
+  "look": 0
+ },
+ "nearest": 0.04436078996547954,
+ "offset": [
+  5,
+  30
+ ],
+ "seed": 0
+}

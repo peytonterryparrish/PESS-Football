@@ -1,0 +1,46 @@
+{
+ "cat": "gk_parry_right_back",
+ "role": "keeper",
+ "label": "Parry (from behind, to his right)",
+ "take": 6,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.9399114699277136,
+  1.3557406076931358,
+  0.9000164897987282,
+  0.6749899924596887,
+  0.8672400766205692,
+  0.976011988594081,
+  1.171179736460994,
+  1.4121616676969282,
+  0.8892299228376643,
+  0.650769331270892,
+  1.0834521983066914,
+  1.0902746634120142,
+  0.9890218549208996,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, man in gloves parrying with a strong right hand to his right, shuffles across first, pushes off hard, one hand reaching, the other arm flung back behind him, legs split and twisted like scissors, lands twisted on his back, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.34,
+  "roll": 60,
+  "hand": "trail",
+  "step": 1.3,
+  "pre": "shuffle",
+  "end": "back",
+  "arch": 0,
+  "scissor": 1.1,
+  "tuck": 0,
+  "tw": -18,
+  "travel": 1.0
+ },
+ "nearest": "gk_parry_right/03 (new)",
+ "offset": [
+  -48,
+  7
+ ],
+ "seed": 0
+}

@@ -1,0 +1,40 @@
+{
+ "cat": "gkick_runup",
+ "role": "keeper",
+ "label": "Goal kick 3: run-up",
+ "take": 6,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.1017979279388221,
+  1.0289021544483687,
+  1.483743200898016,
+  1.1688306887315085,
+  0.9147815761332865,
+  1.2828103848094994,
+  1.1183912684434922,
+  0.8292717109098486,
+  0.9300387084506294,
+  1.6049201998739786,
+  0.8652632218640388,
+  0.7978476145236151,
+  0.8734013429748959,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind at an angle, his back and the number 1 toward the viewer, moving away from the viewer, man in gloves starting from a slow walk, 4 accelerating strides forward on a slight curve, arms swinging easily, upright, alone on the grass, empty hands",
+ "opts": {
+  "start": "walk",
+  "steps": 4,
+  "lean": 4,
+  "yaw": 15,
+  "arms": 25
+ },
+ "nearest": 0.05739637850645555,
+ "offset": [
+  3,
+  29
+ ],
+ "seed": 0
+}

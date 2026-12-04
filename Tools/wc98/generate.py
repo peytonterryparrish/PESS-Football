@@ -53,8 +53,9 @@ def one(nation, cat, i, seed=0, face=None):
     frames, words, opts, far = mv.takes(cat)[i]
     if seed and remake(cat, opts): frames, words, opts = remake(cat, opts)
     words = mv.clean_words(words)
-    if seed and role == "keeper": words = "seen from the front, " + words[:740] + ", chest and face turned towards the viewer the whole time, his back is never seen"
+    if seed and role == "keeper" and (face or mv.facing(cat)).startswith("south"): words = "seen from the front, " + words[:740] + ", chest and face turned towards the viewer the whole time, his back is never seen"
     face = face or mv.facing(cat); hold = None
+    if hasattr(mv, "face_words"): words = mv.face_words(cat, face, words)      # round 5: which side of him the viewer sees
     if seed and face.startswith("north") and role == "player":       # some first drawings facing away turned round to show the face
         words = "seen from behind, his back and the number 10 toward the viewer the whole time, his face is never seen, " + words[:760]
     if not lp: frames, hold = smooth(frames, 14); frames = frames + [dict(frames[-1])]   # the 15th drawing often breaks: it repeats the pose and is dropped

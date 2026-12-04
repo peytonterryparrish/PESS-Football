@@ -1,0 +1,41 @@
+{
+ "cat": "gk_fly_over_back",
+ "role": "keeper",
+ "label": "Flying over-the-bar save (from behind)",
+ "take": 1,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.1308514140297248,
+  1.2327773277112104,
+  1.049866187293118,
+  0.6631319219670875,
+  0.6859073516897727,
+  1.377079682604978,
+  1.8134594809196987,
+  0.8650181479308907,
+  0.8956324968686538,
+  0.9845727289362394,
+  1.0230768279717282,
+  1.0671513264514676,
+  1.2114751056254303,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, man in gloves going up and backwards over a high fence: no steps, a huge arching leap, back bent like a bow, both palms pushing up, twists and lands on his side, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.6,
+  "back": 34,
+  "cross": 0,
+  "drop": 0,
+  "arm": "two",
+  "end": "side"
+ },
+ "nearest": "gk_fly_over/01 (new)",
+ "offset": [
+  -19,
+  5
+ ],
+ "seed": 0
+}

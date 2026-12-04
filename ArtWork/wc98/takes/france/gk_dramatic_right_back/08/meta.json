@@ -1,0 +1,46 @@
+{
+ "cat": "gk_dramatic_right_back",
+ "role": "keeper",
+ "label": "Dramatic save (from behind, to his right)",
+ "take": 8,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.7487663236666848,
+  1.4166463805596061,
+  1.0210584786795631,
+  0.7023530729054457,
+  0.8445814777209169,
+  0.870671656209633,
+  1.1602302581089727,
+  1.2065404450094022,
+  0.8300494577663482,
+  0.6398425288440244,
+  0.6099715596985611,
+  1.3821397118711278,
+  1.567148648959714,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, man in gloves in a spectacular full-stretch leap to his right, a crossover step first, pushes off hard, both hands together at full stretch, back arched like a bow, heels kicked up behind, lands twisted on his back, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.58,
+  "roll": 50,
+  "hand": "both",
+  "step": 1.0,
+  "pre": "cross",
+  "end": "back",
+  "arch": 40,
+  "scissor": 0.6,
+  "tuck": 90,
+  "tw": -38,
+  "travel": 1.1
+ },
+ "nearest": "gk_dramatic_left/13",
+ "offset": [
+  -47,
+  9
+ ],
+ "seed": 0
+}

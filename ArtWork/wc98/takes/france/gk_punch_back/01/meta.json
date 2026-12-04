@@ -1,0 +1,40 @@
+{
+ "cat": "gk_punch_back",
+ "role": "keeper",
+ "label": "Punch (right knee up) (from behind)",
+ "take": 1,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.1830122303676913,
+  1.1404283183859758,
+  1.119057583268765,
+  0.8515867903500882,
+  0.4615673562267206,
+  0.6846769875147647,
+  0.9870279339876511,
+  1.6451127191934578,
+  0.9354679898073375,
+  0.9053228752535247,
+  1.0839498173333588,
+  1.3621192142483949,
+  1.6406701840622695,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, man in gloves punching: arms out in front, right knee driven up to protect himself, right fist through, standing spring, lands crouched, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.38,
+  "app": "none",
+  "fists": "right",
+  "ang": 160,
+  "end": "crouch"
+ },
+ "nearest": "gk_punch/20",
+ "offset": [
+  -12,
+  29
+ ],
+ "seed": 0
+}

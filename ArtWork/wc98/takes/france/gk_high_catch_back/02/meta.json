@@ -1,0 +1,42 @@
+{
+ "cat": "gk_high_catch_back",
+ "role": "keeper",
+ "label": "High catch (from behind)",
+ "take": 2,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  0.9533606549908226,
+  1.2826604005663795,
+  0.7232137377720211,
+  0.9988849257037966,
+  1.026932985283728,
+  0.7448326262929106,
+  0.9238129685588437,
+  1.5474615924797561,
+  0.9320771210305754,
+  0.8807074579048724,
+  1.1574759425510255,
+  1.5905404884383074,
+  1.2380390984269614,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, man in gloves rising high with both empty hands above his head, running off his line, right knee driven up, then gloves in to his body, steps on, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.4,
+  "app": "run",
+  "up": 150,
+  "two": 0,
+  "side": 1.4,
+  "ln": 8,
+  "end": "step"
+ },
+ "nearest": "gk_high_catch/10",
+ "offset": [
+  -18,
+  31
+ ],
+ "seed": 0
+}

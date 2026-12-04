@@ -21,7 +21,7 @@ def one(args):
         fr = [k for k in fr if not (name in ("noshoe", "missing") and k < 2)]       # the first drawings lag behind the skeleton, they are fine
         if name in ("ball", "edge") or len(fr) > 2: ok = False
         skip |= set(fr)
-    edge = (4, 5, 9, 10) if m["cat"] != "gk_getup" else (3, 4, 8, 9)             # chunk borders (the get-up is drawn backwards)
+    edge = (4, 5, 9, 10) if "getup" not in m["cat"] else (3, 4, 8, 9)             # chunk borders (the get-up is drawn backwards)
     for k in edge if not m["loop"] else ():
         near = np.median([f[j] for j in range(max(0, k - 2), min(n, k + 3)) if j != k])
         if f[k] > 40 and f[k] > 1.6 * near + 12 and k - 1 not in skip and k + 1 not in skip: skip.add(k)

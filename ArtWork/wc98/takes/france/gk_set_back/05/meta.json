@@ -1,0 +1,42 @@
+{
+ "cat": "gk_set_back",
+ "role": "keeper",
+ "label": "Keeper set position (from behind)",
+ "take": 5,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.08,
+ "hold": [
+  0.5939392214354362,
+  0.7670413966441965,
+  0.9743359252940962,
+  0.8269669920755001,
+  1.3133629543954624,
+  0.8772679736155524,
+  0.5650510196993546,
+  0.8315867623671309,
+  0.7640790065560079,
+  0.6804854982829038,
+  0.5999805309495336,
+  0.8175267253246776,
+  1.3883759933601478,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, man in gloves setting himself, gloves low by his knees, knees bent, stepping back, alone on the grass, empty hands",
+ "opts": {
+  "wide": 24,
+  "low": 0,
+  "arms": "low",
+  "move": "back",
+  "hops": 2,
+  "h": 0.07,
+  "lean": 8
+ },
+ "nearest": "gk_set/01 (new)",
+ "offset": [
+  -6,
+  26
+ ],
+ "seed": 0
+}

@@ -1,0 +1,36 @@
+{
+ "cat": "dribble_close",
+ "role": "player",
+ "label": "Dribble (close control)",
+ "take": 4,
+ "frames": 12,
+ "loop": true,
+ "dt": 0.08,
+ "hold": null,
+ "facing": "west",
+ "words": "running relaxed and upright with close control, small soft touches of the right foot, short light steps, tall upright posture, a natural relaxed arm swing, head up, alone on the grass, empty hands",
+ "opts": {
+  "stride": 0.5,
+  "lean": 3,
+  "knee": 0.75,
+  "heel": 0.55,
+  "arm": 44,
+  "air": 0.01,
+  "el": 95,
+  "sb": 14,
+  "cross": -6,
+  "twist": 16,
+  "roll": 2,
+  "bob": 0.6,
+  "head": -2,
+  "hb": 4,
+  "_hi": 0.8,
+  "touch": "outside"
+ },
+ "nearest": 0.06447507548160157,
+ "offset": [
+  -2,
+  31
+ ],
+ "seed": 0
+}

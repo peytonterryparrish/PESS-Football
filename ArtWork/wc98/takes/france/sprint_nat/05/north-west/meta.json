@@ -1,0 +1,35 @@
+{
+ "cat": "sprint_nat",
+ "role": "player",
+ "label": "Sprint (natural)",
+ "take": 5,
+ "frames": 12,
+ "loop": true,
+ "dt": 0.055,
+ "hold": null,
+ "facing": "north-west",
+ "words": "seen from behind at an angle, his back and the number 10 toward the viewer, moving away from the viewer, sprinting fast, natural human running form like a real athlete, relaxed shoulders, loose open hands, smooth natural strides, leaning forward, a strong rhythmic arm drive, alone on the grass, empty hands",
+ "opts": {
+  "stride": 1.25,
+  "lean": 17,
+  "knee": 1.2,
+  "heel": 1.35,
+  "arm": 72,
+  "air": 0.11,
+  "el": 98,
+  "sb": 3,
+  "cross": 2,
+  "twist": 14,
+  "roll": 1,
+  "bob": 0.35,
+  "head": 3,
+  "hb": 2,
+  "_hi": 1.45
+ },
+ "nearest": 0.056224003817246175,
+ "offset": [
+  -1,
+  22
+ ],
+ "seed": 0
+}

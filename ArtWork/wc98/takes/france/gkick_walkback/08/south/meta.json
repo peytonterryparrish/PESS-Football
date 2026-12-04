@@ -1,0 +1,35 @@
+{
+ "cat": "gkick_walkback",
+ "role": "keeper",
+ "label": "Goal kick 1: walk back",
+ "take": 8,
+ "frames": 12,
+ "loop": true,
+ "dt": 0.11,
+ "hold": null,
+ "facing": "south",
+ "words": "seen from the front, chest and face toward the viewer, man in gloves walking slowly backwards, small steps back, looking ahead, smooth natural strides, tall upright posture, a light easy arm swing, elbows a little out from his sides, arms fairly straight, eyes down on his feet, alone on the grass, empty hands",
+ "opts": {
+  "stride": 0.55,
+  "lean": 1,
+  "knee": 0.25,
+  "heel": 0.3,
+  "arm": 20,
+  "air": 0,
+  "el": 40,
+  "sb": 16,
+  "cross": 4,
+  "twist": 4,
+  "roll": 1,
+  "bob": 0.3,
+  "head": 4,
+  "hb": 3,
+  "_hi": 0.7
+ },
+ "nearest": 0.03438992954588914,
+ "offset": [
+  1,
+  28
+ ],
+ "seed": 0
+}

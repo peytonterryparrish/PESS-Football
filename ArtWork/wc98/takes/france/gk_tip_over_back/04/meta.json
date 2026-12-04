@@ -1,0 +1,41 @@
+{
+ "cat": "gk_tip_over_back",
+ "role": "keeper",
+ "label": "Tip over the bar (from behind)",
+ "take": 4,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.075,
+ "hold": [
+  0.9454251245169574,
+  0.9228256775996577,
+  1.2237370741884743,
+  0.5818774319622326,
+  0.5978983099024999,
+  0.6183288569578975,
+  1.5332012740242167,
+  1.6770791107154626,
+  0.8272108762014536,
+  0.7804535839082689,
+  1.179930161102904,
+  1.484732192199676,
+  1.6273003267202988,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, man in gloves going up and backwards over a high fence: no steps, a tall leap, both palms pushing up, crashes down on his back, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.32,
+  "back": 12,
+  "cross": 0,
+  "drop": 0,
+  "arm": "two",
+  "end": "fall"
+ },
+ "nearest": "gk_tip_over/02 (new)",
+ "offset": [
+  3,
+  31
+ ],
+ "seed": 0
+}

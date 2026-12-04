@@ -1,0 +1,35 @@
+{
+ "cat": "run_nat",
+ "role": "player",
+ "label": "Run (natural)",
+ "take": 0,
+ "frames": 12,
+ "loop": true,
+ "dt": 0.065,
+ "hold": null,
+ "facing": "east",
+ "words": "running, natural human running form like a real athlete, relaxed shoulders, loose open hands, long easy strides, leaning slightly into each step, a natural relaxed arm swing, head up, alone on the grass, empty hands",
+ "opts": {
+  "stride": 1.05,
+  "lean": 8,
+  "knee": 0.95,
+  "heel": 1.0,
+  "arm": 40,
+  "air": 0.06,
+  "el": 88,
+  "sb": 3,
+  "cross": 2,
+  "twist": 13,
+  "roll": 2,
+  "bob": 0.65,
+  "head": -3,
+  "hb": 2,
+  "_hi": 1.1
+ },
+ "nearest": 0.04946234095926097,
+ "offset": [
+  8,
+  30
+ ],
+ "seed": 0
+}

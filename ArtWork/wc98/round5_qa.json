@@ -1,0 +1,4093 @@
+{
+"dribble_close/00": {
+"skip": [],
+"ok": true,
+"fade": 12,
+"bad": {}
+},
+"dribble_close/00/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/00/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/00/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/00/west": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"dribble_close/00/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/00/south": {
+"skip": [],
+"ok": true,
+"fade": 20,
+"bad": {}
+},
+"dribble_close/00/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/01": {
+"skip": [],
+"ok": true,
+"fade": 12,
+"bad": {}
+},
+"dribble_close/01/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/01/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/01/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/01/west": {
+"skip": [],
+"ok": true,
+"fade": 14,
+"bad": {}
+},
+"dribble_close/01/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/01/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/01/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/02": {
+"skip": [],
+"ok": true,
+"fade": 62,
+"bad": {}
+},
+"dribble_close/02/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/02/north": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"dribble_close/02/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/02/west": {
+"skip": [],
+"ok": true,
+"fade": 39,
+"bad": {}
+},
+"dribble_close/02/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/02/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/02/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/03": {
+"skip": [],
+"ok": true,
+"fade": 45,
+"bad": {}
+},
+"dribble_close/03/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/03/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/03/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/03/west": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"dribble_close/03/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/03/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/03/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/04": {
+"skip": [],
+"ok": true,
+"fade": 11,
+"bad": {}
+},
+"dribble_close/04/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/04/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/04/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/04/west": {
+"skip": [],
+"ok": true,
+"fade": 18,
+"bad": {}
+},
+"dribble_close/04/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/04/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/04/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/05": {
+"skip": [],
+"ok": true,
+"fade": 31,
+"bad": {}
+},
+"dribble_close/05/north-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"dribble_close/05/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/05/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/05/west": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"dribble_close/05/south-west": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"dribble_close/05/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/05/south-east": {
+"skip": [
+2
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+2
+]
+}
+},
+"dribble_close/06": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"dribble_close/06/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/06/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/06/north-west": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"dribble_close/06/west": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"dribble_close/06/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/06/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/06/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/07": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 25,
+"bad": {
+"ragged": [
+11
+]
+}
+},
+"dribble_close/07/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/07/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/07/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/07/west": {
+"skip": [],
+"ok": true,
+"fade": 12,
+"bad": {}
+},
+"dribble_close/07/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/07/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/07/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/08": {
+"skip": [],
+"ok": true,
+"fade": 16,
+"bad": {}
+},
+"dribble_close/08/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/08/north": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"dribble_close/08/north-west": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"dribble_close/08/west": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"dribble_close/08/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/08/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/08/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/09": {
+"skip": [],
+"ok": true,
+"fade": 32,
+"bad": {}
+},
+"dribble_close/09/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/09/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/09/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/09/west": {
+"skip": [],
+"ok": true,
+"fade": 18,
+"bad": {}
+},
+"dribble_close/09/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/09/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/09/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/10": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"dribble_close/10/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/10/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/10/north-west": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"dribble_close/10/west": {
+"skip": [],
+"ok": true,
+"fade": 32,
+"bad": {}
+},
+"dribble_close/10/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/10/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/10/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/11": {
+"skip": [],
+"ok": true,
+"fade": 35,
+"bad": {}
+},
+"dribble_close/11/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/11/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/11/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/11/west": {
+"skip": [],
+"ok": true,
+"fade": 17,
+"bad": {}
+},
+"dribble_close/11/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"dribble_close/11/south": {
+"skip": [],
+"ok": true,
+"fade": 6,
+"bad": {}
+},
+"dribble_close/11/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/00": {
+"skip": [],
+"ok": true,
+"fade": 32,
+"bad": {}
+},
+"run_nat/00/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/00/north": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"run_nat/00/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/00/south": {
+"skip": [
+5,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+5,
+11
+]
+}
+},
+"run_nat/00/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/01": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 25,
+"bad": {
+"ragged": [
+9
+],
+"noshoe": [
+9
+]
+}
+},
+"run_nat/01/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/01/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/01/north-west": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"run_nat/01/south": {
+"skip": [
+10,
+11
+],
+"ok": true,
+"fade": 38,
+"bad": {
+"ghost": [
+11
+],
+"noshoe": [
+0,
+10
+]
+}
+},
+"run_nat/01/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/02": {
+"skip": [],
+"ok": true,
+"fade": 30,
+"bad": {}
+},
+"run_nat/02/north-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"run_nat/02/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/02/north-west": {
+"skip": [],
+"ok": true,
+"fade": 6,
+"bad": {}
+},
+"run_nat/02/south": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"run_nat/02/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/03": {
+"skip": [],
+"ok": true,
+"fade": 14,
+"bad": {}
+},
+"run_nat/03/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/03/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/03/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/03/south": {
+"skip": [
+7,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+7,
+11
+]
+}
+},
+"run_nat/03/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/04": {
+"skip": [],
+"ok": true,
+"fade": 26,
+"bad": {}
+},
+"run_nat/04/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/04/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/04/north-west": {
+"skip": [],
+"ok": true,
+"fade": 21,
+"bad": {}
+},
+"run_nat/04/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/04/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/05": {
+"skip": [],
+"ok": true,
+"fade": 10,
+"bad": {}
+},
+"run_nat/05/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/05/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/05/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/05/south": {
+"skip": [
+6,
+7
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+0,
+1,
+6,
+7
+]
+}
+},
+"run_nat/05/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/06": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"run_nat/06/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/06/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/06/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/06/south": {
+"skip": [
+7,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+7,
+11
+]
+}
+},
+"run_nat/06/south-east": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+11
+]
+}
+},
+"run_nat/07": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 24,
+"bad": {
+"ragged": [
+9
+]
+}
+},
+"run_nat/07/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/07/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/07/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/07/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/07/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/08": {
+"skip": [],
+"ok": true,
+"fade": 28,
+"bad": {}
+},
+"run_nat/08/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/08/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/08/north-west": {
+"skip": [],
+"ok": true,
+"fade": 16,
+"bad": {}
+},
+"run_nat/08/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/08/south-east": {
+"skip": [],
+"ok": true,
+"fade": 11,
+"bad": {}
+},
+"run_nat/09": {
+"skip": [],
+"ok": true,
+"fade": 22,
+"bad": {}
+},
+"run_nat/09/north-east": {
+"skip": [
+0
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+0
+]
+}
+},
+"run_nat/09/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/09/north-west": {
+"skip": [],
+"ok": true,
+"fade": 22,
+"bad": {}
+},
+"run_nat/09/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/09/south-east": {
+"skip": [],
+"ok": true,
+"fade": 14,
+"bad": {}
+},
+"run_nat/10": {
+"skip": [],
+"ok": true,
+"fade": 20,
+"bad": {}
+},
+"run_nat/10/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/10/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/10/north-west": {
+"skip": [],
+"ok": true,
+"fade": 15,
+"bad": {}
+},
+"run_nat/10/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/10/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/11": {
+"skip": [],
+"ok": true,
+"fade": 64,
+"bad": {}
+},
+"run_nat/11/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/11/north": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"run_nat/11/north-west": {
+"skip": [],
+"ok": true,
+"fade": 8,
+"bad": {}
+},
+"run_nat/11/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"run_nat/11/south-east": {
+"skip": [
+0
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+0
+]
+}
+},
+"sprint_nat/00": {
+"skip": [],
+"ok": true,
+"fade": 26,
+"bad": {}
+},
+"sprint_nat/00/north-east": {
+"skip": [],
+"ok": true,
+"fade": 10,
+"bad": {}
+},
+"sprint_nat/00/north": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"sprint_nat/00/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/00/south": {
+"skip": [
+7,
+10
+],
+"ok": true,
+"fade": 8,
+"bad": {
+"noshoe": [
+1,
+7,
+10
+]
+}
+},
+"sprint_nat/00/south-east": {
+"skip": [],
+"ok": true,
+"fade": 6,
+"bad": {}
+},
+"sprint_nat/01": {
+"skip": [],
+"ok": true,
+"fade": 38,
+"bad": {}
+},
+"sprint_nat/01/north-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"sprint_nat/01/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/01/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/01/south": {
+"skip": [
+5,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5,
+11
+]
+}
+},
+"sprint_nat/01/south-east": {
+"skip": [
+2,
+11
+],
+"ok": true,
+"fade": 19,
+"bad": {
+"ghost": [
+11
+],
+"noshoe": [
+2
+]
+}
+},
+"sprint_nat/02": {
+"skip": [],
+"ok": true,
+"fade": 54,
+"bad": {}
+},
+"sprint_nat/02/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/02/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/02/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/02/south": {
+"skip": [
+5,
+6,
+7,
+11
+],
+"ok": false,
+"fade": 0,
+"bad": {
+"noshoe": [
+5,
+6,
+7,
+11
+]
+}
+},
+"sprint_nat/02/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/03": {
+"skip": [],
+"ok": true,
+"fade": 17,
+"bad": {}
+},
+"sprint_nat/03/north-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"sprint_nat/03/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/03/north-west": {
+"skip": [
+2
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"missing": [
+2
+],
+"noshoe": [
+1
+]
+}
+},
+"sprint_nat/03/south": {
+"skip": [
+7,
+10
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+7,
+10
+]
+}
+},
+"sprint_nat/03/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/04": {
+"skip": [],
+"ok": true,
+"fade": 11,
+"bad": {}
+},
+"sprint_nat/04/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/04/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/04/north-west": {
+"skip": [],
+"ok": true,
+"fade": 6,
+"bad": {}
+},
+"sprint_nat/04/south": {
+"skip": [
+0,
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+0,
+5
+]
+}
+},
+"sprint_nat/04/south-east": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 8,
+"bad": {
+"ghost": [
+11
+]
+}
+},
+"sprint_nat/05": {
+"skip": [],
+"ok": true,
+"fade": 23,
+"bad": {}
+},
+"sprint_nat/05/north-east": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"sprint_nat/05/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/05/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/05/south": {
+"skip": [
+0
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+0
+]
+}
+},
+"sprint_nat/05/south-east": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+11
+]
+}
+},
+"sprint_nat/06": {
+"skip": [],
+"ok": true,
+"fade": 23,
+"bad": {}
+},
+"sprint_nat/06/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/06/north": {
+"skip": [
+3
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+]
+}
+},
+"sprint_nat/06/north-west": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 18,
+"bad": {
+"ghost": [
+9
+]
+}
+},
+"sprint_nat/06/south": {
+"skip": [
+7,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+7,
+11
+]
+}
+},
+"sprint_nat/06/south-east": {
+"skip": [
+0
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+0
+]
+}
+},
+"sprint_nat/07": {
+"skip": [],
+"ok": true,
+"fade": 48,
+"bad": {}
+},
+"sprint_nat/07/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/07/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/07/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/07/south": {
+"skip": [
+6,
+7,
+11
+],
+"ok": false,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+6,
+7,
+11
+]
+}
+},
+"sprint_nat/07/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/08": {
+"skip": [],
+"ok": true,
+"fade": 12,
+"bad": {}
+},
+"sprint_nat/08/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/08/north": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+9
+]
+}
+},
+"sprint_nat/08/north-west": {
+"skip": [],
+"ok": true,
+"fade": 14,
+"bad": {
+"noshoe": [
+1
+]
+}
+},
+"sprint_nat/08/south": {
+"skip": [
+6,
+7
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+6,
+7
+]
+}
+},
+"sprint_nat/08/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/09": {
+"skip": [],
+"ok": true,
+"fade": 31,
+"bad": {}
+},
+"sprint_nat/09/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/09/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/09/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/09/south": {
+"skip": [
+0,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+0,
+11
+]
+}
+},
+"sprint_nat/09/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/10": {
+"skip": [],
+"ok": true,
+"fade": 44,
+"bad": {}
+},
+"sprint_nat/10/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/10/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/10/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/10/south": {
+"skip": [
+7,
+10
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+7,
+10
+]
+}
+},
+"sprint_nat/10/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/11": {
+"skip": [],
+"ok": true,
+"fade": 55,
+"bad": {}
+},
+"sprint_nat/11/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/11/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/11/north-west": {
+"skip": [],
+"ok": true,
+"fade": 16,
+"bad": {}
+},
+"sprint_nat/11/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"sprint_nat/11/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_set_back/00": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_set_back/01": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_set_back/02": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_set_back/03": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_set_back/04": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_set_back/05": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_set_back/06": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_set_back/07": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_getup_back/00": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"gk_getup_back/01": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_getup_back/02": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_getup_back/03": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_getup_back/04": {
+"skip": [],
+"ok": true,
+"fade": 18,
+"bad": {}
+},
+"gk_getup_back/05": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_getup_back/06": {
+"skip": [
+0
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+0
+]
+}
+},
+"gk_getup_back/07": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_high_catch_back/00": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_high_catch_back/01": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_high_catch_back/02": {
+"skip": [
+6
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"missing": [
+6
+]
+}
+},
+"gk_high_catch_back/03": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_high_catch_back/04": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_high_catch_back/05": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+4
+]
+}
+},
+"gk_high_catch_back/06": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_high_catch_back/07": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+4
+]
+}
+},
+"gk_punch_back/00": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_punch_back/01": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_punch_back/02": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_punch_back/03": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_punch_back/04": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_punch_back/05": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_punch_back/06": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_punch_back/07": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_tip_over_back/00": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+4
+]
+}
+},
+"gk_tip_over_back/01": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_tip_over_back/02": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_tip_over_back/03": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_tip_over_back/04": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_tip_over_back/05": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_tip_over_back/06": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_tip_over_back/07": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_fly_over_back/00": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_fly_over_back/01": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {}
+},
+"gk_fly_over_back/02": {
+"skip": [],
+"ok": true,
+"fade": 13,
+"bad": {}
+},
+"gk_fly_over_back/03": {
+"skip": [],
+"ok": true,
+"fade": 6,
+"bad": {}
+},
+"gk_fly_over_back/04": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_fly_over_back/05": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"missing": [
+11
+]
+}
+},
+"gk_fly_over_back/06": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_fly_over_back/07": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_short_right_back/00": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_short_right_back/01": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_short_right_back/02": {
+"skip": [
+3
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+]
+}
+},
+"gk_short_right_back/03": {
+"skip": [
+3
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+]
+}
+},
+"gk_short_right_back/04": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_short_right_back/05": {
+"skip": [
+3,
+9
+],
+"ok": true,
+"fade": 6,
+"bad": {
+"ghost": [
+3
+],
+"ragged": [
+9
+]
+}
+},
+"gk_short_right_back/06": {
+"skip": [
+3
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+]
+}
+},
+"gk_short_right_back/07": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_low_right_back/00": {
+"skip": [
+7
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+7
+]
+}
+},
+"gk_low_right_back/01": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 14,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_low_right_back/02": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_low_right_back/03": {
+"skip": [
+3,
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3,
+4
+]
+}
+},
+"gk_low_right_back/04": {
+"skip": [
+4,
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4,
+5
+]
+}
+},
+"gk_low_right_back/05": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_low_right_back/06": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_low_right_back/07": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 16,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_mid_right_back/00": {
+"skip": [
+4,
+6
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+6
+]
+}
+},
+"gk_mid_right_back/01": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_mid_right_back/02": {
+"skip": [
+6
+],
+"ok": true,
+"fade": 18,
+"bad": {
+"ragged": [
+6
+]
+}
+},
+"gk_mid_right_back/03": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_mid_right_back/04": {
+"skip": [
+3,
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3,
+4
+]
+}
+},
+"gk_mid_right_back/05": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_mid_right_back/06": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_mid_right_back/07": {
+"skip": [
+4,
+5
+],
+"ok": true,
+"fade": 16,
+"bad": {
+"ghost": [
+4,
+5
+]
+}
+},
+"gk_mid_right_back/08": {
+"skip": [
+3,
+4
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+3,
+4
+]
+}
+},
+"gk_high_right_back/00": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_high_right_back/01": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 14,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_high_right_back/02": {
+"skip": [
+3,
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3,
+4
+]
+}
+},
+"gk_high_right_back/03": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_high_right_back/04": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_high_right_back/05": {
+"skip": [
+4,
+13
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4,
+13
+]
+}
+},
+"gk_high_right_back/06": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_high_right_back/07": {
+"skip": [
+5,
+8
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+],
+"ragged": [
+8
+]
+}
+},
+"gk_high_right_back/08": {
+"skip": [
+4,
+5,
+8
+],
+"ok": true,
+"fade": 10,
+"bad": {
+"ghost": [
+4,
+5
+],
+"ragged": [
+8
+]
+}
+},
+"gk_long_right_back/00": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 12,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_long_right_back/01": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_long_right_back/02": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_long_right_back/03": {
+"skip": [
+4,
+7
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+7
+]
+}
+},
+"gk_long_right_back/04": {
+"skip": [
+4,
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+9
+]
+}
+},
+"gk_long_right_back/05": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_long_right_back/06": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_long_right_back/07": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 13,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_dramatic_right_back/00": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_dramatic_right_back/01": {
+"skip": [
+4,
+8
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+8
+]
+}
+},
+"gk_dramatic_right_back/02": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_dramatic_right_back/03": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_dramatic_right_back/04": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_dramatic_right_back/05": {
+"skip": [
+3
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+]
+}
+},
+"gk_dramatic_right_back/06": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_dramatic_right_back/07": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_dramatic_right_back/08": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_dramatic_right_back/09": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_dramatic_right_back/10": {
+"skip": [
+4,
+13
+],
+"ok": true,
+"fade": 9,
+"bad": {
+"ghost": [
+4,
+13
+]
+}
+},
+"gk_dramatic_right_back/11": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_dramatic_right_back/12": {
+"skip": [
+4,
+6
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+6
+]
+}
+},
+"gk_dramatic_right_back/13": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+]
+}
+},
+"gk_parry_right_back/00": {
+"skip": [
+4,
+5
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+5
+]
+}
+},
+"gk_parry_right_back/01": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_parry_right_back/02": {
+"skip": [
+3,
+4
+],
+"ok": true,
+"fade": 6,
+"bad": {
+"ghost": [
+3,
+4
+]
+}
+},
+"gk_parry_right_back/03": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 8,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gk_parry_right_back/04": {
+"skip": [
+3
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+]
+}
+},
+"gk_parry_right_back/05": {
+"skip": [
+3
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+]
+}
+},
+"gk_parry_right_back/06": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+9
+]
+}
+},
+"gk_parry_right_back/07": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+4
+],
+"ragged": [
+4
+]
+}
+},
+"gkick_walkback/00": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/00/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/00/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/00/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/01": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/01/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/01/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/01/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/02": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/02/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/02/south": {
+"skip": [
+0
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+0
+]
+}
+},
+"gkick_walkback/02/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/03": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/03/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/03/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/03/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/04": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/04/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/04/south": {
+"skip": [
+2
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+2
+]
+}
+},
+"gkick_walkback/04/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/05": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/05/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/05/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/05/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/06": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/06/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/06/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/06/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/07": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+4
+]
+}
+},
+"gkick_walkback/07/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/07/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/07/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/08": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/08/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/08/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/08/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/09": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/09/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/09/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_walkback/09/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/00": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/00/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/00/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/00/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/01": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/01/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/01/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/01/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/02": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/02/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/02/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/02/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/03": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/03/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/03/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/03/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/04": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/04/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/04/south": {
+"skip": [
+4
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+4
+]
+}
+},
+"gkick_idle/04/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/05": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/05/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/05/south": {
+"skip": [
+2
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+2
+]
+}
+},
+"gkick_idle/05/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/06": {
+"skip": [
+6
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+6
+]
+}
+},
+"gkick_idle/06/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/06/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/06/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/07": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/07/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/07/south": {
+"skip": [
+6,
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+6,
+11
+]
+}
+},
+"gkick_idle/07/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/08": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/08/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/08/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/08/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/09": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/09/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/09/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_idle/09/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/00": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/00/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/00/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/00/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/01": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/01/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/01/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/01/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/02": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/02/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/02/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/02/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/03": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/03/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/03/south": {
+"skip": [
+0
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+0
+]
+}
+},
+"gkick_runup/03/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/04": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/04/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/04/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/04/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/05": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/05/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/05/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/05/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/06": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/06/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/06/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/06/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/07": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/07/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/07/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/07/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/08": {
+"skip": [
+0,
+1
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+0,
+1
+]
+}
+},
+"gkick_runup/08/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/08/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/08/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/09": {
+"skip": [
+0
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ragged": [
+0
+]
+}
+},
+"gkick_runup/09/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/09/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_runup/09/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/00": {
+"skip": [
+4,
+10
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+4,
+10
+]
+}
+},
+"gkick_kick/00/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/00/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/00/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/00/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/00/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/01": {
+"skip": [
+9
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+9
+]
+}
+},
+"gkick_kick/01/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/01/north-west": {
+"skip": [],
+"ok": true,
+"fade": 6,
+"bad": {}
+},
+"gkick_kick/01/south": {
+"skip": [
+1
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+1
+]
+}
+},
+"gkick_kick/01/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"missing": [
+1
+],
+"noshoe": [
+0,
+1
+]
+}
+},
+"gkick_kick/01/south-west": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gkick_kick/02": {
+"skip": [
+13
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+13
+]
+}
+},
+"gkick_kick/02/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/02/north-west": {
+"skip": [],
+"ok": true,
+"fade": 7,
+"bad": {}
+},
+"gkick_kick/02/south": {
+"skip": [
+2
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1,
+2
+]
+}
+},
+"gkick_kick/02/south-east": {
+"skip": [
+2
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"missing": [
+1
+],
+"noshoe": [
+1,
+2
+]
+}
+},
+"gkick_kick/02/south-west": {
+"skip": [
+6
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+6
+]
+}
+},
+"gkick_kick/03": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/03/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/03/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/03/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/03/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/03/south-west": {
+"skip": [
+3
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+3
+]
+}
+},
+"gkick_kick/04": {
+"skip": [
+2,
+3
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+2,
+3
+]
+}
+},
+"gkick_kick/04/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/04/north-west": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"missing": [
+11
+],
+"noshoe": [
+11
+]
+}
+},
+"gkick_kick/04/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/04/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/04/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/05": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/05/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/05/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/05/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/05/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/05/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/06": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/06/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/06/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/06/south": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 4,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gkick_kick/06/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/06/south-west": {
+"skip": [
+5
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ghost": [
+5
+]
+}
+},
+"gkick_kick/07": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+11
+]
+}
+},
+"gkick_kick/07/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/07/north-west": {
+"skip": [
+1
+],
+"ok": true,
+"fade": 16,
+"bad": {
+"ragged": [
+1
+]
+}
+},
+"gkick_kick/07/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"noshoe": [
+1
+]
+}
+},
+"gkick_kick/07/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"missing": [
+1
+],
+"noshoe": [
+1
+]
+}
+},
+"gkick_kick/07/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/08": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/08/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/08/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/08/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/08/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/08/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/09": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/09/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/09/north-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/09/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/09/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gkick_kick/09/south-west": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+}
+}

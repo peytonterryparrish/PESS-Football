@@ -396,3 +396,131 @@ CATS.update({
 GAITS_K = {"gk_walk", "gk_run"}
 _facing0 = facing
 def facing(cat): return "east" if cat in GAITS_K else _facing0(cat)
+
+# ------------------------------------------------------------------------------------------------ round 5 (owner, 2026-12-03), drawn by Tools/wc98/round5.py
+# 1 dribble_close: "I'm not really feeling the one that's in the game": close control, relaxed upright running, small touches, varied arm swing.
+# 2 run_nat / sprint_nat: "more relaxed and more photorealistic, more natural ... especially when they're running northwest".
+# 3 gk_<cat>_back (the name build_anims.py looks for): "we need all the same animations done from the back": the owner's approved keeper takes seen from behind (the keeper
+#   defending the south goal), facing north-east. Dives are drawn to his RIGHT only (screen-right); the engine mirrors them for the left.
+# 4 gkick_*: the goal kick as four takes: walk back, idle with a hand up, run-up, the long kick off the ground.
+import json as _json
+def w_gait5(kind):
+    """gait words with the arm swing spelled out (the old words said "compact arms" for every relaxed take)"""
+    def f(v):
+        w = [kind, "long easy strides" if v["stride"] >= v["_hi"] * .9 else "short light steps" if v["stride"] <= v["_hi"] * .65 else "smooth natural strides"]
+        w.append("tall upright posture" if v["lean"] < 6 else "leaning slightly into each step" if v["lean"] < 12 else "leaning forward")
+        w.append("arms held low and quiet" if v["arm"] < 20 else "a light easy arm swing" if v["arm"] < 30 else "a natural relaxed arm swing" if v["arm"] < 45 else "a strong rhythmic arm drive")
+        if v["sb"] > 15: w.append("elbows a little out from his sides")
+        if v["cross"] > 9: w.append("hands swinging slightly across his body")
+        if v["el"] < 65: w.append("arms fairly straight")
+        if v["head"] > 3: w.append("eyes down on his feet")
+        if v["head"] < -1: w.append("head up")
+        return ", ".join(w)
+    return f
+NATURAL = "natural human running form like a real athlete, relaxed shoulders, loose open hands"
+CATS.update({
+ "dribble_close": (P, "Dribble (close control)", gaiter(12), w_gait5("running relaxed and upright with close control, small soft touches of the right foot"),
+                   gaitopts(.8, [.5, .6, .7], [3, 6, 9], [.55, .65, .75], [.55, .7, .85], [14, 24, 34, 44], [.01, .03], touch=["inside", "outside", "laces", "toe"],
+                            el=[55, 75, 95], sb=[6, 14, 22], cross=[-6, 4, 14], twist=[6, 10, 16], roll=[2, 4, 7], bob=[.4, .6, .8], head=[-2, 4, 8], hb=[2, 4]), True, .08),
+ "run_nat": (P, "Run (natural)", gaiter(12), w_gait5("running, " + NATURAL),
+             gaitopts(1.1, [.95, 1.05, 1.15], [5, 8, 11], [.85, .95, 1.05], [.85, 1.0, 1.15], [34, 40, 48], [.04, .06, .08],
+                      el=[78, 88, 96], sb=[3, 7], cross=[2, 8, 12], twist=[7, 10, 13], roll=[1, 2, 3], bob=[.35, .5, .65], head=[-3, 0, 3], hb=[2, 3]), True, .065),
+ "sprint_nat": (P, "Sprint (natural)", gaiter(12), w_gait5("sprinting fast, " + NATURAL),
+                gaitopts(1.45, [1.25, 1.35, 1.45], [10, 13, 17], [1.2, 1.35, 1.5], [1.05, 1.2, 1.35], [56, 64, 72], [.07, .09, .11],
+                         el=[82, 90, 98], sb=[3, 7], cross=[2, 8], twist=[8, 11, 14], roll=[1, 2, 3], bob=[.35, .5], head=[-2, 0, 3], hb=[2, 3]), True, .055),
+})
+
+# ---- 3: the keeper seen from behind. The sources are the owner's approved keeper takes (approved_france.json on 2026-12-03, frozen here so
+# take numbers never move), a dive to his left drawn as the same dive to his right, then other takes of the category up to 8.
+BACK_SRC = {
+ "gk_set_back": ["gk_set/02", "gk_set/05", "gk_set/06", "gk_set/14"],
+ "gk_getup_back": ["gk_getup/13", "gk_getup/24"],
+ "gk_high_catch_back": ["gk_high_catch/04", "gk_high_catch/07", "gk_high_catch/10"],
+ "gk_punch_back": ["gk_punch/00", "gk_punch/20"],
+ "gk_tip_over_back": ["gk_tip_over/01", "gk_tip_over/04"],
+ "gk_fly_over_back": ["gk_fly_over/00"],
+ "gk_short_right_back": ["gk_short_right/08", "gk_short_right/16", "gk_short_right/24", "gk_short_left/03", "gk_short_left/07", "gk_short_left/08", "gk_short_left/12", "gk_short_left/23"],
+ "gk_low_right_back": ["gk_low_right/09", "gk_low_right/10", "gk_low_right/11", "gk_low_right/13", "gk_low_right/19", "gk_low_right/24", "gk_low_left/16", "gk_low_left/21"],
+ "gk_mid_right_back": ["gk_mid_right/05", "gk_mid_right/10", "gk_mid_right/11", "gk_mid_right/12", "gk_mid_right/13", "gk_mid_right/21", "gk_mid_right/22", "gk_mid_left/13", "gk_mid_left/22"],
+ "gk_high_right_back": ["gk_high_right/00", "gk_high_right/13", "gk_high_right/17", "gk_high_right/18", "gk_high_right/22", "gk_high_right/24", "gk_high_left/07", "gk_high_left/16", "gk_high_left/24"],
+ "gk_long_right_back": ["gk_long_right/14", "gk_long_right/15", "gk_long_right/20", "gk_long_right/21", "gk_long_left/10", "gk_long_left/14", "gk_long_left/15"],
+ "gk_dramatic_right_back": ["gk_dramatic_right/06", "gk_dramatic_right/16", "gk_dramatic_right/17", "gk_dramatic_right/21", "gk_dramatic_left/00", "gk_dramatic_left/01",
+                            "gk_dramatic_left/04", "gk_dramatic_left/09", "gk_dramatic_left/13", "gk_dramatic_left/14", "gk_dramatic_left/15", "gk_dramatic_left/19", "gk_dramatic_left/21", "gk_dramatic_left/23"],
+ "gk_parry_right_back": ["gk_parry_right/19", "gk_parry_right/23", "gk_parry_left/08"],
+}
+BACK_MIN = 8
+BACK_WORDS = "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, "
+def _right(c): return c[:-5] + "_right" if c.endswith("_left") else c
+for _b in BACK_SRC:
+    _s = _right(BACK_SRC[_b][0].split("/")[0]); _c0 = CATS[_s]
+    CATS[_b] = (K, ("Parry" if "parry" in _b else _c0[1].replace(" right", "")) + " (from behind" + (", to his right)" if "_right" in _b else ")"), _c0[2], _c0[3], _c0[4], False, _c0[6])
+REVERSED = REVERSED | {"gk_getup_back"}
+def back_takes(cat):
+    """[(frames, words, options, source)]: each source take's own drawn options (remakes included) built as the right-side move, then top-ups"""
+    out, seen = [], []
+    for s in BACK_SRC[cat]:
+        c, n = s.split("/"); m = _json.load(open(os.path.join(ROOT, "ArtWork", "wc98", "takes", "france", c, n, "meta.json"))); o = m["opts"]; r = _right(c)
+        out.append((CATS[r][2](dict(o)), BACK_WORDS + CATS[r][3](o), o, s)); seen.append(o)
+    r = _right(BACK_SRC[cat][0].split("/")[0])
+    for i, (fr, w, o, _far) in enumerate(_takes0(r)):
+        if len(out) >= BACK_MIN: break
+        if o not in seen: out.append((fr, BACK_WORDS + w, o, "%s/%02d (new)" % (r, i))); seen.append(o)
+    return out
+
+# ---- 4: the goal kick. Drawn facing north (the south-goal keeper kicking up the pitch) and south (the north-goal keeper), see GKICK_FACES.
+def walkback(v): return gaiter(12, air=0)(v)[::-1]                    # a walk played backwards is a walk backwards
+HANDUP = {"right straight": (dict(r_sh=172, r_el=4, r_shabd=8), "right arm raised straight up high"),
+          "left straight": (dict(l_sh=172, l_el=4, l_shabd=8), "left arm raised straight up high"),
+          "right bent": (dict(r_sh=135, r_el=45, r_shabd=30), "right hand raised beside his head, palm open"),
+          "right forward": (dict(r_sh=125, r_el=8, r_shabd=4), "right arm raised up and forward, pointing up the field"),
+          "right wave": (dict(r_sh=165, r_el=10, r_shabd=6), "right arm up, waving his hand slowly side to side")}
+OTHER = {"loose": (dict(), "other arm loose at his side"), "hip": (dict(l_sh=-18, l_shabd=48, l_el=95), "other hand on his hip"),
+         "low": (dict(l_shabd=24, l_el=30), "other arm held a little out")}
+def handup(v):
+    a = dict(HANDUP[v["hand"]][0]); o = OTHER[v["other"]][0] if v["hand"].startswith("right") else {("r" + k[1:]): x for k, x in OTHER[v["other"]][0].items()}
+    b = st(lean=v["lean"], **a, **o); s = v["sway"]
+    x = add(b, roll=4 * s, twist=6 * s, r_knee=8, l_knee=2); y = add(b, roll=-4 * s, twist=-6 * s, l_knee=8, r_knee=2)
+    if v["hand"] == "right wave": x = add(x, r_shabd=30, r_el=20); y = add(y, r_shabd=-6)
+    return loop([(0, b), (.25, x), (.5, add(b, head=v["look"])), (.75, y)], 12)
+def w_handup(v): return "goalkeeper standing and waiting, %s, %s, %s%s" % (HANDUP[v["hand"]][1], OTHER[v["other"]][1], "shifting his weight from foot to foot" if v["sway"] > .6 else "standing calmly",
+                                                                         ", glancing down" if v["look"] > 6 else "")
+def runup(v):
+    ya, A = v["yaw"], v["arms"]; p = [(0, st(yaw=-ya))] if v["start"] == "stand" else [(0, dict(lean=3, l_hip=15, l_knee=10, r_hip=-12, r_knee=20, r_sh=12, l_sh=-12, r_el=25, l_el=25, yaw=-ya))]
+    for i in range(v["steps"]):
+        s = min(1.15, .45 + .2 * i); q = dict(lean=v["lean"] * (i + 1) / v["steps"], r_hip=32 * s, r_knee=18, l_hip=-25 * s, l_knee=45 + 25 * s, r_sh=-A * s, l_sh=A * s, r_el=85, l_el=85, air=.015 * i)
+        p.append((2, add(q if i % 2 == 0 else mirror(q), yaw=-ya)))
+    return seq(p, 15)
+def w_runup(v): return "goalkeeper starting %s, %d accelerating strides forward%s, %s, %s" % ("from standing still" if v["start"] == "stand" else "from a slow walk", v["steps"], "" if v["yaw"] < 8 else " on a slight curve" if v["yaw"] < 22 else " on a curved angled approach",
+                                                                          "arms pumping" if v["arms"] > 40 else "arms swinging easily", "leaning into the run" if v["lean"] > 8 else "upright")
+def w_goalkick(v):
+    w = ["goalkeeper, a long powerful swing of his right leg from the hip up through in a huge high arc", {1: "one stride in", 2: "two strides in"}[v["app"]],
+         "plants the left foot hard", "leaning well back" if v["lb"] > 13 else "leaning back a little", "left arm flung out high for balance" if v["arm"] > 100 else "left arm out for balance",
+         "right leg finishing above his head" if v["hi"] > 110 else "right leg finishing high", {"right": "hopping onto the right foot", "run": "running straight on", "plant": "holding the finish"}[v["land"]]]
+    return ", ".join(w)
+CATS.update({
+ "gkick_walkback": (K, "Goal kick 1: walk back", walkback, lambda v: "goalkeeper walking slowly backwards, small steps back, looking ahead, " + w_gait5("")(v).lstrip(", "),
+                    gaitopts(.7, [.35, .45, .55], [-2, 1, 4], [.25, .35], [.3, .4], [8, 14, 20], [0], el=[40, 60, 80], sb=[10, 16, 22], cross=[-4, 0, 4], twist=[4, 8], roll=[1, 3], bob=[.3, .5], head=[-4, 0, 4], hb=[2, 3]), True, .11),
+ "gkick_idle": (K, "Goal kick 2: idle, hand up", handup, w_handup, dict(hand=list(HANDUP), other=list(OTHER), sway=[.3, 1], lean=[0, 4], look=[-4, 0, 10]), True, .12),
+ "gkick_runup": (K, "Goal kick 3: run-up", runup, w_runup, dict(start=["stand", "walk"], steps=[3, 4, 5], lean=[4, 8, 12], yaw=[0, 15, 30], arms=[25, 38, 52]), False, .07),
+ "gkick_kick": (K, "Goal kick 4: the kick", kick_long, w_goalkick, dict(app=[1, 2], yaw=[10, 25, 40], lb=[8, 14, 20], roll=[4, 12], arm=[85, 110, 130], bs=[60, 70, 80], hi=[96, 108, 120], wrap=[0, 6],
+                                                                       land=["right", "run", "plant"], skip=[0], lift=[1, 1.6], bound=[.06, .1]), False, .065),
+})
+
+# ---- facings and words
+R5 = {"dribble_close": ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"],     # right-footed: all 8 drawn
+      "run_nat": ["east", "north-east", "north", "north-west", "south", "south-east"], "sprint_nat": ["east", "north-east", "north", "north-west", "south", "south-east"],
+      "gkick_walkback": ["north", "north-east", "south", "south-east"], "gkick_idle": ["north", "north-east", "south", "south-east"],
+      "gkick_runup": ["north", "north-east", "south", "south-east"], "gkick_kick": ["north", "north-east", "north-west", "south", "south-east", "south-west"]}
+R5.update({b: ["north-east"] for b in BACK_SRC})
+_facing1 = facing
+def facing(cat): return R5[cat][0] if cat in R5 else _facing1(cat)
+_takes0 = takes
+def takes(cat, n=N): return back_takes(cat) if cat in BACK_SRC else _takes0(cat, n)
+def face_words(cat, face, words):
+    """round 5 only: say which side of him we see, so a figure facing away is not drawn turned round"""
+    if cat not in R5 or cat in BACK_SRC: return words
+    num = "1" if CATS[cat][0] == K else "10"
+    if face == "north": return "seen from behind, his back and the number %s toward the viewer the whole time, his face is never seen, " % num + words
+    if face.startswith("north"): return "seen from behind at an angle, his back and the number %s toward the viewer, moving away from the viewer, " % num + words
+    if face == "south": return "seen from the front, chest and face toward the viewer, " + words
+    return words

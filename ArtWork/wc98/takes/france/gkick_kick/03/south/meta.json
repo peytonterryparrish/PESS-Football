@@ -1,0 +1,47 @@
+{
+ "cat": "gkick_kick",
+ "role": "keeper",
+ "label": "Goal kick 4: the kick",
+ "take": 3,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.065,
+ "hold": [
+  1.2660650005587843,
+  1.1743978820313248,
+  1.581343634018396,
+  0.9908518548391232,
+  0.8527573191785978,
+  0.7727423905271484,
+  1.179737867776753,
+  0.8807633508973112,
+  0.9046435555540668,
+  1.03194257421859,
+  1.1486378701703597,
+  1.2026096146412186,
+  1.0135070855883264,
+  1.0
+ ],
+ "facing": "south",
+ "words": "seen from the front, chest and face toward the viewer, man in gloves, a long powerful swing of his right leg from the hip up through in a huge high arc, one stride in, plants the left foot hard, leaning back a little, left arm flung out high for balance, right leg finishing above his head, running straight on, alone on the grass, empty hands",
+ "opts": {
+  "app": 1,
+  "yaw": 40,
+  "lb": 8,
+  "roll": 4,
+  "arm": 130,
+  "bs": 60,
+  "hi": 120,
+  "wrap": 6,
+  "land": "run",
+  "skip": 0,
+  "lift": 1.6,
+  "bound": 0.06
+ },
+ "nearest": 0.10924437016579526,
+ "offset": [
+  -7,
+  26
+ ],
+ "seed": 0
+}

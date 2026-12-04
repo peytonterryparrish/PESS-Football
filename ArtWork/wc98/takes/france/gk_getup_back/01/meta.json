@@ -1,0 +1,41 @@
+{
+ "cat": "gk_getup_back",
+ "role": "keeper",
+ "label": "Getting up after a dive (from behind)",
+ "take": 1,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.0,
+  0.752941251714077,
+  0.7667778822687801,
+  0.8636948009131231,
+  1.0251213138154274,
+  1.0279700429950172,
+  0.9882221121729415,
+  0.8642988896066841,
+  0.7124780120319043,
+  1.0709333086500576,
+  1.324196446872464,
+  1.0534757170045719,
+  1.2497438760694282,
+  2.3001463458855236
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, man in gloves lowering himself to the grass from his set stance, one knee then both hands, ends face down, alone on the grass, empty hands",
+ "opts": {
+  "from": "front",
+  "low": 0,
+  "sit": 0,
+  "spring": 0,
+  "shuffle": 0,
+  "speed": 1.5
+ },
+ "nearest": "gk_getup/24",
+ "offset": [
+  -56,
+  18
+ ],
+ "seed": 0
+}

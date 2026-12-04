@@ -1,0 +1,46 @@
+{
+ "cat": "gk_high_right_back",
+ "role": "keeper",
+ "label": "High dive (from behind, to his right)",
+ "take": 5,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  2.156247147334942,
+  1.5423157539167955,
+  0.7698662005323498,
+  0.6522915996079002,
+  0.8363661826237374,
+  0.9072509464052159,
+  1.2699023743223146,
+  1.2758575831138739,
+  0.783557863940441,
+  0.6672501393306973,
+  1.1072921590556355,
+  1.0125866707093465,
+  1.0192153791067504,
+  1.0
+ ],
+ "facing": "north-east",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, man in gloves flying high into the top corner to his right, shuffles across first, pushes off hard, the top hand arching over his head at full stretch, legs split and twisted like scissors, heels kicked up behind, lands twisted on his back, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.52,
+  "roll": 54,
+  "hand": "top",
+  "step": 1.0,
+  "pre": "shuffle",
+  "end": "back",
+  "arch": 10,
+  "scissor": 1.1,
+  "tuck": 45,
+  "tw": -18,
+  "travel": 0.75
+ },
+ "nearest": "gk_high_right/24",
+ "offset": [
+  -43,
+  8
+ ],
+ "seed": 0
+}

@@ -1,0 +1,36 @@
+{
+ "cat": "dribble_close",
+ "role": "player",
+ "label": "Dribble (close control)",
+ "take": 10,
+ "frames": 12,
+ "loop": true,
+ "dt": 0.08,
+ "hold": null,
+ "facing": "east",
+ "words": "running relaxed and upright with close control, small soft touches of the right foot, smooth natural strides, leaning slightly into each step, arms held low and quiet, head up, alone on the grass, empty hands",
+ "opts": {
+  "stride": 0.6,
+  "lean": 9,
+  "knee": 0.75,
+  "heel": 0.85,
+  "arm": 14,
+  "air": 0.03,
+  "el": 75,
+  "sb": 14,
+  "cross": -6,
+  "twist": 16,
+  "roll": 2,
+  "bob": 0.6,
+  "head": -2,
+  "hb": 4,
+  "_hi": 0.8,
+  "touch": "inside"
+ },
+ "nearest": 0.06691007406111303,
+ "offset": [
+  6,
+  24
+ ],
+ "seed": 0
+}
