@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.14.2: the keepers walk and run
+
+Keepers no longer glide in their standing pose. The owner picked one keeper walk and one keeper run from 24 new takes on the approval board, and both play in the match in all eight directions, in every nation's keeper kit.
+- **Walk:** when he walks back to his line, steps across his goal or comes out slowly.
+- **Run:** when he comes off his line at pace.
+- **Directions:** drawn facing east, north-east, north, south and south-east; the other three are mirror images.
+
+**Tested:** the animation test passed with 0 failed on all 96 sets. In a watched match the keepers drew the new walk for 12,079 frames and the run for 2,677, and the screenshots show the recoloured kit in stride. Only the keeper animation files changed, so this build is v0.14.1's with the new keeper atlas, and its menus still show V0.14.1.
+
 ## v0.14.1: the owner's 137 approved animations in the match
 
 The figures move. All 137 takes the owner marked Best on the billboard are in the match, and nothing else:
