@@ -567,3 +567,58 @@ def back_takes(cat):
             if k >= n: break
             if o not in seen: out.append((fr, BACK_WORDS + REAL + w, o, "%s/%02d (new, round 6)" % (s, k))); seen.append(o); k += 1
     return out
+
+# ------------------------------------------------------------------------------------------------ round 7 (owner, 2026-12-04): dives from behind posed from photos
+# Notes on the round 6 board: long dive "none work ... need to find references online of real goalkeepers from this view"; mid 10 "could still be
+# better. look up real goalkeepers dives from this angle and match it". The owner sent 11 photos of real keepers diving, five of them shot through
+# the net from straight behind. What they share, and what dive_ref() builds:
+# - one load step, then the push off the near (right) leg, which stays straight and trails; the far knee drives up
+# - at full stretch the body is ONE straight line from fingers to feet (no arch, no twist): level for low/mid/long, a clean diagonal for high
+# - arms locked straight: both together past his head, or the top arm reaching with the lower arm under it, or the lower arm reaching with the
+#   top arm across; the head sits between the arms, eyes on the hands
+# - legs together with soft knees, or split (push leg straight behind, top knee bent), or both knees bent with the heels up
+# - he comes down hip and forearm first and gathers the ball in
+# Drawn facing north (straight from behind the goal, as in the photos), not north-east as in rounds 5 and 6; dives to his right travel screen-right.
+REFARM = {"both": (dict(r_sh=172, l_sh=168, r_shabd=10, l_shabd=6, r_el=4, l_el=5), "both arms locked straight past his head together, hands side by side, fingers spread"),
+          "top": (dict(l_sh=174, l_shabd=8, l_el=3, r_sh=125, r_shabd=35, r_el=18), "the top arm locked straight past his head reaching for the corner, the lower arm reaching underneath"),
+          "near": (dict(r_sh=172, r_shabd=8, r_el=3, l_sh=120, l_shabd=-10, l_el=30), "the lower arm locked straight past his head along the ground, the top arm coming across his chest")}
+REFLEG = {"together": (dict(r_hip=6, r_knee=22, l_hip=10, l_knee=30, l_abd=4), "legs together behind him, knees slightly bent"),
+          "split": (dict(r_hip=-12, r_knee=6, l_hip=50, l_knee=78, l_abd=6), "the push leg straight out behind him, the top knee bent"),
+          "heels": (dict(r_hip=12, r_knee=68, l_hip=16, l_knee=82, l_abd=4), "both knees bent, heels lifted up behind him")}
+REFEND = {"gather": (dict(roll=90, free=1, r_hip=35, r_knee=55, l_hip=40, l_knee=62, r_sh=70, l_sh=72, r_el=100, l_el=105, head=-6), "lands on his hip and forearm and pulls his hands in to his chest"),
+          "stretched": (dict(roll=90, free=1, r_hip=12, r_knee=20, l_hip=16, l_knee=28, r_sh=160, l_sh=150, r_el=12, l_el=18), "lands on his side and stays stretched out"),
+          "kneel": (dict(roll=40, lean=34, free=1, r_hip=75, r_knee=100, l_hip=60, l_knee=98, r_sh=55, l_sh=55, r_el=70, l_el=70), "lands on his side and rolls up onto his knees")}
+def dive_ref(v):
+    """to his own right; every key from the reference photos (the comment above)"""
+    h, L, tv = v["h"], v["roll"], v["travel"]; a, _aw = REFARM[v["arms"]]; g, _gw = REFLEG[v["legs"]]
+    p = [(0, RK),
+         (1.5, dict(RK, lean=14, side=.08 * tv, r_abd=24, r_hip=42, r_knee=64, l_hip=36, l_knee=60, r_sh=-8, l_sh=-8, r_shabd=28, l_shabd=28, r_el=30, l_el=30, roll=5)),   # load
+         (1.5, dict(lean=6, side=.2 * tv, r_hip=-6, r_knee=6, r_abd=20, l_hip=62, l_knee=88, l_abd=8, r_sh=a["r_sh"] * .55, l_sh=a["l_sh"] * .55, r_shabd=30, l_shabd=20,
+                    r_el=20, l_el=24, roll=L * .35, air=h * .3, free=1, head=-6)),                                                                                       # push
+         (1.5, dict(a, r_hip=-10, r_knee=8, l_hip=48, l_knee=70, roll=L * .72, air=h * .82, free=1, side=.44 * tv, head=-8)),                                           # take-off
+         (2, dict(a, **g, roll=L, air=h, free=1, side=.64 * tv, head=-10)),                                                                                             # full stretch
+         (1.5, dict(a, **g, roll=min(92, L + 6), air=h * .55, free=1, side=.78 * tv, head=-10)),                                                                        # coming down
+         (1.5, dict(roll=90, free=1, r_hip=18, r_knee=28, l_hip=26, l_knee=40, r_sh=a["r_sh"] * .8, l_sh=a["l_sh"] * .8, r_el=30, l_el=36, side=.86 * tv)),           # hip and forearm
+         (2.5, dict(REFEND[v["end"]][0], side=.88 * tv))]
+    return seq(p, 15)
+def w_dref(kind):
+    def f(v): return ", ".join(["goalkeeper %s to his right, moving like a real athlete in a sports photo" % kind, "one step and a powerful push off the right leg",
+                                "his body stretched out in one straight line from his fingertips to his feet", REFARM[v["arms"]][1], REFLEG[v["legs"]][1],
+                                "head between his arms, eyes on his hands", REFEND[v["end"]][1]])
+    return f
+REF_MORE = {"gk_long_right_back": (10, "at full horizontal stretch, flying level", dict(h=[.8, .9, 1.0], roll=[84, 90], travel=[1.1, 1.3], arms=["both", "top", "near"], legs=list(REFLEG), end=list(REFEND))),
+            "gk_mid_right_back": (8, "diving at waist height, flying level", dict(h=[.55, .65], roll=[80, 88], travel=[.9, 1.05], arms=["both", "top", "near"], legs=list(REFLEG), end=list(REFEND))),
+            "gk_high_right_back": (6, "diving high for the top corner, his body a straight diagonal", dict(h=[.58, .7], roll=[56, 64, 72], travel=[.8, 1.0], arms=["both", "top"], legs=list(REFLEG), end=["gather", "stretched"])),
+            "gk_low_right_back": (6, "diving low along the grass", dict(h=[.1, .16], roll=[86, 90], travel=[.75, .9], arms=["both", "near"], legs=["together", "split"], end=["gather", "stretched"]))}
+REF_WORDS = "seen from directly behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, "
+for _b, (_n, _k, _o) in REF_MORE.items(): CATS["_ref_" + _b] = (K, CATS[_b][1], dive_ref, w_dref(_k), _o, False, .07)
+_back6 = back_takes
+def back_takes(cat):
+    out = _back6(cat)
+    if cat in REF_MORE:
+        seen = [o for _f, _w, o, _s in out]; n = REF_MORE[cat][0]; k = 0
+        for fr, w, o, _far in _takes0("_ref_" + cat, 3 * n):
+            if k >= n: break
+            if o not in seen: out.append((fr, REF_WORDS + w, o, "reference dive %02d (new, round 7)" % k)); seen.append(o); k += 1
+    return out
+R5.update({c: ["north"] for c in REF_MORE})        # straight from behind; the round 5/6 takes of these categories keep their own facing (meta.json)

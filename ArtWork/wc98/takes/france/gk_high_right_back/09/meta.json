@@ -1,0 +1,41 @@
+{
+ "cat": "gk_high_right_back",
+ "role": "keeper",
+ "label": "High dive (from behind, to his right)",
+ "take": 9,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.1303644658449112,
+  1.1343115759758615,
+  0.6363375088637242,
+  0.6325220869585513,
+  0.6715582109822877,
+  0.7836614249648592,
+  1.28342235517714,
+  1.4331913173265454,
+  1.3370317174771227,
+  0.8594939382910294,
+  0.8465573181303672,
+  1.650280470777222,
+  1.6012676092303781,
+  1.0
+ ],
+ "facing": "north",
+ "words": "seen from directly behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, man in gloves diving high for the top corner, his body a straight diagonal to his right, moving like a real athlete in a sports photo, one step and a powerful push off the right leg, his body stretched out in one straight line from his fingertips to his feet, the top arm locked straight past his head reaching for the corner, the lower arm reaching underneath, both knees bent, heels lifted up behind him, head between his arms, eyes on his hands, lands on his side and stays stretched out, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.7,
+  "roll": 64,
+  "travel": 0.8,
+  "arms": "top",
+  "legs": "heels",
+  "end": "stretched"
+ },
+ "nearest": "reference dive 00 (new, round 7)",
+ "offset": [
+  -57,
+  31
+ ],
+ "seed": 0
+}

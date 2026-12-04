@@ -1,0 +1,41 @@
+{
+ "cat": "gk_long_right_back",
+ "role": "keeper",
+ "label": "Long extension dive (from behind, to his right)",
+ "take": 22,
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.158731179205099,
+  1.1579176130564697,
+  0.7206177082753751,
+  0.6915372306880214,
+  0.7433687852371937,
+  0.9036091653871416,
+  1.3398864953654304,
+  1.399654883508454,
+  1.3206184167975046,
+  1.2142819366317301,
+  1.146433957303202,
+  1.0015115293778845,
+  1.201831099166494,
+  1.0
+ ],
+ "facing": "north",
+ "words": "seen from directly behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, man in gloves at full horizontal stretch, flying level to his right, moving like a real athlete in a sports photo, one step and a powerful push off the right leg, his body stretched out in one straight line from his fingertips to his feet, the lower arm locked straight past his head along the ground, the top arm coming across his chest, legs together behind him, knees slightly bent, head between his arms, eyes on his hands, lands on his side and rolls up onto his knees, alone on the grass, empty hands",
+ "opts": {
+  "h": 0.8,
+  "roll": 84,
+  "travel": 1.3,
+  "arms": "near",
+  "legs": "together",
+  "end": "kneel"
+ },
+ "nearest": "reference dive 04 (new, round 7)",
+ "offset": [
+  -60,
+  31
+ ],
+ "seed": 0
+}

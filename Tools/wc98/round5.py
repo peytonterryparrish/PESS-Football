@@ -113,7 +113,9 @@ def board():
             for f in EIGHT:
                 if f in drawn: show.append([SHORT[f], drawn.index(f), 0])
                 elif FLIP.get(f) in drawn and c != "gkick_kick": show.append([SHORT[f] + " (mirror)", drawn.index(FLIP[f]), 1])
-            if c in mv.BACK_SRC: show = [["NE, to his right", 0, 0], ["NW, to his left (mirror)", 0, 1]] if "_right" in c else [["NE", 0, 0], ["NW (mirror)", 0, 1]]
+            if c in mv.BACK_SRC:
+                lb = SHORT[mv.facing(c)]; lm = {"NE": "NW", "NW": "NE"}.get(lb, lb)
+                show = [[lb + ", to his right", 0, 0], [lm + ", to his left (mirror)", 0, 1]] if "_right" in c else [[lb, 0, 0], [lm + " (mirror)", 0, 1]]
             tk = []
             for i, fac, bad in rows:
                 t = mv.takes(c)[i]; nm = t[1].replace(mv.BACK_WORDS, "").replace("goalkeeper", "keeper")

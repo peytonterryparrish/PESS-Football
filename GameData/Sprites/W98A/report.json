@@ -20,13 +20,13 @@
   "anims": 173
  },
  "keeper_back": {
-  "drawings": 654,
+  "drawings": 691,
   "atlas": [
    8192,
    512
   ],
-  "used_h": 443,
-  "frames": 2122,
-  "anims": 73
+  "used_h": 448,
+  "frames": 2212,
+  "anims": 79
  }
 }

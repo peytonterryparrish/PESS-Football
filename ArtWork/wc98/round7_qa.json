@@ -1,0 +1,336 @@
+{
+"gk_long_right_back/18": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+6,
+7,
+8,
+9
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_long_right_back/19": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+6
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_long_right_back/20": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_long_right_back/21": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_long_right_back/22": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+5,
+6,
+7
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_long_right_back/23": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+3,
+6,
+7
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_long_right_back/24": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+5,
+6
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_long_right_back/25": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+5,
+6,
+7,
+9
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_long_right_back/26": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"missing": [
+11
+],
+"ragged": [
+11
+]
+}
+},
+"gk_long_right_back/27": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_mid_right_back/15": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+3,
+6
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_mid_right_back/16": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+6
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_mid_right_back/17": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_mid_right_back/18": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+5,
+6,
+7
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_mid_right_back/19": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+6,
+8,
+9,
+11
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_mid_right_back/20": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+5,
+6,
+7
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_mid_right_back/21": {
+"skip": [],
+"ok": true,
+"fade": 4,
+"bad": {
+"ragged": [
+5,
+6
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_mid_right_back/22": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+3
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_high_right_back/09": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_high_right_back/10": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+7,
+8
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_high_right_back/11": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+5,
+7
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_high_right_back/12": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+7,
+8
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_high_right_back/13": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+3,
+6,
+7,
+8
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_high_right_back/14": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+9
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_low_right_back/14": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+8
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_low_right_back/15": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+1
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_low_right_back/16": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+6
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_low_right_back/17": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+5,
+7,
+8
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+},
+"gk_low_right_back/18": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_low_right_back/19": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+6,
+7,
+9
+]
+},
+"accepted": "ragged: the long thin outline of a body flying level (checked by eye)"
+}
+}

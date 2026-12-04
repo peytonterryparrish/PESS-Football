@@ -8226,6 +8226,76 @@
    }
   },
   {
+   "id": "gk_low_right_back_11",
+   "cat": "gk_low_right_back",
+   "label": "Low dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_low_right_back/11/north-east",
+     "frames": 13,
+     "hold": [
+      0.931,
+      1.077,
+      0.597,
+      1.321282943735146,
+      0.719,
+      0.754,
+      0.905,
+      1.368,
+      1.455,
+      1.262,
+      1.641,
+      1.971,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      80,
+      215
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_low_right_back_11_flip",
+   "cat": "gk_low_right_back",
+   "label": "Low dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_low_right_back_11",
+   "facings": {
+    "north-west": {
+     "dir": "gk_low_right_back/11_flip/north-west",
+     "frames": 13,
+     "hold": [
+      0.931,
+      1.077,
+      0.597,
+      1.321282943735146,
+      0.719,
+      0.754,
+      0.905,
+      1.368,
+      1.455,
+      1.262,
+      1.641,
+      1.971,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      176,
+      215
+     ]
+    }
+   }
+  },
+  {
    "id": "gk_mid_left_13",
    "cat": "gk_mid_left",
    "label": "Medium dive left",
@@ -8937,6 +9007,76 @@
      "anchor": [
       176,
       214
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_mid_right_back_10",
+   "cat": "gk_mid_right_back",
+   "label": "Medium dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_mid_right_back/10/north-east",
+     "frames": 13,
+     "hold": [
+      1.715,
+      1.572,
+      0.898,
+      0.619,
+      1.4970177207182986,
+      0.862,
+      1.183,
+      1.239,
+      0.885,
+      0.817,
+      1.162,
+      1.551,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      80,
+      215
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_mid_right_back_10_flip",
+   "cat": "gk_mid_right_back",
+   "label": "Medium dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_mid_right_back_10",
+   "facings": {
+    "north-west": {
+     "dir": "gk_mid_right_back/10_flip/north-west",
+     "frames": 13,
+     "hold": [
+      1.715,
+      1.572,
+      0.898,
+      0.619,
+      1.4970177207182986,
+      0.862,
+      1.183,
+      1.239,
+      0.885,
+      0.817,
+      1.162,
+      1.551,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      176,
+      215
      ]
     }
    }
@@ -10854,6 +10994,72 @@
      "anchor": [
       170,
       214
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_short_right_back_13",
+   "cat": "gk_short_right_back",
+   "label": "Short extension dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.065,
+   "facings": {
+    "north-east": {
+     "dir": "gk_short_right_back/13/north-east",
+     "frames": 11,
+     "hold": [
+      1.714,
+      1.241,
+      0.939,
+      1.8006723212597446,
+      0.879,
+      3.339596704260943,
+      0.84,
+      1.354,
+      0.924,
+      0.968,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      82,
+      215
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_short_right_back_13_flip",
+   "cat": "gk_short_right_back",
+   "label": "Short extension dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.065,
+   "flip": true,
+   "flip_of": "gk_short_right_back_13",
+   "facings": {
+    "north-west": {
+     "dir": "gk_short_right_back/13_flip/north-west",
+     "frames": 11,
+     "hold": [
+      1.714,
+      1.241,
+      0.939,
+      1.8006723212597446,
+      0.879,
+      3.339596704260943,
+      0.84,
+      1.354,
+      0.924,
+      0.968,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      174,
+      215
      ]
     }
    }
