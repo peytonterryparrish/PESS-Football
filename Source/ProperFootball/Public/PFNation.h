@@ -50,7 +50,7 @@ public:
 	void Tick(float Dt, const FPFPadState& Pad);
 	void Draw(UCanvas* C);
 	// W is the sticker's width in design units (its height is 4/3 of that)
-	void DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A = 1.f, float Squash = 1.f, bool bRated = false);
+	void DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A = 1.f, float Squash = 1.f, int32 Rated = 0);   // Rated 1: the price dot; 2 (v0.16, pulled from a pack): his rating printed on the picture
 	void DrawFace(UCanvas* C, const FString& Key, float X, float Y, float W, float H, float A);   // his head, cut from his portrait
 	static FLinearColor GroundOf(const FPFClub& N);   // the colour behind a nation's men on their stickers (kit codes)
 	int32 FindPerson(const FString& Key);       // "<nation>_<place>" -> person, -1 none
@@ -92,6 +92,7 @@ private:
 	int32 XI[11];
 	FString Formation = TEXT("4-4-2"), KitNation = TEXT("france");
 	int32 NameIdx = 0, Won = 0, Drawn = 0, Lost = 0, Opponent = 0;
+	FString CustomName;                         // v0.16 (owner: "allow us to add a custom name for our team"): typed; empty = the NameIdx preset
 	bool bLoaded = false, bStarted = false, bNoSave = false, bFromMain = false;
 	FString Msg, Msg2; EPFNScreen MsgNext = EPFNScreen::Hub;
 	EPFNScreen PageBack = EPFNScreen::Album;
@@ -131,4 +132,14 @@ private:
 	float StoreX = 300.f, StoreCam = 0.f, StoreTarget = -1.f, StoreWalk = 0.f, TalkT = 0.f, StoreT = 0.f; int32 StoreFace = 1, StoreNear = -1, CounterSel = 0;
 	FString TalkLine;
 	TSharedPtr<FPFSpriteSet> Walker; FString WalkerKit;
+	// v0.16 (owner: "when you go to click a pack, make him jump up, and with his arm up and his finger, tap the pack"):
+	// after a buy at a shelf, the promo stand or the wall he jumps (celebrate_04 seen from behind: one arm up, finger out)
+	// and taps it, then the pack opens. TapT < 0 = not tapping; TapWhat = 0..4 a shelf, 5 the wall, 7 the promo stand
+	float TapT = -1.f, TapX = 0.f, TapLift = 0.f, TapDrop = 0.f, TapWalkT = 0.f; int32 TapWhat = -1; bool bTapHit = false;
+	// v0.16 (owner: "make it alive, cars driving by, people walking down the street"): the street through the shop window
+	// (GameData/UI/store/street/street.json, drawn from Tools/wc98/ui/street_life.py): cars, a bus, bikes and walkers
+	struct FStreetKind { FString Tex; int32 N = 1, W = 1, H = 1; float Speed = 20.f, Stride = 2.6f, Wheel = 0.1f, Weight = 1.f; };
+	struct FStreetLane { float Y = 400.f, Speed = 60.f; int32 Dir = 1, Slots = 6, Kind = 0; };   // Kind 0 walkers, 1 bikes, 2 cars
+	TArray<FStreetKind> StreetCars, StreetBikes, StreetWalk; TArray<FStreetLane> StreetLanes;
+	float StreetFarY = 0.f, StreetPar = 0.5f, StreetL0 = -220.f, StreetL1 = 2140.f; bool bStreet = false;
 };

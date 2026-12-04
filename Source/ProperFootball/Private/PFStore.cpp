@@ -18,6 +18,7 @@ namespace PFStoreArt
 {
 	constexpr float S = 2.f;                 // design units per shop pixel
 	constexpr float ViewW = 960.f;           // shop pixels across the screen
+	constexpr float TapHitT = 0.42f, TapEndT = 1.0f;   // v0.16 the tap: the finger touches the pack, the pack opens
 	const TCHAR* const StoreDir = TEXT("GameData/UI/store/");
 	FBox2D Bx(const TArray<TSharedPtr<FJsonValue>>& A) { return A.Num() >= 4 ? FBox2D(FVector2D(A[0]->AsNumber(), A[1]->AsNumber()), FVector2D(A[0]->AsNumber() + A[2]->AsNumber(), A[1]->AsNumber() + A[3]->AsNumber())) : FBox2D(FVector2D(0, 0), FVector2D(1, 1)); }
 }
@@ -59,6 +60,27 @@ void UPFNation::StoreLoad()
 		if (J->TryGetArrayField(TEXT("nations"), A)) for (const TSharedPtr<FJsonValue>& B : *A) StoreNat.Add(PFStoreArt::Bx(B->AsArray()));
 		if (J->TryGetArrayField(TEXT("promo"), A) && A->Num() == 4) StorePromo = PFStoreArt::Bx(*A);
 	}
+	// v0.16 the street outside: traffic and walkers in far.png's pixels; the far layer moves up so the road shows in the window
+	StreetCars.Reset(); StreetBikes.Reset(); StreetWalk.Reset(); StreetLanes.Reset(); bStreet = false;
+	if (TSharedPtr<FJsonObject> J = PF::LoadJson(FString(PFStoreArt::StoreDir) + TEXT("street/street.json")))
+	{
+		double V = 0; const TArray<TSharedPtr<FJsonValue>>* A;
+		if (J->TryGetNumberField(TEXT("far_y"), V)) StreetFarY = V; if (J->TryGetNumberField(TEXT("parallax"), V)) StreetPar = V;
+		if (J->TryGetArrayField(TEXT("loop"), A) && A->Num() == 2) { StreetL0 = (*A)[0]->AsNumber(); StreetL1 = (*A)[1]->AsNumber(); }
+		auto Kind = [](const TSharedPtr<FJsonObject>& O) { FStreetKind K; double V = 0; K.Tex = FString(PFStoreArt::StoreDir) + O->GetStringField(TEXT("tex")); K.N = FMath::Max(1, int32(O->GetNumberField(TEXT("n")))); K.W = O->GetNumberField(TEXT("w")); K.H = O->GetNumberField(TEXT("h"));
+			if (O->TryGetNumberField(TEXT("speed"), V)) K.Speed = V; if (O->TryGetNumberField(TEXT("stride"), V)) K.Stride = FMath::Max(0.5, V); if (O->TryGetNumberField(TEXT("wheel"), V)) K.Wheel = V; if (O->TryGetNumberField(TEXT("weight"), V)) K.Weight = V; return K; };
+		if (J->TryGetArrayField(TEXT("vehicles"), A)) for (const TSharedPtr<FJsonValue>& L : *A) { const TSharedPtr<FJsonObject>& O = L->AsObject(); (O->GetStringField(TEXT("kind")) == TEXT("bike") ? StreetBikes : StreetCars).Add(Kind(O)); }
+		if (J->TryGetArrayField(TEXT("walkers"), A)) for (const TSharedPtr<FJsonValue>& L : *A) StreetWalk.Add(Kind(L->AsObject()));
+		if (J->TryGetArrayField(TEXT("lanes"), A)) for (const TSharedPtr<FJsonValue>& L : *A)
+		{
+			const TSharedPtr<FJsonObject>& O = L->AsObject(); FStreetLane Ln; const FString Kd = O->GetStringField(TEXT("kind"));
+			Ln.Y = O->GetNumberField(TEXT("y")); Ln.Kind = Kd == TEXT("car") ? 2 : Kd == TEXT("bike") ? 1 : 0;
+			if (O->TryGetNumberField(TEXT("dir"), V)) Ln.Dir = int32(V); if (O->TryGetNumberField(TEXT("speed"), V)) Ln.Speed = V; Ln.Slots = O->TryGetNumberField(TEXT("slots"), V) ? int32(V) : 7;
+			StreetLanes.Add(Ln);
+		}
+		bStreet = StreetLanes.Num() > 0 && (StreetCars.Num() || StreetWalk.Num());
+		if (bStreet) for (FStoreLayer& L : StoreLayers) if (L.Tex.EndsWith(TEXT("far.png"))) { L.Y = StreetFarY; StreetPar = L.Par; }
+	}
 	// a plain shop when the art is not there (or is missing spots)
 	if (StorePack.Num() < 5) { StorePack.Reset(); for (int32 i = 0; i < 5; ++i) StorePack.Add(FBox2D(FVector2D(560 + i * 190, 236), FVector2D(560 + i * 190 + 80, 236 + 112))); }
 	if (StoreNat.Num() < 32) { StoreNat.Reset(); for (int32 i = 0; i < 32; ++i) StoreNat.Add(FBox2D(FVector2D(1600 + (i % 8) * 70, 110 + (i / 8) * 80), FVector2D(1600 + (i % 8) * 70 + 52, 110 + (i / 8) * 80 + 70))); }
@@ -68,7 +90,7 @@ void UPFNation::StoreLoad()
 void UPFNation::StoreEnter()
 {
 	Load(); StoreLoad(); PromoRefresh();
-	StoreX = StoreX0 + 120.f; StoreTarget = -1.f; StoreFace = 1; StoreWalk = 0.f; bWallPick = false; bCounterMenu = false; StoreT = 0.f;
+	StoreX = StoreX0 + 120.f; StoreTarget = -1.f; StoreFace = 1; StoreWalk = 0.f; bWallPick = false; bCounterMenu = false; StoreT = 0.f; TapT = -1.f; TapWhat = -1;
 	TalkLine = TEXT("WHAT CAN I HELP YOU WITH?"); TalkT = 3.5f;
 	// your man, in your kit (the match's recoloured set, kept for the next time)
 	if (!Walker.IsValid() || WalkerKit != KitNation)
@@ -83,9 +105,37 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 	UPFFlow* Fl = F(); if (!Fl) return;
 	StoreT += Dt; TalkT = FMath::Max(0.f, TalkT - Dt);
 	auto Pick = [Fl]() { Fl->PlaySfx(TEXT("ui_select"), 0.6f); }; auto Move = [Fl]() { Fl->PlaySfx(TEXT("ui_move"), 0.5f); };
-	auto Buy = [&](int32 Pack)
+	// v0.16 the tap: he walks under it, jumps with his arm up and touches the pack with a finger, then it opens
+	if (TapT >= 0.f)
 	{
-		if (BuyPack(Pack, false)) { Pick(); Screen = EPFNScreen::Open; bWallPick = bCounterMenu = false; }
+		if (FMath::Abs(TapX - StoreX) > 3.f && TapWalkT < 1.2f)
+		{
+			TapWalkT += Dt; const float D = TapX - StoreX; StoreFace = D > 0 ? 1 : -1;
+			StoreX += FMath::Sign(D) * FMath::Min(FMath::Abs(D), 300.f * Dt); StoreWalk += Dt * 300.f / 120.f;
+		}
+		else
+		{
+			StoreWalk = 0.f; StoreX = TapX;
+			const bool bBefore = TapT < TapHitT; TapT += Dt;
+			if (bBefore && TapT >= TapHitT) { bTapHit = true; Fl->PlaySfx(TEXT("ui_select"), 0.9f); }
+			if (TapT >= TapEndT) { TapT = -1.f; TapWhat = -1; Screen = EPFNScreen::Open; }
+		}
+		StoreCam = FMath::Clamp(StoreX - ViewW * 0.5f, 0.f, FMath::Max(0.f, StoreW - ViewW));
+		return;
+	}
+	auto Buy = [&](int32 Pack, int32 Tap)
+	{
+		if (BuyPack(Pack, false))
+		{
+			Pick(); bWallPick = bCounterMenu = false;
+			if (Tap < 0 || !Walker.IsValid()) { Screen = EPFNScreen::Open; return; }
+			// where his finger has to go: the pack's bottom edge, a little inside
+			const FBox2D& B = Tap < 5 ? StorePack[Tap] : Tap == 5 ? StoreNat[FMath::Clamp(PackNation, 0, StoreNat.Num() - 1)] : StorePromo;
+			const FPFFrame& Up = Walker->Get(EPFDir::N, FName(TEXT("celebrate_04_f07")));
+			const float Reach = Up.bValid && Up.bRect ? -Up.Off.Y : 117.f, Need = (StoreFloor - Reach) - (B.Max.Y - 10.f);
+			TapT = 0.f; TapWalkT = 0.f; TapWhat = Tap; bTapHit = false; TapX = B.GetCenter().X + 2.f;
+			TapLift = FMath::Clamp(Need, 8.f, 60.f); TapDrop = FMath::Max(0.f, Need - 60.f);
+		}
 		else if (Pack == PackPromoIdx && PromoLeft() <= 0) { TalkLine = TEXT("THAT'S YOUR FIVE PROMO PACKS THIS WEEK. A NEW GROUP ON MONDAY!"); TalkT = 3.5f; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
 		else { TalkLine = FString::Printf(TEXT("THAT ONE IS %d FRANCS. WIN SOME MATCHES!"), PackPrice[Pack]); TalkT = 3.f; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
 	};
@@ -98,7 +148,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 		if (CounterSel == PackNationIdx && (Pad.pLeft || Pad.pRight)) { PackNation = (PackNation + (Pad.pRight ? 1 : 31)) % 32; Move(); }
 		if (Pad.pA)
 		{
-			if (CounterSel < NumPacks) Buy(CounterSel);
+			if (CounterSel < NumPacks) Buy(CounterSel, -1);
 			else { const int64 V = SellDoubles(true); Pick(); TalkLine = V > 0 ? FString::Printf(TEXT("YOUR DOUBLES? %lld FRANCS. DEAL!"), V) : FString(TEXT("YOU HAVE NO DOUBLES TO SELL.")); TalkT = 3.5f; }
 		}
 		else if (Pad.pB) { bCounterMenu = false; Move(); }
@@ -111,7 +161,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 		if (Pad.pRight) PackNation = FMath::Min(31, PackNation + 1); if (Pad.pLeft) PackNation = FMath::Max(0, PackNation - 1);
 		if (Pad.pDown && PackNation + 8 < 32) PackNation += 8; if (Pad.pUp && PackNation >= 8) PackNation -= 8;
 		if (Was != PackNation) Move();
-		if (Pad.pA) Buy(PackNationIdx);
+		if (Pad.pA) Buy(PackNationIdx, 5);
 		else if (Pad.pB) { bWallPick = false; Move(); }
 		return;
 	}
@@ -144,10 +194,10 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 	if (Pad.pA && Mx == 0.f)
 	{
 		static const int32 Shelf[5] = { 0, 1, 2, 3, 4 };   // the shelf spots run ROOKIE .. ICON
-		if (StoreNear >= 0 && StoreNear < 5) Buy(Shelf[StoreNear]);
+		if (StoreNear >= 0 && StoreNear < 5) Buy(Shelf[StoreNear], StoreNear);
 		else if (StoreNear == 5) { bWallPick = true; Pick(); TalkLine = TEXT("EVERY NATION HAS ITS OWN PACK."); TalkT = 2.5f; }
 		else if (StoreNear == 6) { bCounterMenu = true; CounterSel = 1; Pick(); TalkLine = TEXT("WHAT CAN I HELP YOU WITH?"); TalkT = 4.f; }
-		else if (StoreNear == 7) Buy(PackPromoIdx);
+		else if (StoreNear == 7) Buy(PackPromoIdx, 7);
 	}
 	else if (Pad.pY) { const int64 V = SellDoubles(true); Pick(); TalkLine = V > 0 ? FString::Printf(TEXT("YOUR DOUBLES? %lld FRANCS. DEAL!"), V) : FString(TEXT("YOU HAVE NO DOUBLES TO SELL.")); TalkT = 3.5f; }
 	else if (Pad.pB) { Screen = EPFNScreen::Hub; Sel = 2; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
@@ -173,10 +223,63 @@ void UPFNation::StoreDraw(UCanvas* C)
 		UTexture2D* T = Fl->GetTex(Path + TEXT("#n")); if (!T) return;
 		const FVector2D P = ToD(X, Y, Par); Fl->DTex(C, Path + TEXT("#n"), P.X, P.Y, T->GetSizeX() * S, T->GetSizeY() * S, FLinearColor(1, 1, 1, A));
 	};
+	// v0.16 the street through the window: walkers on the far pavement, bikes, then the two lanes of traffic. Every slot
+	// runs round a loop wider than the street, so nothing is kept between frames; which car comes round is hashed per lap
+	auto Street = [&]()
+	{
+		if (!bStreet) return;
+		const float Tm = StoreT + 41.f, Len = FMath::Max(400.f, StreetL1 - StreetL0);
+		auto Hs = [](uint32 a) { a ^= a >> 16; a *= 0x7feb352dU; a ^= a >> 15; a *= 0x846ca68bU; a ^= a >> 16; return a; };
+		auto Put = [&](const FStreetKind& K, int32 Fr, float Xc, float Yb, bool bLeft)
+		{
+			const float X0 = FMath::RoundToFloat(Xc - K.W * 0.5f), Y0 = Yb - K.H + 1.f + StreetFarY, Sx = (X0 - Cam * StreetPar) * S;
+			if (Sx > 1980.f || Sx + K.W * S < -60.f) return;
+			UTexture2D* T = Fl->GetTex(K.Tex + TEXT("#n")); if (!T) return;
+			const FVector2D A = Fl->DP(Sx, Y0 * S), B = Fl->DP(Sx + K.W * S, (Y0 + K.H) * S);
+			const float U0 = float(((Fr % K.N) + K.N) % K.N) * K.W, U1 = U0 + K.W;
+			Fl->TexUV(C, T, A.X, A.Y, B.X - A.X, B.Y - A.Y, bLeft ? U1 : U0, 0, bLeft ? U0 : U1, K.H, Wt);
+		};
+		for (int32 li = 0; li < StreetLanes.Num(); ++li)
+		{
+			const FStreetLane& Ln = StreetLanes[li];
+			const TArray<FStreetKind>& Ks = Ln.Kind == 2 ? StreetCars : Ln.Kind == 1 ? StreetBikes : StreetWalk;
+			if (!Ks.Num()) continue;
+			for (int32 s = 0; s < Ln.Slots; ++s)
+			{
+				const uint32 H0 = Hs(uint32(li * 7919 + s * 104729 + 17));
+				if (Ln.Kind == 0)
+				{
+					// a walker keeps his slot: his own pace and his own way along the pavement
+					const FStreetKind& K = Ks[(s * 3 + li * 5) % Ks.Num()]; const bool bLeft = (H0 & 1) != 0;
+					const float U = (H0 % 1000) / 1000.f * Len + Tm * K.Speed, P = FMath::Fmod(U, Len);
+					Put(K, int32(U / K.Stride), bLeft ? StreetL1 - P : StreetL0 + P, Ln.Y + float((H0 >> 3) % 3), bLeft);
+					continue;
+				}
+				const float U = s * Len / Ln.Slots + float(H0 % 97) + Tm * Ln.Speed; const int32 It = FMath::FloorToInt(U / Len);
+				const uint32 H1 = Hs(H0 + uint32(It) * 2654435761u);
+				if (H1 % 100 < (Ln.Kind == 2 ? 22u : 40u)) continue;   // a gap in the traffic this time round
+				float Wsum = 0.f; for (const FStreetKind& K : Ks) Wsum += K.Weight;
+				float Pk = float((H1 >> 8) % 10000) / 10000.f * Wsum; int32 Ki = 0;
+				for (; Ki < Ks.Num() - 1; ++Ki) { Pk -= Ks[Ki].Weight; if (Pk < 0.f) break; }
+				const FStreetKind& K = Ks[Ki]; const bool bLeft = Ln.Dir < 0;
+				const float P = FMath::Fmod(U, Len) + float((H1 >> 20) % 40), X = bLeft ? StreetL1 - P : StreetL0 + P;
+				{ const float Sx = (FMath::RoundToFloat(X - K.W * 0.5f) + 3.f - Cam * StreetPar) * S; if (Sx < 1980.f && Sx + K.W * S > -60.f) Fl->DBox(C, Sx, (Ln.Y + StreetFarY - 1.f) * S, (K.W - 6.f) * S, 2.f * S, PFHex(0x000000, 0.22f)); }
+				Put(K, int32(U * K.Wheel), X, Ln.Y, bLeft);
+			}
+		}
+	};
+	// v0.16 the pack he taps: it jumps under his finger and flashes; a high one on the wall slides down to meet it
+	const float TapFx = TapT >= 0.f && bTapHit ? FMath::Clamp(1.f - (TapT - TapHitT) / 0.4f, 0.f, 1.f) : 0.f;
+	const float TapShk = TapFx * 3.f * FMath::Sin(StoreT * 70.f), TapDip = TapT >= 0.f ? TapDrop * FMath::SmoothStep(0.05f, 0.38f, TapT) : 0.f;
 	Fl->Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x120A08));
 	Fl->BeginLayout(C);
-	// the back of the shop
-	if (bStoreArt) { for (const FStoreLayer& L : StoreLayers) if (L.Par <= 1.f) Layer(L); }
+	// the back of the shop (the street, then the room over it with its windows open)
+	if (bStoreArt)
+	{
+		for (const FStoreLayer& L : StoreLayers) if (L.Par < 0.999f) Layer(L);
+		Street();
+		for (const FStoreLayer& L : StoreLayers) if (L.Par >= 0.999f && L.Par <= 1.f) Layer(L);
+	}
 	else
 	{
 		// the plain shop: a papered wall with a dado rail, a tiled floor, shelves, a counter
@@ -205,9 +308,11 @@ void UPFNation::StoreDraw(UCanvas* C)
 		Rect(L + 8, Bot, 4, 10, PFHex(0x2A160C)); Rect(R - 12, Bot, 4, 10, PFHex(0x2A160C));
 		Rect(L, Top, R - L, Bot - Top, PFHex(0x2A0410)); Rect(L + 2, Top + 2, R - L - 4, Bot - Top - 4, PFHex(0xFFD86A)); Rect(L + 4, Top + 4, R - L - 8, Bot - Top - 8, PFHex(0x8E0E26));
 		{ const FVector2D H = ToD(B.GetCenter().X, Top + 4); Fl->CTxV(C, TEXT("PROMO"), H.X, H.Y, 24 * S, 20 * S, PFHex(0xFFD86A), EPFAlign::Center, true); }
-		const FVector2D P = ToD(B.Min.X, B.Min.Y + (bNear ? -3.f - 2.f * FMath::Sin(StoreT * 4.f) : 0.f)), Sz = B.GetSize() * S;
+		const bool bTapped = TapWhat == 7;
+		const FVector2D P = ToD(B.Min.X + (bTapped ? TapShk : 0.f), B.Min.Y + (bNear ? -3.f - 2.f * FMath::Sin(StoreT * 4.f) : 0.f) - (bTapped ? 5.f * TapFx : 0.f)), Sz = B.GetSize() * S;
 		if (bNear) Fl->DBox(C, P.X - 8, P.Y - 8, Sz.X + 16, Sz.Y + 16, PFHex(0xF6B91C, 0.35f + 0.2f * FMath::Sin(StoreT * 6.f)));
-		Fl->DTexFit(C, PackArt(PackPromoIdx), P.X, P.Y, Sz.X, Sz.Y, Left > 0 ? PackTint(PackPromoIdx) : FLinearColor(0.45f, 0.45f, 0.5f));
+		Fl->DTexFit(C, PackArt(PackPromoIdx), P.X, P.Y, Sz.X, Sz.Y, Left > 0 || bTapped ? PackTint(PackPromoIdx) : FLinearColor(0.45f, 0.45f, 0.5f));
+		if (bTapped && TapFx > 0.f) Fl->DBox(C, P.X, P.Y, Sz.X, Sz.Y, FLinearColor(1, 1, 1, 0.55f * TapFx));
 		if (Left <= 0) { const FVector2D M = ToD(B.GetCenter().X, B.GetCenter().Y - 8); Fl->DBox(C, M.X - Sz.X * 0.5f - 6, M.Y, Sz.X + 12, 34, PFHex(0x050A1E)); Fl->CTxV(C, TEXT("COMPLET"), M.X, M.Y, 34, 24, PFHex(0xFFD86A), EPFAlign::Center, true); }
 		const FVector2D T = ToD(B.GetCenter().X, B.Max.Y + 8); Fl->DBox(C, T.X - 60, T.Y, 120, 30, PFHex(0xF4F1E6)); Fl->CTxV(C, FString::Printf(TEXT("%d F"), PackPrice[PackPromoIdx]), T.X, T.Y, 30, 22, PFHex(0x8A1420), EPFAlign::Center, true);
 		for (int32 i = 0; i < PromoPerWeek; ++i) Rect(B.GetCenter().X - 23 + i * 10, B.Max.Y + 26, 6, 6, i < Left ? PFHex(0xFFD86A) : PFHex(0x3A0410));
@@ -215,37 +320,58 @@ void UPFNation::StoreDraw(UCanvas* C)
 	// the packs on their shelves: a little bob and a light that runs over them
 	for (int32 i = 0; i < 5; ++i)
 	{
-		const FBox2D& B = StorePack[i]; const bool bNear = StoreNear == i;
-		const FVector2D P = ToD(B.Min.X, B.Min.Y + (bNear ? -4.f - 2.f * FMath::Sin(StoreT * 4.f) : 0.f)), Sz = B.GetSize() * S;
+		const FBox2D& B = StorePack[i]; const bool bNear = StoreNear == i, bTapped = TapWhat == i;
+		const FVector2D P = ToD(B.Min.X + (bTapped ? TapShk : 0.f), B.Min.Y + (bNear ? -4.f - 2.f * FMath::Sin(StoreT * 4.f) : 0.f) - (bTapped ? 5.f * TapFx : 0.f)), Sz = B.GetSize() * S;
 		if (bNear) Fl->DBox(C, P.X - 8, P.Y - 8, Sz.X + 16, Sz.Y + 16, PFHex(0xF6B91C, 0.35f + 0.2f * FMath::Sin(StoreT * 6.f)));
 		Fl->DTexFit(C, PackArt(i), P.X, P.Y, Sz.X, Sz.Y, PackTint(i));
+		if (bTapped && TapFx > 0.f) Fl->DBox(C, P.X, P.Y, Sz.X, Sz.Y, FLinearColor(1, 1, 1, 0.55f * TapFx));
 		const FVector2D T = ToD(B.GetCenter().X, B.Max.Y + 10); Fl->DBox(C, T.X - 52, T.Y, 104, 30, PFHex(0xF4F1E6)); Fl->CTxV(C, FString::Printf(TEXT("%d F"), PackPrice[i]), T.X, T.Y, 30, 22, PFHex(0x8A1420), EPFAlign::Center, true);
 	}
-	// the wall of nations
-	for (int32 k = 0; k < 32 && k < PFWorld::Nations().Num(); ++k)
+	// the wall of nations (the one he taps last, so it comes down in front of the others)
+	const int32 NWall = FMath::Min(32, PFWorld::Nations().Num()), Last = TapWhat == 5 ? FMath::Clamp(PackNation, 0, NWall - 1) : -1;
+	for (int32 q = 0; q < NWall; ++q)
 	{
-		const FBox2D& B = StoreNat[k]; const FVector2D P = ToD(B.Min.X, B.Min.Y), Sz = B.GetSize() * S; const bool bSel = bWallPick && k == PackNation;
+		const int32 k = Last < 0 ? q : q < Last ? q : q == NWall - 1 ? Last : q + 1;
+		const bool bTapped = TapWhat == 5 && k == PackNation;
+		const FBox2D& B = StoreNat[k]; const FVector2D P = ToD(B.Min.X + (bTapped ? TapShk : 0.f), B.Min.Y + (bTapped ? TapDip - 5.f * TapFx : 0.f)), Sz = B.GetSize() * S; const bool bSel = (bWallPick || bTapped) && k == PackNation;
 		if (bSel) Fl->DBox(C, P.X - 6, P.Y - 6, Sz.X + 12, Sz.Y + 12, PFHex(0xF6B91C));
 		const int32 Was = PackNation; PackNation = k; const FString Art = PackArt(PackNationIdx); PackNation = Was;
 		if (Art.Contains(TEXT("/packs/nation_"))) Fl->DTexFit(C, Art, P.X, P.Y, Sz.X, Sz.Y);
 		else { Fl->DBox(C, P.X, P.Y, Sz.X, Sz.Y, PFHex(0x050A1E)); Fl->CFlag(C, PFWorld::Nations()[k].Id, P.X + 4, P.Y + Sz.Y * 0.25f, Sz.X - 8, (Sz.X - 8) * 2.f / 3.f, false); }
+		if (bTapped && TapFx > 0.f) Fl->DBox(C, P.X, P.Y, Sz.X, Sz.Y, FLinearColor(1, 1, 1, 0.55f * TapFx));
 	}
 	// your man: walking, facing the shelf he browses, or the shopkeeper
 	if (Walker.IsValid() && Walker->Atlas)
 	{
-		const bool bWalking = StoreWalk > 0.f;
-		const EPFDir D = bWalking ? (StoreFace > 0 ? EPFDir::E : EPFDir::W) : (StoreNear >= 0 && StoreNear <= 5) || StoreNear == 7 ? EPFDir::N : StoreNear == 6 ? EPFDir::E : EPFDir::S;
+		const bool bWalking = StoreWalk > 0.f, bTap = TapT >= 0.f && !bWalking;
+		const EPFDir D = bWalking ? (StoreFace > 0 ? EPFDir::E : EPFDir::W) : bTap || (StoreNear >= 0 && StoreNear <= 5) || StoreNear == 7 ? EPFDir::N : StoreNear == 6 ? EPFDir::E : EPFDir::S;
 		FName Tk; const FPFAnim* A = Walker->FindAnim(bWalking ? TEXT("walk") : TEXT("idle"), 0, &Tk);
-		const FName Pose = A ? FPFSpriteSet::AnimFrame(Tk, bWalking ? int32(StoreWalk * A->N) % A->N : int32(StoreT / FMath::Max(0.05f, A->Dt)) % A->N) : FName(TEXT("idle"));
+		FName Pose = A ? FPFSpriteSet::AnimFrame(Tk, bWalking ? int32(StoreWalk * A->N) % A->N : int32(StoreT / FMath::Max(0.05f, A->Dt)) % A->N) : FName(TEXT("idle"));
+		float Lift = 0.f;
+		if (bTap)
+		{
+			// v0.16 the tap: crouch, spring up with his arm straight up, the finger on the pack (held), down and land
+			static const int32 Seq[8] = { 3, 4, 5, 6, 7, 8, 9, 10 }; static const float Until[8] = { 0.08f, 0.18f, 0.26f, 0.34f, 0.56f, 0.64f, 0.72f, 0.82f };
+			int32 f = 10; for (int32 i = 0; i < 8; ++i) if (TapT < Until[i]) { f = Seq[i]; break; }
+			Pose = FPFSpriteSet::AnimFrame(TEXT("celebrate_04"), f);
+			if (TapT > 0.18f && TapT < 0.72f) Lift = TapLift * FMath::Sin(PI * (TapT - 0.18f) / 0.54f);
+		}
 		const FPFFrame& Fr = Walker->Get(D, Pose);
 		if (Fr.bValid && Fr.bRect)
 		{
-			const FVector2D Feet = ToD(StoreX, StoreFloor); const float K = S;
-			Fl->DBox(C, Feet.X - 34, Feet.Y - 6, 68, 12, PFHex(0x000000, 0.35f));
+			const FVector2D Feet = ToD(StoreX, StoreFloor - FMath::RoundToFloat(Lift)); const float K = S, Sh = FMath::Clamp(1.f - Lift / 90.f, 0.4f, 1.f);
+			Fl->DBox(C, Feet.X - 34 * Sh, ToD(StoreX, StoreFloor).Y - 6, 68 * Sh, 12, PFHex(0x000000, 0.35f * Sh));
 			const FVector2D P0 = Fl->DP(Feet.X + Fr.Off.X * K, Feet.Y + Fr.Off.Y * K), P1 = Fl->DP(Feet.X + (Fr.Off.X + Fr.Px.X) * K, Feet.Y + (Fr.Off.Y + Fr.Px.Y) * K);
 			const float U0 = Fr.UV0.X * Walker->AtlasPx.X, U1 = Fr.UV1.X * Walker->AtlasPx.X, V0 = Fr.UV0.Y * Walker->AtlasPx.Y, V1 = Fr.UV1.Y * Walker->AtlasPx.Y;
 			Fl->TexUV(C, Walker->Atlas, P0.X, P0.Y, P1.X - P0.X, P1.Y - P0.Y, Fr.bFlip ? U1 : U0, V0, Fr.bFlip ? U0 : U1, V1, Wt);
 		}
+	}
+	// v0.16 the touch: a little burst of gold where his finger meets the pack
+	if (TapT >= 0.f && bTapHit && TapWhat >= 0)
+	{
+		const FBox2D& B = TapWhat < 5 ? StorePack[FMath::Clamp(TapWhat, 0, StorePack.Num() - 1)] : TapWhat == 5 ? StoreNat[FMath::Clamp(PackNation, 0, StoreNat.Num() - 1)] : StorePromo;
+		const float Tt = TapT - TapHitT, Al = FMath::Clamp(1.f - Tt / 0.45f, 0.f, 1.f); const FVector2D O = ToD(TapX, B.Max.Y - 10.f + TapDip);
+		if (Al > 0.f) for (int32 i = 0; i < 10; ++i) { const float An = i * 0.628f + 0.3f, R = 10.f + Tt * 260.f; Fl->DBox(C, FMath::RoundToFloat(O.X + FMath::Cos(An) * R) - 3, FMath::RoundToFloat(O.Y + FMath::Sin(An) * R * 0.8f) - 3, 6, 6, PFHex(i % 2 ? 0xFFD86A : 0xFFFFFF, Al)); }
 	}
 	if (bStoreArt) for (const FStoreLayer& L : StoreLayers) if (L.Par > 1.f) Layer(L);
 	// the shopkeeper's words

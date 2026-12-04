@@ -1209,7 +1209,7 @@ void UPFFlow::StartFriendly()
 // each to Saved/Screenshots/<platform>/menu_<nn>_<name>.png, then quit
 void UPFFlow::MenuShotsTick(float Dt)
 {
-	static const TCHAR* Names[] = { TEXT("title"), TEXT("main"), TEXT("main_play"), TEXT("main_nation"), TEXT("main_album"), TEXT("main_editor"), TEXT("friendly"), TEXT("friendly_away"), TEXT("friendly_rows"), TEXT("friendly_rain"), TEXT("friendly_snow"), TEXT("friendly_night"), TEXT("options"),
+	static const TCHAR* Names[] = { TEXT("title"), TEXT("nation_store_street"), TEXT("nation_store_street2"), TEXT("nation_store_tap"), TEXT("nation_store_tap_wall"), TEXT("nation_club_type"), TEXT("main"), TEXT("main_play"), TEXT("main_nation"), TEXT("main_album"), TEXT("main_editor"), TEXT("friendly"), TEXT("friendly_away"), TEXT("friendly_rows"), TEXT("friendly_rain"), TEXT("friendly_snow"), TEXT("friendly_night"), TEXT("options"),
 		TEXT("cup_pick"), TEXT("cup_groups"), TEXT("cup_bracket"), TEXT("cup_pens"), TEXT("cup_trophy"), TEXT("nation_hub"), TEXT("nation_opponent"),
 		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"), TEXT("nation_store"), TEXT("nation_store_wall"), TEXT("nation_store_counter"), TEXT("nation_store_promo"), TEXT("nation_open_promo"), TEXT("intcup_start"), TEXT("intcup_groups"),
 		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("pause"), TEXT("result") };
@@ -1247,14 +1247,25 @@ void UPFFlow::MenuShotsTick(float Dt)
 			if (Nm == TEXT("nation_open_done")) { Na->OpenCards[0] = 5 * 8 + 2; Na->OpenCards[1] = 190 * 8 + 4; Na->OpenCards[2] = 400 * 8 + 5; Na->OpenCards[3] = 251 * 8 + 6; Na->OpenCards[4] = 185 * 8 + 7; Na->OpenT = 5.f; Na->Shown = 5; Na->FlipT = -1.f; }
 			if (Nm == TEXT("nation_open_promo")) { Na->BuyPack(UPFNation::PackPromoIdx, true); Na->Screen = EPFNScreen::Open; Na->OpenT = 5.f; Na->Shown = 5; Na->FlipT = -1.f; }   // v0.15.1 (TestFill: never saved)
 			if (Nm == TEXT("nation_page")) Na->PageNation = 8;
+			// v0.16: the street through the window (two places, traffic well under way), the tap on a shelf and on a high
+			// row of the wall (the buy itself comes 0.45 s before the shot, below), typing your team's name
+			if (Nm.StartsWith(TEXT("nation_store_street")) || Nm.StartsWith(TEXT("nation_store_tap")))
+			{
+				Na->Screen = EPFNScreen::Store; Na->StoreEnter(); FPFPadState Pz;
+				Na->StoreX = Nm == TEXT("nation_store_street") ? 330.f : Nm == TEXT("nation_store_street2") ? 1290.f : Nm == TEXT("nation_store_tap") ? Na->StorePack[2].GetCenter().X + 2.f : Na->StoreNat[1].GetCenter().X + 2.f;
+				Na->Tick(0.016f, Pz); Na->StoreT = Nm == TEXT("nation_store_street2") ? 23.f : 9.f;
+				if (Nm == TEXT("nation_store_tap_wall")) { Pz.pA = true; Na->Tick(0.016f, Pz); Na->PackNation = 1; }
+			}
+			if (Nm == TEXT("nation_club_type")) { Na->Screen = EPFNScreen::Club; AskText(TEXT("NAME YOUR TEAM"), TEXT("Les Bleus de Marcel"), 20, nullptr); }
 			if (Nm.StartsWith(TEXT("nation_zoom"))) { Na->ZoomPerson = 8 * 22 + 9; Na->ZoomTier = Nm == TEXT("nation_zoom") ? 7 : 6; }
 			if (Nm == TEXT("nation_message")) { Pd = FPFPadState(); Pd.pY = true; Na->Tick(0.f, Pd); }
-			if (Nm.StartsWith(TEXT("nation_store"))) { Na->Screen = EPFNScreen::Store; Na->StoreEnter(); Na->StoreX = Nm == TEXT("nation_store") ? 1150.f : Nm == TEXT("nation_store_wall") ? 1800.f : Nm == TEXT("nation_store_promo") ? Na->StorePromo.GetCenter().X : 2420.f; FPFPadState Pz; Na->Tick(0.016f, Pz); if (Nm == TEXT("nation_store_wall")) { Pz.pA = true; Na->Tick(0.016f, Pz); Na->PackNation = 11; } if (Nm == TEXT("nation_store_counter")) { Pz.pA = true; Na->Tick(0.016f, Pz); } }
+			if (Nm.StartsWith(TEXT("nation_store")) && !Nm.StartsWith(TEXT("nation_store_street")) && !Nm.StartsWith(TEXT("nation_store_tap"))) { Na->Screen = EPFNScreen::Store; Na->StoreEnter(); Na->StoreX = Nm == TEXT("nation_store") ? 1150.f : Nm == TEXT("nation_store_wall") ? 1800.f : Nm == TEXT("nation_store_promo") ? Na->StorePromo.GetCenter().X : 2420.f; FPFPadState Pz; Na->Tick(0.016f, Pz); if (Nm == TEXT("nation_store_wall")) { Pz.pA = true; Na->Tick(0.016f, Pz); Na->PackNation = 11; } if (Nm == TEXT("nation_store_counter")) { Pz.pA = true; Na->Tick(0.016f, Pz); } }
 		}
 		if (Nm.StartsWith(TEXT("intcup_"))) if (UPFCup* Cu = UPFCup::Get(this)) { Go(EPFScreen::Cup); Cu->Enter(true); if (Nm == TEXT("intcup_groups")) Cu->TestAt(0); }
 		if (Nm.StartsWith(TEXT("cup_"))) if (UPFCup* Cu = UPFCup::Get(this)) { Go(EPFScreen::Cup); if (Nm == TEXT("cup_pick")) { Cu->Screen = EPFCupScreen::Pick; Cu->Sel = 8; } else Cu->TestAt(Nm == TEXT("cup_groups") ? 0 : Nm == TEXT("cup_bracket") ? 1 : Nm == TEXT("cup_pens") ? 2 : 3); }
 		if (Nm.StartsWith(TEXT("edit_"))) if (UPFEditor* Ed = UPFEditor::Get(this)) { Go(EPFScreen::Editor); Ed->Sel = Nm == TEXT("edit_nations") ? 8 : Nm == TEXT("edit_squad") ? 9 : 3; Ed->Nation = 8; Ed->Player = 9; static const TMap<FString, EPFEdScreen> Sc = { { TEXT("edit_home"), EPFEdScreen::Home }, { TEXT("edit_nations"), EPFEdScreen::Nations }, { TEXT("edit_nation"), EPFEdScreen::Nation }, { TEXT("edit_squad"), EPFEdScreen::Squad }, { TEXT("edit_player"), EPFEdScreen::Player }, { TEXT("edit_sticker"), EPFEdScreen::Sticker }, { TEXT("edit_import"), EPFEdScreen::Import } }; Ed->Screen = Sc.FindRef(Nm); }
-		bTyping = false; if (Nm == TEXT("typing")) AskText(TEXT("NAME ON THE SHIRT"), TEXT("HAUTEFEUILLE"), 14, nullptr);
+		if (Nm != TEXT("nation_club_type")) bTyping = false;
+		if (Nm == TEXT("typing")) AskText(TEXT("NAME ON THE SHIRT"), TEXT("HAUTEFEUILLE"), 14, nullptr);
 		if (Nm == TEXT("title")) Go(EPFScreen::Title);
 		else if (Nm == TEXT("main_play")) { Go(EPFScreen::Main); Sel = 1; }
 		else if (Nm == TEXT("main_editor")) { Go(EPFScreen::Main); Sel = 4; }
@@ -1298,6 +1309,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 		}
 	}
 	MenuShotT += Dt;
+	if (Nm.StartsWith(TEXT("nation_store_tap")) && MenuShotT >= 1.15f && MenuShotT - Dt < 1.15f) if (UPFNation* Nb = UPFNation::Get(this)) { FPFPadState Pe; Pe.pA = true; Nb->Tick(0.f, Pe); }
 	if (Nm == TEXT("nation_open") && MenuShotT > 0.f) { if (UPFNation* Nb = UPFNation::Get(this)) if (Nb->Shown < 3 && Nb->FlipT < 0.f && MenuShotT > 1.f) { FPFPadState Pe; Pe.pA = true; Nb->Tick(0.f, Pe); } }
 	const bool bMatch = Nm.StartsWith(TEXT("prematch")) || Nm == TEXT("pause") || Nm == TEXT("result");
 	const float Wait = Nm == TEXT("prematch") ? 2.4f : bMatch ? 4.f : 1.6f;

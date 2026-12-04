@@ -39,7 +39,7 @@ const TCHAR* UPFNation::TierName(int32 T) { return TierNames[FMath::Clamp(T, 0, 
 int32 UPFNation::TierBoost(int32 T) { return TierUp[FMath::Clamp(T, 0, 7)]; }
 UPFNation* UPFNation::Get(const UObject* Ctx) { const UWorld* W = Ctx ? Ctx->GetWorld() : nullptr; UGameInstance* GI = W ? W->GetGameInstance() : nullptr; return GI ? GI->GetSubsystem<UPFNation>() : nullptr; }
 UPFFlow* UPFNation::F() const { return UPFFlow::Get(this); }
-FString UPFNation::TeamName() const { return TeamNames[((NameIdx % 6) + 6) % 6]; }
+FString UPFNation::TeamName() const { return CustomName.IsEmpty() ? FString(TeamNames[((NameIdx % 6) + 6) % 6]) : CustomName; }
 
 // ------------------------------------------------------------------------------------------------ data
 void UPFNation::Load()
@@ -93,6 +93,7 @@ void UPFNation::ReadSave()
 			else if (K == TEXT("formation")) { if (V == TEXT("4-4-2") || V == TEXT("4-3-3") || V == TEXT("5-3-2")) Formation = V; }
 			else if (K == TEXT("kit")) { if (PFWorld::FindNation(V)) KitNation = V; }
 			else if (K == TEXT("name")) NameIdx = FMath::Clamp(FCString::Atoi(*V), 0, 5);
+			else if (K == TEXT("teamname")) CustomName = V.TrimStartAndEnd().Left(20);
 			else if (K == TEXT("record") && Parts.Num() == 3) { Won = FCString::Atoi(*Parts[0]); Drawn = FCString::Atoi(*Parts[1]); Lost = FCString::Atoi(*Parts[2]); }
 			else if (K == TEXT("started")) bStarted = V == TEXT("1");
 			else if (K == TEXT("grant15")) bGrant15 = V == TEXT("1");
@@ -131,7 +132,7 @@ void UPFNation::Save()
 	for (int32 i = 0; i < 11; ++i) X += FString::Printf(TEXT("%s%d"), i ? TEXT(",") : TEXT(""), XI[i]);
 	FString Pl; for (const auto& KV : Played) Pl += FString::Printf(TEXT("%s%d:%d"), Pl.IsEmpty() ? TEXT("") : TEXT(","), KV.Key, KV.Value);
 	FString Sp; for (const auto& KV : Special) Sp += FString::Printf(TEXT("%s%d:%d"), Sp.IsEmpty() ? TEXT("") : TEXT(","), KV.Key, KV.Value);
-	const FString S = FString::Printf(TEXT("started=%d\nfrancs=%lld\nformation=%s\nkit=%s\nname=%d\nrecord=%d,%d,%d\nxi=%s\nown=%s\nplayed=%s\ngrant15=%d\npromo=%d,%d\nspecial=%s\n"), bStarted ? 1 : 0, Francs, *Formation, *KitNation, NameIdx, Won, Drawn, Lost, *X, *O, *Pl, bGrant15 ? 1 : 0, PromoWk, PromoBought, *Sp);
+	const FString S = FString::Printf(TEXT("started=%d\nfrancs=%lld\nformation=%s\nkit=%s\nname=%d\nrecord=%d,%d,%d\nxi=%s\nown=%s\nplayed=%s\ngrant15=%d\npromo=%d,%d\nspecial=%s\nteamname=%s\n"), bStarted ? 1 : 0, Francs, *Formation, *KitNation, NameIdx, Won, Drawn, Lost, *X, *O, *Pl, bGrant15 ? 1 : 0, PromoWk, PromoBought, *Sp, *CustomName);
 	const FString File = FPaths::ProjectSavedDir() / TEXT("pf_mynation.txt");
 	// written beside and moved over, so a crash half way never eats the album
 	if (FFileHelper::SaveStringToFile(S, *(File + TEXT(".tmp")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) IFileManager::Get().Move(*File, *(File + TEXT(".tmp")), true, true);
@@ -549,10 +550,12 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 		if (D != 0)
 		{
 			Move();
-			if (Sel == 0) NameIdx = (NameIdx + D + 6) % 6;
+			if (Sel == 0) { NameIdx = (NameIdx + D + 6) % 6; CustomName.Reset(); }
 			else { int32 k = N.IndexOfByPredicate([this](const FPFClub& X) { return X.Id == KitNation; }); KitNation = N[(k + D + 32) % 32].Id; }
 		}
-		if (Pad.pA || Pad.pB) { Save(); Screen = EPFNScreen::Hub; Sel = 4; Pick(); }
+		// v0.16 (owner: "allow us to add a custom name for our team"): A on the name types your own (on screen or a real keyboard)
+		if (Pad.pA && Sel == 0) { Pick(); Fl->AskText(TEXT("NAME YOUR TEAM"), TeamName(), 20, [this](const FString& T) { if (T.Len()) { CustomName = T.Left(20); Save(); } }); }
+		else if (Pad.pA || Pad.pB) { Save(); Screen = EPFNScreen::Hub; Sel = 4; Pick(); }
 		break;
 	}
 	case EPFNScreen::Message:
@@ -581,7 +584,7 @@ FLinearColor UPFNation::GroundOf(const FPFClub& N)
 	return FLinearColor(0.35f, 0.55f, 0.86f);
 }
 
-void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A, float Sq, bool bRated)
+void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A, float Sq, int32 Rated)
 {
 	UPFFlow* Fl = F(); Load();
 	if (!Fl || !People.IsValidIndex(Person) || W < 8.f) return;
@@ -658,7 +661,19 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 		Bx(X0 + W0 - 46, Y0 + 8, 38, 34, PFHex(0x050A1E, 0.85f * A)); Fl->CTxV(C, FString::FromInt(P.P.Number), Px(X0 + W0 - 27), Y + (Y0 + 8) * K, 34 * K, 28 * K, Wt, EPFAlign::Center);
 		// v0.15 (owner): his place and his age on every sticker you own (18 when first packed, a year every 10 matches);
 		// in his last year before 35 a red LAST YEAR
-		if (Best(Person) >= 0 && Sq > 0.95f)
+		if (Rated == 2 && Sq > 0.6f)
+		{
+			// v0.16 (owner: "there should be overalls on the face of the cards when you're pulling players, so we know how
+			// good they are"): his rating big in the top corner, his place under it, his age under that
+			const int32 Ov = Ovr(Person * 8 + Tier); const bool bLast = LastYear(Person);
+			const FLinearColor Rc = bSpec ? PFHex(0xFFD86A, A) : Pr == 7 ? PFHex(0xFFD23C, A) : Tier >= 3 ? PFHex(TierCol[Tier], A) : Wt;
+			Bx(X0 + 6, Y0 + 6, 96, 128, PFHex(0x050A1E, 0.88f * A)); Bx(X0 + 6, Y0 + 6, 96, 4, Rc); Bx(X0 + 6, Y0 + 130, 96, 4, Rc);
+			Fl->CTxV(C, FString::FromInt(Ov), Px(X0 + 54), Y + (Y0 + 12) * K, 76 * K, 62 * K, Rc, EPFAlign::Center, true, 90 * K * Sq);
+			Fl->CTag(C, int32(P.P.Role), Px(X0 + 34), Y + (Y0 + 90) * K, 30 * K);
+			Bx(X0 + 6, Y0 + 140, bLast ? 112 : 96, 30, PFHex(bLast ? 0xC01828 : 0x050A1E, 0.85f * A));
+			Fl->CTxV(C, bLast ? FString::Printf(TEXT("%d LAST"), AgeOf(Person)) : FString::Printf(TEXT("%d YRS"), AgeOf(Person)), Px(X0 + 12), Y + (Y0 + 140) * K, 30 * K, 22 * K, Wt, EPFAlign::Left, true);
+		}
+		else if (Best(Person) >= 0 && Sq > 0.95f)
 		{
 			const int32 Ag = AgeOf(Person); const bool bLast = LastYear(Person);
 			Bx(X0 + 8, Y0 + 8, bLast ? 150 : 112, 34, PFHex(bLast ? 0xC01828 : 0x050A1E, 0.85f * A));
@@ -666,7 +681,7 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 			Fl->CTxV(C, bLast ? FString::Printf(TEXT("%d LAST"), Ag) : FString::Printf(TEXT("%d YRS"), Ag), Px(X0 + 54), Y + (Y0 + 8) * K, 34 * K, 24 * K, Wt, EPFAlign::Left, true);
 		}
 	}
-	if (!bRated) return;
+	if (Rated != 1) return;
 	// the price dot: rating and place
 	const float D = 92 * K, Dx = Px(150) - W * 0.5f - 8 * K, Dy = Y - 8 * K;
 	Fl->DTex(C, COUPE("hex"), Dx, Dy, D, D, PFHex(0x050A1E, A)); Fl->DTex(C, COUPE("hex"), Dx + 5 * K, Dy + 5 * K, D - 10 * K, D - 10 * K, PFHex(0xF6B91C, A));
@@ -882,7 +897,7 @@ void UPFNation::Draw(UCanvas* C)
 		{
 			const bool bUp = i < Shown, bNow = i == Shown && FlipT >= 0.f; const float W = 320, X = 66 + i * 366, Y = 280 + (bNow ? -20 * FMath::Sin(FlipT * 2 * PI) : 0);
 			const float Sq = bNow ? FMath::Max(0.03f, FMath::Abs(FMath::Cos(FlipT * 2.f * PI))) : 1.f;
-			if (bUp || (bNow && FlipT >= 0.25f)) DrawSticker(C, OpenCards[i] / 8, OpenCards[i] % 8, X, Y, W, 1.f, Sq);
+			if (bUp || (bNow && FlipT >= 0.25f)) DrawSticker(C, OpenCards[i] / 8, OpenCards[i] % 8, X, Y, W, 1.f, Sq, 2);
 			else Fl->DTex(C, COUPE("dos"), X + W * 0.5f * (1 - Sq), Y, W * Sq, W * 4 / 3);
 			if (bUp) Fl->CPx(C, OpenSpecial[i] ? (OpenNew[i] ? TEXT("NEW PROMO!") : TEXT("PROMO")) : OpenNew[i] ? TEXT("NEW!") : TEXT("DOUBLE"), X + W * 0.5f, Y - 54, 2.f, EPFAlign::Center, !OpenNew[i]);
 			if (bUp) Fl->CRibbon(C, TierNames[OpenCards[i] % 8], OpenCards[i] % 8 == 6 ? 1 : OpenCards[i] % 8 == 5 ? 2 : OpenCards[i] % 8 == 3 || OpenCards[i] % 8 == 7 ? 0 : 3, X + W * 0.5f, Y + 446, 320, 1.f, 1.5f);
@@ -944,7 +959,7 @@ void UPFNation::Draw(UCanvas* C)
 		Fl->CBg(C, TEXT("2038"), 0.5f);
 		Fl->CHead(C, TEXT("NAME & KIT"), TEXT("MAKE IT YOURS"), Purse);
 		const FPFClub* K = PFWorld::FindNation(KitNation); const FString Nm = TeamName().ToUpper(), Kn = K ? K->Name.ToUpper() : FString();
-		TArray<FPFMenuItem> I; I.SetNum(2); I[0].Label = TEXT("NAME"); I[0].Icon = TEXT("THE NAME"); I[0].Value = [Nm]() { return Nm; }; I[0].OnChange = [](int32) {}; I[1].Label = TEXT("KIT"); I[1].Icon = TEXT("WHOSE SHIRT YOU WEAR"); I[1].Value = [Kn]() { return Kn; }; I[1].OnChange = [](int32) {};
+		TArray<FPFMenuItem> I; I.SetNum(2); I[0].Label = TEXT("NAME"); I[0].Icon = CustomName.IsEmpty() ? TEXT("PICK ONE, OR TYPE YOURS") : TEXT("YOUR OWN NAME"); I[0].Value = [Nm]() { return Nm; }; I[0].OnChange = [](int32) {}; I[1].Label = TEXT("KIT"); I[1].Icon = TEXT("WHOSE SHIRT YOU WEAR"); I[1].Value = [Kn]() { return Kn; }; I[1].OnChange = [](int32) {};
 		Fl->CMenu(C, I, Sel, 360, 134, 1200, 72, 12);
 		auto KitTex = [Fl](const FPFClub& Nt, bool bAway) -> FString
 		{
@@ -974,7 +989,7 @@ void UPFNation::Draw(UCanvas* C)
 			Fl->CPx(C, Kn, 960, 878, 2.f, EPFAlign::Center, false, 900);
 			Fl->CTxV(C, TEXT("Your whole team wears this nation's kit. Edit a kit in the EDITOR and it shows here."), 960, 930, 32, 24, Soft, EPFAlign::Center, false, 1700);
 		}
-		Fl->CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:SAVE") });
+		Fl->CHints(C, { TEXT("UD:MOVE"), Sel == 0 ? TEXT("LR:A READY NAME") : TEXT("LR:CHANGE"), Sel == 0 ? TEXT("A:TYPE YOUR OWN") : TEXT("A:SAVE"), TEXT("B:SAVE") });
 		break;
 	}
 	case EPFNScreen::Message:
@@ -1034,12 +1049,12 @@ void UPFNation::SelfTest()
 	{
 		// the save comes back as it went (the developer's own file is put back afterwards)
 		const FString File = FPaths::ProjectSavedDir() / TEXT("pf_mynation.txt"); FString Old; const bool bHad = FFileHelper::LoadFileToString(Old, *File);
-		Won = 3; Drawn = 2; Lost = 1; KitNation = TEXT("japan"); NameIdx = 4; Formation = TEXT("4-3-3"); AutoPick(); Give(XI[3]);
+		Won = 3; Drawn = 2; Lost = 1; KitNation = TEXT("japan"); NameIdx = 4; CustomName = TEXT("Les Bleus de Marcel"); Formation = TEXT("4-3-3"); AutoPick(); Give(XI[3]);
 		Special.Add(XI[3], 2); PromoWk = 1234; PromoBought = 3;
 		const TMap<int32, int32> O0 = Own, Sp0 = Special; const int64 Fr0 = Francs; TArray<int32> X0(XI, 11);
 		bNoSave = false; Save(); bNoSave = true;
-		Own.Reset(); Special.Reset(); PromoWk = -1; PromoBought = 0; Francs = 0; Won = Drawn = Lost = 0; KitNation = TEXT("france"); NameIdx = 0; Formation = TEXT("4-4-2"); bStarted = false; People.Reset(); bLoaded = false; Load();
-		const bool bOk = Own.OrderIndependentCompareEqual(O0) && Francs == Fr0 && TArray<int32>(XI, 11) == X0 && Won == 3 && Drawn == 2 && Lost == 1 && KitNation == TEXT("japan") && NameIdx == 4 && Formation == TEXT("4-3-3") && bStarted && Special.OrderIndependentCompareEqual(Sp0) && PromoWk == 1234 && PromoBought == 3;
+		Own.Reset(); Special.Reset(); PromoWk = -1; PromoBought = 0; Francs = 0; Won = Drawn = Lost = 0; KitNation = TEXT("france"); NameIdx = 0; CustomName.Reset(); Formation = TEXT("4-4-2"); bStarted = false; People.Reset(); bLoaded = false; Load();
+		const bool bOk = Own.OrderIndependentCompareEqual(O0) && Francs == Fr0 && TArray<int32>(XI, 11) == X0 && Won == 3 && Drawn == 2 && Lost == 1 && KitNation == TEXT("japan") && NameIdx == 4 && CustomName == TEXT("Les Bleus de Marcel") && Formation == TEXT("4-3-3") && bStarted && Special.OrderIndependentCompareEqual(Sp0) && PromoWk == 1234 && PromoBought == 3;
 		UE_LOG(LogPF, Display, TEXT("PFNATION save and load: %s (%d stickers)"), bOk ? TEXT("identical") : TEXT("DIFFERENT"), Own.Num());
 		if (bHad) FFileHelper::SaveStringToFile(Old, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM); else IFileManager::Get().Delete(*File);
 	}

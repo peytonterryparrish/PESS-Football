@@ -1,0 +1,283 @@
+{
+ "comment": "v0.16 street life (Tools/wc98/ui/street_life.py). Coordinates are far.png pixels; the far layer is drawn at y = far_y.",
+ "far_y": -90,
+ "parallax": 0.5,
+ "loop": [
+  -220,
+  2140
+ ],
+ "lanes": [
+  {
+   "name": "pavement",
+   "y": 386,
+   "dir": 0,
+   "kind": "walk"
+  },
+  {
+   "name": "pavement_front",
+   "y": 390,
+   "dir": 0,
+   "kind": "walk"
+  },
+  {
+   "name": "bikes",
+   "y": 400,
+   "dir": -1,
+   "speed": 34,
+   "kind": "bike",
+   "slots": 3
+  },
+  {
+   "name": "far_lane",
+   "y": 411,
+   "dir": -1,
+   "speed": 58,
+   "kind": "car",
+   "slots": 6
+  },
+  {
+   "name": "near_lane",
+   "y": 434,
+   "dir": 1,
+   "speed": 66,
+   "kind": "car",
+   "slots": 6
+  }
+ ],
+ "vehicles": [
+  {
+   "tex": "street/hatch_blue.png",
+   "n": 4,
+   "w": 76,
+   "h": 32,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/hatch_red.png",
+   "n": 4,
+   "w": 76,
+   "h": 32,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/hatch_white.png",
+   "n": 4,
+   "w": 76,
+   "h": 32,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/hatch_yellow.png",
+   "n": 4,
+   "w": 76,
+   "h": 32,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/saloon_grey.png",
+   "n": 4,
+   "w": 90,
+   "h": 32,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/saloon_green.png",
+   "n": 4,
+   "w": 90,
+   "h": 32,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/saloon_black.png",
+   "n": 4,
+   "w": 90,
+   "h": 32,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/classic_grey.png",
+   "n": 4,
+   "w": 66,
+   "h": 34,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/classic_red.png",
+   "n": 4,
+   "w": 66,
+   "h": 34,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/classic_cream.png",
+   "n": 4,
+   "w": 66,
+   "h": 34,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/van_white.png",
+   "n": 4,
+   "w": 92,
+   "h": 42,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/van_yellow.png",
+   "n": 4,
+   "w": 92,
+   "h": 42,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 1
+  },
+  {
+   "tex": "street/bus.png",
+   "n": 4,
+   "w": 176,
+   "h": 54,
+   "kind": "car",
+   "wheel": 0.11,
+   "weight": 0.5
+  },
+  {
+   "tex": "street/bicycle_a.png",
+   "n": 8,
+   "w": 32,
+   "h": 44,
+   "kind": "bike",
+   "wheel": 0.09,
+   "weight": 1
+  },
+  {
+   "tex": "street/bicycle_b.png",
+   "n": 8,
+   "w": 32,
+   "h": 44,
+   "kind": "bike",
+   "wheel": 0.09,
+   "weight": 1
+  },
+  {
+   "tex": "street/moped.png",
+   "n": 4,
+   "w": 34,
+   "h": 42,
+   "kind": "bike",
+   "wheel": 0.09,
+   "weight": 1
+  }
+ ],
+ "walkers": [
+  {
+   "tex": "street/man_navy.png",
+   "n": 8,
+   "w": 22,
+   "h": 46,
+   "speed": 21,
+   "stride": 2.6
+  },
+  {
+   "tex": "street/man_beret.png",
+   "n": 8,
+   "w": 22,
+   "h": 46,
+   "speed": 18,
+   "stride": 2.6
+  },
+  {
+   "tex": "street/man_baguette.png",
+   "n": 8,
+   "w": 22,
+   "h": 46,
+   "speed": 20,
+   "stride": 2.6
+  },
+  {
+   "tex": "street/woman_dress.png",
+   "n": 8,
+   "w": 22,
+   "h": 46,
+   "speed": 19,
+   "stride": 2.6
+  },
+  {
+   "tex": "street/woman_coat.png",
+   "n": 8,
+   "w": 22,
+   "h": 46,
+   "speed": 20,
+   "stride": 2.6
+  },
+  {
+   "tex": "street/woman_blue.png",
+   "n": 8,
+   "w": 22,
+   "h": 46,
+   "speed": 22,
+   "stride": 2.6
+  },
+  {
+   "tex": "street/old_man.png",
+   "n": 8,
+   "w": 22,
+   "h": 46,
+   "speed": 11,
+   "stride": 1.72
+  },
+  {
+   "tex": "street/kid_ball.png",
+   "n": 8,
+   "w": 22,
+   "h": 46,
+   "speed": 24,
+   "stride": 2.11
+  },
+  {
+   "tex": "street/fan_flag.png",
+   "n": 8,
+   "w": 22,
+   "h": 46,
+   "speed": 20,
+   "stride": 2.6
+  },
+  {
+   "tex": "street/jogger.png",
+   "n": 8,
+   "w": 22,
+   "h": 46,
+   "speed": 44,
+   "stride": 5.36
+  },
+  {
+   "tex": "street/man_dog.png",
+   "n": 8,
+   "w": 40,
+   "h": 46,
+   "speed": 17,
+   "stride": 2.6
+  }
+ ]
+}
