@@ -360,6 +360,14 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 			// figure until a take is approved. The old bodies (O, K, B, N, P01, PK1, Clubs) are gone from the game; git has them.
 			const FString Fig = TS.Figure.IsEmpty() ? FString(t == 0 ? TEXT("france") : TEXT("brazil")) : TS.Figure;
 			Pl.SpriteSet = SpriteFor(FString::Printf(TEXT("W98/%s_%s"), *Fig, Pl.bKeeper ? TEXT("keeper") : TS.bAwayKit ? TEXT("away") : TEXT("player")));
+			// v0.15 (owner: "all the animations we're using for the south goal are the north goal animations"): a keeper also
+			// gets the takes drawn from behind (keeper_back, once approved); KeeperViews() picks by the goal he defends
+			if (Pl.bKeeper)
+			{
+				Pl.SetFront = Pl.SpriteSet;
+				if (FPaths::FileExists(PF::DataPath(TEXT("GameData/Sprites/W98A/keeper_back.json"))) && !FParse::Param(FCommandLine::Get(), TEXT("pfnoback")))
+				{ const FString Bid = FString::Printf(TEXT("W98/%s_keeperback"), *Fig); const int32 B = SpriteFor(Bid); if (SetIndex.Contains(Bid)) Pl.SetBack = B; }
+			}
 			Pl.AIThink = Rng.Range(0, 0.3f);
 			P.Add(Pl);
 		}
@@ -492,6 +500,19 @@ void FPFMatch::RefereeChangeKit()
 		Of.SpriteSet = NI;
 	}
 	UE_LOG(LogPF, Log, TEXT("PF referee change kit: %s"), RefKit == 1 ? TEXT("yellow") : RefKit == 2 ? TEXT("green") : TEXT("red"));
+}
+
+// v0.15: the keeper whose goal is at the bottom of the screen faces up the pitch, away from us: he plays the takes drawn
+// from behind when the body has them (keeper_back), the one at the top the ones drawn from the front. Ends change at half time.
+void FPFMatch::KeeperViews()
+{
+	for (FPFPlayer& Pl : P)
+	{
+		if (!Pl.bKeeper || Pl.SetFront < 0) continue;
+		const bool bSouth = Proj.DirToScreen(FVector2D(-AttackDir(Pl.Team), 0.f)).Y > 0.f;
+		const int32 Want = bSouth && Pl.SetBack >= 0 ? Pl.SetBack : Pl.SetFront;
+		if (Want != Pl.SpriteSet && (Pl.Act == EPFAct::None || Phase != EPFPhase::Play)) Pl.SpriteSet = Want;
+	}
 }
 
 int32 FPFMatch::AttackDir(int32 Team) const
@@ -742,6 +763,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	Dt = FMath::Min(Dt, 0.1f);
 	static const bool bAuto = FParse::Param(FCommandLine::Get(), TEXT("pfautopad"));
 	FPFPadInput Pad = bAuto ? AutoPad(Dt) : PadIn;
+	KeeperViews();
 	SetPieceDemo(Dt, Pad);   // v0.10 -pfrestart=<kind>: set-piece captures (PFSetPiece.cpp)
 	if (AnimDrill(Dt)) return;   // v0.10.1 -pfanimdrill: the scripted sprite drill (PFPresent.cpp; it runs PresentTick itself)
 	// v0.10.1 test hook: -pfquitat=S quits after S real seconds (match recordings)

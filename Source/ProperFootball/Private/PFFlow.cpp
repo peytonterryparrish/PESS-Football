@@ -1211,12 +1211,12 @@ void UPFFlow::MenuShotsTick(float Dt)
 {
 	static const TCHAR* Names[] = { TEXT("title"), TEXT("main"), TEXT("main_play"), TEXT("main_nation"), TEXT("main_album"), TEXT("main_editor"), TEXT("friendly"), TEXT("friendly_away"), TEXT("friendly_rows"), TEXT("friendly_rain"), TEXT("friendly_snow"), TEXT("friendly_night"), TEXT("options"),
 		TEXT("cup_pick"), TEXT("cup_groups"), TEXT("cup_bracket"), TEXT("cup_pens"), TEXT("cup_trophy"), TEXT("nation_hub"), TEXT("nation_opponent"),
-		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"),
+		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"), TEXT("nation_store"), TEXT("nation_store_wall"), TEXT("nation_store_counter"), TEXT("intcup_start"), TEXT("intcup_groups"),
 		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("pause"), TEXT("result") };
 	const int32 N = UE_ARRAY_COUNT(Names);
 	if (MenuShot >= N) { if (QuitAt < 0) QuitAt = Time + 1.5f; return; }
 	const FString Nm = Names[MenuShot];
-	{ static FString Only; static bool bRead = false; if (!bRead) { bRead = true; FParse::Value(FCommandLine::Get(), TEXT("pfmenuonly="), Only); }   // v0.14: -pfmenuonly=a,b shoots only those
+	{ static FString Only; static bool bRead = false; if (!bRead) { bRead = true; FParse::Value(FCommandLine::Get(), TEXT("pfmenuonly="), Only, false); }   // v0.14: -pfmenuonly=a,b shoots only those
 	  if (MenuShot > 0 && !Only.IsEmpty() && !(TEXT(",") + Only + TEXT(",")).Contains(TEXT(",") + Nm + TEXT(","))) { MenuShot++; MenuShotT = 0.f; return; } }
 	UPFCareer* Car = UPFCareer::Get(this);
 	if (MenuShotT == 0.f)
@@ -1238,7 +1238,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 		{
 			Go(EPFScreen::Nation); Na->Sel = 0;
 			static const TMap<FString, EPFNScreen> Sc = { { TEXT("nation_hub"), EPFNScreen::Hub }, { TEXT("nation_opponent"), EPFNScreen::Opponent }, { TEXT("nation_team"), EPFNScreen::Team }, { TEXT("nation_pick"), EPFNScreen::Team }, { TEXT("nation_packs"), EPFNScreen::Packs }, { TEXT("nation_open"), EPFNScreen::Packs },
-				{ TEXT("nation_open_done"), EPFNScreen::Open }, { TEXT("nation_album"), EPFNScreen::Album }, { TEXT("nation_page"), EPFNScreen::Page }, { TEXT("nation_zoom"), EPFNScreen::Zoom }, { TEXT("nation_zoom_rubis"), EPFNScreen::Zoom }, { TEXT("nation_club"), EPFNScreen::Club }, { TEXT("nation_message"), EPFNScreen::Packs } };
+				{ TEXT("nation_open_done"), EPFNScreen::Open }, { TEXT("nation_album"), EPFNScreen::Album }, { TEXT("nation_page"), EPFNScreen::Page }, { TEXT("nation_zoom"), EPFNScreen::Zoom }, { TEXT("nation_zoom_rubis"), EPFNScreen::Zoom }, { TEXT("nation_club"), EPFNScreen::Club }, { TEXT("nation_message"), EPFNScreen::Packs }, { TEXT("nation_store"), EPFNScreen::Store }, { TEXT("nation_store_wall"), EPFNScreen::Store }, { TEXT("nation_store_counter"), EPFNScreen::Store } };
 			Na->Screen = Sc.FindRef(Nm);
 			FPFPadState Pd; Pd.pA = true;
 			if (Nm == TEXT("nation_team")) Na->Sel = 9;
@@ -1248,7 +1248,9 @@ void UPFFlow::MenuShotsTick(float Dt)
 			if (Nm == TEXT("nation_page")) Na->PageNation = 8;
 			if (Nm.StartsWith(TEXT("nation_zoom"))) { Na->ZoomPerson = 8 * 22 + 9; Na->ZoomTier = Nm == TEXT("nation_zoom") ? 7 : 6; }
 			if (Nm == TEXT("nation_message")) { Pd = FPFPadState(); Pd.pY = true; Na->Tick(0.f, Pd); }
+			if (Nm.StartsWith(TEXT("nation_store"))) { Na->Screen = EPFNScreen::Store; Na->StoreEnter(); Na->StoreX = Nm == TEXT("nation_store") ? 1150.f : Nm == TEXT("nation_store_wall") ? 1800.f : 2420.f; FPFPadState Pz; Na->Tick(0.016f, Pz); if (Nm == TEXT("nation_store_wall")) { Pz.pA = true; Na->Tick(0.016f, Pz); Na->PackNation = 11; } if (Nm == TEXT("nation_store_counter")) { Pz.pA = true; Na->Tick(0.016f, Pz); } }
 		}
+		if (Nm.StartsWith(TEXT("intcup_"))) if (UPFCup* Cu = UPFCup::Get(this)) { Go(EPFScreen::Cup); Cu->Enter(true); if (Nm == TEXT("intcup_groups")) Cu->TestAt(0); }
 		if (Nm.StartsWith(TEXT("cup_"))) if (UPFCup* Cu = UPFCup::Get(this)) { Go(EPFScreen::Cup); if (Nm == TEXT("cup_pick")) { Cu->Screen = EPFCupScreen::Pick; Cu->Sel = 8; } else Cu->TestAt(Nm == TEXT("cup_groups") ? 0 : Nm == TEXT("cup_bracket") ? 1 : Nm == TEXT("cup_pens") ? 2 : 3); }
 		if (Nm.StartsWith(TEXT("edit_"))) if (UPFEditor* Ed = UPFEditor::Get(this)) { Go(EPFScreen::Editor); Ed->Sel = Nm == TEXT("edit_nations") ? 8 : Nm == TEXT("edit_squad") ? 9 : 3; Ed->Nation = 8; Ed->Player = 9; static const TMap<FString, EPFEdScreen> Sc = { { TEXT("edit_home"), EPFEdScreen::Home }, { TEXT("edit_nations"), EPFEdScreen::Nations }, { TEXT("edit_nation"), EPFEdScreen::Nation }, { TEXT("edit_squad"), EPFEdScreen::Squad }, { TEXT("edit_player"), EPFEdScreen::Player }, { TEXT("edit_sticker"), EPFEdScreen::Sticker }, { TEXT("edit_import"), EPFEdScreen::Import } }; Ed->Screen = Sc.FindRef(Nm); }
 		bTyping = false; if (Nm == TEXT("typing")) AskText(TEXT("NAME ON THE SHIRT"), TEXT("HAUTEFEUILLE"), 14, nullptr);
@@ -1374,6 +1376,8 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		{
 			TArray<FPFMenuItem> Items;
 			Items.Add({ TEXT("RESUME"), nullptr, nullptr, [this]() { bPause = false; } });
+			// v0.15 (owner looked for the camera switch): CAMERA in the pause menu, left/right changes it
+			Items.Add({ TEXT("CAMERA"), nullptr, [this](int32 D) { CameraOpt = (CameraOpt + D + NumCameras) % NumCameras; SaveOptions(); }, [this]() { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); } });
 			Items.Add({ TEXT("QUIT MATCH"), nullptr, nullptr, [this, &M]() { bPause = false; M.bQuit = true; M.bFinished = true; } });
 			MenuInput(Items, PauseSel, Pad);
 			if (Pad.pB) bPause = false;
@@ -1433,7 +1437,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 	case EPFScreen::PreMatch:
 		PreMatchT += Dt;
 		if (Pad.pB && PreMatchT > 0.3f && Screen == EPFScreen::PreMatch && !MatchDone && ShotsLeft <= 0) { Go(EPFScreen::Friendly); break; }   // v0.9.4: back out of a friendly before kick-off
-		if (Pad.pA || Pad.pStart || (MatchActor && MatchActor->Match.Setup.bWatchOnly && PreMatchT > 2.f) || ShotsLeft > 0 || ((FParse::Param(FCommandLine::Get(), TEXT("pfautopad")) || FCString::Strifind(FCommandLine::Get(), TEXT("pfrestart=")) != nullptr) && PreMatchT > 2.f)) { Go(EPFScreen::Match); PlaySfx(TEXT("whistle_short"), 0.7f); }
+		if (Pad.pA || Pad.pStart || (MatchActor && MatchActor->Match.Setup.bWatchOnly && PreMatchT > 2.f) || ShotsLeft > 0 || ((FParse::Param(FCommandLine::Get(), TEXT("pfautopad")) || FCString::Strifind(FCommandLine::Get(), TEXT("pfrestart=")) != nullptr) && PreMatchT > 2.f)) { Go(EPFScreen::Match); PlaySfx(TEXT("whistle_short"), 0.7f); CamToastT = 4.f; }   // v0.15: the camera toast at kick-off says how to change it
 		break;
 	case EPFScreen::Career:
 		if (UPFCareer* Car = UPFCareer::Get(this)) Car->Tick(Dt, Pad);

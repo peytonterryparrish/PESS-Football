@@ -127,6 +127,7 @@ struct FPFPlayer
 	float Stamina = 1;
 	FVector2D DiveDir = FVector2D::ZeroVector;
 	int32 SpriteSet = 0;
+	int32 SetFront = -1, SetBack = -1;   // v0.15: a keeper's takes seen from the front (north goal) and from behind (south goal); -1 none
 	bool bBooked = false;
 	bool bSentOff = false;
 	bool bWonBallThisSlide = false;
@@ -512,6 +513,7 @@ private:
 	int32 RefKit = 0;                         // 0 black (the art), 1 yellow, 2 green, 3 red
 	int32 ClubSpriteFor(const FString& Id);   // no stand-in: -1 when that club set isn't built
 	int32 AttackDir(int32 Team) const;    // +1 attacks +x
+	void KeeperViews();                  // v0.15: front or back takes by the goal a keeper defends
 	FVector2D GoalCentre(int32 Team, bool bOpponents) const;
 	void PlaceForKickoff(int32 KickTeam);
 	void PlaceForRestart();

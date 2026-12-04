@@ -4,6 +4,8 @@
 #include "Engine/Texture2D.h"
 #include "PFEdit.h"
 #include "Misc/Paths.h"
+#include "Async/ParallelFor.h"
+#include "PFMatch.h"
 
 namespace
 {
@@ -20,10 +22,27 @@ namespace
 		if (Mx == R) H = 60.f * FMath::Fmod((G - B) / D + 6.f, 6.f); else if (Mx == G) H = 60.f * ((B - R) / D + 2.f); else H = 60.f * ((R - G) / D + 4.f);
 		return H >= 12.f && H <= 45.f;
 	}
+	// v0.15 (owner, USA: "they all have gray ... white hair, and there's a lot of white bleed through on the shorts"): the
+	// outfield atlas comes with a part map (Tools/coupe/kit_parts.py, player_parts.png: part * 16 + source), so every kit
+	// pixel takes its own part's colour (shirt, trim, shorts, socks, number) from the nation's kit as it is now (edited or
+	// not), shaded by its brightness against the France colour it was drawn in. Hair, skin and boots are never in it.
+	bool RecolourByParts(TArray<uint8>& Px, const FString& Nation, bool bAway)
+	{
+		static TArray<uint8> Parts; static bool bTried = false; static int32 PW = 0, PH = 0;
+		if (!bTried) { bTried = true; TArray<uint8> Raw; if (PF::LoadPngRaw(TEXT("GameData/Sprites/W98A/player_parts.png"), Raw, PW, PH)) { Parts.SetNumUninitialized(PW * PH); for (int32 i = 0; i < PW * PH; ++i) Parts[i] = Raw[i * 4 + 2]; } }
+		const FPFClub* Nw = PFWorld::FindNation(Nation);
+		if (!Nw || Parts.Num() * 4 != Px.Num()) return false;
+		const FPFKit& K = bAway ? Nw->Kits.Away : Nw->Kits.Home;
+		const int32 Rows = 64, Per = (PW * PH + Rows - 1) / Rows;
+		ParallelFor(Rows, [&](int32 R) { const int32 A = R * Per, N = FMath::Min(Per, PW * PH - A); if (N > 0) PFKitParts::Recolour(&Px[A * 4], &Parts[A], N, K); });
+		return true;
+	}
+
 	void RecolourTakes(TArray<uint8>& Px, const FString& Nation, const FString& Kind)
 	{
 		static TSharedPtr<FJsonObject> KM = PF::LoadJson(TEXT("GameData/Sprites/W98A/kitmaps.json"));
 		if (!KM.IsValid() || Nation == TEXT("france") && !PFEdit::KitEdited(Nation, Kind == TEXT("away")) && Kind != TEXT("away")) return;
+		if (Kind != TEXT("keeper") && !FParse::Param(FCommandLine::Get(), TEXT("pfoldkits")) && RecolourByParts(Px, Nation, Kind == TEXT("away"))) return;
 		const TSharedPtr<FJsonObject>* NJ; const TSharedPtr<FJsonObject>* MJ;
 		if (!KM->TryGetObjectField(Nation, NJ) || !(*NJ)->TryGetObjectField(Kind == TEXT("keeper") ? TEXT("keeper") : Kind == TEXT("away") ? TEXT("away") : TEXT("player"), MJ)) return;
 		TArray<TPair<FColor, FColor>> Map;
@@ -97,7 +116,8 @@ bool FPFSpriteSet::Load(const FString& InId)
 	FString JsonRel = FString::Printf(TEXT("GameData/Sprites/%s.json"), *Id), TakeNation, TakeKind;
 	if (InId.StartsWith(TEXT("W98/")) && !FParse::Param(FCommandLine::Get(), TEXT("pfstill")) && InId.Mid(4).Split(TEXT("_"), &TakeNation, &TakeKind, ESearchCase::IgnoreCase, ESearchDir::FromEnd))
 	{
-		const FString Rel = FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), TakeKind == TEXT("keeper") ? TEXT("keeper") : TEXT("player"));
+		const FString Rel = FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), TakeKind == TEXT("keeper") ? TEXT("keeper") : TakeKind == TEXT("keeperback") ? TEXT("keeper_back") : TEXT("player"));
+		if (TakeKind == TEXT("keeperback")) TakeKind = TEXT("keeper");   // v0.15: the keeper drawn from behind wears the keeper kit map
 		if (FPaths::FileExists(PF::DataPath(Rel))) JsonRel = Rel; else TakeNation.Empty();
 	}
 	else TakeNation.Empty();
@@ -415,4 +435,44 @@ namespace PFClips
 		const FPFClip* C = M.Find(Name);
 		return C ? *C : Empty;
 	}
+}
+
+void PFKitParts::Recolour(uint8* Px, const uint8* Parts, int32 Num, const FPFKit& K, bool bOnlyKit)
+{
+	auto C3 = [](const FLinearColor& L) { return FVector3f(FMath::Clamp(L.R, 0.f, 1.f) * 255.f, FMath::Clamp(L.G, 0.f, 1.f) * 255.f, FMath::Clamp(L.B, 0.f, 1.f) * 255.f); };
+	auto Lum = [](const FVector3f& C) { return (0.299f * C.X + 0.587f * C.Y + 0.114f * C.Z) / 255.f; };
+	FVector3f Col[6] = { FVector3f::ZeroVector, C3(K.Shirt), C3(K.Trim), C3(K.Shorts), C3(K.Socks), C3(K.Trim) };
+	// a number the colour of its shirt would vanish: black or white instead, whichever shows
+	if (FMath::Abs(Lum(Col[5]) - Lum(Col[1])) < 0.22f && FMath::Abs(Col[5].X - Col[1].X) + FMath::Abs(Col[5].Y - Col[1].Y) + FMath::Abs(Col[5].Z - Col[1].Z) < 160.f)
+		Col[5] = Lum(Col[1]) > 0.5f ? FVector3f(24, 24, 28) : FVector3f(244, 244, 244);
+	bool bLight[6]; for (int32 i = 0; i < 6; ++i) bLight[i] = Lum(Col[i]) > 0.59f;
+	static const float Ref[3] = { 0.25f, 0.945f, 0.354f };
+	for (int32 i = 0; i < Num; ++i)
+	{
+		uint8* P = &Px[i * 4]; const uint8 V = Parts[i]; const int32 Pt = V >> 4;
+		if (Pt == 7) continue;   // the picker's model: a kit pixel of no family (the chest band's edge), kept as drawn
+		if (!V || Pt < 1 || Pt > 5) { if (bOnlyKit) P[3] = 0; continue; }
+		if (P[3] == 0) continue;
+		const float L = (0.299f * P[2] + 0.587f * P[1] + 0.114f * P[0]) / 255.f;
+		float Kf = L / Ref[FMath::Min(V & 15, 2)];
+		Kf = bLight[Pt] ? FMath::Clamp(0.45f + 0.55f * Kf, 0.55f, 1.04f) : FMath::Clamp(Kf, 0.35f, 1.3f);
+		const FVector3f& C = Col[Pt];
+		P[2] = uint8(FMath::Clamp(C.X * Kf, 0.f, 255.f)); P[1] = uint8(FMath::Clamp(C.Y * Kf, 0.f, 255.f)); P[0] = uint8(FMath::Clamp(C.Z * Kf, 0.f, 255.f));
+	}
+}
+
+bool PFKitParts::KitModel(const FPFKit& K, TArray<uint8>& Out, int32& OutW, int32& OutH)
+{
+	static TArray<uint8> Img, Parts; static int32 W = 0, H = 0; static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true; TArray<uint8> Raw; int32 Pw = 0, Ph = 0;
+		if (PF::LoadPngRaw(TEXT("GameData/Sprites/W98A/kit_model.png"), Img, W, H) && PF::LoadPngRaw(TEXT("GameData/Sprites/W98A/kit_model_parts.png"), Raw, Pw, Ph) && Pw == W && Ph == H)
+		{ Parts.SetNumUninitialized(W * H); for (int32 i = 0; i < W * H; ++i) Parts[i] = Raw[i * 4 + 2]; }
+		else Img.Reset();
+	}
+	if (!Img.Num()) return false;
+	Out = Img; OutW = W; OutH = H;
+	Recolour(Out.GetData(), Parts.GetData(), W * H, K, true);
+	return true;
 }

@@ -96,7 +96,12 @@ def main():
     for v in by_cat.values(): v.sort(key=lambda t: (t.get("flip", False), t["id"]))
     os.makedirs(OUT, exist_ok=True)
     report = {}
-    for role in ("player", "keeper"):
+    # v0.15 (owner: "all the animations we're using for the south goal are the north goal animations"): keeper takes drawn
+    # from behind (categories "<cat>_back") make a third atlas, keeper_back, for the keeper of the goal at the bottom of the
+    # screen (PFMatch::KeeperViews); an action with no approved back take keeps its front-on takes there
+    ACTIONS["keeper_back"] = [(a, [c + "_back" for c in cats] if any(by_cat.get(c + "_back") for c in cats) else cats) for a, cats in ACTIONS["keeper"]]
+    roles = ("player", "keeper") + (("keeper_back",) if any(c.endswith("_back") for c in by_cat) else ())
+    for role in roles:
         # every drawing this role needs, loaded once (flip takes and mirrors reuse their source folder)
         need = set()
         for act, cats in ACTIONS[role]:
@@ -150,7 +155,7 @@ def main():
                 facings = list(t["facings"].items())
                 # keeper takes are drawn facing the viewer: shown in the engine's front-on slot
                 gflip = False
-                if role == "keeper" and act not in GAITS:
+                if role.startswith("keeper") and act not in GAITS:
                     f, v = facings[0]
                     src = src_of(t, v)
                     if act in DIVES:
@@ -166,9 +171,10 @@ def main():
                         seq = sample(v["hold"])
                         land = next((i for i, k in enumerate(seq) if k >= land_d), len(seq) - 1)
                         A["ground"] = [1 if land > 2 else 0, land, max(land + 1, len(seq) - 1)]
-                    ev, n = emit(name, t, "south", v, src, bool(t.get("flip")), gflip)
+                    shown = "north" if t["cat"].endswith("_back") else "south"   # drawn from behind: he faces up the screen
+                    ev, n = emit(name, t, shown, v, src, bool(t.get("flip")), gflip)
                     A["n"] = n; A["ev"] = ev
-                    if ev >= 0: A["ev_dir"]["south"] = ev
+                    if ev >= 0: A["ev_dir"][shown] = ev
                 else:
                     ns = []
                     for f, v in facings:
@@ -228,6 +234,8 @@ def main():
         km[nid] = {"player": {k: v for k, v in home.items() if k != v}, "away": aw, "keeper": maps["keeper"]}
     json.dump(km, open(os.path.join(OUT, "kitmaps.json"), "w"), indent=0)
     json.dump(report, open(os.path.join(OUT, "report.json"), "w"), indent=1)
+    # v0.15: the kit part map the engine recolours by (hair and skin never; see kit_parts.py)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import kit_parts; kit_parts.main()
 
 
 if __name__ == "__main__":

@@ -101,3 +101,13 @@ namespace PFClips
 {
 	const FPFClip& Get(FName Name);
 }
+
+struct FPFKit;
+namespace PFKitParts
+{
+	// v0.15: every kit pixel of a France take (Parts: part * 16 + source, Tools/coupe/kit_parts.py) moved to this kit's
+	// part colour, shaded; Px is BGRA. bOnlyKit clears everything else (skin, hair, boots): the Name & Kit picker's cut-out.
+	void Recolour(uint8* Px, const uint8* Parts, int32 Num, const FPFKit& K, bool bOnlyKit = false);
+	// the Name & Kit picker: the man's kit, front and back side by side, in this kit (BGRA); false when the files are missing
+	bool KitModel(const FPFKit& K, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH);
+}

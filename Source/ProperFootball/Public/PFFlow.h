@@ -66,7 +66,8 @@ struct FPFCamPreset
 // v0.11.3 (owner: "a ton of bugs with the cameras and changing the cameras. Like they all look the same"): every preset
 // now differs at a glance - seven clearly separate zooms, a long look-ahead, two strong tilts of where the ball sits,
 // a very steady one for anyone who feels motion sick, and a tight lock. BROADCAST (the first) is the default.
-static constexpr int32 NumCameras = 12;
+// v0.15 (owner: "a new super close-up camera like ISS Deluxe"): a thirteenth, closest preset
+static constexpr int32 NumCameras = 13;
 inline const FPFCamPreset* CamPresets()
 {
 	static const FPFCamPreset C[NumCameras] = {
@@ -82,6 +83,7 @@ inline const FPFCamPreset* CamPresets()
 		{ TEXT("LOW VIEW (BALL HIGH)"),  2.80f, 0.f, -0.32f, 1.00f, false, 0.06f },
 		{ TEXT("STEADY (LESS MOTION)"),  2.60f, 0.f,  0.00f, 0.65f, false, 0.20f },   // v0.11.3: 0.20 (0.32 + the aim clamp rode the edge clamp)
 		{ TEXT("LOCKED ON BALL"),        3.30f, 0.f,  0.00f, 1.00f, true,  0.00f },
+		{ TEXT("SUPER CLOSE-UP"),        6.30f, 1.5f, 0.00f, 1.45f, false, 0.03f },
 	};
 	return C;
 }

@@ -5,6 +5,7 @@ public class ProperFootball : ModuleRules
 	public ProperFootball(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		bUseUnity = false;   // v0.15: every file on its own (unity regrouping let one file's helpers clash with another's)
 		PublicDependencyModuleNames.AddRange(new string[] {
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Json", "ImageWrapper", "RenderCore", "RHI", "Slate", "SlateCore", "ApplicationCore"
 		});

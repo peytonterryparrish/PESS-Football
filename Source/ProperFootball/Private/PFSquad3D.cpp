@@ -1,21 +1,32 @@
 #include "PFSquad3D.h"
 #include "PFWorld.h"
 #include "PFCore.h"
+#include "Dom/JsonObject.h"
 
-namespace
+namespace PFSquad3D { namespace
 {
-	using namespace PFSquad3D;
 	constexpr float HL = 52.5f, HW = 34.f;
 
 	struct FCam { FVector E, Fw, Rt, Up; float Foc, Cx, Cy; };
 	const FCam& Cam()
 	{
-		// the mock-up's camera: high behind our goal, looking up the pitch toward the far end
+		// v0.15 (owner: "you can't even see the right back"): the camera of the painted stadium (GameData/UI/Squad3D/
+		// camera.json: eye, target in metres - x up the pitch, y across with + to the screen's right, z up - a horizontal
+		// field of view over the 1920 width and the principal point in 1920 x 1080 units) or, without it, one that fits the
+		// whole pitch right of the player column (x 560..1890 of 1920)
 		static const FCam C = []()
 		{
-			FCam c; c.E = FVector(-96, 0, 28); const FVector T(6, 0, 0);
+			FCam c; FVector T(-2, 0, 0); float Fov = 50.f, Cx = 0.638f * W, Cy = 0.465f * H; c.E = FVector(-136, 0, 76);
+			if (TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/UI/Squad3D/camera.json")))
+			{
+				auto V3 = [&J](const TCHAR* K, FVector& O) { const TArray<TSharedPtr<FJsonValue>>* A; if (J->TryGetArrayField(K, A) && A->Num() == 3) O = FVector((*A)[0]->AsNumber(), -(*A)[1]->AsNumber(), (*A)[2]->AsNumber()); };
+				V3(TEXT("eye"), c.E); V3(TEXT("target"), T);
+				double D = 0; if (J->TryGetNumberField(TEXT("fov_h"), D)) Fov = D;
+				if (J->TryGetNumberField(TEXT("cx"), D)) Cx = D / 1920.f * W; if (J->TryGetNumberField(TEXT("cy"), D)) Cy = D / 1080.f * H;
+				if (J->TryGetNumberField(TEXT("fov_v"), D) && !J->HasField(TEXT("fov_h"))) Fov = FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(D) * 0.5f) * W / H));
+			}
 			c.Fw = (T - c.E).GetSafeNormal(); c.Rt = FVector::CrossProduct(c.Fw, FVector(0, 0, 1)).GetSafeNormal(); c.Up = FVector::CrossProduct(c.Rt, c.Fw);
-			c.Foc = (W / 2.f) / FMath::Tan(FMath::DegreesToRadians(60.f) / 2.f); c.Cx = W * 0.52f; c.Cy = H * 0.40f;
+			c.Foc = (W / 2.f) / FMath::Tan(FMath::DegreesToRadians(Fov) / 2.f); c.Cx = Cx; c.Cy = Cy;
 			return c;
 		}();
 		return C;
@@ -236,12 +247,34 @@ namespace
 		R.Quad(FVector(X, -3.66f, 2.44f), FVector(X, 3.66f, 2.44f), FVector(Xb, 3.66f, 1.2f), FVector(Xb, -3.66f, 1.2f), FColor(190, 194, 200), -0.5f);
 		R.Quad(FVector(Xb, -3.66f, 1.2f), FVector(Xb, 3.66f, 1.2f), FVector(Xb, 3.66f, 0), FVector(Xb, -3.66f, 0), FColor(176, 180, 188), -0.5f);
 	}
-}
+} }
 
 namespace PFSquad3D
 {
-	void Render(const FPFClub& N, TArray<uint8>& Out)
+	// v0.15 the painted stadium (GameData/UI/Squad3D/stadium_base.png + stadium_tint.png, Tools/coupe/stadium_*.py): the
+	// stands take the kit's colours where the tint layer says (R shirt, G shorts, B light, A how much)
+	static bool Painted(const FPFClub& N, TArray<uint8>& Out, int32& OW, int32& OH)
 	{
+		TArray<uint8> Base, Tint; int32 Bw = 0, Bh = 0, Tw = 0, Th = 0;
+		if (!PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_base.png"), Base, Bw, Bh)) return false;
+		if (!PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_tint.png"), Tint, Tw, Th) || Tw != Bw || Th != Bh) Tint.Reset();
+		const FColor P = KitC(N.Kits.Home.Shirt), Q = KitC(N.Kits.Home.Shorts == N.Kits.Home.Shirt ? N.Kits.Home.Trim : N.Kits.Home.Shorts);
+		Out = Base; OW = Bw; OH = Bh;
+		for (int32 i = 0; Tint.Num() && i < Bw * Bh; ++i)
+		{
+			const uint8* T = &Tint[i * 4]; const float A = T[3] / 255.f; if (A <= 0.f) continue;
+			const float R = T[2] / 255.f, G = T[1] / 255.f, Sh = T[0] / 128.f, Tot = FMath::Max(1.f, R + G);
+			uint8* O = &Out[i * 4];
+			const float Cr = (P.R * R + Q.R * G) / Tot * Sh, Cg = (P.G * R + Q.G * G) / Tot * Sh, Cb = (P.B * R + Q.B * G) / Tot * Sh;
+			O[2] = uint8(FMath::Clamp(O[2] + (Cr - O[2]) * A, 0.f, 255.f)); O[1] = uint8(FMath::Clamp(O[1] + (Cg - O[1]) * A, 0.f, 255.f)); O[0] = uint8(FMath::Clamp(O[0] + (Cb - O[0]) * A, 0.f, 255.f)); O[3] = 255;
+		}
+		return true;
+	}
+
+	void Render(const FPFClub& N, TArray<uint8>& Out, int32& OW, int32& OH)
+	{
+		if (Painted(N, Out, OW, OH)) return;
+		OW = W; OH = H;
 		FRas R;
 		// a golden afternoon sky with a few pixel clouds
 		for (int32 Y = 0; Y < H; ++Y) { const FColor C = Mix(FColor(60, 96, 170), FColor(244, 200, 140), FMath::Min(1.f, Y / (H * 0.55f))); for (int32 X = 0; X < W; ++X) R.Img[Y * W + X] = C; }

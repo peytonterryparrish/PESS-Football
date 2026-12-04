@@ -89,13 +89,37 @@ void UPFFlow::CFlag(UCanvas* C, const FString& Nation, float X, float Y, float W
 		TexUV(C, T, P0.X, P0.Y, P1.X - P0.X, P1.Y - P0.Y, 0, 0, T->GetSizeX(), T->GetSizeY(), FLinearColor(1, 1, 1, A));
 		return;
 	}
-	const int32 N = 110;
-	for (int32 i = 0; i < N; ++i)
+	// v0.15 (owner: "These wavy flags in 3D look amazing, but can you pixelate them a little bit more"): the flag is drawn
+	// from a small copy of itself with hard pixels, in whole-pixel columns that rise and fall a pixel at a time, the light
+	// on the folds in five steps
+	const float Pz = FMath::Max(3.f, FMath::RoundToFloat(W / 56.f));
+	const int32 Gw = FMath::Max(8, FMath::RoundToInt(W / Pz)), Gh = FMath::Max(6, FMath::RoundToInt(H / Pz));
+	const FString Key = FString::Printf(TEXT("pxflag/%s/%dx%d"), *PFWorld::FlagPath(Nation), Gw, Gh);
+	if (!HasTex(Key))
 	{
-		const float F = i / float(N), Amp = H * 0.055f * FMath::Min(1.f, F * 2.2f);
-		const float Ph = Time * 3.4f - F * 8.f, Dy = FMath::Sin(Ph) * Amp, Sh = 0.82f + 0.18f * FMath::Cos(Ph);
-		const FVector2D P0 = DP(X + W * F, Y + Dy), P1 = DP(X + W * (i + 1) / N, Y + Dy + H);
-		TexUV(C, T, P0.X, P0.Y, P1.X - P0.X, P1.Y - P0.Y, T->GetSizeX() * F, 0, T->GetSizeX() * (i + 1) / float(N), T->GetSizeY(), FLinearColor(Sh, Sh, Sh, A));
+		TArray<uint8> Raw, Lo; int32 Rw = 0, Rh = 0; UTexture2D* Made = nullptr;
+		if (PF::LoadPngRaw(PFWorld::FlagPath(Nation), Raw, Rw, Rh) && Rw > 0 && Rh > 0)
+		{
+			Lo.SetNumZeroed(Gw * Gh * 4);
+			for (int32 y = 0; y < Gh; ++y) for (int32 x = 0; x < Gw; ++x)
+			{
+				const int32 X0 = x * Rw / Gw, X1 = FMath::Max(X0 + 1, (x + 1) * Rw / Gw), Y0 = y * Rh / Gh, Y1 = FMath::Max(Y0 + 1, (y + 1) * Rh / Gh);
+				uint32 Acc[4] = {}; int32 Nn = 0;
+				for (int32 yy = Y0; yy < Y1; ++yy) for (int32 xx = X0; xx < X1; ++xx) { const uint8* Q = &Raw[(yy * Rw + xx) * 4]; for (int32 c = 0; c < 4; ++c) Acc[c] += Q[c]; ++Nn; }
+				for (int32 c = 0; c < 4; ++c) Lo[(y * Gw + x) * 4 + c] = uint8(Acc[c] / FMath::Max(1, Nn));
+			}
+			Made = PF::MakeTexture(Lo, Gw, Gh, true, false, false);
+		}
+		PutTex(Key, Made);
+	}
+	UTexture2D* Lt = GetTex(Key); if (!Lt) Lt = T;
+	const float Tu = Lt->GetSizeX() / float(Gw), Tv = Lt->GetSizeY();
+	for (int32 i = 0; i < Gw; ++i)
+	{
+		const float F = i / float(Gw), Amp = H * 0.06f * FMath::Min(1.f, F * 2.2f);
+		const float Ph = Time * 3.4f - F * 8.f, Dy = FMath::RoundToFloat(FMath::Sin(Ph) * Amp / Pz) * Pz, Sh = 0.80f + FMath::RoundToFloat((0.5f + 0.5f * FMath::Cos(Ph)) * 4.f) / 4.f * 0.2f;
+		const FVector2D P0 = DP(X + i * Pz, Y + Dy), P1 = DP(X + (i + 1) * Pz, Y + Dy + Gh * Pz);
+		TexUV(C, Lt, P0.X, P0.Y, P1.X - P0.X, P1.Y - P0.Y, Tu * i, 0, Tu * (i + 1), Tv, FLinearColor(Sh, Sh, Sh, A));
 	}
 }
 
@@ -496,12 +520,15 @@ void UPFFlow::CDrawPause(UCanvas* C)
 	BeginLayout(C);
 	Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x050A1E, 0.62f));
 	const FPFMatch& M = MatchActor->Match;
-	CWin(C, 600, 280, 720, 480, TEXT("PAUSE"), true);
-	CPx(C, FString::Printf(TEXT("%s %d - %d %s"), *M.Setup.Home.Short, M.Score[0], M.Score[1], *M.Setup.Away.Short), 960, 350, 3.f, EPFAlign::Center, true, 660);
-	TArray<FPFMenuItem> Items; Items.SetNum(2);
-	Items[0].Label = TEXT("RESUME"); Items[0].Icon = TEXT("BACK TO THE GAME"); Items[1].Label = TEXT("QUIT MATCH"); Items[1].Icon = TEXT("LEAVE THE MATCH");
-	CMenu(C, Items, PauseSel, 690, 470, 560, 104, 24);
-	CHints(C, { TEXT("UD:MOVE"), TEXT("A:SELECT"), TEXT("B:RESUME") });
+	CWin(C, 560, 240, 800, 580, TEXT("PAUSE"), true);
+	CPx(C, FString::Printf(TEXT("%s %d - %d %s"), *M.Setup.Home.Short, M.Score[0], M.Score[1], *M.Setup.Away.Short), 960, 310, 3.f, EPFAlign::Center, true, 660);
+	TArray<FPFMenuItem> Items; Items.SetNum(3);
+	Items[0].Label = TEXT("RESUME"); Items[0].Icon = TEXT("BACK TO THE GAME");
+	Items[1].Label = TEXT("CAMERA"); Items[1].Icon = TEXT("TAB / VIEW CHANGES IT IN PLAY TOO");   // v0.15
+	Items[1].Value = [this]() { return FString(CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }; Items[1].OnChange = [](int32) {};
+	Items[2].Label = TEXT("QUIT MATCH"); Items[2].Icon = TEXT("LEAVE THE MATCH");
+	CMenu(C, Items, PauseSel, 610, 430, 700, 96, 18);
+	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CAMERA"), TEXT("A:SELECT"), TEXT("B:RESUME") });
 }
 
 // half-time and full-time board

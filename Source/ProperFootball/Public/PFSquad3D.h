@@ -12,8 +12,8 @@ class UTexture2D;
 namespace PFSquad3D
 {
 	constexpr int32 W = 640, H = 360;
-	// the CPU picture: BGRA, W x H
-	void Render(const FPFClub& N, TArray<uint8>& OutBGRA);
+	// the picture: BGRA, OutW x OutH (the painted stadium in the nation's colours, else drawn on the CPU at W x H)
+	void Render(const FPFClub& N, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH);
 	// a world point (m: x along the pitch toward the far goal, y across, z up) to design units (1920x1080) and depth;
 	// false when it is behind the camera
 	bool Project(const FVector& P, FVector2D& OutXY, float& OutDepth);

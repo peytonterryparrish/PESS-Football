@@ -20,12 +20,13 @@ class PROPERFOOTBALL_API UPFCup : public UGameInstanceSubsystem
 	GENERATED_BODY()
 public:
 	static UPFCup* Get(const UObject* Ctx);
-	void Enter();
+	void Enter(bool bInternational = false);   // v0.15: the International Cup plays your My Nation side (its own save)
 	void Tick(float Dt, const FPFPadState& Pad);
 	void Draw(UCanvas* C);
 	void TestAt(int32 What);                 // -pfmenushots: 0 groups, 1 bracket, 2 penalties, 3 trophy (never saved)
 	void SelfTest();                         // -pfcuptest: many whole cups, every table and bracket checked
 	EPFCupScreen Screen = EPFCupScreen::Start;
+	bool bIntl = false;                      // v0.15 INTERNATIONAL CUP: My Nation's eleven in the kit nation's place, prize money
 	int32 Sel = 0;
 
 private:
@@ -35,6 +36,8 @@ private:
 	TArray<FGame> G[7];                      // the games of each round
 	uint64 Seed = 1;
 	bool bLoaded = false, bNoSave = false, bYouOut = false;
+	int64 Earned = 0;                        // v0.15: francs this cup has paid you
+	FString LastPay;                         // what the last match paid, for the screens
 	float ShowT = 0.f;
 
 	// the shoot-out
@@ -50,5 +53,10 @@ private:
 	void StartPens(int32 A, int32 B); void TickPens(float Dt, const FPFPadState& Pad); void DrawPens(UCanvas* C);
 	bool PensOver(int32& Wa, int32& Wb) const;
 	FString RoundName(int32 R) const;
+	FString Nm(int32 i) const;               // v0.15: a side's name (yours in the International Cup)
+	FString Sh(int32 i) const;
+	FString File() const;
+	void Leave();                            // back to the main menu, or to My Nation from the International Cup
+	void Pay(int64 F, bool bQuit, int32 For, int32 Against);
 	int32 Champion() const { return G[6].Num() && G[6][0].Played() ? G[6][0].Win() : -1; }
 };

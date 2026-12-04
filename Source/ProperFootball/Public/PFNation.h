@@ -6,6 +6,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "PFWorld.h"
 #include "PFEdit.h"
+#include "PFSprites.h"
 #include "PFNation.generated.h"
 
 class UCanvas;
@@ -15,7 +16,7 @@ struct FPFPadState;
 FLinearColor PFHex(uint32 H, float A = 1.f);                       // an sRGB 0xRRGGBB colour for the canvas
 FLinearColor PFKitCol(const FLinearColor& Kit, float A = 1.f);     // a kit colour (sRGB codes 0..1) for the canvas
 
-enum class EPFNScreen : uint8 { Hub, Opponent, Team, Pick, Packs, Open, Album, Page, Zoom, Club, Message };
+enum class EPFNScreen : uint8 { Hub, Opponent, Team, Pick, Packs, Open, Album, Page, Zoom, Club, Message, Store };
 
 UCLASS()
 class PROPERFOOTBALL_API UPFNation : public UGameInstanceSubsystem
@@ -23,6 +24,14 @@ class PROPERFOOTBALL_API UPFNation : public UGameInstanceSubsystem
 	GENERATED_BODY()
 public:
 	static constexpr int32 NumTiers = 8;
+	enum { NumPacks = 6, PackNationIdx = 5 };   // v0.15: ROOKIE CLASSIC GOLD PRESTIGE ICON, and a nation's own
+	static const int32 PackPrice[NumPacks];
+	static const TCHAR* PackName[NumPacks];
+	static const TCHAR* PackLine[NumPacks];
+	FString PackArt(int32 Pack) const;
+	FLinearColor PackTint(int32 Pack) const;
+	FString PackTitle(int32 Pack) const;
+	int32 PackNation = 8;                       // the nation of the national pack being bought
 	static const TCHAR* TierName(int32 T);      // BLANC BRONZE ARGENT OR PLATINE SAPHIR RUBIS LÉGENDE
 	static int32 TierBoost(int32 T);            // points added to every attribute of that version
 
@@ -42,17 +51,31 @@ public:
 	void TestFill();                            // -pfmenushots: a stocked, never saved album
 	void SelfTest();                            // -pfnationtest: opens packs, checks the odds and the save
 	bool TeamTest(float T, struct FPFPadState& Pad);   // v0.14 -pfteamtest: synthetic pad and mouse on the 3D team screen (never saved); false when done
+	// v0.15 the International Cup (PFCup, bIntl) plays your eleven: the match, then the francs, the record and the ages
+	bool MySetup(struct FPFMatchSetup& S, int32 OppNation, FString& Why);
+	FString AfterMyMatch(int32 For, int32 Against, bool bQuit, int64 Reward);   // returns the retirements, if any
+	int32 KitIndex();                           // the nation whose kit you wear (your place in the cup's draw)
+	FString MyName() const { return TeamName(); }
+	int32 MyOvr() { Load(); return TeamOvr(); }
+	void SaveNow() { Save(); }
+	// v0.15 (owner): a man packed for the first time is 18, a year older every 10 matches he plays for you, and retires at 35
+	enum { FirstAge = 18, RetireAge = 35, MatchesAYear = 10 };
+	int32 AgeOf(int32 Person) const { const int32* N = Played.Find(Person); return FirstAge + (N ? *N : 0) / MatchesAYear; }
+	bool LastYear(int32 Person) const { return AgeOf(Person) >= RetireAge - 1; }
 
 	EPFNScreen Screen = EPFNScreen::Hub;
 	int32 Sel = 0, PickSlot = 0, PageNation = 0, ZoomPerson = 0, ZoomTier = 0, Scroll = 0;
 	int32 OpenCards[5] = {}; bool OpenNew[5] = {};
 	int32 Shown = 0; float OpenT = 0.f, FlipT = 0.f;
 
+	friend class UPFFlow;   // v0.15: the menu captures stand him in the card store
 private:
 	struct FPerson { int32 Nation = 0, Idx = 0, Ovr = 50; FPFSquadPlayer P; FString Portrait; PFEdit::FSticker St; };
 	int32 EditVer = 0;
 	TArray<FPerson> People;
 	TMap<int32, int32> Own;                     // key (person * 8 + tier) -> copies
+	TMap<int32, int32> Played;                  // v0.15: person -> matches played for you (his age)
+	bool bGrant15 = false;                      // v0.15: the owner's 1,000,000 test francs were given
 	int32 XI[11];
 	FString Formation = TEXT("4-4-2"), KitNation = TEXT("france");
 	int32 NameIdx = 0, Won = 0, Drawn = 0, Lost = 0, Opponent = 0;
@@ -84,4 +107,14 @@ private:
 	int32 TeamOvr() const;
 	void PlayMatch();
 	void DrawStats(UCanvas* C, int32 Key, float X, float Y, float W);
+	// v0.15 the CARD STORE (PFStore.cpp): a side-scrolling pixel shop; your man walks to a shelf and buys
+	void StoreEnter(); void StoreTick(float Dt, const FPFPadState& Pad); void StoreDraw(UCanvas* C); void StoreLoad();
+	struct FStoreLayer { FString Tex; float Par = 1.f, X = 0.f, Y = 0.f; };
+	struct FStoreAmb { TArray<FString> Frames; float Dt = 0.15f, X = 0.f, Y = 0.f, Par = 1.f; };
+	TArray<FStoreLayer> StoreLayers; TArray<FStoreAmb> StoreAmb; TArray<FBox2D> StorePack, StoreNat; TArray<FString> KeeperIdle, KeeperTalk;
+	bool bStoreLoaded = false, bStoreArt = false, bWallPick = false, bCounterMenu = false;
+	float StoreW = 2880.f, StoreFloor = 470.f, StoreX0 = 60.f, StoreX1 = 2820.f, CounterX = 2500.f, KeeperX = 2560.f, KeeperY = 300.f, KeeperDt = 0.18f;
+	float StoreX = 300.f, StoreCam = 0.f, StoreTarget = -1.f, StoreWalk = 0.f, TalkT = 0.f, StoreT = 0.f; int32 StoreFace = 1, StoreNear = -1, CounterSel = 0;
+	FString TalkLine;
+	TSharedPtr<FPFSpriteSet> Walker; FString WalkerKit;
 };
