@@ -1,5 +1,49 @@
 # Changelog
 
+## v0.15.0: the International Cup, the Card Store, a kit picker, a real stadium, and players who grow old
+
+**International Cup.** It replaces PLAY MATCH in My Nation. It is a whole offline tournament for your own sticker eleven: eight groups of four, the last sixteen, quarter-finals, semi-finals and a final, with penalties in the knockouts. Your side takes the place of the nation whose kit you wear.
+- **Prize money:** a win pays 1,500 francs, plus more against strong sides. A draw pays 700, a defeat 250 and every goal 150.
+- **Round bonuses:** reaching the last sixteen pays 3,000, the quarter-finals 6,000, the semi-finals 12,000 and the final 20,000. Winning the cup pays 50,000.
+- **Save:** it has its own save (`pf_intcup.txt`), so the COUPE from the main menu carries on as before.
+
+**Players grow old.**
+- **First pack:** a man is 18 the first time you pack him.
+- **Ageing:** he gets a year older for every 10 matches he plays for you.
+- **Retirement:** at 34 his sticker says LAST YEAR, and at 35 he retires and leaves your album.
+- **Where it shows:** his age and position are on every sticker you own, and in the player panel.
+
+**1,000,000 francs for testing.** They are given once, the first time this version loads your album. The save from before is kept beside it as `pf_mynation.txt.before_v015`.
+
+**Card Store.** OPEN PACKS is now the CARD STORE, a side-scrolling pixel shop.
+- **Your man:** your own player, in your kit, walks along the shelves. A buys the pack in front of him.
+- **National packs:** the wall of 32 national packs sells five men of one nation.
+- **The counter:** the shopkeeper asks what he can help you with, sells any pack from a list and buys your doubles.
+- **Five packs:** ROOKIE 250, CLASSIC 500, GOLD 1,500 (one Silver or better), PRESTIGE 4,000 (one Gold or better) and ICON 12,000 (one Ruby or better).
+- **National packs:** 2,000 francs, with one Silver or better.
+
+**Name & Kit.** The kit picker is the match player's own kit, cut out with no skin or hair: shirt, shorts and socks, front and back, blown up with hard pixels. The kits on either side are the next nations'. An edited kit shows as edited.
+
+**Team screen.**
+- **Layout:** the player panel and the SWAP IN rack share one narrow column on the left, and the whole pitch is in view, right back included.
+- **Stadium:** it is a new painted 1998-style bowl, rendered in 3D and painted as pixel art. Its seats, crowd shirts, banners and big screen take your kit's colours, and the main stand flies your nation's flag.
+- **Pitch:** the pitch has bright mowing stripes.
+
+**The match.**
+- **Kits:** every nation's kit is recoloured part by part (shirt, trim, shorts, socks, numbers). Hair, skin and boots are never touched, so the USA's grey hair and the white bleeding through their shorts are gone, and the same goes for every other nation.
+- **Cameras:** CAMERA is in the pause menu (left and right change it), and kick-off shows which camera is on and that Tab / View changes it. A new SUPER CLOSE-UP camera is the closest yet.
+- **Keepers:** a keeper now plays from a set chosen by the goal he defends. Once you approve keeper takes drawn from behind, the keeper of the goal at the bottom of the screen will use them. Until then both keepers use the front-on takes.
+- **HUD:** the faces in the bottom corners show the whole head.
+
+**Stickers and flags.** All 704 portraits are on one pixel grid, Belgium's, with every face centred at the same height. The waving flags are pixelated: whole-pixel columns that rise and fall a pixel at a time.
+
+**Tested:**
+- The animation test passed with 0 failed on 96 sets.
+- **Packs:** 20,000 of each of the six packs met their promise every time, the national packs held only that nation's men, and the save came back identical.
+- **Cups:** 400 whole cups had no faults.
+- **Other tests:** the ball test and the team-screen test (pad and mouse) passed.
+- **Captures:** a USA v Germany match was watched on the broadcast and super close-up cameras.
+
 ## v0.14.2: the keepers walk and run
 
 Keepers no longer glide in their standing pose. The owner picked one keeper walk and one keeper run from 24 new takes on the approval board, and both play in the match in all eight directions, in every nation's keeper kit.

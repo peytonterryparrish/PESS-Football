@@ -1,6 +1,7 @@
 #include "PFSquad3D.h"
 #include "PFWorld.h"
 #include "PFCore.h"
+#include "PFWorld.h"
 #include "Dom/JsonObject.h"
 
 namespace PFSquad3D { namespace
@@ -21,9 +22,9 @@ namespace PFSquad3D { namespace
 			{
 				auto V3 = [&J](const TCHAR* K, FVector& O) { const TArray<TSharedPtr<FJsonValue>>* A; if (J->TryGetArrayField(K, A) && A->Num() == 3) O = FVector((*A)[0]->AsNumber(), -(*A)[1]->AsNumber(), (*A)[2]->AsNumber()); };
 				V3(TEXT("eye"), c.E); V3(TEXT("target"), T);
-				double D = 0; if (J->TryGetNumberField(TEXT("fov_h"), D)) Fov = D;
+				double D = 0; if (J->TryGetNumberField(TEXT("hfov_deg"), D) || J->TryGetNumberField(TEXT("fov_h"), D)) Fov = D;
+				else if (J->TryGetNumberField(TEXT("vfov_deg"), D) || J->TryGetNumberField(TEXT("fov_v"), D)) Fov = FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(D) * 0.5f) * W / H));
 				if (J->TryGetNumberField(TEXT("cx"), D)) Cx = D / 1920.f * W; if (J->TryGetNumberField(TEXT("cy"), D)) Cy = D / 1080.f * H;
-				if (J->TryGetNumberField(TEXT("fov_v"), D) && !J->HasField(TEXT("fov_h"))) Fov = FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(D) * 0.5f) * W / H));
 			}
 			c.Fw = (T - c.E).GetSafeNormal(); c.Rt = FVector::CrossProduct(c.Fw, FVector(0, 0, 1)).GetSafeNormal(); c.Up = FVector::CrossProduct(c.Rt, c.Fw);
 			c.Foc = (W / 2.f) / FMath::Tan(FMath::DegreesToRadians(Fov) / 2.f); c.Cx = Cx; c.Cy = Cy;
@@ -258,7 +259,9 @@ namespace PFSquad3D
 		TArray<uint8> Base, Tint; int32 Bw = 0, Bh = 0, Tw = 0, Th = 0;
 		if (!PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_base.png"), Base, Bw, Bh)) return false;
 		if (!PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_tint.png"), Tint, Tw, Th) || Tw != Bw || Th != Bh) Tint.Reset();
-		const FColor P = KitC(N.Kits.Home.Shirt), Q = KitC(N.Kits.Home.Shorts == N.Kits.Home.Shirt ? N.Kits.Home.Trim : N.Kits.Home.Shorts);
+		// the shirt, and the trim unless it is nearly the shirt (then the shorts): Tools/coupe/stadium_paint.py composite()
+		const FColor P = KitC(N.Kits.Home.Shirt), Tr = KitC(N.Kits.Home.Trim);
+		const FColor Q = FMath::Abs(Tr.R - P.R) + FMath::Abs(Tr.G - P.G) + FMath::Abs(Tr.B - P.B) < 90 ? KitC(N.Kits.Home.Shorts) : Tr;
 		Out = Base; OW = Bw; OH = Bh;
 		for (int32 i = 0; Tint.Num() && i < Bw * Bh; ++i)
 		{
@@ -267,6 +270,20 @@ namespace PFSquad3D
 			uint8* O = &Out[i * 4];
 			const float Cr = (P.R * R + Q.R * G) / Tot * Sh, Cg = (P.G * R + Q.G * G) / Tot * Sh, Cb = (P.B * R + Q.B * G) / Tot * Sh;
 			O[2] = uint8(FMath::Clamp(O[2] + (Cr - O[2]) * A, 0.f, 255.f)); O[1] = uint8(FMath::Clamp(O[1] + (Cg - O[1]) * A, 0.f, 255.f)); O[0] = uint8(FMath::Clamp(O[0] + (Cb - O[0]) * A, 0.f, 255.f)); O[3] = 255;
+		}
+		// the nation's flag on the main stand
+		if (TSharedPtr<FJsonObject> Fr = PF::LoadJson(TEXT("GameData/UI/Squad3D/stadium_flag_rect.json")))
+		{
+			TArray<uint8> Fg; int32 Fw = 0, Fh = 0;
+			const int32 X0 = Fr->GetIntegerField(TEXT("x")), Y0 = Fr->GetIntegerField(TEXT("y")), Rw = Fr->GetIntegerField(TEXT("w")), Rh = Fr->GetIntegerField(TEXT("h"));
+			if (Rw > 0 && Rh > 0 && PF::LoadPngRaw(PFWorld::FlagPath(N.Id), Fg, Fw, Fh))
+				for (int32 y = 0; y < Rh; ++y) for (int32 x = 0; x < Rw; ++x)
+				{
+					const int32 Ox = X0 + x, Oy = Y0 + y; if (Ox < 0 || Oy < 0 || Ox >= OW || Oy >= OH) continue;
+					const uint8* Sp = &Fg[(((y * 2 + 1) * Fh / (Rh * 2)) * Fw + (x * 2 + 1) * Fw / (Rw * 2)) * 4];
+					const float Sh = 0.86f + 0.14f * FMath::Sin(x * 0.45f);   // a little ripple in the cloth
+					uint8* O = &Out[(Oy * OW + Ox) * 4]; O[0] = uint8(Sp[0] * Sh); O[1] = uint8(Sp[1] * Sh); O[2] = uint8(Sp[2] * Sh); O[3] = 255;
+				}
 		}
 		return true;
 	}

@@ -1,0 +1,395 @@
+{
+ "width": 2880,
+ "floor_y": 470,
+ "walk": [
+  60,
+  2820
+ ],
+ "counter_x": 2486,
+ "layers": [
+  {
+   "tex": "far.png",
+   "parallax": 0.5,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "tex": "room.png",
+   "parallax": 1.0,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "tex": "near.png",
+   "parallax": 1.25,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "keeper": {
+  "x": 2544,
+  "y": 300,
+  "dt": 0.18,
+  "idle": [
+   "keeper_idle_00.png",
+   "keeper_idle_01.png",
+   "keeper_idle_02.png",
+   "keeper_idle_03.png",
+   "keeper_idle_04.png",
+   "keeper_idle_05.png",
+   "keeper_idle_06.png",
+   "keeper_idle_07.png",
+   "keeper_idle_08.png",
+   "keeper_idle_09.png",
+   "keeper_idle_10.png",
+   "keeper_idle_11.png",
+   "keeper_idle_12.png",
+   "keeper_idle_13.png",
+   "keeper_idle_14.png",
+   "keeper_idle_15.png"
+  ],
+  "talk": [
+   "keeper_talk_00.png",
+   "keeper_talk_01.png",
+   "keeper_talk_02.png",
+   "keeper_talk_03.png",
+   "keeper_talk_04.png",
+   "keeper_talk_05.png",
+   "keeper_talk_06.png",
+   "keeper_talk_07.png"
+  ]
+ },
+ "ambient": [
+  {
+   "frames": [
+    "fan_00.png",
+    "fan_01.png",
+    "fan_02.png",
+    "fan_03.png"
+   ],
+   "dt": 0.07,
+   "x": 804,
+   "y": 40,
+   "parallax": 1.0
+  },
+  {
+   "frames": [
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_01.png",
+    "neon_00.png",
+    "neon_02.png",
+    "neon_00.png",
+    "neon_01.png",
+    "neon_02.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_00.png",
+    "neon_01.png",
+    "neon_00.png"
+   ],
+   "dt": 0.08,
+   "x": 192,
+   "y": 166,
+   "parallax": 1.0
+  },
+  {
+   "frames": [
+    "steam_00.png",
+    "steam_01.png",
+    "steam_02.png",
+    "steam_03.png",
+    "steam_04.png",
+    "steam_05.png"
+   ],
+   "dt": 0.16,
+   "x": 2641,
+   "y": 334,
+   "parallax": 1.0
+  },
+  {
+   "frames": [
+    "pendulum_00.png",
+    "pendulum_01.png",
+    "pendulum_02.png",
+    "pendulum_03.png",
+    "pendulum_04.png",
+    "pendulum_05.png",
+    "pendulum_06.png",
+    "pendulum_07.png"
+   ],
+   "dt": 0.13,
+   "x": 1852,
+   "y": 144,
+   "parallax": 1.0
+  },
+  {
+   "frames": [
+    "tv_00.png",
+    "tv_01.png",
+    "tv_02.png",
+    "tv_03.png"
+   ],
+   "dt": 0.22,
+   "x": 2388,
+   "y": 116,
+   "parallax": 1.0
+  }
+ ],
+ "packs": [
+  [
+   512,
+   222,
+   70,
+   98
+  ],
+  [
+   646,
+   222,
+   70,
+   98
+  ],
+  [
+   780,
+   222,
+   70,
+   98
+  ],
+  [
+   914,
+   222,
+   70,
+   98
+  ],
+  [
+   1048,
+   222,
+   70,
+   98
+  ]
+ ],
+ "nations": [
+  [
+   1404,
+   100,
+   44,
+   62
+  ],
+  [
+   1456,
+   100,
+   44,
+   62
+  ],
+  [
+   1508,
+   100,
+   44,
+   62
+  ],
+  [
+   1560,
+   100,
+   44,
+   62
+  ],
+  [
+   1612,
+   100,
+   44,
+   62
+  ],
+  [
+   1664,
+   100,
+   44,
+   62
+  ],
+  [
+   1716,
+   100,
+   44,
+   62
+  ],
+  [
+   1768,
+   100,
+   44,
+   62
+  ],
+  [
+   1404,
+   168,
+   44,
+   62
+  ],
+  [
+   1456,
+   168,
+   44,
+   62
+  ],
+  [
+   1508,
+   168,
+   44,
+   62
+  ],
+  [
+   1560,
+   168,
+   44,
+   62
+  ],
+  [
+   1612,
+   168,
+   44,
+   62
+  ],
+  [
+   1664,
+   168,
+   44,
+   62
+  ],
+  [
+   1716,
+   168,
+   44,
+   62
+  ],
+  [
+   1768,
+   168,
+   44,
+   62
+  ],
+  [
+   1404,
+   236,
+   44,
+   62
+  ],
+  [
+   1456,
+   236,
+   44,
+   62
+  ],
+  [
+   1508,
+   236,
+   44,
+   62
+  ],
+  [
+   1560,
+   236,
+   44,
+   62
+  ],
+  [
+   1612,
+   236,
+   44,
+   62
+  ],
+  [
+   1664,
+   236,
+   44,
+   62
+  ],
+  [
+   1716,
+   236,
+   44,
+   62
+  ],
+  [
+   1768,
+   236,
+   44,
+   62
+  ],
+  [
+   1404,
+   304,
+   44,
+   62
+  ],
+  [
+   1456,
+   304,
+   44,
+   62
+  ],
+  [
+   1508,
+   304,
+   44,
+   62
+  ],
+  [
+   1560,
+   304,
+   44,
+   62
+  ],
+  [
+   1612,
+   304,
+   44,
+   62
+  ],
+  [
+   1664,
+   304,
+   44,
+   62
+  ],
+  [
+   1716,
+   304,
+   44,
+   62
+  ],
+  [
+   1768,
+   304,
+   44,
+   62
+  ]
+ ]
+}

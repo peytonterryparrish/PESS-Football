@@ -233,8 +233,8 @@ void UPFNation::StoreDraw(UCanvas* C)
 		const FVector2D K = ToD(KeeperX, KeeperY); const float Bw = FMath::Min(760.f, Fl->CMeasure(TalkLine, 30) + 60.f);
 		// over his head; while the counter's list is open, left of it; when he is off screen, from the edge he is beyond
 		const bool bOff = K.X < -40.f || K.X > 1960.f;
-		const float Right = bCounterMenu ? 1140.f : 1900.f;
-		const float Bx0 = bOff ? (K.X < 0.f ? 20.f : Right - Bw) : FMath::Clamp(K.X - Bw * 0.5f, 20.f, Right - Bw), By0 = bOff ? 160.f : FMath::Max(160.f, K.Y - 110.f);
+		const float Left = bCounterMenu ? 790.f : 20.f, Right = 1900.f;
+		const float Bx0 = bOff ? (K.X < 0.f ? Left : Right - Bw) : FMath::Clamp(K.X - Bw * 0.5f, Left, Right - Bw), By0 = bOff ? 160.f : FMath::Max(160.f, K.Y - 110.f);
 		Fl->DBox(C, Bx0 - 4, By0 - 4, Bw + 8, 72, PFHex(0x050A1E)); Fl->DBox(C, Bx0, By0, Bw, 64, PFHex(0xFBF8EE));
 		if (!bOff) Fl->DBox(C, FMath::Clamp(K.X, Bx0 + 20, Bx0 + Bw - 40), By0 + 64, 20, 18, PFHex(0xFBF8EE));
 		Fl->CTxV(C, TalkLine, Bx0 + Bw * 0.5f, By0, 64, 30, PFHex(0x0B1638), EPFAlign::Center, true, Bw - 20);
@@ -251,22 +251,23 @@ void UPFNation::StoreDraw(UCanvas* C)
 	// the counter's list
 	if (bCounterMenu)
 	{
-		Fl->CWin(C, 1160, 160, 720, 690, TEXT("AT THE COUNTER"), true);
+		Fl->CWin(C, 40, 160, 720, 690, TEXT("AT THE COUNTER"), true);
 		for (int32 i = 0; i <= NumPacks; ++i)
 		{
-			const float Y = 230 + i * 76; const bool bSel = i == CounterSel; Fl->CRow(C, 1190, Y, 660, 66, bSel); Fl->Hot(1190, Y, 660, 66, &CounterSel, i);
+			const float Y = 230 + i * 76; const bool bSel = i == CounterSel; Fl->CRow(C, 70, Y, 660, 66, bSel); Fl->Hot(70, Y, 660, 66, &CounterSel, i);
 			if (i < NumPacks)
 			{
-				Fl->DTexFit(C, PackArt(i), 1200, Y + 4, 42, 58, PackTint(i));
-				Fl->CTxV(C, i == PackNationIdx ? (bSel ? TEXT("<  ") + PackTitle(i) + TEXT("  >") : PackTitle(i)) : PackTitle(i), 1256, Y, 66, 28, Wt, EPFAlign::Left, true, 420);
-				Fl->CTxV(C, FString::Printf(TEXT("%d F"), PackPrice[i]), 1830, Y, 66, 30, Francs >= PackPrice[i] ? Gold : PFHex(0xC01828), EPFAlign::Right, true);
+				Fl->DTexFit(C, PackArt(i), 80, Y + 4, 42, 58, PackTint(i));
+				Fl->CTxV(C, i == PackNationIdx ? (bSel ? TEXT("<  ") + PackTitle(i) + TEXT("  >") : PackTitle(i)) : PackTitle(i), 136, Y, 66, 28, Wt, EPFAlign::Left, true, 420);
+				Fl->CTxV(C, FString::Printf(TEXT("%d F"), PackPrice[i]), 710, Y, 66, 30, Francs >= PackPrice[i] ? Gold : PFHex(0xC01828), EPFAlign::Right, true);
 			}
-			else Fl->CTxV(C, FString::Printf(TEXT("SELL YOUR DOUBLES  +%lld F"), SellDoubles(false)), 1220, Y, 66, 28, Wt, EPFAlign::Left, true, 600);
+			else Fl->CTxV(C, FString::Printf(TEXT("SELL YOUR DOUBLES  +%lld F"), SellDoubles(false)), 100, Y, 66, 28, Wt, EPFAlign::Left, true, 600);
 		}
-		Fl->CTxV(C, CounterSel < NumPacks ? FString(PackLine[CounterSel]) : FString(TEXT("ONE OF EACH STAYS IN YOUR ALBUM")), 1520, 772, 30, 22, Soft, EPFAlign::Center, false, 680);
+		Fl->CTxV(C, CounterSel < NumPacks ? FString(PackLine[CounterSel]) : FString(TEXT("ONE OF EACH STAYS IN YOUR ALBUM")), 400, 772, 30, 22, Soft, EPFAlign::Center, false, 680);
 		if (CounterSel == PackNationIdx) Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("LR:NATION"), TEXT("A:BUY"), TEXT("B:BACK") }); else Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("A:BUY"), TEXT("B:BACK") });
 		return;
 	}
-	if (bWallPick) { Fl->CHints(C, { TEXT("ARROWS:NATION"), TEXT("A:BUY THIS PACK"), TEXT("B:BACK") }); return; }
-	Fl->CHints(C, { TEXT("LR:WALK"), StoreNear == 6 ? TEXT("A:TALK") : StoreNear == 5 ? TEXT("A:CHOOSE A NATION") : StoreNear >= 0 ? TEXT("A:BUY") : TEXT("A:-"), TEXT("Y:SELL DOUBLES"), TEXT("B:LEAVE") });
+	if (bWallPick) { Fl->CHints(C, { TEXT("UD:NATION"), TEXT("A:BUY THIS PACK"), TEXT("B:BACK") }); return; }
+	if (StoreNear < 0) Fl->CHints(C, { TEXT("LR:WALK TO A SHELF"), TEXT("Y:SELL DOUBLES"), TEXT("B:LEAVE") });
+	else Fl->CHints(C, { TEXT("LR:WALK"), StoreNear == 6 ? TEXT("A:TALK") : StoreNear == 5 ? TEXT("A:CHOOSE A NATION") : TEXT("A:BUY"), TEXT("Y:SELL DOUBLES"), TEXT("B:LEAVE") });
 }
