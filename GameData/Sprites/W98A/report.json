@@ -1,22 +1,32 @@
 {
  "player": {
-  "drawings": 5411,
+  "drawings": 5256,
   "atlas": [
    8192,
    4096
   ],
-  "used_h": 3698,
-  "frames": 11288,
-  "anims": 102
+  "used_h": 3594,
+  "frames": 11096,
+  "anims": 100
  },
  "keeper": {
-  "drawings": 1126,
+  "drawings": 1358,
   "atlas": [
    8192,
    1024
   ],
-  "used_h": 788,
-  "frames": 2746,
-  "anims": 165
+  "used_h": 911,
+  "frames": 3610,
+  "anims": 173
+ },
+ "keeper_back": {
+  "drawings": 654,
+  "atlas": [
+   8192,
+   512
+  ],
+  "used_h": 443,
+  "frames": 2122,
+  "anims": 73
  }
 }

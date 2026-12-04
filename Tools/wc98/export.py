@@ -13,7 +13,8 @@ from PIL import Image, ImageOps
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import moves as mv
 ROOT = mv.ROOT; W = os.path.join(ROOT, "ArtWork", "wc98")
-ASYM = {"short_pass", "pass", "long_pass", "cross", "shoot", "volley", "first_touch", "dribble", "slide_tackle", "stand_tackle", "shoot_hop"}
+ASYM = {"short_pass", "pass", "long_pass", "cross", "shoot", "volley", "first_touch", "dribble", "slide_tackle", "stand_tackle", "shoot_hop",
+        "dribble_close", "gkick_kick"}   # round 5 (2026-12-04): the close-control dribble and the goal kick are right-footed
 FLIP = {"east": "west", "north-east": "north-west", "south-east": "south-west", "west": "east", "north-west": "north-east", "south-west": "south-east"}
 ANG = {"east": 0, "north-east": 45, "north": 90, "north-west": 135, "west": 180, "south-west": 225, "south": 270, "south-east": 315}
 STRIKE = {"header": "NOSE", "throw_in": "RIGHT ARM", "chest": "NECK"}
@@ -85,7 +86,7 @@ def main(nat):
                 o = os.path.join(dst, cat, n, f); os.makedirs(o)
                 for i, k in enumerate(keep): shutil.copy(os.path.join(d, "f%02d.png" % k), os.path.join(o, "f%02d.png" % i))
                 facings[f] = dict(dir="%s/%s/%s" % (cat, n, f), frames=len(keep), hold=hold, contact=None if lp or cat.startswith("gk_") or cat in ("idle", "stance", "celebrate") else contact(kps, keep, cat), anchor=anchor(kps))
-            eight = role == "player" or cat in getattr(mv, "GAITS_K", ())      # keeper walk/run: all 8 facings like a player's gait
+            eight = role == "player" or cat in getattr(mv, "GAITS_K", ()) or cat.startswith("gkick_")   # keeper walk/run and the goal kick: all 8 facings like a player's gait
             if eight and cat not in ASYM:
                 for f, g in FLIP.items():
                     if g in facings and f not in facings:

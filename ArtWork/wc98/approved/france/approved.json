@@ -3331,6 +3331,199 @@
    }
   },
   {
+   "id": "dribble_close_07",
+   "cat": "dribble_close",
+   "label": "Dribble (close control)",
+   "role": "player",
+   "loop": true,
+   "dt": 0.08,
+   "facings": {
+    "east": {
+     "dir": "dribble_close/07/east",
+     "frames": 11,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      2.0
+     ],
+     "contact": null,
+     "anchor": [
+      128,
+      238
+     ]
+    },
+    "west": {
+     "dir": "dribble_close/07/west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      129,
+      235
+     ]
+    },
+    "north": {
+     "dir": "dribble_close/07/north",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      127,
+      229
+     ]
+    },
+    "south": {
+     "dir": "dribble_close/07/south",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      129,
+      232
+     ]
+    },
+    "north-east": {
+     "dir": "dribble_close/07/north-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      122,
+      230
+     ]
+    },
+    "north-west": {
+     "dir": "dribble_close/07/north-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      135,
+      229
+     ]
+    },
+    "south-east": {
+     "dir": "dribble_close/07/south-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      127,
+      234
+     ]
+    },
+    "south-west": {
+     "dir": "dribble_close/07/south-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      129,
+      234
+     ]
+    }
+   }
+  },
+  {
    "id": "first_touch_00",
    "cat": "first_touch",
    "label": "First touch",
@@ -4965,6 +5158,216 @@
    }
   },
   {
+   "id": "gk_dramatic_right_back_00",
+   "cat": "gk_dramatic_right_back",
+   "label": "Dramatic save (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_dramatic_right_back/00/north-east",
+     "frames": 13,
+     "hold": [
+      2.195,
+      1.553,
+      0.763,
+      1.4616985741457698,
+      0.943,
+      1.378,
+      1.259,
+      0.771,
+      0.638,
+      1.052,
+      0.986,
+      0.999,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      81,
+      212
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_dramatic_right_back_00_flip",
+   "cat": "gk_dramatic_right_back",
+   "label": "Dramatic save (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_dramatic_right_back_00",
+   "facings": {
+    "north-west": {
+     "dir": "gk_dramatic_right_back/00_flip/north-west",
+     "frames": 13,
+     "hold": [
+      2.195,
+      1.553,
+      0.763,
+      1.4616985741457698,
+      0.943,
+      1.378,
+      1.259,
+      0.771,
+      0.638,
+      1.052,
+      0.986,
+      0.999,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      175,
+      212
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_dramatic_right_back_06",
+   "cat": "gk_dramatic_right_back",
+   "label": "Dramatic save (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_dramatic_right_back/06/north-east",
+     "frames": 13,
+     "hold": [
+      1.681,
+      1.183,
+      1.199,
+      0.678,
+      1.939184276315367,
+      1.391,
+      1.285,
+      0.832,
+      0.565,
+      0.97,
+      1.191,
+      1.086,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      78,
+      213
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_dramatic_right_back_06_flip",
+   "cat": "gk_dramatic_right_back",
+   "label": "Dramatic save (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_dramatic_right_back_06",
+   "facings": {
+    "north-west": {
+     "dir": "gk_dramatic_right_back/06_flip/north-west",
+     "frames": 13,
+     "hold": [
+      1.681,
+      1.183,
+      1.199,
+      0.678,
+      1.939184276315367,
+      1.391,
+      1.285,
+      0.832,
+      0.565,
+      0.97,
+      1.191,
+      1.086,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      178,
+      213
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_dramatic_right_back_07",
+   "cat": "gk_dramatic_right_back",
+   "label": "Dramatic save (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_dramatic_right_back/07/north-east",
+     "frames": 13,
+     "hold": [
+      1.313,
+      1.044,
+      0.688,
+      1.8179945696280888,
+      1.471,
+      1.685,
+      1.039,
+      0.787,
+      0.77,
+      1.192,
+      1.086,
+      1.107,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      82,
+      213
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_dramatic_right_back_07_flip",
+   "cat": "gk_dramatic_right_back",
+   "label": "Dramatic save (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_dramatic_right_back_07",
+   "facings": {
+    "north-west": {
+     "dir": "gk_dramatic_right_back/07_flip/north-west",
+     "frames": 13,
+     "hold": [
+      1.313,
+      1.044,
+      0.688,
+      1.8179945696280888,
+      1.471,
+      1.685,
+      1.039,
+      0.787,
+      0.77,
+      1.192,
+      1.086,
+      1.107,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      174,
+      213
+     ]
+    }
+   }
+  },
+  {
    "id": "gk_fly_over_00",
    "cat": "gk_fly_over",
    "label": "Flying over-the-bar save",
@@ -5032,6 +5435,148 @@
      "anchor": [
       137,
       238
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_fly_over_back_00",
+   "cat": "gk_fly_over_back",
+   "label": "Flying over-the-bar save (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_fly_over_back/00/north-east",
+     "frames": 14,
+     "hold": [
+      1.018,
+      1.242,
+      1.173,
+      1.272,
+      0.869,
+      0.688,
+      0.575,
+      1.392,
+      1.25,
+      0.866,
+      1.011,
+      1.286,
+      1.357,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      129,
+      229
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_fly_over_back_00_flip",
+   "cat": "gk_fly_over_back",
+   "label": "Flying over-the-bar save (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_fly_over_back_00",
+   "facings": {
+    "north-west": {
+     "dir": "gk_fly_over_back/00_flip/north-west",
+     "frames": 14,
+     "hold": [
+      1.018,
+      1.242,
+      1.173,
+      1.272,
+      0.869,
+      0.688,
+      0.575,
+      1.392,
+      1.25,
+      0.866,
+      1.011,
+      1.286,
+      1.357,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      127,
+      229
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_fly_over_back_05",
+   "cat": "gk_fly_over_back",
+   "label": "Flying over-the-bar save (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_fly_over_back/05/north-east",
+     "frames": 13,
+     "hold": [
+      1.056,
+      1.376,
+      1.401,
+      1.768,
+      1.318,
+      0.61,
+      0.679,
+      1.567,
+      0.831,
+      0.758,
+      1.664397463349612,
+      0.971,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      130,
+      203
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_fly_over_back_05_flip",
+   "cat": "gk_fly_over_back",
+   "label": "Flying over-the-bar save (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_fly_over_back_05",
+   "facings": {
+    "north-west": {
+     "dir": "gk_fly_over_back/05_flip/north-west",
+     "frames": 13,
+     "hold": [
+      1.056,
+      1.376,
+      1.401,
+      1.768,
+      1.318,
+      0.61,
+      0.679,
+      1.567,
+      0.831,
+      0.758,
+      1.664397463349612,
+      0.971,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      126,
+      203
      ]
     }
    }
@@ -5176,6 +5721,78 @@
      "anchor": [
       139,
       214
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_getup_back_01",
+   "cat": "gk_getup_back",
+   "label": "Getting up after a dive (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_getup_back/01/north-east",
+     "frames": 14,
+     "hold": [
+      1.0,
+      0.753,
+      0.767,
+      0.864,
+      1.025,
+      1.028,
+      0.988,
+      0.864,
+      0.712,
+      1.071,
+      1.324,
+      1.053,
+      1.25,
+      2.3
+     ],
+     "contact": null,
+     "anchor": [
+      133,
+      215
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_getup_back_01_flip",
+   "cat": "gk_getup_back",
+   "label": "Getting up after a dive (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_getup_back_01",
+   "facings": {
+    "north-west": {
+     "dir": "gk_getup_back/01_flip/north-west",
+     "frames": 14,
+     "hold": [
+      1.0,
+      0.753,
+      0.767,
+      0.864,
+      1.025,
+      1.028,
+      0.988,
+      0.864,
+      0.712,
+      1.071,
+      1.324,
+      1.053,
+      1.25,
+      2.3
+     ],
+     "contact": null,
+     "anchor": [
+      123,
+      215
      ]
     }
    }
@@ -5390,6 +6007,148 @@
      "anchor": [
       113,
       230
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_catch_back_01",
+   "cat": "gk_high_catch_back",
+   "label": "High catch (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_high_catch_back/01/north-east",
+     "frames": 14,
+     "hold": [
+      0.973,
+      1.189,
+      0.556,
+      0.679,
+      0.829,
+      1.002,
+      1.301,
+      0.858,
+      0.738,
+      0.753,
+      1.071,
+      1.897,
+      2.153,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      110,
+      233
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_catch_back_01_flip",
+   "cat": "gk_high_catch_back",
+   "label": "High catch (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_high_catch_back_01",
+   "facings": {
+    "north-west": {
+     "dir": "gk_high_catch_back/01_flip/north-west",
+     "frames": 14,
+     "hold": [
+      0.973,
+      1.189,
+      0.556,
+      0.679,
+      0.829,
+      1.002,
+      1.301,
+      0.858,
+      0.738,
+      0.753,
+      1.071,
+      1.897,
+      2.153,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      146,
+      233
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_catch_back_02",
+   "cat": "gk_high_catch_back",
+   "label": "High catch (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_high_catch_back/02/north-east",
+     "frames": 13,
+     "hold": [
+      0.953,
+      1.283,
+      0.723,
+      0.999,
+      1.027,
+      1.6688129685588438,
+      1.547,
+      0.932,
+      0.881,
+      1.157,
+      1.591,
+      1.238,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      107,
+      236
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_catch_back_02_flip",
+   "cat": "gk_high_catch_back",
+   "label": "High catch (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_high_catch_back_02",
+   "facings": {
+    "north-west": {
+     "dir": "gk_high_catch_back/02_flip/north-west",
+     "frames": 13,
+     "hold": [
+      0.953,
+      1.283,
+      0.723,
+      0.999,
+      1.027,
+      1.6688129685588438,
+      1.547,
+      0.932,
+      0.881,
+      1.157,
+      1.591,
+      1.238,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      149,
+      236
      ]
     }
    }
@@ -6038,6 +6797,278 @@
      "anchor": [
       89,
       238
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_right_back_02",
+   "cat": "gk_high_right_back",
+   "label": "High dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_high_right_back/02/north-east",
+     "frames": 12,
+     "hold": [
+      1.612,
+      0.961,
+      2.7235260633442477,
+      1.35,
+      1.529,
+      0.968,
+      0.759,
+      0.702,
+      1.046,
+      1.226,
+      1.123,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      78,
+      212
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_right_back_02_flip",
+   "cat": "gk_high_right_back",
+   "label": "High dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_high_right_back_02",
+   "facings": {
+    "north-west": {
+     "dir": "gk_high_right_back/02_flip/north-west",
+     "frames": 12,
+     "hold": [
+      1.612,
+      0.961,
+      2.7235260633442477,
+      1.35,
+      1.529,
+      0.968,
+      0.759,
+      0.702,
+      1.046,
+      1.226,
+      1.123,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      178,
+      212
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_right_back_05",
+   "cat": "gk_high_right_back",
+   "label": "High dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_high_right_back/05/north-east",
+     "frames": 12,
+     "hold": [
+      2.156,
+      1.542,
+      0.77,
+      1.4883661826237375,
+      0.907,
+      1.27,
+      1.276,
+      0.784,
+      0.667,
+      1.107,
+      1.013,
+      2.019
+     ],
+     "contact": null,
+     "anchor": [
+      82,
+      213
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_right_back_05_flip",
+   "cat": "gk_high_right_back",
+   "label": "High dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_high_right_back_05",
+   "facings": {
+    "north-west": {
+     "dir": "gk_high_right_back/05_flip/north-west",
+     "frames": 12,
+     "hold": [
+      2.156,
+      1.542,
+      0.77,
+      1.4883661826237375,
+      0.907,
+      1.27,
+      1.276,
+      0.784,
+      0.667,
+      1.107,
+      1.013,
+      2.019
+     ],
+     "contact": null,
+     "anchor": [
+      174,
+      213
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_right_back_06",
+   "cat": "gk_high_right_back",
+   "label": "High dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_high_right_back/06/north-east",
+     "frames": 13,
+     "hold": [
+      1.252,
+      1.082,
+      0.747,
+      2.0009846019603432,
+      1.217,
+      1.704,
+      1.065,
+      0.74,
+      0.725,
+      0.998,
+      1.298,
+      1.172,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      79,
+      213
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_right_back_06_flip",
+   "cat": "gk_high_right_back",
+   "label": "High dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_high_right_back_06",
+   "facings": {
+    "north-west": {
+     "dir": "gk_high_right_back/06_flip/north-west",
+     "frames": 13,
+     "hold": [
+      1.252,
+      1.082,
+      0.747,
+      2.0009846019603432,
+      1.217,
+      1.704,
+      1.065,
+      0.74,
+      0.725,
+      0.998,
+      1.298,
+      1.172,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      177,
+      213
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_right_back_08",
+   "cat": "gk_high_right_back",
+   "label": "High dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_high_right_back/08/north-east",
+     "frames": 11,
+     "hold": [
+      1.244,
+      1.084,
+      0.736,
+      2.5874679546577957,
+      1.411,
+      2.3960403411123288,
+      0.747,
+      0.706,
+      1.592,
+      1.496,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      77,
+      213
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_high_right_back_08_flip",
+   "cat": "gk_high_right_back",
+   "label": "High dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_high_right_back_08",
+   "facings": {
+    "north-west": {
+     "dir": "gk_high_right_back/08_flip/north-west",
+     "frames": 11,
+     "hold": [
+      1.244,
+      1.084,
+      0.736,
+      2.5874679546577957,
+      1.411,
+      2.3960403411123288,
+      0.747,
+      0.706,
+      1.592,
+      1.496,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      179,
+      213
      ]
     }
    }
@@ -7123,6 +8154,78 @@
    }
   },
   {
+   "id": "gk_low_right_back_05",
+   "cat": "gk_low_right_back",
+   "label": "Low dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_low_right_back/05/north-east",
+     "frames": 14,
+     "hold": [
+      1.663,
+      1.101,
+      0.851,
+      0.796,
+      0.761,
+      0.694,
+      1.006,
+      1.417,
+      1.059,
+      1.212,
+      1.492,
+      0.924,
+      1.023,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      85,
+      214
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_low_right_back_05_flip",
+   "cat": "gk_low_right_back",
+   "label": "Low dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_low_right_back_05",
+   "facings": {
+    "north-west": {
+     "dir": "gk_low_right_back/05_flip/north-west",
+     "frames": 14,
+     "hold": [
+      1.663,
+      1.101,
+      0.851,
+      0.796,
+      0.761,
+      0.694,
+      1.006,
+      1.417,
+      1.059,
+      1.212,
+      1.492,
+      0.924,
+      1.023,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      171,
+      214
+     ]
+    }
+   }
+  },
+  {
    "id": "gk_mid_left_13",
    "cat": "gk_mid_left",
    "label": "Medium dive left",
@@ -7771,6 +8874,74 @@
    }
   },
   {
+   "id": "gk_mid_right_back_08",
+   "cat": "gk_mid_right_back",
+   "label": "Medium dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_mid_right_back/08/north-east",
+     "frames": 12,
+     "hold": [
+      1.476,
+      0.972,
+      2.4209008481230563,
+      1.06,
+      1.456,
+      1.278,
+      0.967,
+      0.926,
+      1.184,
+      1.164,
+      1.095,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      80,
+      214
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_mid_right_back_08_flip",
+   "cat": "gk_mid_right_back",
+   "label": "Medium dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_mid_right_back_08",
+   "facings": {
+    "north-west": {
+     "dir": "gk_mid_right_back/08_flip/north-west",
+     "frames": 12,
+     "hold": [
+      1.476,
+      0.972,
+      2.4209008481230563,
+      1.06,
+      1.456,
+      1.278,
+      0.967,
+      0.926,
+      1.184,
+      1.164,
+      1.095,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      176,
+      214
+     ]
+    }
+   }
+  },
+  {
    "id": "gk_parry_left_08",
    "cat": "gk_parry_left",
    "label": "Parry, left hand",
@@ -7987,6 +9158,144 @@
    }
   },
   {
+   "id": "gk_parry_right_back_00",
+   "cat": "gk_parry_right_back",
+   "label": "Parry (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_parry_right_back/00/north-east",
+     "frames": 12,
+     "hold": [
+      0.943,
+      1.096,
+      0.837,
+      3.0271262678140873,
+      1.412,
+      1.3,
+      0.913,
+      0.845,
+      1.149,
+      1.279,
+      1.198,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      82,
+      213
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_parry_right_back_00_flip",
+   "cat": "gk_parry_right_back",
+   "label": "Parry (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_parry_right_back_00",
+   "facings": {
+    "north-west": {
+     "dir": "gk_parry_right_back/00_flip/north-west",
+     "frames": 12,
+     "hold": [
+      0.943,
+      1.096,
+      0.837,
+      3.0271262678140873,
+      1.412,
+      1.3,
+      0.913,
+      0.845,
+      1.149,
+      1.279,
+      1.198,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      174,
+      213
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_parry_right_back_06",
+   "cat": "gk_parry_right_back",
+   "label": "Parry (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_parry_right_back/06/north-east",
+     "frames": 13,
+     "hold": [
+      1.94,
+      1.356,
+      0.9,
+      0.675,
+      0.867,
+      0.976,
+      1.171,
+      1.412,
+      1.539769331270892,
+      1.083,
+      1.09,
+      0.989,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      77,
+      212
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_parry_right_back_06_flip",
+   "cat": "gk_parry_right_back",
+   "label": "Parry (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_parry_right_back_06",
+   "facings": {
+    "north-west": {
+     "dir": "gk_parry_right_back/06_flip/north-west",
+     "frames": 13,
+     "hold": [
+      1.94,
+      1.356,
+      0.9,
+      0.675,
+      0.867,
+      0.976,
+      1.171,
+      1.412,
+      1.539769331270892,
+      1.083,
+      1.09,
+      0.989,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      179,
+      212
+     ]
+    }
+   }
+  },
+  {
    "id": "gk_punch_00",
    "cat": "gk_punch",
    "label": "Punch (right knee up)",
@@ -8126,6 +9435,78 @@
      "anchor": [
       119,
       237
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_punch_back_01",
+   "cat": "gk_punch_back",
+   "label": "Punch (right knee up) (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north-east": {
+     "dir": "gk_punch_back/01/north-east",
+     "frames": 14,
+     "hold": [
+      1.183,
+      1.14,
+      1.119,
+      0.852,
+      0.462,
+      0.685,
+      0.987,
+      1.645,
+      0.935,
+      0.905,
+      1.084,
+      1.362,
+      1.641,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      113,
+      234
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_punch_back_01_flip",
+   "cat": "gk_punch_back",
+   "label": "Punch (right knee up) (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "flip": true,
+   "flip_of": "gk_punch_back_01",
+   "facings": {
+    "north-west": {
+     "dir": "gk_punch_back/01_flip/north-west",
+     "frames": 14,
+     "hold": [
+      1.183,
+      1.14,
+      1.119,
+      0.852,
+      0.462,
+      0.685,
+      0.987,
+      1.645,
+      0.935,
+      0.905,
+      1.084,
+      1.362,
+      1.641,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      143,
+      234
      ]
     }
    }
@@ -8611,6 +9992,222 @@
      "anchor": [
       119,
       233
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_set_back_01",
+   "cat": "gk_set_back",
+   "label": "Keeper set position (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.08,
+   "facings": {
+    "north-east": {
+     "dir": "gk_set_back/01/north-east",
+     "frames": 14,
+     "hold": [
+      1.029,
+      0.948,
+      1.126,
+      0.929,
+      0.59,
+      0.558,
+      0.502,
+      0.52,
+      0.549,
+      0.699,
+      1.0,
+      1.264,
+      1.284,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      113,
+      235
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_set_back_01_flip",
+   "cat": "gk_set_back",
+   "label": "Keeper set position (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.08,
+   "flip": true,
+   "flip_of": "gk_set_back_01",
+   "facings": {
+    "north-west": {
+     "dir": "gk_set_back/01_flip/north-west",
+     "frames": 14,
+     "hold": [
+      1.029,
+      0.948,
+      1.126,
+      0.929,
+      0.59,
+      0.558,
+      0.502,
+      0.52,
+      0.549,
+      0.699,
+      1.0,
+      1.264,
+      1.284,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      143,
+      235
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_set_back_03",
+   "cat": "gk_set_back",
+   "label": "Keeper set position (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.08,
+   "facings": {
+    "north-east": {
+     "dir": "gk_set_back/03/north-east",
+     "frames": 14,
+     "hold": [
+      1.087,
+      1.085,
+      0.716,
+      0.574,
+      0.559,
+      1.084,
+      0.517,
+      0.723,
+      0.933,
+      0.567,
+      0.632,
+      0.9,
+      1.623,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      113,
+      234
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_set_back_03_flip",
+   "cat": "gk_set_back",
+   "label": "Keeper set position (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.08,
+   "flip": true,
+   "flip_of": "gk_set_back_03",
+   "facings": {
+    "north-west": {
+     "dir": "gk_set_back/03_flip/north-west",
+     "frames": 14,
+     "hold": [
+      1.087,
+      1.085,
+      0.716,
+      0.574,
+      0.559,
+      1.084,
+      0.517,
+      0.723,
+      0.933,
+      0.567,
+      0.632,
+      0.9,
+      1.623,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      143,
+      234
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_set_back_05",
+   "cat": "gk_set_back",
+   "label": "Keeper set position (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.08,
+   "facings": {
+    "north-east": {
+     "dir": "gk_set_back/05/north-east",
+     "frames": 14,
+     "hold": [
+      0.594,
+      0.767,
+      0.974,
+      0.827,
+      1.313,
+      0.877,
+      0.565,
+      0.832,
+      0.764,
+      0.68,
+      0.6,
+      0.818,
+      1.388,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      119,
+      231
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_set_back_05_flip",
+   "cat": "gk_set_back",
+   "label": "Keeper set position (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.08,
+   "flip": true,
+   "flip_of": "gk_set_back_05",
+   "facings": {
+    "north-west": {
+     "dir": "gk_set_back/05_flip/north-west",
+     "frames": 14,
+     "hold": [
+      0.594,
+      0.767,
+      0.974,
+      0.827,
+      1.313,
+      0.877,
+      0.565,
+      0.832,
+      0.764,
+      0.68,
+      0.6,
+      0.818,
+      1.388,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      137,
+      231
      ]
     }
    }
@@ -9192,6 +10789,76 @@
    }
   },
   {
+   "id": "gk_short_right_back_02",
+   "cat": "gk_short_right_back",
+   "label": "Short extension dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.065,
+   "facings": {
+    "north-east": {
+     "dir": "gk_short_right_back/02/north-east",
+     "frames": 13,
+     "hold": [
+      1.407,
+      1.038,
+      1.6963934767549418,
+      0.734,
+      1.057,
+      1.392,
+      0.999,
+      0.763,
+      1.345,
+      1.429,
+      1.028,
+      1.112,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      86,
+      214
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_short_right_back_02_flip",
+   "cat": "gk_short_right_back",
+   "label": "Short extension dive (from behind, to his right)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.065,
+   "flip": true,
+   "flip_of": "gk_short_right_back_02",
+   "facings": {
+    "north-west": {
+     "dir": "gk_short_right_back/02_flip/north-west",
+     "frames": 13,
+     "hold": [
+      1.407,
+      1.038,
+      1.6963934767549418,
+      0.734,
+      1.057,
+      1.392,
+      0.999,
+      0.763,
+      1.345,
+      1.429,
+      1.028,
+      1.112,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      170,
+      214
+     ]
+    }
+   }
+  },
+  {
    "id": "gk_tip_over_01",
    "cat": "gk_tip_over",
    "label": "Tip over the bar",
@@ -9331,6 +10998,150 @@
      "anchor": [
       137,
       238
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_tip_over_back_01",
+   "cat": "gk_tip_over_back",
+   "label": "Tip over the bar (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.075,
+   "facings": {
+    "north-east": {
+     "dir": "gk_tip_over_back/01/north-east",
+     "frames": 14,
+     "hold": [
+      1.021,
+      1.218,
+      1.764,
+      1.061,
+      0.753,
+      0.632,
+      0.675,
+      1.801,
+      0.788,
+      0.874,
+      0.921,
+      1.242,
+      1.249,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      130,
+      229
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_tip_over_back_01_flip",
+   "cat": "gk_tip_over_back",
+   "label": "Tip over the bar (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.075,
+   "flip": true,
+   "flip_of": "gk_tip_over_back_01",
+   "facings": {
+    "north-west": {
+     "dir": "gk_tip_over_back/01_flip/north-west",
+     "frames": 14,
+     "hold": [
+      1.021,
+      1.218,
+      1.764,
+      1.061,
+      0.753,
+      0.632,
+      0.675,
+      1.801,
+      0.788,
+      0.874,
+      0.921,
+      1.242,
+      1.249,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      126,
+      229
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_tip_over_back_07",
+   "cat": "gk_tip_over_back",
+   "label": "Tip over the bar (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.075,
+   "facings": {
+    "north-east": {
+     "dir": "gk_tip_over_back/07/north-east",
+     "frames": 14,
+     "hold": [
+      0.887,
+      0.926,
+      0.995,
+      0.65,
+      0.574,
+      0.768,
+      1.461,
+      1.703,
+      1.256,
+      1.083,
+      1.136,
+      1.309,
+      1.252,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      116,
+      233
+     ]
+    }
+   }
+  },
+  {
+   "id": "gk_tip_over_back_07_flip",
+   "cat": "gk_tip_over_back",
+   "label": "Tip over the bar (from behind)",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.075,
+   "flip": true,
+   "flip_of": "gk_tip_over_back_07",
+   "facings": {
+    "north-west": {
+     "dir": "gk_tip_over_back/07_flip/north-west",
+     "frames": 14,
+     "hold": [
+      0.887,
+      0.926,
+      0.995,
+      0.65,
+      0.574,
+      0.768,
+      1.461,
+      1.703,
+      1.256,
+      1.083,
+      1.136,
+      1.309,
+      1.252,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      140,
+      233
      ]
     }
    }
@@ -9528,6 +11339,827 @@
       238
      ],
      "mirror_of": "south-east"
+    }
+   }
+  },
+  {
+   "id": "gkick_idle_01",
+   "cat": "gkick_idle",
+   "label": "Goal kick 2: idle, hand up",
+   "role": "keeper",
+   "loop": true,
+   "dt": 0.12,
+   "facings": {
+    "north": {
+     "dir": "gkick_idle/01/north",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      126,
+      237
+     ]
+    },
+    "south": {
+     "dir": "gkick_idle/01/south",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      130,
+      237
+     ]
+    },
+    "north-east": {
+     "dir": "gkick_idle/01/north-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      126,
+      238
+     ]
+    },
+    "south-east": {
+     "dir": "gkick_idle/01/south-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      134,
+      237
+     ]
+    },
+    "north-west": {
+     "dir": "gkick_idle/01/north-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      130,
+      238
+     ],
+     "mirror_of": "north-east"
+    },
+    "south-west": {
+     "dir": "gkick_idle/01/south-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      122,
+      237
+     ],
+     "mirror_of": "south-east"
+    },
+    "east": {
+     "dir": "gkick_idle/01/north-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      126,
+      238
+     ],
+     "borrowed_from": "north-east"
+    },
+    "west": {
+     "dir": "gkick_idle/01/north-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      130,
+      238
+     ],
+     "mirror_of": "north-east",
+     "borrowed_from": "north-west"
+    }
+   }
+  },
+  {
+   "id": "gkick_kick_02",
+   "cat": "gkick_kick",
+   "label": "Goal kick 4: the kick",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.065,
+   "facings": {
+    "north": {
+     "dir": "gkick_kick/02/north",
+     "frames": 13,
+     "hold": [
+      0.926,
+      1.001,
+      1.078,
+      1.091,
+      0.971,
+      1.275,
+      0.738,
+      0.685,
+      0.813,
+      1.644,
+      1.712,
+      1.09,
+      1.9769999999999999
+     ],
+     "contact": 9,
+     "anchor": [
+      143,
+      227
+     ]
+    },
+    "south": {
+     "dir": "gkick_kick/02/south",
+     "frames": 13,
+     "hold": [
+      0.926,
+      2.0785561310826655,
+      1.091,
+      0.971,
+      1.275,
+      0.738,
+      0.685,
+      0.813,
+      1.644,
+      1.712,
+      1.09,
+      0.977,
+      1.0
+     ],
+     "contact": 6,
+     "anchor": [
+      112,
+      238
+     ]
+    },
+    "north-east": {
+     "dir": "gkick_kick/02/north-east",
+     "frames": 14,
+     "hold": [
+      0.926,
+      1.001,
+      1.078,
+      1.091,
+      0.971,
+      1.275,
+      0.738,
+      0.685,
+      0.813,
+      1.644,
+      1.712,
+      1.09,
+      0.977,
+      1.0
+     ],
+     "contact": 9,
+     "anchor": [
+      136,
+      225
+     ]
+    },
+    "north-west": {
+     "dir": "gkick_kick/02/north-west",
+     "frames": 14,
+     "hold": [
+      0.926,
+      1.001,
+      1.078,
+      1.091,
+      0.971,
+      1.275,
+      0.738,
+      0.685,
+      0.813,
+      1.644,
+      1.712,
+      1.09,
+      0.977,
+      1.0
+     ],
+     "contact": 9,
+     "anchor": [
+      134,
+      234
+     ]
+    },
+    "south-east": {
+     "dir": "gkick_kick/02/south-east",
+     "frames": 13,
+     "hold": [
+      0.926,
+      2.0785561310826655,
+      1.091,
+      0.971,
+      1.275,
+      0.738,
+      0.685,
+      0.813,
+      1.644,
+      1.712,
+      1.09,
+      0.977,
+      1.0
+     ],
+     "contact": 6,
+     "anchor": [
+      128,
+      238
+     ]
+    },
+    "south-west": {
+     "dir": "gkick_kick/02/south-west",
+     "frames": 13,
+     "hold": [
+      0.926,
+      1.001,
+      1.078,
+      1.091,
+      0.971,
+      2.012510479793382,
+      0.685,
+      0.813,
+      1.644,
+      1.712,
+      1.09,
+      0.977,
+      1.0
+     ],
+     "contact": 6,
+     "anchor": [
+      114,
+      238
+     ]
+    },
+    "east": {
+     "dir": "gkick_kick/02/north-east",
+     "frames": 14,
+     "hold": [
+      0.926,
+      1.001,
+      1.078,
+      1.091,
+      0.971,
+      1.275,
+      0.738,
+      0.685,
+      0.813,
+      1.644,
+      1.712,
+      1.09,
+      0.977,
+      1.0
+     ],
+     "contact": 9,
+     "anchor": [
+      136,
+      225
+     ],
+     "borrowed_from": "north-east"
+    },
+    "west": {
+     "dir": "gkick_kick/02/north-west",
+     "frames": 14,
+     "hold": [
+      0.926,
+      1.001,
+      1.078,
+      1.091,
+      0.971,
+      1.275,
+      0.738,
+      0.685,
+      0.813,
+      1.644,
+      1.712,
+      1.09,
+      0.977,
+      1.0
+     ],
+     "contact": 9,
+     "anchor": [
+      134,
+      234
+     ],
+     "borrowed_from": "north-west"
+    }
+   }
+  },
+  {
+   "id": "gkick_runup_07",
+   "cat": "gkick_runup",
+   "label": "Goal kick 3: run-up",
+   "role": "keeper",
+   "loop": false,
+   "dt": 0.07,
+   "facings": {
+    "north": {
+     "dir": "gkick_runup/07/north",
+     "frames": 14,
+     "hold": [
+      1.088,
+      0.99,
+      1.043,
+      1.5,
+      1.286,
+      0.926,
+      0.901,
+      1.146,
+      1.515,
+      0.969,
+      0.848,
+      0.822,
+      0.967,
+      1.0
+     ],
+     "contact": 7,
+     "anchor": [
+      130,
+      234
+     ]
+    },
+    "south": {
+     "dir": "gkick_runup/07/south",
+     "frames": 14,
+     "hold": [
+      1.088,
+      0.99,
+      1.043,
+      1.5,
+      1.286,
+      0.926,
+      0.901,
+      1.146,
+      1.515,
+      0.969,
+      0.848,
+      0.822,
+      0.967,
+      1.0
+     ],
+     "contact": 7,
+     "anchor": [
+      126,
+      236
+     ]
+    },
+    "north-east": {
+     "dir": "gkick_runup/07/north-east",
+     "frames": 14,
+     "hold": [
+      1.088,
+      0.99,
+      1.043,
+      1.5,
+      1.286,
+      0.926,
+      0.901,
+      1.146,
+      1.515,
+      0.969,
+      0.848,
+      0.822,
+      0.967,
+      1.0
+     ],
+     "contact": 7,
+     "anchor": [
+      127,
+      234
+     ]
+    },
+    "south-east": {
+     "dir": "gkick_runup/07/south-east",
+     "frames": 14,
+     "hold": [
+      1.088,
+      0.99,
+      1.043,
+      1.5,
+      1.286,
+      0.926,
+      0.901,
+      1.146,
+      1.515,
+      0.969,
+      0.848,
+      0.822,
+      0.967,
+      1.0
+     ],
+     "contact": 7,
+     "anchor": [
+      135,
+      236
+     ]
+    },
+    "north-west": {
+     "dir": "gkick_runup/07/north-west",
+     "frames": 14,
+     "hold": [
+      1.088,
+      0.99,
+      1.043,
+      1.5,
+      1.286,
+      0.926,
+      0.901,
+      1.146,
+      1.515,
+      0.969,
+      0.848,
+      0.822,
+      0.967,
+      1.0
+     ],
+     "contact": 7,
+     "anchor": [
+      129,
+      234
+     ],
+     "mirror_of": "north-east"
+    },
+    "south-west": {
+     "dir": "gkick_runup/07/south-west",
+     "frames": 14,
+     "hold": [
+      1.088,
+      0.99,
+      1.043,
+      1.5,
+      1.286,
+      0.926,
+      0.901,
+      1.146,
+      1.515,
+      0.969,
+      0.848,
+      0.822,
+      0.967,
+      1.0
+     ],
+     "contact": 7,
+     "anchor": [
+      121,
+      236
+     ],
+     "mirror_of": "south-east"
+    },
+    "east": {
+     "dir": "gkick_runup/07/north-east",
+     "frames": 14,
+     "hold": [
+      1.088,
+      0.99,
+      1.043,
+      1.5,
+      1.286,
+      0.926,
+      0.901,
+      1.146,
+      1.515,
+      0.969,
+      0.848,
+      0.822,
+      0.967,
+      1.0
+     ],
+     "contact": 7,
+     "anchor": [
+      127,
+      234
+     ],
+     "borrowed_from": "north-east"
+    },
+    "west": {
+     "dir": "gkick_runup/07/north-west",
+     "frames": 14,
+     "hold": [
+      1.088,
+      0.99,
+      1.043,
+      1.5,
+      1.286,
+      0.926,
+      0.901,
+      1.146,
+      1.515,
+      0.969,
+      0.848,
+      0.822,
+      0.967,
+      1.0
+     ],
+     "contact": 7,
+     "anchor": [
+      129,
+      234
+     ],
+     "mirror_of": "north-east",
+     "borrowed_from": "north-west"
+    }
+   }
+  },
+  {
+   "id": "gkick_walkback_01",
+   "cat": "gkick_walkback",
+   "label": "Goal kick 1: walk back",
+   "role": "keeper",
+   "loop": true,
+   "dt": 0.11,
+   "facings": {
+    "north": {
+     "dir": "gkick_walkback/01/north",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      128,
+      234
+     ]
+    },
+    "south": {
+     "dir": "gkick_walkback/01/south",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      128,
+      235
+     ]
+    },
+    "north-east": {
+     "dir": "gkick_walkback/01/north-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      125,
+      234
+     ]
+    },
+    "south-east": {
+     "dir": "gkick_walkback/01/south-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      131,
+      236
+     ]
+    },
+    "north-west": {
+     "dir": "gkick_walkback/01/north-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      131,
+      234
+     ],
+     "mirror_of": "north-east"
+    },
+    "south-west": {
+     "dir": "gkick_walkback/01/south-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      125,
+      236
+     ],
+     "mirror_of": "south-east"
+    },
+    "east": {
+     "dir": "gkick_walkback/01/north-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      125,
+      234
+     ],
+     "borrowed_from": "north-east"
+    },
+    "west": {
+     "dir": "gkick_walkback/01/north-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      131,
+      234
+     ],
+     "mirror_of": "north-east",
+     "borrowed_from": "north-west"
     }
    }
   },
@@ -13209,6 +15841,200 @@
    }
   },
   {
+   "id": "run_nat_03",
+   "cat": "run_nat",
+   "label": "Run (natural)",
+   "role": "player",
+   "loop": true,
+   "dt": 0.065,
+   "facings": {
+    "east": {
+     "dir": "run_nat/03/east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      137,
+      238
+     ]
+    },
+    "north": {
+     "dir": "run_nat/03/north",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      127,
+      221
+     ]
+    },
+    "south": {
+     "dir": "run_nat/03/south",
+     "frames": 10,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      2.0,
+      1.0,
+      1.0,
+      2.0
+     ],
+     "contact": null,
+     "anchor": [
+      129,
+      238
+     ]
+    },
+    "north-east": {
+     "dir": "run_nat/03/north-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      130,
+      225
+     ]
+    },
+    "north-west": {
+     "dir": "run_nat/03/north-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      127,
+      224
+     ]
+    },
+    "south-east": {
+     "dir": "run_nat/03/south-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      135,
+      238
+     ]
+    },
+    "west": {
+     "dir": "run_nat/03/west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      119,
+      238
+     ],
+     "mirror_of": "east"
+    },
+    "south-west": {
+     "dir": "run_nat/03/south-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      121,
+      238
+     ],
+     "mirror_of": "south-east"
+    }
+   }
+  },
+  {
    "id": "shoot_02",
    "cat": "shoot",
    "label": "Shoot",
@@ -15689,6 +18515,200 @@
       238
      ],
      "borrowed_from": "south-east"
+    }
+   }
+  },
+  {
+   "id": "sprint_nat_00",
+   "cat": "sprint_nat",
+   "label": "Sprint (natural)",
+   "role": "player",
+   "loop": true,
+   "dt": 0.055,
+   "facings": {
+    "east": {
+     "dir": "sprint_nat/00/east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      134,
+      238
+     ]
+    },
+    "north": {
+     "dir": "sprint_nat/00/north",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      127,
+      216
+     ]
+    },
+    "south": {
+     "dir": "sprint_nat/00/south",
+     "frames": 10,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      2.0,
+      1.0,
+      2.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      129,
+      238
+     ]
+    },
+    "north-east": {
+     "dir": "sprint_nat/00/north-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      130,
+      223
+     ]
+    },
+    "north-west": {
+     "dir": "sprint_nat/00/north-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      127,
+      221
+     ]
+    },
+    "south-east": {
+     "dir": "sprint_nat/00/south-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      135,
+      238
+     ]
+    },
+    "west": {
+     "dir": "sprint_nat/00/west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      122,
+      238
+     ],
+     "mirror_of": "east"
+    },
+    "south-west": {
+     "dir": "sprint_nat/00/south-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      121,
+      238
+     ],
+     "mirror_of": "south-east"
     }
    }
   },
@@ -18962,6 +21982,14 @@
   "celebrate/23/south (failed the test)",
   "cross/13/south-west (failed the test)",
   "cross/14/south-west (failed the test)",
+  "gkick_idle/01/east",
+  "gkick_idle/01/west",
+  "gkick_kick/02/east",
+  "gkick_kick/02/west",
+  "gkick_runup/07/east",
+  "gkick_runup/07/west",
+  "gkick_walkback/01/east",
+  "gkick_walkback/01/west",
   "long_pass/07/south-west (failed the test)",
   "shoot/02/south (failed the test)",
   "shoot/02/north-east (failed the test)",

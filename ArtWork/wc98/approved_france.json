@@ -23,6 +23,9 @@
   "15",
   "17"
  ],
+ "dribble_close": [
+  "07"
+ ],
  "first_touch": [
   "00",
   "13",
@@ -46,17 +49,33 @@
   "17",
   "21"
  ],
+ "gk_dramatic_right_back": [
+  "00",
+  "06",
+  "07"
+ ],
  "gk_fly_over": [
   "00"
+ ],
+ "gk_fly_over_back": [
+  "00",
+  "05"
  ],
  "gk_getup": [
   "13",
   "24"
  ],
+ "gk_getup_back": [
+  "01"
+ ],
  "gk_high_catch": [
   "04",
   "07",
   "10"
+ ],
+ "gk_high_catch_back": [
+  "01",
+  "02"
  ],
  "gk_high_left": [
   "07",
@@ -70,6 +89,12 @@
   "18",
   "22",
   "24"
+ ],
+ "gk_high_right_back": [
+  "02",
+  "05",
+  "06",
+  "08"
  ],
  "gk_long_left": [
   "10",
@@ -94,6 +119,9 @@
   "19",
   "24"
  ],
+ "gk_low_right_back": [
+  "05"
+ ],
  "gk_mid_left": [
   "13",
   "22"
@@ -107,6 +135,9 @@
   "21",
   "22"
  ],
+ "gk_mid_right_back": [
+  "08"
+ ],
  "gk_parry_left": [
   "08"
  ],
@@ -114,9 +145,16 @@
   "19",
   "23"
  ],
+ "gk_parry_right_back": [
+  "00",
+  "06"
+ ],
  "gk_punch": [
   "00",
   "20"
+ ],
+ "gk_punch_back": [
+  "01"
  ],
  "gk_run": [
   "00"
@@ -126,6 +164,11 @@
   "05",
   "06",
   "14"
+ ],
+ "gk_set_back": [
+  "01",
+  "03",
+  "05"
  ],
  "gk_short_left": [
   "03",
@@ -139,11 +182,30 @@
   "16",
   "24"
  ],
+ "gk_short_right_back": [
+  "02"
+ ],
  "gk_tip_over": [
   "01",
   "04"
  ],
+ "gk_tip_over_back": [
+  "01",
+  "07"
+ ],
  "gk_walk": [
+  "01"
+ ],
+ "gkick_idle": [
+  "01"
+ ],
+ "gkick_kick": [
+  "02"
+ ],
+ "gkick_runup": [
+  "07"
+ ],
+ "gkick_walkback": [
   "01"
  ],
  "header": [
@@ -178,6 +240,9 @@
  "run": [
   "12"
  ],
+ "run_nat": [
+  "03"
+ ],
  "shoot": [
   "02"
  ],
@@ -199,6 +264,9 @@
  ],
  "sprint": [
   "04"
+ ],
+ "sprint_nat": [
+  "00"
  ],
  "stance": [
   "07",

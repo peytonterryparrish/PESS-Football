@@ -32,7 +32,7 @@ DIRS8 = ["east", "north-east", "north", "north-west", "west", "south-west", "sou
 
 # category -> engine action names (the first take of the first category listed becomes the plain name too)
 ACTIONS = {
-    "player": [("walk", ["walk_easy"]), ("jog", ["jog_easy", "jog"]), ("run", ["run"]), ("sprint", ["sprint"]), ("dribble", ["dribble"]),
+    "player": [("walk", ["walk_easy"]), ("jog", ["jog_easy", "jog"]), ("run", ["run_nat"]), ("sprint", ["sprint_nat"]), ("dribble", ["dribble_close"]),   # round 5 Bests (2026-12-04) replace the old ones
                ("idle", ["idle"]), ("jockey", ["stance"]), ("shot", ["shoot"]), ("shot_hard", ["shoot_hop"]),
                ("pass", ["short_pass", "pass"]), ("pass_short", ["short_pass"]), ("through_ball", ["pass"]), ("pass_long", ["long_pass"]),
                ("cross", ["cross"]), ("corner", ["cross"]), ("volley", ["volley"]), ("header", ["header"]), ("chest", ["chest"]),
@@ -41,11 +41,13 @@ ACTIONS = {
     "keeper": [("gk_set", ["gk_set"]), ("gk_ready", ["gk_set"]), ("gk_getup", ["gk_getup"]), ("gk_high", ["gk_high_catch"]), ("gk_punch", ["gk_punch"]),
                ("gk_tip", ["gk_tip_over", "gk_fly_over"]), ("gk_parry", ["gk_parry_left", "gk_parry_right"]),
                ("walk", ["gk_walk"]), ("run", ["gk_run"]),   # the owner's keeper walk and run (2026-12-03), in all 8 directions
+               # the goal kick (round 5, 2026-12-04), 8 directions: north = the south-goal keeper kicking up the pitch, south = the north-goal keeper
+               ("gk_walkback", ["gkick_walkback"]), ("gk_signal", ["gkick_idle"]), ("gk_runup", ["gkick_runup"]), ("gk_goalkick", ["gkick_kick"]),
                ("gk_dive_low", ["gk_short_left", "gk_short_right", "gk_low_left", "gk_low_right"]),
                ("gk_dive_high", ["gk_mid_left", "gk_mid_right", "gk_high_left", "gk_high_right", "gk_long_left", "gk_long_right", "gk_dramatic_left", "gk_dramatic_right"])],
 }
 DIVES = {"gk_dive_low", "gk_dive_high"}
-GAITS = {"walk", "run"}   # keeper actions drawn in all 8 directions (the rest are drawn facing the viewer)
+GAITS = {"walk", "run", "gk_walkback", "gk_signal", "gk_runup", "gk_goalkick"}   # keeper actions drawn in all 8 directions (the rest are drawn facing the viewer)
 
 
 def load_png(rel):
