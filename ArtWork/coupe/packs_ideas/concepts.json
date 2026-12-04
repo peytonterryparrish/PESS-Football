@@ -1,0 +1,145 @@
+{
+ "family": "02",
+ "concepts": [
+  {
+   "id": "01",
+   "slug": "ribbon_sweep",
+   "name": "Ribbon Sweep",
+   "desc": "A tricolour ribbon sweeps up the wrapper and a ball bursts out of it; the name sits on a dark band.",
+   "dir": "01_ribbon_sweep"
+  },
+  {
+   "id": "02",
+   "slug": "sticker_fan",
+   "name": "Sticker Fan",
+   "desc": "Three real stickers fanned over a sunburst, a ribbon banner and '5 STICKERS' underneath.",
+   "dir": "02_sticker_fan"
+  },
+  {
+   "id": "03",
+   "slug": "stadium_window",
+   "name": "Stadium Window",
+   "desc": "A framed window onto the owner's stadium painting (a night match for Prestige), name below.",
+   "dir": "03_stadium_window"
+  },
+  {
+   "id": "04",
+   "slug": "starburst",
+   "name": "Starburst",
+   "desc": "A 1990s ray burst behind a big 1998 ball, a '5' seal and a printed name band.",
+   "dir": "04_starburst"
+  },
+  {
+   "id": "05",
+   "slug": "hero_portrait",
+   "name": "Hero Portrait",
+   "desc": "One star's portrait fills the wrapper over a giant '98' and halftone shade.",
+   "dir": "05_hero_portrait"
+  },
+  {
+   "id": "06",
+   "slug": "album_grid",
+   "name": "Album Grid",
+   "desc": "The pack is an album page: eight stickers and one mystery slot in the middle.",
+   "dir": "06_album_grid"
+  },
+  {
+   "id": "07",
+   "slug": "newsprint",
+   "name": "Newsprint",
+   "desc": "A 1998 sports paper: masthead, halftone photo, columns, and the tier as the headline.",
+   "dir": "07_newsprint"
+  },
+  {
+   "id": "08",
+   "slug": "pitch_plan",
+   "name": "Pitch Plan",
+   "desc": "A top-down pitch in mown stripes with the ball on the spot and the name on halfway.",
+   "dir": "08_pitch_plan"
+  },
+  {
+   "id": "09",
+   "slug": "flag_parade",
+   "name": "Flag Parade",
+   "desc": "All 32 flags tiled across the wrapper (one flag for a national pack) around a framed plate.",
+   "dir": "09_flag_parade"
+  },
+  {
+   "id": "10",
+   "slug": "floodlight_night",
+   "name": "Floodlight Night",
+   "desc": "Night sky, two floodlight towers throwing beams over the crowd from the owner's night stadium.",
+   "dir": "10_floodlight_night"
+  },
+  {
+   "id": "11",
+   "slug": "art_deco",
+   "name": "Art Deco",
+   "desc": "Paris deco: a rising fan of rays, chevrons and an octagon nameplate, very foil-friendly.",
+   "dir": "11_art_deco"
+  },
+  {
+   "id": "12",
+   "slug": "match_ticket",
+   "name": "Match Ticket",
+   "desc": "A 1998 match ticket: perforations, tribune/row/seat, stamp, barcode.",
+   "dir": "12_match_ticket"
+  },
+  {
+   "id": "13",
+   "slug": "shirt_front",
+   "name": "Shirt Front",
+   "desc": "The pack is a shirt: pinstripes, V collar, a crest, the tier across the chest like a sponsor.",
+   "dir": "13_shirt_front"
+  },
+  {
+   "id": "14",
+   "slug": "club_crest",
+   "name": "Club Crest",
+   "desc": "A big quartered shield in a laurel wreath with stars and a ribbon scroll.",
+   "dir": "14_club_crest"
+  },
+  {
+   "id": "15",
+   "slug": "speed_lines",
+   "name": "Speed Lines",
+   "desc": "Comic action: speed lines, a ball with a motion trail, a '5!' burst and slanted lettering.",
+   "dir": "15_speed_lines"
+  },
+  {
+   "id": "16",
+   "slug": "hexagone",
+   "name": "Hexagone",
+   "desc": "The map of France with the ten host cities joined up, the ball pinned on Saint-Denis.",
+   "dir": "16_hexagone"
+  },
+  {
+   "id": "17",
+   "slug": "chrome_98",
+   "name": "Chrome 98",
+   "desc": "A late-90s game box: banded stripes, a huge chrome '98' with a lens flare.",
+   "dir": "17_chrome_98"
+  },
+  {
+   "id": "18",
+   "slug": "scrapbook",
+   "name": "Scrapbook",
+   "desc": "Taped snapshots from the owner's scenes (fans, cafe, tunnel) with a torn paper label.",
+   "dir": "18_scrapbook"
+  },
+  {
+   "id": "19",
+   "slug": "rising_ball",
+   "name": "Rising Ball",
+   "desc": "A ball rises like the moon over a crowd of silhouettes and pennants.",
+   "dir": "19_rising_ball"
+  },
+  {
+   "id": "20",
+   "slug": "peek_window",
+   "name": "Peek Window",
+   "desc": "A die-cut clear window shows the top sticker inside the pack.",
+   "dir": "20_peek_window"
+  }
+ ]
+}
