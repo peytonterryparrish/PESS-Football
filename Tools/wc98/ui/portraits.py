@@ -2,6 +2,10 @@
 
   python Tools/wc98/ui/portraits.py               -> GameData/Portraits/<nation>_<place>.png (22 a nation) + portraits_report.json
   python Tools/wc98/ui/portraits.py --sheet X ... -> also contact sheets in folder X (and only the nations named)
+  python Tools/wc98/ui/portraits.py --out D ...   -> somewhere other than GameData/Portraits
+
+Every portrait then goes through portraits_px.finish(): the face moved and scaled onto the same lines on every sticker and
+the whole picture put on one grid of 5 px blocks (Belgium's), so all 704 have the same pixel size and the same framing.
 
 - every portrait canvas is 280 x 420: the shirt runs off both sides and the bottom, the head is centred on x 140
 - maker's marks on shoulders (two white bars, Denmark's chevrons) become one plain band / plain sleeves
@@ -13,6 +17,7 @@ import os, sys, json
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import portraits_find as F
+import portraits_px as PX
 CW, CH = 280, 420
 OUT = "GameData/Portraits"
 # two parallel white bars on the shoulder read too much like a maker's mark: they become one plain band
@@ -221,14 +226,15 @@ if __name__ == "__main__":
     from PIL import Image
     d = sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None
     only = [x for x in sys.argv[1:] if x in F.SHEETS or x == "italy"]; rep = {}
-    os.makedirs(OUT, exist_ok=True)
+    if "--out" in sys.argv: OUT = sys.argv[sys.argv.index("--out") + 1]
+    os.makedirs(OUT, exist_ok=True); T = np.load(PX.TPL)
     for nm in only or sorted(list(F.SHEETS) + ["italy"]):
         men = build(nm); sq, got = assign(nm, men); assert None not in got, (nm, got, len(men), [m[1] for m in men])
         rep[nm] = {str(i + 1): {"name": sq[i]["name"], "position": sq[i]["position"], "source": men[g][2], "sheet_role": men[g][1]} for i, g in enumerate(got)}
         for i, g in enumerate(got):
-            # the art has a small palette; snapping back to one drops the last of the JPEG noise (and two thirds of the file size)
             a = men[g][0].copy(); bl = cv2.GaussianBlur(a[..., :3], (0, 0), 1.3); a[..., :3] = np.clip(a[..., :3].astype(np.float32) * 1.7 - bl.astype(np.float32) * .7, 0, 255)   # the art's hard edges back, so the close-up stays crisp
-            im = Image.fromarray(a); q = im.convert("RGB").quantize(96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB"); q.putalpha(im.getchannel("A")); q.save(f"{OUT}/{nm}_{i + 1}.png", optimize=True)
+            # v0.15: the face on the common lines, the picture on the common 5 px grid, 96 colours (portraits_px.py)
+            b, _ = PX.finish(a, T); Image.fromarray(b).save(f"{OUT}/{nm}_{i + 1}.png", optimize=True)
         if d:
             os.makedirs(d, exist_ok=True); W = Image.new("RGB", (8 * 290, 3 * 430), (90, 130, 210))
             for i, g in enumerate(got): p = Image.fromarray(men[g][0]); W.paste(p, ((i % 8) * 290, (i // 8) * 430), p)
