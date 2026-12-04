@@ -170,6 +170,12 @@ def main():
                         # where he lands: the first drawing at least 85% as flat (height / width) as the flattest
                         flat = [l["bh"] / max(1, l["bw"]) for l in ls]
                         land_d = next((i for i, q in enumerate(flat) if q <= min(flat) * 1.18 and i >= 2), len(flat) - 1) if len(flat) > 3 else len(flat) - 1
+                        if f == "north" and len(ls) > 3:
+                            # round 7 (2026-12-04): drawn straight from behind he travels only sideways, so the ground line stays where his
+                            # feet were in the first drawing: he lands on the first drawing after the highest one that is back within 10% of
+                            # his height of it (a dive that flies level is flattest in mid-air, so the flatness rule lands it too early)
+                            bot = [l["sy0"] + l["h"] for l in ls]; pk = int(np.argmin(bot))
+                            land_d = next((i for i in range(max(pk, 2), len(ls)) if bot[i] >= bot[0] - .1 * ls[0]["h"]), len(ls) - 1)
                         seq = sample(v["hold"])
                         land = next((i for i, k in enumerate(seq) if k >= land_d), len(seq) - 1)
                         A["ground"] = [1 if land > 2 else 0, land, max(land + 1, len(seq) - 1)]
