@@ -71,6 +71,12 @@ def tier(key, nation=None):
         return Scheme(key, "ICON", 4, base=(PEARL, "#F4F2F8"), base2=(PEARL, "#DCD6EA"), panel=(GLOSS, "#7C0E2C"),
                       ink=(GLOSS, "#8A1032"), ink2=(HOLO, "#E4E4F0"), hi=(HOLO, "#E8E6F2"), txt=(METAL, "#F6CE5A"),
                       dark=(GLOSS, "#2A0612"), frame=(METAL, "#F0C24C"), mid=(PEARL, "#BDB4D2"), on=(GLOSS, "#7C0E2C"))
+    if key == "promo":
+        # the weekly promo (owner: "flag parade are the promo packs to pull special cards"): one World Cup group's four
+        # flags on deep crimson, a holo plate, lettered in gold. nation is the group letter
+        return Scheme(key, f"GROUP {nation}", 0, base=(GLOSS, "#7A0C22"), base2=(HOLO, "#C8384E"), panel=(GLOSS, "#3A0410"),
+                      ink=(GLOSS, "#F6F2E6"), ink2=(METAL, "#E8ECF6"), hi=(HOLO, "#F2D6E2"), txt=(METAL, "#FFD86A"),
+                      dark=(GLOSS, "#2A0410"), frame=(HOLO, "#F2D6E2"), mid=(METAL, "#B07A28"))
     # a national pack: the home kit and the flag, lettered in gold
     n = NAT[nation]; k = n["kits"]["home"]
     sh, tr, so = rgb(k["shirt"]), rgb(k["trim"]), rgb(k["shorts"])
@@ -120,15 +126,20 @@ def portraits(nation, key):
 
 
 BALL = {"classic": "classic_hex", "gold": "tricolour_waves", "prestige": "cockade", "rookie": "training_stripe",
-        "icon": "tricolour_waves", "nation": "classic_hex"}
+        "icon": "tricolour_waves", "nation": "classic_hex", "promo": "cockade"}
 
 
 class Ctx:
     def __init__(s, key, nation=None):
         s.S = tier(key, nation); s.key = key; s.nation = nation
+        if key == "promo":
+            # the group's four flags, each row shifted one along so no column repeats
+            g = [n["id"] for n in NATS if n.get("group") == nation]
+            s.group = g; nation = None
         pn = portraits(nation, key); s.ports = [p for p, _ in pn]; s.pnat = [flag(n) for _, n in pn]; s.ball = ball(BALL[s.S.key])
         s.flag = flag(nation) if nation else None
         s.flags = [flag(nation)] * 32 if nation else [flag(n["id"]) for n in NATS]
+        if key == "promo": s.flags = [flag(s.group[(k + k // 4) % len(s.group)]) for k in range(32)]
 
 
 # ------------------------------------------------------------------------------------------------ the flat print
@@ -630,7 +641,8 @@ def c09(P, S, c):  # Flag Parade
     P.rrect(14, 62, 106, 64, 6, S.hi, 0.9); P.rrect(17, 65, 100, 58, 4, S.panel if S.key != "prestige" else S.dark, 0.2)
     brand(P, S, 67, 69, S.ink if S.key == "classic" else S.hi)
     P.title(S.name, 67, 86, S.ink if S.key == "classic" else (S.txt if S.key != "gold" else S.hi), 1.0, outline=S.dark)
-    stars(P, S, 67, 113, S.hi if S.key != "classic" else S.ink, outline=S.dark)
+    if S.key == "promo": P.text("PROMO", 67, 106, 12, S.ink, "Roboto-BlackItalic.ttf", 0.6, outline=S.dark)
+    else: stars(P, S, 67, 113, S.hi if S.key != "classic" else S.ink, outline=S.dark)
     seals(P, S)
 
 
@@ -928,10 +940,27 @@ def render_all(cid, out):
         x2(draw(con[0], "nation", n["id"])).save(os.path.join(out, "nation", f"{n['id']}.png")); print(n["id"], flush=True)
 
 
+# the owner's picks (2026-12-04): "chrome 98 for the regular packs getting random players, sticker fan for nation
+# specific packs, and flag parade are the promo packs to pull special cards"
+GAME_PICKS = {"tiers": "17", "nation": "02", "promo": "09"}
+
+
+def render_game(out=None):
+    """the chosen art straight into the game: GameData/UI/packs/<tier>.png, nation_<id>.png, promo_<group>.png"""
+    out = out or os.path.join(G, "UI", "packs"); os.makedirs(out, exist_ok=True)
+    for key in ("rookie", "classic", "gold", "prestige", "icon"):
+        x2(draw(GAME_PICKS["tiers"], key)).save(os.path.join(out, f"{key}.png")); print(key, flush=True)
+    for n in NATS:
+        x2(draw(GAME_PICKS["nation"], "nation", n["id"])).save(os.path.join(out, f"nation_{n['id']}.png")); print(n["id"], flush=True)
+    for g in sorted({n["group"] for n in NATS}):
+        x2(draw(GAME_PICKS["promo"], "promo", g)).save(os.path.join(out, f"promo_{g.lower()}.png")); print("promo", g, flush=True)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:] or ["ideas"]
     if a[0] == "list": [print(c[0], c[1], "-", c[2]) for c in CONCEPTS]
     elif a[0] == "ideas": ideas(a[1] if len(a) > 1 else os.path.join(ROOT, "ArtWork", "coupe", "packs_ideas"))
+    elif a[0] == "game": render_game(a[1] if len(a) > 1 else None)
     elif a[0] == "render": render_all(a[1], a[2] if len(a) > 2 else None)
     elif a[0] == "one":   # quick look: one <NN> <tier> [nation] <out.png>
         x2(draw(a[1], a[2], a[3] if len(a) > 4 else None)).save(a[-1])

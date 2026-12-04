@@ -26,12 +26,13 @@ static const uint32 TierCol[8] = { 0xFAFAFC, 0xD68C52, 0xD6DEE8, 0xFFD654, 0xB0F
 static const int32 TierSell[8] = { 10, 25, 60, 140, 300, 700, 1500, 4000 };
 // v0.15 (owner: "I want 5 packs, not just 3 ... Classic, Gold, and Prestige, and then 2 other ones" and national packs):
 // ROOKIE CLASSIC GOLD PRESTIGE ICON, and a nation's own pack (only that nation's men)
-const int32 UPFNation::PackPrice[NumPacks] = { 250, 500, 1500, 4000, 12000, 2000 };
-const TCHAR* UPFNation::PackName[NumPacks] = { TEXT("ROOKIE"), TEXT("CLASSIC"), TEXT("GOLD"), TEXT("PRESTIGE"), TEXT("ICON"), TEXT("NATION") };
-const TCHAR* UPFNation::PackLine[NumPacks] = { TEXT("FIVE STICKERS, MOSTLY WHITE AND BRONZE"), TEXT("FIVE STICKERS"), TEXT("AT LEAST ONE SILVER OR BETTER"), TEXT("AT LEAST ONE GOLD OR BETTER"), TEXT("AT LEAST ONE RUBY OR BETTER"), TEXT("FIVE MEN OF ONE NATION, ONE SILVER OR BETTER") };
-static const int32 PackMin[UPFNation::NumPacks] = { 0, 0, 2, 3, 6, 2 };   // the first sticker's least tier
+const int32 UPFNation::PackPrice[NumPacks] = { 250, 500, 1500, 4000, 12000, 2000, 6000 };
+const TCHAR* UPFNation::PackName[NumPacks] = { TEXT("ROOKIE"), TEXT("CLASSIC"), TEXT("GOLD"), TEXT("PRESTIGE"), TEXT("ICON"), TEXT("NATION"), TEXT("PROMO") };
+const TCHAR* UPFNation::PackLine[NumPacks] = { TEXT("FIVE STICKERS, MOSTLY WHITE AND BRONZE"), TEXT("FIVE STICKERS"), TEXT("AT LEAST ONE SILVER OR BETTER"), TEXT("AT LEAST ONE GOLD OR BETTER"), TEXT("AT LEAST ONE RUBY OR BETTER"), TEXT("FIVE MEN OF ONE NATION, ONE SILVER OR BETTER"),
+	TEXT("THIS WEEK'S GROUP: ONE PROMO CARD OR MORE, FIVE A WEEK") };
+static const int32 PackMin[UPFNation::NumPacks] = { 0, 0, 2, 3, 6, 2, 3 };   // the first sticker's least tier
 static const float PackOdds[UPFNation::NumPacks][8] = { { 70, 22, 6, 1.5f, 0.4f, 0.1f, 0, 0 }, { 58, 22, 10, 5, 2.6f, 1.4f, 0.7f, 0.3f }, { 30, 28, 20, 12, 5.5f, 2.8f, 1.2f, 0.5f }, { 0, 15, 27, 27, 16, 8.5f, 4.5f, 2 },
-	{ 0, 0, 0, 20, 30, 25, 17, 8 }, { 30, 28, 20, 12, 5.5f, 2.8f, 1.2f, 0.5f } };   // per cent, per sticker
+	{ 0, 0, 0, 20, 30, 25, 17, 8 }, { 30, 28, 20, 12, 5.5f, 2.8f, 1.2f, 0.5f }, { 0, 10, 25, 30, 18, 9, 5, 3 } };   // per cent, per sticker
 static const TCHAR* TeamNames[] = { TEXT("The Cosmopolitans"), TEXT("Union of Nations"), TEXT("World Star"), TEXT("The Travellers"), TEXT("Republic of the Ball"), TEXT("No Borders XI") };
 
 const TCHAR* UPFNation::TierName(int32 T) { return TierNames[FMath::Clamp(T, 0, 7)]; }
@@ -95,6 +96,9 @@ void UPFNation::ReadSave()
 			else if (K == TEXT("record") && Parts.Num() == 3) { Won = FCString::Atoi(*Parts[0]); Drawn = FCString::Atoi(*Parts[1]); Lost = FCString::Atoi(*Parts[2]); }
 			else if (K == TEXT("started")) bStarted = V == TEXT("1");
 			else if (K == TEXT("grant15")) bGrant15 = V == TEXT("1");
+			else if (K == TEXT("promo") && Parts.Num() == 2) { PromoWk = FCString::Atoi(*Parts[0]); PromoBought = FMath::Clamp(FCString::Atoi(*Parts[1]), 0, int32(PromoPerWeek)); }
+			else if (K == TEXT("special"))
+				for (const FString& P : Parts) { FString A, B; if (P.Split(TEXT(":"), &A, &B)) { const int32 Key = FCString::Atoi(*A), Cn = FCString::Atoi(*B); if (Key >= 0 && Key < People.Num() * 8 && Cn > 0) Special.Add(Key, FMath::Min(Cn, 9999)); } }
 			else if (K == TEXT("played"))
 				for (const FString& P : Parts) { FString A, B; if (P.Split(TEXT(":"), &A, &B)) { const int32 Pn = FCString::Atoi(*A), Cn = FCString::Atoi(*B); if (Pn >= 0 && Pn < People.Num() && Cn > 0) Played.Add(Pn, FMath::Min(Cn, 9999)); } }
 			else if (K == TEXT("xi")) { for (int32 i = 0; i < 11 && i < Parts.Num(); ++i) XI[i] = FCString::Atoi(*Parts[i]); }
@@ -126,7 +130,8 @@ void UPFNation::Save()
 	for (const auto& KV : Own) O += FString::Printf(TEXT("%s%d:%d"), O.IsEmpty() ? TEXT("") : TEXT(","), KV.Key, KV.Value);
 	for (int32 i = 0; i < 11; ++i) X += FString::Printf(TEXT("%s%d"), i ? TEXT(",") : TEXT(""), XI[i]);
 	FString Pl; for (const auto& KV : Played) Pl += FString::Printf(TEXT("%s%d:%d"), Pl.IsEmpty() ? TEXT("") : TEXT(","), KV.Key, KV.Value);
-	const FString S = FString::Printf(TEXT("started=%d\nfrancs=%lld\nformation=%s\nkit=%s\nname=%d\nrecord=%d,%d,%d\nxi=%s\nown=%s\nplayed=%s\ngrant15=%d\n"), bStarted ? 1 : 0, Francs, *Formation, *KitNation, NameIdx, Won, Drawn, Lost, *X, *O, *Pl, bGrant15 ? 1 : 0);
+	FString Sp; for (const auto& KV : Special) Sp += FString::Printf(TEXT("%s%d:%d"), Sp.IsEmpty() ? TEXT("") : TEXT(","), KV.Key, KV.Value);
+	const FString S = FString::Printf(TEXT("started=%d\nfrancs=%lld\nformation=%s\nkit=%s\nname=%d\nrecord=%d,%d,%d\nxi=%s\nown=%s\nplayed=%s\ngrant15=%d\npromo=%d,%d\nspecial=%s\n"), bStarted ? 1 : 0, Francs, *Formation, *KitNation, NameIdx, Won, Drawn, Lost, *X, *O, *Pl, bGrant15 ? 1 : 0, PromoWk, PromoBought, *Sp);
 	const FString File = FPaths::ProjectSavedDir() / TEXT("pf_mynation.txt");
 	// written beside and moved over, so a crash half way never eats the album
 	if (FFileHelper::SaveStringToFile(S, *(File + TEXT(".tmp")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) IFileManager::Get().Move(*File, *(File + TEXT(".tmp")), true, true);
@@ -152,7 +157,7 @@ void UPFNation::Start()
 int32 UPFNation::Best(int32 P) const { for (int32 t = 7; t >= 0; --t) if (Own.Contains(P * 8 + t)) return t; return -1; }
 FPFStats UPFNation::StatsOf(int32 Key) const
 {
-	const FPerson& P = People[Key / 8]; FPFStats S = P.P.Stats; const int32 B = TierUp[Key % 8];
+	const FPerson& P = People[Key / 8]; FPFStats S = P.P.Stats; const int32 B = TierUp[Key % 8] + (Special.Contains(Key) ? int32(PromoBoost) : 0);
 	auto Up = [B](uint8& V) { V = uint8(FMath::Clamp(int32(V) + B, 1, 99)); };
 	Up(S.Pace); Up(S.Accel); Up(S.Agility); Up(S.Control); Up(S.Passing); Up(S.Shooting); Up(S.Heading); Up(S.Tackling); Up(S.Positioning); Up(S.Reactions); Up(S.Stamina);
 	if (P.P.Role == EPFRole::GK) Up(S.Keeping);
@@ -174,19 +179,63 @@ int32 UPFNation::RollTier(int32 Pack, int32 MinTier)
 }
 int32 UPFNation::RollCard(int32 Pack, int32 MinTier)
 {
-	const int32 Person = Pack == PackNationIdx ? FMath::Clamp(PackNation, 0, 31) * 22 + Rng.Int(22) : Rng.Int(People.Num());
+	int32 Person = Pack == PackNationIdx ? FMath::Clamp(PackNation, 0, 31) * 22 + Rng.Int(22) : Rng.Int(People.Num());
+	if (Pack == PackPromoIdx) { const TArray<int32> Nn = PromoNations(); if (Nn.Num()) Person = Nn[Rng.Int(Nn.Num())] * 22 + Rng.Int(22); }
 	return Person * 8 + RollTier(Pack, MinTier);
 }
+
+// ------------------------------------------------------------------------------------------------ the weekly promo
+int32 UPFNation::WeekNow()
+{
+	int32 W = 0; if (FParse::Value(FCommandLine::Get(), TEXT("pfpromoweek="), W)) return W;   // a test can pick the week
+	return FMath::FloorToInt((FDateTime::Now() - FDateTime(1998, 6, 8)).GetTotalDays() / 7.0);
+}
+TArray<int32> UPFNation::PromoNations() const
+{
+	TArray<int32> R; const FString G = FString::Chr(TCHAR('A' + PromoGroup()));
+	const TArray<FPFClub>& N = PFWorld::Nations();
+	for (int32 n = 0; n < N.Num() && n < 32; ++n) if (N[n].Group.Equals(G, ESearchCase::IgnoreCase)) R.Add(n);
+	if (R.Num() == 0) for (int32 n = PromoGroup() * 4; n < PromoGroup() * 4 + 4 && n < N.Num(); ++n) R.Add(n);   // no groups in the data: four in a row
+	return R;
+}
+bool UPFNation::IsPromoMan(int32 Person) const
+{
+	// the week's men: each group nation's PromoMen best by their own rating
+	if (!People.IsValidIndex(Person) || !PromoNations().Contains(People[Person].Nation)) return false;
+	const int32 Base = People[Person].Nation * 22; int32 Better = 0;
+	for (int32 i = 0; i < 22; ++i) if (People.IsValidIndex(Base + i) && Base + i != Person && (People[Base + i].Ovr > People[Person].Ovr || (People[Base + i].Ovr == People[Person].Ovr && Base + i < Person))) ++Better;
+	return Better < PromoMen;
+}
+void UPFNation::PromoRefresh() { const int32 W = WeekNow(); if (W != PromoWk) { PromoWk = W; PromoBought = 0; } }
+int32 UPFNation::PromoLeft() { PromoRefresh(); return FMath::Max(0, int32(PromoPerWeek) - PromoBought); }
 
 bool UPFNation::BuyPack(int32 Pack, bool bFree)
 {
 	Pack = FMath::Clamp(Pack, 0, NumPacks - 1);
+	if (Pack == PackPromoIdx && !bFree && PromoLeft() <= 0) return false;
 	if (!bFree) { if (Francs < PackPrice[Pack]) return false; Francs -= PackPrice[Pack]; }
+	if (Pack == PackPromoIdx && !bFree) ++PromoBought;
 	// the first sticker keeps the pack's promise; the best is turned over last
-	TArray<int32> Got;
-	for (int32 i = 0; i < 5; ++i) Got.Add(RollCard(Pack, i == 0 ? PackMin[Pack] : 0));
-	Got.Sort([](int32 A, int32 B) { return A % 8 < B % 8; });
-	for (int32 i = 0; i < 5; ++i) { OpenCards[i] = Got[i]; OpenNew[i] = Give(Got[i]); }
+	TArray<int32> Got; TArray<bool> Spec;
+	for (int32 i = 0; i < 5; ++i)
+	{
+		int32 K = RollCard(Pack, i == 0 ? PackMin[Pack] : 0); bool bSp = false;
+		if (Pack == PackPromoIdx)
+		{
+			// the promo's first card is always one of the week's men in his PROMO card; any other of them is, half the time
+			if (i == 0) { TArray<int32> Men; for (int32 n : PromoNations()) for (int32 j = 0; j < 22; ++j) if (IsPromoMan(n * 22 + j)) Men.Add(n * 22 + j); if (Men.Num()) K = Men[Rng.Int(Men.Num())] * 8 + K % 8; }
+			bSp = IsPromoMan(K / 8) && (i == 0 || Rng.Unit() < 0.5f);
+		}
+		Got.Add(K); Spec.Add(bSp);
+	}
+	TArray<int32> Ord = { 0, 1, 2, 3, 4 };
+	Ord.Sort([&](int32 A, int32 B) { const int32 Ra = Got[A] % 8 * 2 + Spec[A], Rb = Got[B] % 8 * 2 + Spec[B]; return Ra < Rb; });
+	for (int32 i = 0; i < 5; ++i)
+	{
+		const int32 K = Got[Ord[i]]; OpenCards[i] = K; OpenSpecial[i] = Spec[Ord[i]];
+		OpenNew[i] = OpenSpecial[i] ? !Special.Contains(K) : !Own.Contains(K);
+		Give(K); if (OpenSpecial[i]) Special.FindOrAdd(K)++;
+	}
 	Shown = 0; OpenT = 0.f; FlipT = -1.f; PickSlot = Pack;
 	Save();
 	return true;
@@ -195,12 +244,13 @@ bool UPFNation::BuyPack(int32 Pack, bool bFree)
 FString UPFNation::PackArt(int32 Pack) const
 {
 	// the owner's chosen pack art (GameData/UI/packs/<pack>.png, a nation's own nation_<id>.png), else the v0.12 pouches
-	static const TCHAR* Id[NumPacks] = { TEXT("rookie"), TEXT("classic"), TEXT("gold"), TEXT("prestige"), TEXT("icon"), TEXT("nation") };
+	static const TCHAR* Id[NumPacks] = { TEXT("rookie"), TEXT("classic"), TEXT("gold"), TEXT("prestige"), TEXT("icon"), TEXT("nation"), TEXT("promo") };
 	const int32 Pk = FMath::Clamp(Pack, 0, NumPacks - 1);
+	if (Pk == PackPromoIdx) { const FString G = FString::Printf(TEXT("GameData/UI/packs/promo_%c.png"), TCHAR('a' + PromoGroup())); if (FPaths::FileExists(PF::DataPath(G))) return G; }
 	if (Pk == PackNationIdx && PFWorld::Nations().IsValidIndex(PackNation))
 	{ const FString NOwn = FString::Printf(TEXT("GameData/UI/packs/nation_%s.png"), *PFWorld::Nations()[PackNation].Id); if (FPaths::FileExists(PF::DataPath(NOwn))) return NOwn; }
 	const FString POwn = FString::Printf(TEXT("GameData/UI/packs/%s.png"), Id[Pk]); if (FPaths::FileExists(PF::DataPath(POwn))) return POwn;
-	static const int32 Old[NumPacks] = { 0, 0, 1, 2, 2, 1 };
+	static const int32 Old[NumPacks] = { 0, 0, 1, 2, 2, 1, 2 };
 	return FString::Printf(TEXT("GameData/UI/coupe/pochette_%d.png"), Old[Pk]);
 }
 FLinearColor UPFNation::PackTint(int32 Pack) const
@@ -212,13 +262,14 @@ FLinearColor UPFNation::PackTint(int32 Pack) const
 FString UPFNation::PackTitle(int32 Pack) const
 {
 	if (Pack == PackNationIdx && PFWorld::Nations().IsValidIndex(PackNation)) return PFWorld::Nations()[PackNation].Name.ToUpper() + TEXT(" PACK");
+	if (Pack == PackPromoIdx) return TEXT("PROMO PACK: ") + PromoGroupName();
 	return FString(PackName[FMath::Clamp(Pack, 0, NumPacks - 1)]) + TEXT(" PACK");
 }
 
 int64 UPFNation::SellDoubles(bool bDo)
 {
 	int64 V = 0;
-	for (auto& KV : Own) if (KV.Value > 1) { V += int64(KV.Value - 1) * TierSell[KV.Key % 8]; if (bDo) KV.Value = 1; }
+	for (auto& KV : Own) if (KV.Value > 1) { V += int64(KV.Value - 1) * TierSell[KV.Key % 8]; if (bDo) { KV.Value = 1; if (int32* Sp = Special.Find(KV.Key)) *Sp = FMath::Min(*Sp, 1); } }
 	if (bDo) { Francs += V; Save(); }
 	return V;
 }
@@ -336,7 +387,7 @@ FString UPFNation::AfterMyMatch(int32 A, int32 B, bool bQuit, int64 Reward)
 		const int32 P = XI[i] / 8; Played.FindOrAdd(P)++;
 		if (AgeOf(P) >= RetireAge)
 		{
-			for (int32 t = 0; t < 8; ++t) Own.Remove(P * 8 + t);
+			for (int32 t = 0; t < 8; ++t) { Own.Remove(P * 8 + t); Special.Remove(P * 8 + t); }
 			Played.Remove(P);
 			Gone += (Gone.IsEmpty() ? TEXT("") : TEXT(", ")) + PFWorld::ShirtName(People[P].P.Name, FString()).ToUpper();
 		}
@@ -541,10 +592,12 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 	auto Px = [&](float V) { return Cx + (V - 150.f) * K * Sq; };   // Sq squashes it round its middle (the turn-over)
 	auto Bx = [&](float X0, float Y0, float W0, float H0, FLinearColor Col) { Fl->DBox(C, Px(X0), Y + Y0 * K, W0 * K * Sq, H0 * K, Col); };
 	const FLinearColor Wt(1, 1, 1, A);
+	const bool bSpec = IsSpecial(Person * 8 + Tier);               // v0.15.1 his PROMO card: crimson and foil, the group on a band
 	Bx(5, 7, 300, 400, PFHex(0x020512, 0.35f * A));
 	// the paper (gold foil for the legend)
 	const uint32 Gold[3] = { 0xC98A16, 0xFFD968, 0xA8690C };
-	if (Pr == 7) { Bx(0, 0, 300, 400, PFHex(Gold[2], A)); Bx(2, 2, 296, 396, PFHex(Gold[1], A)); Bx(5, 5, 292, 392, PFHex(0xF0B428, A)); Bx(5, 150 + 90 * FMath::Sin(T * 0.8f), 292, 40, FLinearColor(1, 1, 1, 0.25f * A)); }
+	if (bSpec) { Bx(0, 0, 300, 400, PFHex(0x2A0410, A)); Bx(2, 2, 296, 396, PFHex(0xFFD86A, A)); Bx(5, 5, 290, 390, PFHex(0x8E0E26, A)); Bx(5, 150 + 90 * FMath::Sin(T * 0.8f), 290, 40, FLinearColor(1, 1, 1, 0.2f * A)); }
+	else if (Pr == 7) { Bx(0, 0, 300, 400, PFHex(Gold[2], A)); Bx(2, 2, 296, 396, PFHex(Gold[1], A)); Bx(5, 5, 292, 392, PFHex(0xF0B428, A)); Bx(5, 150 + 90 * FMath::Sin(T * 0.8f), 292, 40, FLinearColor(1, 1, 1, 0.25f * A)); }
 	else { Bx(0, 0, 300, 400, PFHex(0xCFC7B0, A)); Bx(1, 1, 297, 397, PFHex(0xFBF8EE, A)); }
 	const float X0 = 16, Y0 = 16, W0 = 268, H0 = 314;              // the picture
 	Bx(X0 - 2, Y0 - 2, W0 + 4, H0 + 4, PFHex(0x050A1E, A));
@@ -572,7 +625,7 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 		Fl->TexUV(C, Tx, P0.X, P0.Y, P1.X - P0.X, P1.Y - P0.Y, (L - Xa) / Wa * Tw, (U0 - Ya) / Ha * Th, (R - Xa) / Wa * Tw, (B - Ya) / Ha * Th, Tint);
 	};
 	if (Pr >= 6) if (UTexture2D* R = Fl->GetTex(COUPE("rays"))) Cut(R, X0 - 110, Y0 - 100, 490, 490, FLinearColor(1, 1, 1, 0.30f * A));
-	if (Pr >= 4)
+	if (Pr >= 4 || bSpec)
 	{
 		// the foil: still in a page of stickers, alive in the close-up
 		if (UTexture2D* Tx = Fl->GetTex(COUPE("foil"))) { const float Ft = bBig ? T : Person * 0.31f; const FVector2D P0 = Fl->DP(Px(X0), Y + Y0 * K), P1 = Fl->DP(Px(X0 + W0), Y + (Y0 + H0) * K); FCanvasTileItem It(P0, Tx->GetResource(), P1 - P0, FVector2D(Ft * 0.06f, Ft * 0.04f), FVector2D(Ft * 0.06f + 1.2f, Ft * 0.04f + 1.35f), FLinearColor(0.16f * A, 0.16f * A, 0.16f * A, 1.f)); It.BlendMode = SE_BLEND_Additive; C->DrawItem(It); }
@@ -583,6 +636,11 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 	UTexture2D* Po = P.Portrait.IsEmpty() ? nullptr : Fl->GetTex(W * Fl->MU > 330.f ? P.Portrait + TEXT("#n") : P.Portrait);   // blown up, the pixel art keeps hard pixels
 	if (Po) { const float S = FMath::Max(W0 / Po->GetSizeX(), H0 / Po->GetSizeY()), Pw = Po->GetSizeX() * S, Ph = Po->GetSizeY() * S; Cut(Po, 150 - Pw * 0.5f, Y0 + FMath::Max(H0 - Ph, -8.f), Pw, Ph, Wt); }
 	else if (UTexture2D* Bu = Fl->GetTex(FString::Printf(TEXT("GameData/Nations/busts/%s_%s.png"), *N.Id, P.P.Role == EPFRole::GK ? TEXT("keeper") : TEXT("player")))) Cut(Bu, -15, 46, 330, 270, Wt);
+	if (bSpec)
+	{
+		Bx(X0, Y0 + H0 - 36, W0, 2, PFHex(0xFFD86A, A)); Bx(X0, Y0 + H0 - 34, W0, 34, PFHex(0x8E0E26, 0.94f * A));
+		if (Sq >= 0.6f && !bTiny) Fl->CTxV(C, N.Group.IsEmpty() ? FString(TEXT("PROMO")) : TEXT("PROMO  GROUP ") + N.Group.ToUpper(), Px(150), Y + (Y0 + H0 - 34) * K, 34 * K, 26 * K, PFHex(0xFFD86A, A), EPFAlign::Center, true, W0 * K * Sq);
+	}
 	// the caption strip
 	static const uint32 Strip[8] = { 0xFBF8EE, 0xB5743A, 0xC9CEDA, 0xF6B91C, 0xE6EAF2, 0x2456D6, 0xC4162A, 0x050A1E };
 	const bool bLight = Pr == 1 || Pr >= 5; const FLinearColor Ink = Pr == 7 ? PFHex(0xFFD23C, A) : bLight ? PFHex(0xFBF8EE, A) : PFHex(0x050A1E, A);
@@ -826,7 +884,7 @@ void UPFNation::Draw(UCanvas* C)
 			const float Sq = bNow ? FMath::Max(0.03f, FMath::Abs(FMath::Cos(FlipT * 2.f * PI))) : 1.f;
 			if (bUp || (bNow && FlipT >= 0.25f)) DrawSticker(C, OpenCards[i] / 8, OpenCards[i] % 8, X, Y, W, 1.f, Sq);
 			else Fl->DTex(C, COUPE("dos"), X + W * 0.5f * (1 - Sq), Y, W * Sq, W * 4 / 3);
-			if (bUp) Fl->CPx(C, OpenNew[i] ? TEXT("NEW!") : TEXT("DOUBLE"), X + W * 0.5f, Y - 54, 2.f, EPFAlign::Center, !OpenNew[i]);
+			if (bUp) Fl->CPx(C, OpenSpecial[i] ? (OpenNew[i] ? TEXT("NEW PROMO!") : TEXT("PROMO")) : OpenNew[i] ? TEXT("NEW!") : TEXT("DOUBLE"), X + W * 0.5f, Y - 54, 2.f, EPFAlign::Center, !OpenNew[i]);
 			if (bUp) Fl->CRibbon(C, TierNames[OpenCards[i] % 8], OpenCards[i] % 8 == 6 ? 1 : OpenCards[i] % 8 == 5 ? 2 : OpenCards[i] % 8 == 3 || OpenCards[i] % 8 == 7 ? 0 : 3, X + W * 0.5f, Y + 446, 320, 1.f, 1.5f);
 		}
 		Fl->Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(1, 1, 1, FMath::Clamp(1.f - (OpenT - 1.2f) * 3.f, 0.f, 1.f)));
@@ -950,6 +1008,22 @@ void UPFNation::SelfTest()
 		int32 Cn[8] = {}, Least = 0, Wrong = 0; const int32 Packs = 20000; PackNation = 13;
 		for (int32 i = 0; i < Packs; ++i) { BuyPack(p, true); int32 Mx = 0; for (int32 k : OpenCards) { Cn[k % 8]++; Mx = FMath::Max(Mx, k % 8); Wrong += p == PackNationIdx && People[k / 8].Nation != 13; } Least += Mx < PackMin[p]; }
 		if (Wrong) UE_LOG(LogPF, Display, TEXT("PFNATION national pack: %d stickers of another nation"), Wrong);
+		if (p == PackPromoIdx)
+		{
+			// v0.15.1: every promo pack holds the week's group only, and at least one PROMO card of the week's men
+			int32 Out = 0, NoSpec = 0, SpecWrong = 0; const TArray<int32> Nn = PromoNations();
+			for (int32 i = 0; i < 2000; ++i)
+			{
+				BuyPack(p, true); int32 Sp = 0;
+				for (int32 j = 0; j < 5; ++j) { Out += !Nn.Contains(People[OpenCards[j] / 8].Nation); Sp += OpenSpecial[j]; SpecWrong += OpenSpecial[j] && !IsPromoMan(OpenCards[j] / 8); }
+				NoSpec += Sp == 0;
+			}
+			int32 Men = 0; for (int32 n : Nn) for (int32 j = 0; j < 22; ++j) Men += IsPromoMan(n * 22 + j);
+			const int32 Lim0 = PromoLeft(); Francs += 100000; int32 Bought = 0; for (int32 i = 0; i < 8; ++i) Bought += BuyPack(p, false); const int32 Lim1 = PromoLeft();
+			PromoWk = -1; const int32 Lim2 = PromoLeft();
+			UE_LOG(LogPF, Display, TEXT("PFNATION promo %s (week %d): %d nations, %d promo men, outside the group %d, packs without a promo card %d, promo cards of other men %d; limit %d -> bought %d of 8 -> %d left, new week %d"),
+				*PromoGroupName(), WeekNow(), Nn.Num(), Men, Out, NoSpec, SpecWrong, Lim0, Bought, Lim1, Lim2);
+		}
 		FString L; for (int32 t = 0; t < 8; ++t) L += FString::Printf(TEXT("%s %.2f%%  "), TierNames[t], 100.f * Cn[t] / (Packs * 5.f));
 		UE_LOG(LogPF, Display, TEXT("PFNATION %s: %s guarantee missed %d"), PackName[p], *L, Least);
 	}
@@ -961,10 +1035,11 @@ void UPFNation::SelfTest()
 		// the save comes back as it went (the developer's own file is put back afterwards)
 		const FString File = FPaths::ProjectSavedDir() / TEXT("pf_mynation.txt"); FString Old; const bool bHad = FFileHelper::LoadFileToString(Old, *File);
 		Won = 3; Drawn = 2; Lost = 1; KitNation = TEXT("japan"); NameIdx = 4; Formation = TEXT("4-3-3"); AutoPick(); Give(XI[3]);
-		const TMap<int32, int32> O0 = Own; const int64 Fr0 = Francs; TArray<int32> X0(XI, 11);
+		Special.Add(XI[3], 2); PromoWk = 1234; PromoBought = 3;
+		const TMap<int32, int32> O0 = Own, Sp0 = Special; const int64 Fr0 = Francs; TArray<int32> X0(XI, 11);
 		bNoSave = false; Save(); bNoSave = true;
-		Own.Reset(); Francs = 0; Won = Drawn = Lost = 0; KitNation = TEXT("france"); NameIdx = 0; Formation = TEXT("4-4-2"); bStarted = false; People.Reset(); bLoaded = false; Load();
-		const bool bOk = Own.OrderIndependentCompareEqual(O0) && Francs == Fr0 && TArray<int32>(XI, 11) == X0 && Won == 3 && Drawn == 2 && Lost == 1 && KitNation == TEXT("japan") && NameIdx == 4 && Formation == TEXT("4-3-3") && bStarted;
+		Own.Reset(); Special.Reset(); PromoWk = -1; PromoBought = 0; Francs = 0; Won = Drawn = Lost = 0; KitNation = TEXT("france"); NameIdx = 0; Formation = TEXT("4-4-2"); bStarted = false; People.Reset(); bLoaded = false; Load();
+		const bool bOk = Own.OrderIndependentCompareEqual(O0) && Francs == Fr0 && TArray<int32>(XI, 11) == X0 && Won == 3 && Drawn == 2 && Lost == 1 && KitNation == TEXT("japan") && NameIdx == 4 && Formation == TEXT("4-3-3") && bStarted && Special.OrderIndependentCompareEqual(Sp0) && PromoWk == 1234 && PromoBought == 3;
 		UE_LOG(LogPF, Display, TEXT("PFNATION save and load: %s (%d stickers)"), bOk ? TEXT("identical") : TEXT("DIFFERENT"), Own.Num());
 		if (bHad) FFileHelper::SaveStringToFile(Old, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM); else IFileManager::Get().Delete(*File);
 	}

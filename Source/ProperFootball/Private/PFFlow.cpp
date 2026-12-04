@@ -1211,7 +1211,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 {
 	static const TCHAR* Names[] = { TEXT("title"), TEXT("main"), TEXT("main_play"), TEXT("main_nation"), TEXT("main_album"), TEXT("main_editor"), TEXT("friendly"), TEXT("friendly_away"), TEXT("friendly_rows"), TEXT("friendly_rain"), TEXT("friendly_snow"), TEXT("friendly_night"), TEXT("options"),
 		TEXT("cup_pick"), TEXT("cup_groups"), TEXT("cup_bracket"), TEXT("cup_pens"), TEXT("cup_trophy"), TEXT("nation_hub"), TEXT("nation_opponent"),
-		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"), TEXT("nation_store"), TEXT("nation_store_wall"), TEXT("nation_store_counter"), TEXT("intcup_start"), TEXT("intcup_groups"),
+		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"), TEXT("nation_store"), TEXT("nation_store_wall"), TEXT("nation_store_counter"), TEXT("nation_store_promo"), TEXT("nation_open_promo"), TEXT("intcup_start"), TEXT("intcup_groups"),
 		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("pause"), TEXT("result") };
 	const int32 N = UE_ARRAY_COUNT(Names);
 	if (MenuShot >= N) { if (QuitAt < 0) QuitAt = Time + 1.5f; return; }
@@ -1238,17 +1238,18 @@ void UPFFlow::MenuShotsTick(float Dt)
 		{
 			Go(EPFScreen::Nation); Na->Sel = 0;
 			static const TMap<FString, EPFNScreen> Sc = { { TEXT("nation_hub"), EPFNScreen::Hub }, { TEXT("nation_opponent"), EPFNScreen::Opponent }, { TEXT("nation_team"), EPFNScreen::Team }, { TEXT("nation_pick"), EPFNScreen::Team }, { TEXT("nation_packs"), EPFNScreen::Packs }, { TEXT("nation_open"), EPFNScreen::Packs },
-				{ TEXT("nation_open_done"), EPFNScreen::Open }, { TEXT("nation_album"), EPFNScreen::Album }, { TEXT("nation_page"), EPFNScreen::Page }, { TEXT("nation_zoom"), EPFNScreen::Zoom }, { TEXT("nation_zoom_rubis"), EPFNScreen::Zoom }, { TEXT("nation_club"), EPFNScreen::Club }, { TEXT("nation_message"), EPFNScreen::Packs }, { TEXT("nation_store"), EPFNScreen::Store }, { TEXT("nation_store_wall"), EPFNScreen::Store }, { TEXT("nation_store_counter"), EPFNScreen::Store } };
+				{ TEXT("nation_open_done"), EPFNScreen::Open }, { TEXT("nation_album"), EPFNScreen::Album }, { TEXT("nation_page"), EPFNScreen::Page }, { TEXT("nation_zoom"), EPFNScreen::Zoom }, { TEXT("nation_zoom_rubis"), EPFNScreen::Zoom }, { TEXT("nation_club"), EPFNScreen::Club }, { TEXT("nation_message"), EPFNScreen::Packs }, { TEXT("nation_store"), EPFNScreen::Store }, { TEXT("nation_store_wall"), EPFNScreen::Store }, { TEXT("nation_store_counter"), EPFNScreen::Store }, { TEXT("nation_store_promo"), EPFNScreen::Store }, { TEXT("nation_open_promo"), EPFNScreen::Open } };
 			Na->Screen = Sc.FindRef(Nm);
 			FPFPadState Pd; Pd.pA = true;
 			if (Nm == TEXT("nation_team")) Na->Sel = 9;
 			if (Nm == TEXT("nation_pick")) { Na->Sel = 6; Na->Tick(0.f, Pd); }
 			if (Nm == TEXT("nation_open")) { Na->Sel = 2; Na->Tick(0.f, Pd); Na->OpenT = 1.5f; Na->Shown = 2; }
 			if (Nm == TEXT("nation_open_done")) { Na->OpenCards[0] = 5 * 8 + 2; Na->OpenCards[1] = 190 * 8 + 4; Na->OpenCards[2] = 400 * 8 + 5; Na->OpenCards[3] = 251 * 8 + 6; Na->OpenCards[4] = 185 * 8 + 7; Na->OpenT = 5.f; Na->Shown = 5; Na->FlipT = -1.f; }
+			if (Nm == TEXT("nation_open_promo")) { Na->BuyPack(UPFNation::PackPromoIdx, true); Na->Screen = EPFNScreen::Open; Na->OpenT = 5.f; Na->Shown = 5; Na->FlipT = -1.f; }   // v0.15.1 (TestFill: never saved)
 			if (Nm == TEXT("nation_page")) Na->PageNation = 8;
 			if (Nm.StartsWith(TEXT("nation_zoom"))) { Na->ZoomPerson = 8 * 22 + 9; Na->ZoomTier = Nm == TEXT("nation_zoom") ? 7 : 6; }
 			if (Nm == TEXT("nation_message")) { Pd = FPFPadState(); Pd.pY = true; Na->Tick(0.f, Pd); }
-			if (Nm.StartsWith(TEXT("nation_store"))) { Na->Screen = EPFNScreen::Store; Na->StoreEnter(); Na->StoreX = Nm == TEXT("nation_store") ? 1150.f : Nm == TEXT("nation_store_wall") ? 1800.f : 2420.f; FPFPadState Pz; Na->Tick(0.016f, Pz); if (Nm == TEXT("nation_store_wall")) { Pz.pA = true; Na->Tick(0.016f, Pz); Na->PackNation = 11; } if (Nm == TEXT("nation_store_counter")) { Pz.pA = true; Na->Tick(0.016f, Pz); } }
+			if (Nm.StartsWith(TEXT("nation_store"))) { Na->Screen = EPFNScreen::Store; Na->StoreEnter(); Na->StoreX = Nm == TEXT("nation_store") ? 1150.f : Nm == TEXT("nation_store_wall") ? 1800.f : Nm == TEXT("nation_store_promo") ? Na->StorePromo.GetCenter().X : 2420.f; FPFPadState Pz; Na->Tick(0.016f, Pz); if (Nm == TEXT("nation_store_wall")) { Pz.pA = true; Na->Tick(0.016f, Pz); Na->PackNation = 11; } if (Nm == TEXT("nation_store_counter")) { Pz.pA = true; Na->Tick(0.016f, Pz); } }
 		}
 		if (Nm.StartsWith(TEXT("intcup_"))) if (UPFCup* Cu = UPFCup::Get(this)) { Go(EPFScreen::Cup); Cu->Enter(true); if (Nm == TEXT("intcup_groups")) Cu->TestAt(0); }
 		if (Nm.StartsWith(TEXT("cup_"))) if (UPFCup* Cu = UPFCup::Get(this)) { Go(EPFScreen::Cup); if (Nm == TEXT("cup_pick")) { Cu->Screen = EPFCupScreen::Pick; Cu->Sel = 8; } else Cu->TestAt(Nm == TEXT("cup_groups") ? 0 : Nm == TEXT("cup_bracket") ? 1 : Nm == TEXT("cup_pens") ? 2 : 3); }

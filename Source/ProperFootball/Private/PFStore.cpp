@@ -57,6 +57,7 @@ void UPFNation::StoreLoad()
 		}
 		if (J->TryGetArrayField(TEXT("packs"), A)) for (const TSharedPtr<FJsonValue>& B : *A) StorePack.Add(PFStoreArt::Bx(B->AsArray()));
 		if (J->TryGetArrayField(TEXT("nations"), A)) for (const TSharedPtr<FJsonValue>& B : *A) StoreNat.Add(PFStoreArt::Bx(B->AsArray()));
+		if (J->TryGetArrayField(TEXT("promo"), A) && A->Num() == 4) StorePromo = PFStoreArt::Bx(*A);
 	}
 	// a plain shop when the art is not there (or is missing spots)
 	if (StorePack.Num() < 5) { StorePack.Reset(); for (int32 i = 0; i < 5; ++i) StorePack.Add(FBox2D(FVector2D(560 + i * 190, 236), FVector2D(560 + i * 190 + 80, 236 + 112))); }
@@ -66,7 +67,7 @@ void UPFNation::StoreLoad()
 
 void UPFNation::StoreEnter()
 {
-	Load(); StoreLoad();
+	Load(); StoreLoad(); PromoRefresh();
 	StoreX = StoreX0 + 120.f; StoreTarget = -1.f; StoreFace = 1; StoreWalk = 0.f; bWallPick = false; bCounterMenu = false; StoreT = 0.f;
 	TalkLine = TEXT("WHAT CAN I HELP YOU WITH?"); TalkT = 3.5f;
 	// your man, in your kit (the match's recoloured set, kept for the next time)
@@ -85,6 +86,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 	auto Buy = [&](int32 Pack)
 	{
 		if (BuyPack(Pack, false)) { Pick(); Screen = EPFNScreen::Open; bWallPick = bCounterMenu = false; }
+		else if (Pack == PackPromoIdx && PromoLeft() <= 0) { TalkLine = TEXT("THAT'S YOUR FIVE PROMO PACKS THIS WEEK. A NEW GROUP ON MONDAY!"); TalkT = 3.5f; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
 		else { TalkLine = FString::Printf(TEXT("THAT ONE IS %d FRANCS. WIN SOME MATCHES!"), PackPrice[Pack]); TalkT = 3.f; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
 	};
 	// the counter's list: every pack, then selling the doubles
@@ -121,6 +123,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 		StoreTarget = FMath::Clamp(M.X, StoreX0, StoreX1);
 		for (int32 i = 0; i < 5; ++i) if (StorePack[i].ExpandBy(10).IsInside(M)) StoreTarget = StorePack[i].GetCenter().X;
 		for (int32 i = 0; i < 32; ++i) if (StoreNat[i].IsInside(M)) { StoreTarget = (StoreNat[0].Min.X + StoreNat[31].Max.X) * 0.5f; PackNation = i; }
+		if (StorePromo.ExpandBy(20).IsInside(M)) StoreTarget = StorePromo.GetCenter().X;
 	}
 	float Mx = FMath::Abs(Pad.Move.X) > 0.25f ? FMath::Sign(Pad.Move.X) : 0.f;
 	if (Mx != 0.f) StoreTarget = -1.f;
@@ -133,8 +136,10 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 	for (int32 i = 0; i < 5; ++i) if (FMath::Abs(StorePack[i].GetCenter().X - StoreX) < FMath::Max(48.f, StorePack[i].GetSize().X * 0.7f)) StoreNear = i;
 	if (StoreNear < 0 && StoreX > StoreNat[0].Min.X - 30 && StoreX < StoreNat[31].Max.X + 30) StoreNear = 5;
 	if (StoreNear < 0 && FMath::Abs(StoreX - CounterX) < 90.f) StoreNear = 6;
+	if (StoreNear < 0 && FMath::Abs(StoreX - StorePromo.GetCenter().X) < 64.f) StoreNear = 7;   // v0.15.1 the promo stand
 	static int32 WasNear = -1;
 	if (StoreNear == 6 && WasNear != 6) { TalkLine = TEXT("WHAT CAN I HELP YOU WITH?"); TalkT = 3.f; }
+	if (StoreNear == 7 && WasNear != 7) { TalkLine = PromoLeft() > 0 ? FString::Printf(TEXT("THIS WEEK'S PROMO: %s! FIVE PACKS A CUSTOMER."), *PromoGroupName()) : FString(TEXT("NO MORE PROMO FOR YOU THIS WEEK. A NEW GROUP ON MONDAY!")); TalkT = 3.5f; }
 	WasNear = StoreNear;
 	if (Pad.pA && Mx == 0.f)
 	{
@@ -142,6 +147,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 		if (StoreNear >= 0 && StoreNear < 5) Buy(Shelf[StoreNear]);
 		else if (StoreNear == 5) { bWallPick = true; Pick(); TalkLine = TEXT("EVERY NATION HAS ITS OWN PACK."); TalkT = 2.5f; }
 		else if (StoreNear == 6) { bCounterMenu = true; CounterSel = 1; Pick(); TalkLine = TEXT("WHAT CAN I HELP YOU WITH?"); TalkT = 4.f; }
+		else if (StoreNear == 7) Buy(PackPromoIdx);
 	}
 	else if (Pad.pY) { const int64 V = SellDoubles(true); Pick(); TalkLine = V > 0 ? FString::Printf(TEXT("YOUR DOUBLES? %lld FRANCS. DEAL!"), V) : FString(TEXT("YOU HAVE NO DOUBLES TO SELL.")); TalkT = 3.5f; }
 	else if (Pad.pB) { Screen = EPFNScreen::Hub; Sel = 2; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
@@ -191,6 +197,21 @@ void UPFNation::StoreDraw(UCanvas* C)
 		const TArray<FString>& Fr = TalkT > 0.f && KeeperTalk.Num() ? KeeperTalk : KeeperIdle;
 		if (Fr.Num()) Sprite(Fr[int32(StoreT / FMath::Max(0.05f, KeeperDt)) % Fr.Num()], KeeperX, KeeperY, 1.f);
 	}
+	// v0.15.1 the promo stand in the shop window: this week's group, five pips for the five packs you may buy
+	{
+		const FBox2D& B = StorePromo; const bool bNear = StoreNear == 7; const int32 Left = PromoLeft();
+		auto Rect = [&](float X, float Y, float W, float H, FLinearColor Col) { const FVector2D P = ToD(X, Y); Fl->DBox(C, P.X, P.Y, W * S, H * S, Col); };
+		const float L = B.Min.X - 20, R = B.Max.X + 20, Top = B.Min.Y - 30, Bot = B.Max.Y + 40;
+		Rect(L + 8, Bot, 4, 10, PFHex(0x2A160C)); Rect(R - 12, Bot, 4, 10, PFHex(0x2A160C));
+		Rect(L, Top, R - L, Bot - Top, PFHex(0x2A0410)); Rect(L + 2, Top + 2, R - L - 4, Bot - Top - 4, PFHex(0xFFD86A)); Rect(L + 4, Top + 4, R - L - 8, Bot - Top - 8, PFHex(0x8E0E26));
+		{ const FVector2D H = ToD(B.GetCenter().X, Top + 4); Fl->CTxV(C, TEXT("PROMO"), H.X, H.Y, 24 * S, 20 * S, PFHex(0xFFD86A), EPFAlign::Center, true); }
+		const FVector2D P = ToD(B.Min.X, B.Min.Y + (bNear ? -3.f - 2.f * FMath::Sin(StoreT * 4.f) : 0.f)), Sz = B.GetSize() * S;
+		if (bNear) Fl->DBox(C, P.X - 8, P.Y - 8, Sz.X + 16, Sz.Y + 16, PFHex(0xF6B91C, 0.35f + 0.2f * FMath::Sin(StoreT * 6.f)));
+		Fl->DTexFit(C, PackArt(PackPromoIdx), P.X, P.Y, Sz.X, Sz.Y, Left > 0 ? PackTint(PackPromoIdx) : FLinearColor(0.45f, 0.45f, 0.5f));
+		if (Left <= 0) { const FVector2D M = ToD(B.GetCenter().X, B.GetCenter().Y - 8); Fl->DBox(C, M.X - Sz.X * 0.5f - 6, M.Y, Sz.X + 12, 34, PFHex(0x050A1E)); Fl->CTxV(C, TEXT("COMPLET"), M.X, M.Y, 34, 24, PFHex(0xFFD86A), EPFAlign::Center, true); }
+		const FVector2D T = ToD(B.GetCenter().X, B.Max.Y + 8); Fl->DBox(C, T.X - 60, T.Y, 120, 30, PFHex(0xF4F1E6)); Fl->CTxV(C, FString::Printf(TEXT("%d F"), PackPrice[PackPromoIdx]), T.X, T.Y, 30, 22, PFHex(0x8A1420), EPFAlign::Center, true);
+		for (int32 i = 0; i < PromoPerWeek; ++i) Rect(B.GetCenter().X - 23 + i * 10, B.Max.Y + 26, 6, 6, i < Left ? PFHex(0xFFD86A) : PFHex(0x3A0410));
+	}
 	// the packs on their shelves: a little bob and a light that runs over them
 	for (int32 i = 0; i < 5; ++i)
 	{
@@ -213,7 +234,7 @@ void UPFNation::StoreDraw(UCanvas* C)
 	if (Walker.IsValid() && Walker->Atlas)
 	{
 		const bool bWalking = StoreWalk > 0.f;
-		const EPFDir D = bWalking ? (StoreFace > 0 ? EPFDir::E : EPFDir::W) : (StoreNear >= 0 && StoreNear <= 5) ? EPFDir::N : StoreNear == 6 ? EPFDir::E : EPFDir::S;
+		const EPFDir D = bWalking ? (StoreFace > 0 ? EPFDir::E : EPFDir::W) : (StoreNear >= 0 && StoreNear <= 5) || StoreNear == 7 ? EPFDir::N : StoreNear == 6 ? EPFDir::E : EPFDir::S;
 		FName Tk; const FPFAnim* A = Walker->FindAnim(bWalking ? TEXT("walk") : TEXT("idle"), 0, &Tk);
 		const FName Pose = A ? FPFSpriteSet::AnimFrame(Tk, bWalking ? int32(StoreWalk * A->N) % A->N : int32(StoreT / FMath::Max(0.05f, A->Dt)) % A->N) : FName(TEXT("idle"));
 		const FPFFrame& Fr = Walker->Get(D, Pose);
@@ -247,6 +268,11 @@ void UPFNation::StoreDraw(UCanvas* C)
 	if (StoreNear >= 0 && StoreNear < 5) What = FString::Printf(TEXT("%s - %d F - %s"), *PackTitle(StoreNear), PackPrice[StoreNear], PackLine[StoreNear]);
 	else if (StoreNear == 5) What = bWallPick ? FString::Printf(TEXT("%s - %d F - FIVE OF HIS NATION'S MEN"), *PackTitle(PackNationIdx), PackPrice[PackNationIdx]) : FString(TEXT("THE NATIONS: A PACK FOR EACH OF THE 32"));
 	else if (StoreNear == 6) What = TEXT("THE COUNTER - EVERY PACK, AND HE BUYS YOUR DOUBLES");
+	else if (StoreNear == 7)
+	{
+		FString Nn; for (int32 n : PromoNations()) Nn += (Nn.IsEmpty() ? TEXT("") : TEXT(", ")) + PFWorld::Nations()[n].Name.ToUpper();
+		What = FString::Printf(TEXT("%s - %d F - %d OF %d LEFT THIS WEEK - %s"), *PackTitle(PackPromoIdx), PackPrice[PackPromoIdx], PromoLeft(), int32(PromoPerWeek), *Nn);
+	}
 	if (!What.IsEmpty()) { Fl->DBox(C, 360, 92, 1200, 52, PFHex(0x050A1E, 0.75f)); Fl->CTxV(C, What, 960, 92, 52, 28, Wt, EPFAlign::Center, false, 1170); }
 	// the counter's list
 	if (bCounterMenu)
@@ -254,20 +280,22 @@ void UPFNation::StoreDraw(UCanvas* C)
 		Fl->CWin(C, 40, 160, 720, 690, TEXT("AT THE COUNTER"), true);
 		for (int32 i = 0; i <= NumPacks; ++i)
 		{
-			const float Y = 230 + i * 76; const bool bSel = i == CounterSel; Fl->CRow(C, 70, Y, 660, 66, bSel); Fl->Hot(70, Y, 660, 66, &CounterSel, i);
+			const float Y = 226 + i * 66; const bool bSel = i == CounterSel; Fl->CRow(C, 70, Y, 660, 58, bSel); Fl->Hot(70, Y, 660, 58, &CounterSel, i);
 			if (i < NumPacks)
 			{
-				Fl->DTexFit(C, PackArt(i), 80, Y + 4, 42, 58, PackTint(i));
-				Fl->CTxV(C, i == PackNationIdx ? (bSel ? TEXT("<  ") + PackTitle(i) + TEXT("  >") : PackTitle(i)) : PackTitle(i), 136, Y, 66, 28, Wt, EPFAlign::Left, true, 420);
-				Fl->CTxV(C, FString::Printf(TEXT("%d F"), PackPrice[i]), 710, Y, 66, 30, Francs >= PackPrice[i] ? Gold : PFHex(0xC01828), EPFAlign::Right, true);
+				const bool bOut = i == PackPromoIdx && PromoLeft() <= 0;
+				Fl->DTexFit(C, PackArt(i), 84, Y + 3, 37, 52, bOut ? FLinearColor(0.45f, 0.45f, 0.5f) : PackTint(i));
+				const FString Ti = i == PackPromoIdx ? FString::Printf(TEXT("%s (%d LEFT)"), *PackTitle(i), PromoLeft()) : PackTitle(i);
+				Fl->CTxV(C, i == PackNationIdx ? (bSel ? TEXT("<  ") + Ti + TEXT("  >") : Ti) : Ti, 136, Y, 58, 26, bOut ? Soft : Wt, EPFAlign::Left, true, 440);
+				Fl->CTxV(C, FString::Printf(TEXT("%d F"), PackPrice[i]), 710, Y, 58, 28, Francs >= PackPrice[i] && !bOut ? Gold : PFHex(0xC01828), EPFAlign::Right, true);
 			}
-			else Fl->CTxV(C, FString::Printf(TEXT("SELL YOUR DOUBLES  +%lld F"), SellDoubles(false)), 100, Y, 66, 28, Wt, EPFAlign::Left, true, 600);
+			else Fl->CTxV(C, FString::Printf(TEXT("SELL YOUR DOUBLES  +%lld F"), SellDoubles(false)), 100, Y, 58, 26, Wt, EPFAlign::Left, true, 600);
 		}
-		Fl->CTxV(C, CounterSel < NumPacks ? FString(PackLine[CounterSel]) : FString(TEXT("ONE OF EACH STAYS IN YOUR ALBUM")), 400, 772, 30, 22, Soft, EPFAlign::Center, false, 680);
+		Fl->CTxV(C, CounterSel < NumPacks ? FString(PackLine[CounterSel]) : FString(TEXT("ONE OF EACH STAYS IN YOUR ALBUM")), 400, 790, 30, 22, Soft, EPFAlign::Center, false, 680);
 		if (CounterSel == PackNationIdx) Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("LR:NATION"), TEXT("A:BUY"), TEXT("B:BACK") }); else Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("A:BUY"), TEXT("B:BACK") });
 		return;
 	}
 	if (bWallPick) { Fl->CHints(C, { TEXT("UD:NATION"), TEXT("A:BUY THIS PACK"), TEXT("B:BACK") }); return; }
 	if (StoreNear < 0) Fl->CHints(C, { TEXT("LR:WALK TO A SHELF"), TEXT("Y:SELL DOUBLES"), TEXT("B:LEAVE") });
-	else Fl->CHints(C, { TEXT("LR:WALK"), StoreNear == 6 ? TEXT("A:TALK") : StoreNear == 5 ? TEXT("A:CHOOSE A NATION") : TEXT("A:BUY"), TEXT("Y:SELL DOUBLES"), TEXT("B:LEAVE") });
+	else Fl->CHints(C, { TEXT("LR:WALK"), StoreNear == 6 ? TEXT("A:TALK") : StoreNear == 5 ? TEXT("A:CHOOSE A NATION") : StoreNear == 7 ? TEXT("A:BUY A PROMO PACK") : TEXT("A:BUY"), TEXT("Y:SELL DOUBLES"), TEXT("B:LEAVE") });
 }

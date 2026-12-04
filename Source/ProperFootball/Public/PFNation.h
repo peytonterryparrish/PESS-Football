@@ -24,7 +24,17 @@ class PROPERFOOTBALL_API UPFNation : public UGameInstanceSubsystem
 	GENERATED_BODY()
 public:
 	static constexpr int32 NumTiers = 8;
-	enum { NumPacks = 6, PackNationIdx = 5 };   // v0.15: ROOKIE CLASSIC GOLD PRESTIGE ICON, and a nation's own
+	enum { NumPacks = 7, PackNationIdx = 5, PackPromoIdx = 6 };   // v0.15: ROOKIE CLASSIC GOLD PRESTIGE ICON, a nation's own; v0.15.1 the PROMO
+	// v0.15.1 (owner: "flag parade are the promo packs to pull special cards. refresh per week, buy up to 5 packs per week"):
+	// each calendar week (from Monday) one World Cup group is the promo; its three best men a nation have PROMO cards
+	enum { PromoPerWeek = 5, PromoMen = 3, PromoBoost = 4 };
+	static int32 WeekNow();                     // weeks since Monday 8 June 1998, local time
+	int32 PromoGroup() const { return ((WeekNow() % 8) + 8) % 8; }   // 0..7 = groups A..H
+	FString PromoGroupName() const { return FString::Printf(TEXT("GROUP %c"), TCHAR('A' + PromoGroup())); }
+	TArray<int32> PromoNations() const;         // the nations of this week's group
+	bool IsPromoMan(int32 Person) const;
+	int32 PromoLeft();                          // promo packs you can still buy this week
+	bool IsSpecial(int32 Key) const { return Special.Contains(Key); }
 	static const int32 PackPrice[NumPacks];
 	static const TCHAR* PackName[NumPacks];
 	static const TCHAR* PackLine[NumPacks];
@@ -65,7 +75,7 @@ public:
 
 	EPFNScreen Screen = EPFNScreen::Hub;
 	int32 Sel = 0, PickSlot = 0, PageNation = 0, ZoomPerson = 0, ZoomTier = 0, Scroll = 0;
-	int32 OpenCards[5] = {}; bool OpenNew[5] = {};
+	int32 OpenCards[5] = {}; bool OpenNew[5] = {}, OpenSpecial[5] = {};
 	int32 Shown = 0; float OpenT = 0.f, FlipT = 0.f;
 
 	friend class UPFFlow;   // v0.15: the menu captures stand him in the card store
@@ -75,6 +85,9 @@ private:
 	TArray<FPerson> People;
 	TMap<int32, int32> Own;                     // key (person * 8 + tier) -> copies
 	TMap<int32, int32> Played;                  // v0.15: person -> matches played for you (his age)
+	TMap<int32, int32> Special;                 // v0.15.1: key -> PROMO copies (his card at that tier, PromoBoost better)
+	int32 PromoWk = -1, PromoBought = 0;        // v0.15.1: the week the promo count is for, packs bought in it
+	void PromoRefresh();
 	bool bGrant15 = false;                      // v0.15: the owner's 1,000,000 test francs were given
 	int32 XI[11];
 	FString Formation = TEXT("4-4-2"), KitNation = TEXT("france");
@@ -112,6 +125,7 @@ private:
 	struct FStoreLayer { FString Tex; float Par = 1.f, X = 0.f, Y = 0.f; };
 	struct FStoreAmb { TArray<FString> Frames; float Dt = 0.15f, X = 0.f, Y = 0.f, Par = 1.f; };
 	TArray<FStoreLayer> StoreLayers; TArray<FStoreAmb> StoreAmb; TArray<FBox2D> StorePack, StoreNat; TArray<FString> KeeperIdle, KeeperTalk;
+	FBox2D StorePromo = FBox2D(FVector2D(282, 222), FVector2D(352, 320));   // v0.15.1 the promo stand in the shop window (store.json "promo")
 	bool bStoreLoaded = false, bStoreArt = false, bWallPick = false, bCounterMenu = false;
 	float StoreW = 2880.f, StoreFloor = 470.f, StoreX0 = 60.f, StoreX1 = 2820.f, CounterX = 2500.f, KeeperX = 2560.f, KeeperY = 300.f, KeeperDt = 0.18f;
 	float StoreX = 300.f, StoreCam = 0.f, StoreTarget = -1.f, StoreWalk = 0.f, TalkT = 0.f, StoreT = 0.f; int32 StoreFace = 1, StoreNear = -1, CounterSel = 0;
