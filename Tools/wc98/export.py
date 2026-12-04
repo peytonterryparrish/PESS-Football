@@ -85,13 +85,14 @@ def main(nat):
                 o = os.path.join(dst, cat, n, f); os.makedirs(o)
                 for i, k in enumerate(keep): shutil.copy(os.path.join(d, "f%02d.png" % k), os.path.join(o, "f%02d.png" % i))
                 facings[f] = dict(dir="%s/%s/%s" % (cat, n, f), frames=len(keep), hold=hold, contact=None if lp or cat.startswith("gk_") or cat in ("idle", "stance", "celebrate") else contact(kps, keep, cat), anchor=anchor(kps))
-            if role == "player" and cat not in ASYM:
+            eight = role == "player" or cat in getattr(mv, "GAITS_K", ())      # keeper walk/run: all 8 facings like a player's gait
+            if eight and cat not in ASYM:
                 for f, g in FLIP.items():
                     if g in facings and f not in facings:
                         o = os.path.join(dst, cat, n, f); os.makedirs(o); s = facings[g]
                         for i in range(s["frames"]): ImageOps.mirror(Image.open(os.path.join(dst, cat, n, g, "f%02d.png" % i))).save(os.path.join(o, "f%02d.png" % i))
                         facings[f] = dict(s, dir="%s/%s/%s" % (cat, n, f), mirror_of=g, anchor=[256 - s["anchor"][0], s["anchor"][1]])
-            if role == "player":
+            if eight:
                 for f in ("east", "west", "north", "south", "north-east", "north-west", "south-east", "south-west"):
                     k = "%s/%s/%s" % (cat, n, f)
                     if f not in facings and k + " (failed the test)" not in missing: missing.append(k)
@@ -101,7 +102,7 @@ def main(nat):
                     g = min(have, key=lambda h: (min(abs(ANG[h] - ANG[f]), 360 - abs(ANG[h] - ANG[f])), "mirror_of" in have[h]))
                     facings[f] = dict(have[g], borrowed_from=g)
             out.append(dict(id="%s_%s" % (cat, n), cat=cat, label=label, role=role, loop=lp, dt=dt, facings=facings))
-            if role == "keeper":                                                # the flipped dive, offered as a take of the other side
+            if role == "keeper" and not eight:                                  # the flipped dive, offered as a take of the other side
                 other = cat[:-5] + "_right" if cat.endswith("_left") else cat[:-6] + "_left" if cat.endswith("_right") else cat
                 g, s = native, facings[native]; f = FLIP.get(g, g); o = os.path.join(dst, cat, n + "_flip", f); os.makedirs(o)
                 for i in range(s["frames"]): ImageOps.mirror(Image.open(os.path.join(dst, cat, n, g, "f%02d.png" % i))).save(os.path.join(o, "f%02d.png" % i))

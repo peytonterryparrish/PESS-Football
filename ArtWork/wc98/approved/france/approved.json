@@ -8131,6 +8131,203 @@
    }
   },
   {
+   "id": "gk_run_00",
+   "cat": "gk_run",
+   "label": "Keeper run",
+   "role": "keeper",
+   "loop": true,
+   "dt": 0.07,
+   "facings": {
+    "east": {
+     "dir": "gk_run/00/east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      137,
+      237
+     ]
+    },
+    "north": {
+     "dir": "gk_run/00/north",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      128,
+      221
+     ]
+    },
+    "south": {
+     "dir": "gk_run/00/south",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      128,
+      238
+     ]
+    },
+    "north-east": {
+     "dir": "gk_run/00/north-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      129,
+      225
+     ]
+    },
+    "south-east": {
+     "dir": "gk_run/00/south-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      135,
+      238
+     ]
+    },
+    "west": {
+     "dir": "gk_run/00/west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      119,
+      237
+     ],
+     "mirror_of": "east"
+    },
+    "north-west": {
+     "dir": "gk_run/00/north-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      127,
+      225
+     ],
+     "mirror_of": "north-east"
+    },
+    "south-west": {
+     "dir": "gk_run/00/south-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      121,
+      238
+     ],
+     "mirror_of": "south-east"
+    }
+   }
+  },
+  {
    "id": "gk_set_02",
    "cat": "gk_set",
    "label": "Keeper set position",
@@ -9135,6 +9332,202 @@
       137,
       238
      ]
+    }
+   }
+  },
+  {
+   "id": "gk_walk_01",
+   "cat": "gk_walk",
+   "label": "Keeper walk",
+   "role": "keeper",
+   "loop": true,
+   "dt": 0.1,
+   "facings": {
+    "east": {
+     "dir": "gk_walk/01/east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      132,
+      237
+     ]
+    },
+    "north": {
+     "dir": "gk_walk/01/north",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      128,
+      232
+     ]
+    },
+    "south": {
+     "dir": "gk_walk/01/south",
+     "frames": 11,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      2.0
+     ],
+     "contact": null,
+     "anchor": [
+      128,
+      238
+     ]
+    },
+    "north-east": {
+     "dir": "gk_walk/01/north-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      124,
+      231
+     ]
+    },
+    "south-east": {
+     "dir": "gk_walk/01/south-east",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      130,
+      238
+     ]
+    },
+    "west": {
+     "dir": "gk_walk/01/west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      124,
+      237
+     ],
+     "mirror_of": "east"
+    },
+    "north-west": {
+     "dir": "gk_walk/01/north-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      132,
+      231
+     ],
+     "mirror_of": "north-east"
+    },
+    "south-west": {
+     "dir": "gk_walk/01/south-west",
+     "frames": 12,
+     "hold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "contact": null,
+     "anchor": [
+      126,
+      238
+     ],
+     "mirror_of": "south-east"
     }
    }
   },

@@ -10,13 +10,13 @@
   "anims": 102
  },
  "keeper": {
-  "drawings": 1007,
+  "drawings": 1126,
   "atlas": [
    8192,
    1024
   ],
-  "used_h": 708,
-  "frames": 2362,
-  "anims": 161
+  "used_h": 788,
+  "frames": 2746,
+  "anims": 165
  }
 }

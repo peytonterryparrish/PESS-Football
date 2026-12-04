@@ -2739,5 +2739,59 @@
 "ok": true,
 "fade": 0,
 "bad": {}
+},
+"gk_walk/01/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_walk/01/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_walk/01/south": {
+"skip": [
+11
+],
+"ok": true,
+"fade": 0,
+"bad": {
+"ragged": [
+11
+]
+}
+},
+"gk_walk/01/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_run/00/north-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_run/00/north": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_run/00/south": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
+},
+"gk_run/00/south-east": {
+"skip": [],
+"ok": true,
+"fade": 0,
+"bad": {}
 }
 }

@@ -40,10 +40,12 @@ ACTIONS = {
                ("tackle", ["stand_tackle"]), ("block", ["stand_tackle"])],
     "keeper": [("gk_set", ["gk_set"]), ("gk_ready", ["gk_set"]), ("gk_getup", ["gk_getup"]), ("gk_high", ["gk_high_catch"]), ("gk_punch", ["gk_punch"]),
                ("gk_tip", ["gk_tip_over", "gk_fly_over"]), ("gk_parry", ["gk_parry_left", "gk_parry_right"]),
+               ("walk", ["gk_walk"]), ("run", ["gk_run"]),   # the owner's keeper walk and run (2026-12-03), in all 8 directions
                ("gk_dive_low", ["gk_short_left", "gk_short_right", "gk_low_left", "gk_low_right"]),
                ("gk_dive_high", ["gk_mid_left", "gk_mid_right", "gk_high_left", "gk_high_right", "gk_long_left", "gk_long_right", "gk_dramatic_left", "gk_dramatic_right"])],
 }
 DIVES = {"gk_dive_low", "gk_dive_high"}
+GAITS = {"walk", "run"}   # keeper actions drawn in all 8 directions (the rest are drawn facing the viewer)
 
 
 def load_png(rel):
@@ -148,7 +150,7 @@ def main():
                 facings = list(t["facings"].items())
                 # keeper takes are drawn facing the viewer: shown in the engine's front-on slot
                 gflip = False
-                if role == "keeper":
+                if role == "keeper" and act not in GAITS:
                     f, v = facings[0]
                     src = src_of(t, v)
                     if act in DIVES:
