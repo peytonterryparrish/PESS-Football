@@ -93,6 +93,19 @@ void UPFFlow::CBg(UCanvas* C, const FString& Scene, float Scrim)
 		for (float Y = FMath::Fmod(OY, St); Y < C->ClipY; Y += St) Box(C, 0, FMath::RoundToFloat(Y), C->ClipX, FMath::Max(1.f, 2 * MU), PFHex(0x1F3FB8, 0.20f));
 		return;
 	}
+	if (Scene.StartsWith(TEXT("ui2/")))
+	{
+		// v0.17 -pfui2: the owner's 1998 backgrounds at their own 640x360 pixels, whole pixels on screen (x3 at 1080p, x4 at 1440p)
+		Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x050A1E));
+		if (UTexture2D* T = GetTex(FString::Printf(TEXT("GameData/UI/c98/ui2/bg/%s.png#n"), *Scene.Mid(4))))
+		{
+			const float K = FMath::Max(C->ClipX / T->GetSizeX(), C->ClipY / T->GetSizeY());   // fills the screen; whole pixels on 16:9
+			const float W = T->GetSizeX() * K, H = T->GetSizeY() * K;
+			TexUV(C, T, FMath::RoundToFloat((C->ClipX - W) * 0.5f), FMath::RoundToFloat((C->ClipY - H) * 0.5f), W, H, 0, 0, T->GetSizeX(), T->GetSizeY(), FLinearColor::White);
+		}
+		if (Scrim > 0.f) Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x050A1E, Scrim));
+		return;
+	}
 	if (Scene == TEXT("album"))
 	{
 		Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x0A1230)); CNine(C, TEXT("paper"), 36, 112, 1848, 896);

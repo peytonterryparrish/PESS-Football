@@ -1,0 +1,124 @@
+// v0.17 APPROVAL CANDIDATE, drawn only with -pfui2 (off by default: without it every screen is as before).
+// The owner's second 1998 drop (ArtSource/Owner_1998_2nd), cut by Tools/ui2/build_ui2.py into GameData/UI/c98/ui2:
+// backgrounds at their true 640x360 pixel grid, each nation's 2D kit (shirt, shorts, socks; the sheets' tournament text and
+// emblem left behind), the crests, two 1998-style balls and the pack's frame plates. Everything is drawn with hard pixels:
+// pictures are taken to their exact size on screen, nearest pixel, once, and kept.
+#include "PFFlow.h"
+#include "PFCore.h"
+#include "PFWorld.h"
+#include "PFNation.h"
+#include "Engine/Canvas.h"
+#include "Engine/Texture2D.h"
+#include "Misc/CommandLine.h"
+
+#define UI2P(N) TEXT("GameData/UI/c98/ui2/" N)
+
+bool UPFFlow::UI2()
+{
+	static const bool bOn = FParse::Param(FCommandLine::Get(), TEXT("pfui2"));
+	return bOn;
+}
+
+UTexture2D* UPFFlow::NearestAt(const FString& Path, int32 W, int32 H)
+{
+	W = FMath::Clamp(W, 1, 4096); H = FMath::Clamp(H, 1, 4096);
+	const FString Key = FString::Printf(TEXT("ui2near/%s/%dx%d"), *Path, W, H);
+	if (!HasTex(Key))
+	{
+		TArray<uint8> Raw, Lo; int32 Rw = 0, Rh = 0; UTexture2D* Made = nullptr;
+		if (PF::LoadPngRaw(Path, Raw, Rw, Rh) && Rw > 0 && Rh > 0)
+		{
+			Lo.SetNumUninitialized(W * H * 4);
+			for (int32 y = 0; y < H; ++y)
+			{
+				const int32 Sy = FMath::Min(Rh - 1, int32((y + 0.5f) * Rh / H));
+				for (int32 x = 0; x < W; ++x)
+				{
+					const int32 Sx = FMath::Min(Rw - 1, int32((x + 0.5f) * Rw / W));
+					FMemory::Memcpy(&Lo[(y * W + x) * 4], &Raw[(Sy * Rw + Sx) * 4], 4);
+				}
+			}
+			Made = PF::MakeTexture(Lo, W, H, true, false, false);
+		}
+		PutTex(Key, Made);
+	}
+	return GetTex(Key);
+}
+
+// the nations whose sheet is in: their first kit as the sheet shows it (an edited kit, or the second kit, keeps CKitPic)
+static const TMap<FString, FPFKit>& MockKits()
+{
+	static TMap<FString, FPFKit> M; static bool bRead = false;
+	if (bRead) return M;
+	bRead = true;
+	if (TSharedPtr<FJsonObject> J = PF::LoadJson(UI2P("ui2.json")))
+	{
+		const TSharedPtr<FJsonObject>* K = nullptr;
+		if (J->TryGetObjectField(TEXT("kits"), K))
+			for (const auto& KV : (*K)->Values)
+			{
+				const TSharedPtr<FJsonObject> O = KV.Value->AsObject(); if (!O.IsValid()) continue;
+				FPFKit Kt; Kt.Shirt = PFWorld::Hex(O->GetStringField(TEXT("shirt"))); Kt.Trim = PFWorld::Hex(O->GetStringField(TEXT("trim")));
+				Kt.Shorts = PFWorld::Hex(O->GetStringField(TEXT("shorts"))); Kt.Socks = PFWorld::Hex(O->GetStringField(TEXT("socks")));
+				M.Add(FString(*KV.Key), Kt);
+			}
+	}
+	return M;
+}
+
+static bool SameKit(const FPFKit& A, const FPFKit& B)
+{
+	auto Eq = [](const FLinearColor& P, const FLinearColor& Q) { return FMath::Abs(P.R - Q.R) + FMath::Abs(P.G - Q.G) + FMath::Abs(P.B - Q.B) < 4.f / 255.f; };
+	return Eq(A.Shirt, B.Shirt) && Eq(A.Trim, B.Trim) && Eq(A.Shorts, B.Shorts) && Eq(A.Socks, B.Socks);
+}
+
+bool UPFFlow::CKitMock(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A, int32 Frame)
+{
+	const FPFKit* Own = MockKits().Find(Nation);
+	if (!Own || !SameKit(*Own, K)) return false;
+	const FString P = FString::Printf(TEXT("GameData/UI/c98/ui2/kit/%s.png"), *Nation);
+	UTexture2D* Src = GetTex(P + TEXT("#n")); if (!Src) return false;
+	// the kit fills the box's height (inside the frame when framed), centred across it; the frame hugs the kit
+	const float BoxW = H * 264.f / 314.f, Pad = Frame ? 26.f : 0.f, Hh = FMath::Max(10.f, H - 2.f * Pad), Ww = Hh * Src->GetSizeX() / float(Src->GetSizeY());
+	if (Frame)
+	{
+		const float Fx = X + BoxW * 0.5f - Ww * 0.5f - Pad, Fw = Ww + 2.f * Pad;
+		DBox(C, Fx + 8, Y + 8, Fw - 16, H - 16, PFHex(0x050A1E, 0.6f * A));
+		CPlate(C, Frame == 2 ? TEXT("portrait_window_focused") : TEXT("portrait_window_default"), Fx, Y, Fw, H, A);
+	}
+	const int32 Hp = FMath::RoundToInt(Hh * MU), Wp = FMath::RoundToInt(Hp * Src->GetSizeX() / float(Src->GetSizeY()));
+	UTexture2D* T = NearestAt(P, Wp, Hp); if (!T) return false;
+	const FVector2D C0 = DP(X + BoxW * 0.5f, Y + Pad);
+	TexUV(C, T, FMath::RoundToFloat(C0.X - Wp * 0.5f), C0.Y, Wp, Hp, 0, 0, Wp, Hp, FLinearColor(1, 1, 1, A));
+	return true;
+}
+
+void UPFFlow::CKitArt(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A, int32 Frame)
+{
+	if (UI2() && CKitMock(C, Nation, K, X, Y, H, A, Frame)) return;
+	CKitPic(C, K, X, Y, H, A);
+}
+
+bool UPFFlow::CCrest(UCanvas* C, const FString& Nation, float X, float Y, float S, float A)
+{
+	const FString P = FString::Printf(TEXT("GameData/UI/c98/ui2/crest/%s.png"), *Nation);
+	UTexture2D* Src = GetTex(P + TEXT("#n")); if (!Src) return false;
+	const float K = FMath::Min(S / Src->GetSizeX(), S / Src->GetSizeY());
+	const int32 Wp = FMath::RoundToInt(Src->GetSizeX() * K * MU), Hp = FMath::RoundToInt(Src->GetSizeY() * K * MU);
+	UTexture2D* T = NearestAt(P, Wp, Hp); if (!T) return false;
+	const FVector2D C0 = DP(X + S * 0.5f, Y + S * 0.5f);
+	TexUV(C, T, FMath::RoundToFloat(C0.X - Wp * 0.5f), FMath::RoundToFloat(C0.Y - Hp * 0.5f), Wp, Hp, 0, 0, Wp, Hp, FLinearColor(1, 1, 1, A));
+	return true;
+}
+
+void UPFFlow::CBall2(UCanvas* C, bool bGold, float X, float Y, float S, FLinearColor Tint)
+{
+	const FString P = bGold ? FString(UI2P("ball/gold.png")) : FString(UI2P("ball/white.png"));
+	const int32 Sp = FMath::Max(4, FMath::RoundToInt(S * MU));
+	if (UTexture2D* T = NearestAt(P, Sp, Sp)) { const FVector2D P0 = DP(X, Y); TexUV(C, T, P0.X, P0.Y, Sp, Sp, 0, 0, Sp, Sp, Tint); }
+}
+
+void UPFFlow::CPlate(UCanvas* C, const TCHAR* Plate, float X, float Y, float W, float H, float A)
+{
+	DNine(C, FString::Printf(TEXT("GameData/UI/c98/ui2/frame/%s.png#n"), Plate), X, Y, W, H, 3.f, FLinearColor(1, 1, 1, A));
+}

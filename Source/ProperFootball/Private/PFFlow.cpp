@@ -1909,7 +1909,7 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		{
 			// v0.13: the gallery goes wild when the player has won, is calm otherwise
 			const FPFMatch& Mt = MatchActor->Match; const int32 Hm = Mt.Setup.Home.bHuman ? 0 : Mt.Setup.Away.bHuman ? 1 : -1;
-			CBg(C, Hm >= 0 && Mt.Score[Hm] > Mt.Score[1 - Hm] ? TEXT("2069") : TEXT("2041"), 0.35f); CHead(C, TEXT("FULL TIME"), TEXT("THE FINAL WHISTLE"), FString(), PlaceLine(Mt.Setup));
+			{ const bool bWon = Hm >= 0 && Mt.Score[Hm] > Mt.Score[1 - Hm]; CBg(C, bWon ? U2(TEXT("2069"), TEXT("ui2/26_tricolor_grandstand")) : U2(TEXT("2041"), TEXT("ui2/29_training_ground")), 0.35f); } CHead(C, TEXT("FULL TIME"), TEXT("THE FINAL WHISTLE"), FString(), PlaceLine(Mt.Setup));
 			DrawMatchStats(C, MatchActor->Match, TEXT("RESULT"), 1.f);
 			CHints(C, { TEXT("A:CONTINUE") });
 		}

@@ -166,6 +166,15 @@ public:
 	void CIcon(UCanvas* C, const TCHAR* Icon, float X, float Y, float W, float H, float A = 1.f);                          // an ic picture fitted into the box
 	void CBg(UCanvas* C, const FString& Scene, float Scrim = 0.f);    // a painted scene; "" = the workshop grid, "album" = the album desk
 	void CKitPic(UCanvas* C, const FPFKit& K, float X, float Y, float H, float A = 1.f);
+	// ---- v0.17 candidate, -pfui2 only (PFUI2.cpp): the owner's second 1998 drop, cut by Tools/ui2/build_ui2.py into GameData/UI/c98/ui2
+	static bool UI2();
+	FString U2(const TCHAR* Old, const TCHAR* New) const { return UI2() ? FString(New) : FString(Old); }   // a scene, the new one under -pfui2
+	UTexture2D* NearestAt(const FString& Path, int32 W, int32 H);     // a picture taken down (or up) to W x H screen pixels, nearest pixel
+	bool CKitMock(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A = 1.f, int32 Frame = 0);   // the nation's 2D kit (shirt, shorts, socks) in CKitPic's box; false: not this nation's own first kit. Frame 1 plain, 2 lit
+	void CKitArt(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A = 1.f, int32 Frame = 0);   // the mock-up under -pfui2, else CKitPic
+	bool CCrest(UCanvas* C, const FString& Nation, float X, float Y, float S, float A = 1.f);
+	void CBall2(UCanvas* C, bool bGold, float X, float Y, float S, FLinearColor Tint = FLinearColor::White);
+	void CPlate(UCanvas* C, const TCHAR* Plate, float X, float Y, float W, float H, float A = 1.f);   // a ui2 frame plate, 9-sliced at 3 units a pixel
 	void CShirtBack(UCanvas* C, const FPFKit& K, const FString& Name, int32 No, float X, float Y, float W);
 	void CMeter(UCanvas* C, float X, float Y, float W, float H, float F, uint32 Col);
 	void CTag(UCanvas* C, int32 Role, float X, float Y, float H);     // GK DF MF FW

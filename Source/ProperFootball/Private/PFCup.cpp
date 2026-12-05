@@ -263,7 +263,7 @@ void UPFCup::TickPens(float Dt, const FPFPadState& Pad)
 void UPFCup::DrawPens(UCanvas* C)
 {
 	UPFFlow* Fl = F(); const TArray<FPFClub>& N = PFWorld::Nations(); if (PA < 0) return;
-	Fl->CBg(C, TEXT("2008"), 0.25f); Fl->CHead(C, TEXT("PENALTIES"), TEXT("THE SHOOT-OUT"), RoundName(Round), FString::Printf(TEXT("%s %d - %d %s"), *Sh(PA), PenScore[0], PenScore[1], *Sh(PB)));
+	Fl->CBg(C, Fl->U2(TEXT("2008"), TEXT("ui2/02_floodlight_night")), 0.25f); Fl->CHead(C, TEXT("PENALTIES"), TEXT("THE SHOOT-OUT"), RoundName(Round), FString::Printf(TEXT("%s %d - %d %s"), *Sh(PA), PenScore[0], PenScore[1], *Sh(PB)));
 	const bool bYours = (Turn == 0) == bYouA; int32 Wa, Wb; const bool bOver = PensOver(Wa, Wb);
 	for (int32 t = 0; t < 2; ++t)
 	{
@@ -285,7 +285,7 @@ void UPFCup::DrawPens(UCanvas* C)
 	Fl->DTex(C, FString::Printf(TEXT("GameData/Nations/figures/%s_keeper.png"), *Kn.Id), Kx - 162, Gy + 34, 324, 300);
 	const bool bMiss = PenState && !bScored && KeeperSide != ShotSide;
 	const float Tx = Side(ShotSide), Ty = bMiss ? Gy - 70 : Gy + 110, Bx = FMath::Lerp(960.f, Tx, Fly), By = FMath::Lerp(Gy + Gh + 100, Ty, Fly), Bs = FMath::Lerp(78.f, 44.f, Fly);
-	Fl->DTex(C, TEXT("GameData/UI/c98/px/ball.png"), Bx - Bs * 0.5f, By - Bs * 0.5f, Bs, Bs);
+	if (Fl->UI2()) Fl->CBall2(C, false, Bx - Bs * 0.5f, By - Bs * 0.5f, Bs); else Fl->DTex(C, TEXT("GameData/UI/c98/px/ball.png"), Bx - Bs * 0.5f, By - Bs * 0.5f, Bs, Bs);
 	if (PenState == 0)
 	{
 		const int32 Sd = bYours ? Aim : Dive; for (int32 s = 0; s < 3; ++s) { if (s == Sd) Fl->CNine(C, TEXT("sel"), Side(s) - 110, Gy + 14, 220, Gh - 28, 0.7f + 0.3f * FMath::Sin(Fl->Time * 8.f)); }
@@ -319,7 +319,7 @@ void UPFCup::Draw(UCanvas* C)
 			// Cup competition where you can make currency to open sticker packs")
 			UPFNation* Na = UPFNation::Get(const_cast<UPFCup*>(this)); const bool bCan = You >= 0 && Round < 7 && !bYouOut;
 			const int32 Ki = Na ? Na->KitIndex() : 8;
-			Fl->CBg(C, TEXT("2008"), 0.35f); Fl->CHead(C, TEXT("INTERNATIONAL CUP"), TEXT("GROUPS, KNOCKOUTS, PRIZE MONEY"), Na ? FString::Printf(TEXT("%lld F"), Na->Francs) : FString(), bCan ? RoundName(Round) : FString());
+			Fl->CBg(C, Fl->U2(TEXT("2008"), TEXT("ui2/03_marseille_twilight")), 0.35f); Fl->CHead(C, TEXT("INTERNATIONAL CUP"), TEXT("GROUPS, KNOCKOUTS, PRIZE MONEY"), Na ? FString::Printf(TEXT("%lld F"), Na->Francs) : FString(), bCan ? RoundName(Round) : FString());
 			TArray<FPFMenuItem> I; I.SetNum(2); I[0].Label = TEXT("CONTINUE"); I[0].Icon = bCan ? RoundName(Round) + FString::Printf(TEXT(" - EARNED %lld F"), Earned) : FString(TEXT("NO CUP UNDER WAY")); I[0].bEnabled = bCan;
 			I[1].Label = TEXT("NEW CUP"); I[1].Icon = bCan ? TEXT("START AGAIN - THE OLD ONE IS LOST") : TEXT("32 SIDES, 8 GROUPS, THE KNOCKOUTS");
 			Fl->CMenu(C, I, Sel, 120, 300, 860, 140, 40);
@@ -331,7 +331,7 @@ void UPFCup::Draw(UCanvas* C)
 			Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("A:SELECT"), TEXT("B:MY NATION") });
 			break;
 		}
-		Fl->CBg(C, TEXT("2008"), 0.35f); Fl->CHead(C, TEXT("COUPE"), TEXT("THE TOURNAMENT"), Nm(You).ToUpper(), RoundName(Round));
+		Fl->CBg(C, Fl->U2(TEXT("2008"), TEXT("ui2/03_marseille_twilight")), 0.35f); Fl->CHead(C, TEXT("COUPE"), TEXT("THE TOURNAMENT"), Nm(You).ToUpper(), RoundName(Round));
 		TArray<FPFMenuItem> I; I.SetNum(2); I[0].Label = TEXT("CONTINUE"); I[0].Icon = RoundName(Round); I[1].Label = TEXT("NEW CUP"); I[1].Icon = TEXT("START AGAIN - THE OLD ONE IS LOST");
 		Fl->CMenu(C, I, Sel, 160, 360, 800, 140, 40);
 		Fl->CWin(C, 1120, 160, 660, 800, Nm(You), true); Fl->CFlag(C, N[You].Id, 1300, 230, 300, 200, true); Fl->CPart(C, TEXT("cup"), 1270, 440, 3.f);
@@ -339,12 +339,12 @@ void UPFCup::Draw(UCanvas* C)
 		break;
 	}
 	case EPFCupScreen::Pick:
-		Fl->CBg(C, TEXT("2003"), 0.55f); Fl->CHead(C, TEXT("CHOOSE YOUR NATION"), TEXT("COUPE - PICK YOUR NATION"), TEXT("32 NATIONS"), TEXT("8 GROUPS OF 4"));
+		Fl->CBg(C, Fl->U2(TEXT("2003"), TEXT("ui2/18_world_desk")), Fl->UI2() ? 0.3f : 0.55f); Fl->CHead(C, TEXT("CHOOSE YOUR NATION"), TEXT("COUPE - PICK YOUR NATION"), TEXT("32 NATIONS"), TEXT("8 GROUPS OF 4"));
 		Fl->CWin(C, 40, 146, 1350, 848); Fl->CNationGrid(C, Sel, -1, -1, 60, 170, 164, 200, [](int32) { return -1.f; }); Fl->CTeamCard(C, N[FMath::Clamp(Sel, 0, 31)], TEXT("YOUR NATION"), 1420, 146, 440, 848, true, false);
 		Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("A:START THE CUP"), TEXT("X:RANDOM"), TEXT("B:BACK") });
 		break;
 	case EPFCupScreen::Groups:
-		Fl->CBg(C, TEXT("2039"), 0.6f); Fl->CHead(C, TEXT("GROUPS"), TEXT("THE GROUP STAGE"), RoundName(FMath::Min(Round, 2)), NextLine());
+		Fl->CBg(C, Fl->U2(TEXT("2039"), TEXT("ui2/25_france_relief")), Fl->UI2() ? 0.42f : 0.6f); Fl->CHead(C, TEXT("GROUPS"), TEXT("THE GROUP STAGE"), RoundName(FMath::Min(Round, 2)), NextLine());
 		for (int32 g = 0; g < 8; ++g)
 		{
 			const float X = 48 + (g % 4) * 462, Y0 = 136 + (g / 4) * 430; const bool bMine = You / 4 == g; Fl->CWin(C, X, Y0, 438, 396, FString::Printf(TEXT("GROUP %c"), TEXT('A') + g), bMine);
@@ -367,7 +367,7 @@ void UPFCup::Draw(UCanvas* C)
 		break;
 	case EPFCupScreen::Bracket:
 	{
-		Fl->CBg(C, TEXT("2041"), 0.68f); Fl->CHead(C, RoundName(Round), TEXT("THE KNOCKOUT ROUNDS"), Champion() >= 0 ? Nm(Champion()).ToUpper() : FString(), NextLine());
+		Fl->CBg(C, Fl->U2(TEXT("2041"), TEXT("ui2/02_floodlight_night")), Fl->UI2() ? 0.5f : 0.68f); Fl->CHead(C, RoundName(Round), TEXT("THE KNOCKOUT ROUNDS"), Champion() >= 0 ? Nm(Champion()).ToUpper() : FString(), NextLine());
 		static const float Xl[4] = { 40, 330, 620, 0 }; const float Bw = 270, Bh = 92;
 		auto Cell = [&](int32 R, int32 i, float X, float Yc)
 		{
