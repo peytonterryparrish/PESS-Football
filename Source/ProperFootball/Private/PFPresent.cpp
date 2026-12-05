@@ -1129,6 +1129,8 @@ FName FPFMatch::ChooseKickAnim(const FPFPlayer& Pl) const
 	const FVector2D To = Pl.KickTarget >= 0 && P.IsValidIndex(Pl.KickTarget) ? P[Pl.KickTarget].Pos : Pl.KickAim;
 	const float Dist = FVector2D::Distance(To, Pl.Pos);
 	// v0.14.1 (owner: lean forward, strike, a little hop): a hard shot is struck with the hop takes
+	// v0.16: the pad's finesse shot is a side-foot curler: the inside-foot pass takes (the power shot is the hop take above)
+	if (Pl.Clip == TEXT("shot") && Pl.Index == Human && !Setup.bWatchOnly && PadShotType == PS_Finesse && !FParse::Param(FCommandLine::Get(), TEXT("pfoldshot"))) return TEXT("pass");
 	if (Pl.Clip == TEXT("shot")) return Pl.KickPower >= 0.78f ? TEXT("shot_hard") : TEXT("-");
 	if (Pl.Clip == TEXT("pass"))
 	{

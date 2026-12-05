@@ -874,6 +874,8 @@ void UPFFlow::RunMatchTest(int32 N)
 			UE_LOG(LogPF, Display, TEXT("PFATTACK sim ball: in possession it is at %+.1f m on average, %.0f%% of the time in the final third, %.1f entries into it a match, %.2f shots an entry"),
 				Ak[18] / 100.f / Tk, 100.f * Ak[19] / Tk, Ak[20] / Nn, Ak[20] ? float(Dg[0]) / Ak[20] : 0.f);
 		}
+		UE_LOG(LogPF, Display, TEXT("PFSIM v0.16 goals from shots %lld: the contest beat the keeper in %lld (of %lld shots it gave), off a rebound %lld (of %lld rebound shots), mean distance %.1f m; of the rest the keeper was diving in %lld, over 4 m out of his goal in %lld"),
+			Dg[69], Dg[64], Dg[68], Dg[66], Dg[65], Dg[69] ? Dg[67] / 10.f / Dg[69] : 0.f, Dg[70], Dg[71]);
 		UE_LOG(LogPF, Display, TEXT("PFSIM acts per match: punches %.2f, smothers %.2f, volleys %.2f, overhead kicks %.2f, diving headers %.2f, tip-overs %.2f, standing parries %.2f"),
 			Dg[56] / Nn, Dg[57] / Nn, Dg[58] / Nn, Dg[59] / Nn, Dg[60] / Nn, Dg[61] / Nn, Dg[62] / Nn);
 		UE_LOG(LogPF, Display, TEXT("PFSIM presser: ticks %lld, avg dist to ball %.2f m, in reach %.1f%%, avg speed %.2f"), Dg[12], Dg[12] ? Dg[13] / 100.f / Dg[12] : 0.f, Dg[12] ? 100.f * Dg[14] / Dg[12] : 0.f, Dg[12] ? Dg[15] / 100.f / Dg[12] : 0.f);

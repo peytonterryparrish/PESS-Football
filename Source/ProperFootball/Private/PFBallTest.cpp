@@ -267,6 +267,7 @@ void FPFMatch::RoundTests(const FString& Which)
 					{   // the team-mate's pass to him
 						Ball.Owner = Mate; Ball.Pos = FVector(P[Mate].Pos + P[Mate].Facing * 0.5f, 0.11f); PendPassCharge = -1.f;
 						Kick(P[Mate], EPFKick::Pass, P[Att].Pos, 0.6f, Att);
+						OffsideMask = 0; OffsideTeam = -1;   // the test's lone defender is parked upfield: he is not offside
 						Human = Att;
 					}
 					else
@@ -317,11 +318,13 @@ void FPFMatch::RoundTests(const FString& Which)
 		float Rate9560 = 0.f, Rate9590 = 0.f;
 		for (const FPair& Pr : Pairs)
 		{
-			int32 N = 0, Goals = 0, OnT = 0; double SumBeat = 0; int32 ZoneN[4] = {}, ZoneG[4] = {};
+			int32 N = 0, Goals = 0, OnT = 0; double SumBeat = 0; int32 ZoneN[4] = {}, ZoneG[4] = {}, ZoneOn[4] = {};
 			for (int32 n = 0; n < 200; ++n)
 			{
 				Clear(true); Rate(Att, Pr.S); Rate(GK1, Pr.K);
-				P[Att].Pos = FVector2D(HalfLen - 16.f, TR.Range(-5.f, 5.f)); P[Att].Facing = FVector2D(1, 0); P[Att].Vel = FVector2D(5.f, 0.f);
+				// clean through on goal 13-16 m out (the same spot whatever his pace: a quicker man is not tested closer in)
+				const float Dg = TR.Range(13.f, 16.f), Yg = TR.Range(-5.f, 5.f);
+				P[Att].Pos = FVector2D(HalfLen - FMath::Sqrt(FMath::Max(1.f, Dg * Dg - Yg * Yg)), Yg); P[Att].Facing = FVector2D(1, 0); P[Att].Vel = FVector2D(2.f, 0.f);
 				Ball.Owner = Att; Ball.LastTouch = Att; Ball.LastTeam = 0; Ball.Pos = FVector(P[Att].Pos + FVector2D(0.5f, 0.f), 0.11f);
 				P[GK1].Pos = FVector2D(HalfLen - 1.f, P[Att].Pos.Y * 0.2f);
 				const int32 Zone = n % 4;   // 0 the post above, 1 the post below, 2 the middle, 3 let go (auto)
@@ -330,22 +333,21 @@ void FPFMatch::RoundTests(const FString& Which)
 				Run(4.f, [&](float T)
 				{
 					FPFPadInput In; ++k;
-					const float Td = 0.8f + 0.15f * (n % 3);   // he runs in, then shoots
-					if (T < Td) { In.Move = StickFor(FVector2D(1, 0)); return In; }
-					if (Shot < 0) { Shot = k; In.bShootPressed = true; In.bShootHeld = true; In.Move = StickFor(FVector2D(1, 0)); return In; }
-					if (k - Shot < 38) { In.bShootHeld = true; In.Move = StickFor(FVector2D(1, 0)); return In; }   // 0.32 s: a clean strike
+					if (T < 0.05f) { In.Move = StickFor(FVector2D(1, 0)); return In; }
+					if (Shot < 0) { Shot = k; In.bShootPressed = true; In.bShootHeld = true; return In; }
+					if (k - Shot < 38) { In.bShootHeld = true; return In; }   // 0.32 s: a clean strike
 					if (k - Shot == 38) { In.bShootReleased = true; In.Move = Zone == 3 ? FVector2D::ZeroVector : StickFor(SafeN(ZDir)); }
 					return In;
 				}, [&]() { return Phase == EPFPhase::Goal || Phase == EPFPhase::Out || (Shot >= 0 && k - Shot > 38 + 300) || KeeperHolding() || (Ball.Owner >= 0 && Ball.Owner != Att); });
 				++N; ZoneN[Zone]++;
-				if (LastBeatP > 0.f) { ++OnT; SumBeat += LastBeatP; }
+				if (LastBeatP > 0.f) { ++OnT; SumBeat += LastBeatP; ZoneOn[Zone]++; }
 				if (Score[0] > G0) { ++Goals; ZoneG[Zone]++; }
 			}
 			const float R = float(Goals) / FMath::Max(1, N);
 			if (Pr.S == 95 && Pr.K == 60) Rate9560 = R;
 			if (Pr.S == 95 && Pr.K == 90) Rate9590 = R;
-			UE_LOG(LogPF, Display, TEXT("PFONEVONE shooter %d v keeper %d: %d goals in %d 1v1s from 13-16 m (%.0f%%), on target %d (%.0f%%), mean beat chance %.0f%% | post up %d/%d, post down %d/%d, middle %d/%d, auto %d/%d"),
-				Pr.S, Pr.K, Goals, N, 100.f * R, OnT, 100.f * OnT / FMath::Max(1, N), OnT ? 100. * SumBeat / OnT : 0., ZoneG[0], ZoneN[0], ZoneG[1], ZoneN[1], ZoneG[2], ZoneN[2], ZoneG[3], ZoneN[3]);
+			UE_LOG(LogPF, Display, TEXT("PFONEVONE shooter %d v keeper %d: %d goals in %d 1v1s from 13-16 m (%.0f%%), on target %d (%.0f%%), mean beat chance %.0f%% | goals (on target) of tries: post up %d (%d)/%d, post down %d (%d)/%d, middle %d (%d)/%d, auto %d (%d)/%d"),
+				Pr.S, Pr.K, Goals, N, 100.f * R, OnT, 100.f * OnT / FMath::Max(1, N), OnT ? 100. * SumBeat / OnT : 0., ZoneG[0], ZoneOn[0], ZoneN[0], ZoneG[1], ZoneOn[1], ZoneN[1], ZoneG[2], ZoneOn[2], ZoneN[2], ZoneG[3], ZoneOn[3], ZoneN[3]);
 			Phase = EPFPhase::Play;
 		}
 		Check(Rate9560 > 0.6f && Rate9560 > Rate9590 + 0.2f, FString::Printf(TEXT("a 95 shooter scores %.0f%% of 1v1s against a 60 keeper, %.0f%% against a 90"), Rate9560 * 100.f, Rate9590 * 100.f));

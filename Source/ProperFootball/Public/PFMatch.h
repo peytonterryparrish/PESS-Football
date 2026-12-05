@@ -346,7 +346,7 @@ public:
 	static bool bCamLock;
 	static float CamDead;   // v0.11.3: the camera's dead zone, a fraction of the half screen
 	// test diagnostics: 0 shots, 1 shot dist sum (dm), 2 saves (dive+standing), 3 AI tackles tried, 4 won, 5 slides, 6 lost on cut, 7 passes, 8 intercept/loose pickups, 9 shots inside 12 m
-	static int64 Diag[64];   // (v0.10 bug pass: 48 own goals, 49 goals last touched by a keeper - they used to be added into 6 and 7 as x1000 / x100000, which made the per-match "lost on cut" and "passes" read 150 and 725)
+	static int64 Diag[72];   // (v0.10 bug pass: 48 own goals, 49 goals last touched by a keeper - they used to be added into 6 and 7 as x1000 / x100000, which made the per-match "lost on cut" and "passes" read 150 and 725)
 	// v0.10 attack stats (sim): 0 possession ticks, 1 sum of the side's mean line height (cm, + = toward their goal), 2 sum of
 	// width (cm), 3 runs seen (off-ball forward sprints near their line), 4 completed passes, 5 completed passes to a man on
 	// a run, 6 passes received beyond the defence's line, 7 crosses, 8 crosses won by the crossing side, 9 sum of the
@@ -412,10 +412,12 @@ public:
 	float PadShotCurl = 0.f;          // a finesse shot's bend (m/s2, + = left of its line)
 	int8 PadBeats = -1;               // the contest's roll for the shot being struck: 1 beats the keeper, 0 he can save it, -1 none
 	float PendShotCurl = 0.f;         // Kick: the bend handed to the ball after the common tail
-	static inline float AIBeatK = 1.f;   // sim tuning: the AI's contest scaled (-pfaibeat=)
+	bool ShotRebound = false; float ShotFromD = 0.f;   // sim: the last shot came off a save or a block; from how far
+	static inline float AIBeatK = 0.15f;   // the AI's contest scaled: AI v AI 3.9 goals a match at 0.15 (3.3 before v0.16), 4.3 at 0.35 (-pfaibeat=)
+	static inline float AIRateW = 0.7f;  // ... and how much the shooter-v-keeper rating gap counts in it (-pfairatew=; the pad's: 1.1)
 	float LastBeatP = -1.f;           // tests: the chance the last shot was given of beating the keeper
 	int32 LastShotZone = 2;           // tests: -1 / +1 a post (world y), 0 the middle, 2 auto
-	static float ShotBeatP(float Sq, float Kq, float Pf, float Pace, float Q, float Dist);   // the shooter-v-keeper contest
+	static float ShotBeatP(float Sq, float Kq, float Pf, float Pace, float Q, float Dist, float W = 1.10f);   // the shooter-v-keeper contest
 	float KeeperQ(int32 ShooterTeam) const;                                                  // the keeper he faces, 0..1
 	void PadShoot(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir, FVector2D AimDir, bool bFirstTime);
 	// ---- v0.16 anticipation (owner: "on rebounds, allow us to strike the ball before the ball gets to us ... charge up,
@@ -424,6 +426,8 @@ public:
 	TArray<FVector> PathPos;          // the loose ball's predicted positions every PathDt (BallPhysics' own free flight)
 	static constexpr float PathDt = 1.f / 30.f;
 	void PredictBall();
+	FVector BodyDeflect(const FVector& V, FVector2D Body);         // a shot glancing off a body (readable, not a random fan)
+	FVector KeeperSpill(const FVector& V, const FPFPlayer& K);     // a spilled shot: back out, away from the middle of his goal
 	bool InterceptFor(const FPFPlayer& Pl, FVector2D& OutAt, float& OutT, float React = 0.12f, float MaxZ = 1.05f) const;
 	bool PadAnticipates(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const;
 	uint8 ShotKindLive = 0;           // HUD: the shot B would strike now (0 shot, 2 finesse, 3 chip; a full bar reads POWER)
@@ -438,6 +442,12 @@ public:
 	FVector2D SeenBall(const FPFPlayer& Def, float Lead) const;
 	static float DribbleSkill(const FPFStats& S);
 	static float DefendSkill(const FPFStats& S);
+	static float ClassGap(const FPFStats& Atk, const FPFStats& Def);   // the class gap on the ball, small gaps left out
+	static inline float ReadDead = 0.15f;      // the class gap that does not count (-pfreaddead=)
+	static inline float ReadLagK = 0.6f;       // the read lag per unit of gap past it (-pfreadlag=)
+	static inline float ReadTackleK = 1.2f;    // the tackle and nick odds per unit of gap past it (-pfreadtackle=)
+	static inline float AIDuelK = 0.35f;       // the share of it between two AI men (-pfaiduel=)
+	float DuelK(const FPFPlayer& Carrier) const;
 	// ---- v0.16 the goal (owner: "I want to see the ball in the net for at least 2 seconds before cutting away")
 	static constexpr float GoalNetHold = 2.4f;
 	float GoalHoldLogged = -1.f;
