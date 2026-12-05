@@ -59,6 +59,7 @@ struct FPFSpriteSet
 	bool bTakes = false;          // v0.14.1 (W98A): every action's "_NN" takes are its variety, even beside a plain name
 	bool bRects = false;          // v0.14.1 (W98A): frames are rectangles placed from the feet (FPFFrame::bRect)
 	TArray<uint8> Raw; int32 RawW = 0, RawH = 0;   // v0.10.3: officials keep their decoded atlas (the referee's change kit)
+	UTexture2D* Looks = nullptr;  // v0.17 looks (-pflooks only): the atlas's look map, mipped as the atlas (rooted, shared by every set of the role)
 	TMap<FName, FPFFrame> Frames; // "dir/pose"
 	TSet<FName> Poses;
 	TMap<FName, FVector2D> Hands; // v0.8: "dir/pose" -> ball centre in cell pixels for ball-in-hands frames (<id>_hands.json)
@@ -114,4 +115,18 @@ namespace PFKitParts
 	void RecolourStrip(uint8* Px, const uint8* Uv, int32 Num, const uint8* Strip);
 	// the Name & Kit picker: the man's kit, front and back side by side, in this kit (BGRA); false when the files are missing
 	bool KitModel(const FPFKit& K, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH);
+}
+
+// v0.17 looks (-pflooks; off until the owner approves it. Owner: "more skin tones and hairstyles"): each match player
+// with his own skin tone and hair colour, read off his own portrait (GameData/Sprites/W98A/looks.json,
+// Tools/coupe/looks.py), drawn by /Game/PF/M_PFSpriteLooks through the atlas's look map. Without the switch nothing of
+// it is read or made.
+namespace PFLooks
+{
+	bool On();
+	// his ramps for the material: Out[0..4] skin S0..S4, Out[5..9] hair H0..H4 (his colours, linear light); false if
+	// there is no look data. Portrait "<nation>_<place>" picks his own; any other (an edited picture) a squad mate's by name.
+	bool Ramps(const FString& Portrait, const FString& Nation, const FString& Name, FLinearColor Out[10], int32* OutSkin = nullptr, int32* OutHair = nullptr);
+	// the look map of a W98A role, made once (mips weighted by the atlas's alpha as PF::MakeTexture weights the atlas's)
+	UTexture2D* LookTexture(const FString& Role, const TArray<uint8>& AtlasBGRA, int32 W, int32 H, bool bMips);
 }

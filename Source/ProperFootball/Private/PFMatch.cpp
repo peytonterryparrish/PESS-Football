@@ -5092,6 +5092,37 @@ UMaterialInstanceDynamic* FPFMatch::MidFor(UMaterialInterface* M, int32 Set, con
 	return D;
 }
 
+// v0.17 looks (-pflooks; owner approval pending): a match player's own skin tone and hair colour, read off his portrait
+// (PFLooks, Tools/coupe/looks.py). The take is sampled from its atlas as the plain texture draw samples it, plus the
+// atlas's look map and his ramps (/Game/PF/M_PFSpriteLooks). One instance per man and set (a keeper has front and back).
+UMaterialInstanceDynamic* FPFMatch::LookMidFor(const FPFPlayer& Pl)
+{
+	if (!PFLooks::On() || !Sets.IsValidIndex(Pl.SpriteSet)) return nullptr;
+	const FPFSpriteSet& S = Sets[Pl.SpriteSet];
+	if (!S.Atlas || !S.Looks) return nullptr;
+	const uint64 Key = (uint64(Pl.SpriteSet) << 32) | uint64(0x10000 + Pl.Team * 0x100 + Pl.Index);   // MidFor's keys are 0..4
+	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	static UMaterialInterface* LooksMat = nullptr; static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		LooksMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFSpriteLooks.M_PFSpriteLooks"));
+		if (LooksMat) LooksMat->AddToRoot(); else UE_LOG(LogPF, Warning, TEXT("PF looks: no /Game/PF/M_PFSpriteLooks (Tools/ue/make_looks_material.py)"));
+	}
+	FLinearColor R[10];
+	FString Nation, Kind; S.Id.Mid(4).Split(TEXT("_"), &Nation, &Kind, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	int32 Sk = -1, Hr = -1;
+	if (!LooksMat || !PFLooks::Ramps(Pl.Setup.Portrait, Nation, Pl.Setup.Name, R, &Sk, &Hr)) { Mids.Add(Key, nullptr); return nullptr; }
+	UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(LooksMat, GetTransientPackage());
+	D->SetTextureParameterValue(TEXT("Atlas"), S.Atlas);
+	D->SetTextureParameterValue(TEXT("Look"), S.Looks);
+	static const TCHAR* Nm[10] = { TEXT("S0"), TEXT("S1"), TEXT("S2"), TEXT("S3"), TEXT("S4"), TEXT("H0"), TEXT("H1"), TEXT("H2"), TEXT("H3"), TEXT("H4") };
+	for (int32 i = 0; i < 10; ++i) D->SetVectorParameterValue(Nm[i], FLinearColor(R[i].R, R[i].G, R[i].B, 0.f));
+	UE_LOG(LogPF, Log, TEXT("PF looks: %s (%s, %s) skin %d hair %d"), *Pl.Setup.Name, *Pl.Setup.Portrait, *S.Id, Sk, Hr);
+	Mids.Add(Key, D);
+	return D;
+}
+
 void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 {
 	if (!C) return;
@@ -5613,8 +5644,11 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		// v0.12: the hi-res art carries its own colours (no kit keys) and its own mips, so it is drawn straight from the texture:
 		// the kit material samples it point by point and darkened it
 		const bool bArt = Set.Texels > 1.01f && Set.Atlas;
+		// v0.17 looks (-pflooks only): a match player's takes go through his own look instance (null without the switch)
+		UMaterialInstanceDynamic* LookMid = (bArt && It.Kind == 0 && PFLooks::On()) ? LookMidFor(Pl) : nullptr;
 		auto Tile = [&](const FVector2D& At, const FVector2D& A, const FVector2D& B)
 		{
+			if (LookMid) return FCanvasTileItem(At, LookMid->GetRenderProxy(), Size, A, B);
 			if (!bArt) return FCanvasTileItem(At, Mid->GetRenderProxy(), Size, A, B);
 			FCanvasTileItem I(At, Set.Atlas->GetResource(), Size, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; return I;
 		};
@@ -5626,6 +5660,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			FVector2D Off = Fr.Off; bool bFl = Fr.bFlip;
 			if (bMir) { Off.X = -(Off.X + Fr.Px.X); bFl = !bFl; }
 			if (bFl) Swap(A.X, B.X);
+			if (LookMid) return FCanvasTileItem(FVector2D(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS)), LookMid->GetRenderProxy(), Fr.Px * SpS, A, B);
 			FCanvasTileItem I(FVector2D(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS)), Set.Atlas->GetResource(), Fr.Px * SpS, A, B, FLinearColor::White);
 			I.BlendMode = SE_BLEND_Translucent; return I;
 		};

@@ -1,0 +1,29 @@
+{
+ "player": {
+  "look_on_kit": 0,
+  "look_on_boots": 0,
+  "look_on_gloves": 0,
+  "roundtrip_8bit": 0,
+  "changed_outside_look": 0,
+  "looks_checked": 4,
+  "look_px": 3537234
+ },
+ "keeper": {
+  "look_on_kit": 0,
+  "look_on_boots": 0,
+  "look_on_gloves": 0,
+  "roundtrip_8bit": 0,
+  "changed_outside_look": 0,
+  "looks_checked": 4,
+  "look_px": 519329
+ },
+ "keeper_back": {
+  "look_on_kit": 0,
+  "look_on_boots": 0,
+  "look_on_gloves": 0,
+  "roundtrip_8bit": 0,
+  "changed_outside_look": 0,
+  "looks_checked": 4,
+  "look_px": 251070
+ }
+}

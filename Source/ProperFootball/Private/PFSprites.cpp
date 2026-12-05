@@ -229,6 +229,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 	J->TryGetBoolField(TEXT("takes"), bTakes); J->TryGetBoolField(TEXT("rects"), bRects);
 	Atlas = PF::MakeTexture(Px, PxW, PxH, !bKitKeyed, Texels > 1.01f, Texels > 1.01f);
 	if (!Atlas) return false;
+	if (!TakeNation.IsEmpty() && PFLooks::On()) Looks = PFLooks::LookTexture(TakeRole, Px, PxW, PxH, Texels > 1.01f);   // v0.17 looks (-pflooks only)
 	const TSharedPtr<FJsonObject>& F = J->GetObjectField(TEXT("frames"));
 	for (const auto& KV : F->Values)
 	{
@@ -591,4 +592,145 @@ bool PFKitParts::KitModel(const FPFKit& K, TArray<uint8>& Out, int32& OutW, int3
 	Out = Img; OutW = W; OutH = H;
 	Recolour(Out.GetData(), Parts.GetData(), W * H, K, true);
 	return true;
+}
+
+// ------------------------------------------------------------------------------------------------ v0.17 looks (-pflooks)
+// Owner (v0.17 round): "more skin tones and hairstyles". Every man in a match is the one France-drawn figure; with -pflooks
+// each is drawn through M_PFSpriteLooks with his own ramps. The look map (Tools/coupe/looks.py, <role>_looks.png) marks his
+// skin (R) and hair (G) and their place in the drawing's own ramps (B, A); the ramps were measured on the owner's 1998
+// models, and which one a man wears is read off his portrait. Kit, boots, gloves, eyes and outlines are never in the map.
+bool PFLooks::On() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("pflooks")); return b; }
+
+namespace
+{
+	struct FLooksData
+	{
+		bool bOk = false;
+		FLinearColor FrSkin[5], FrHair[5];
+		TArray<TArray<FLinearColor>> Skins, Hairs;
+		TMap<FString, FIntVector> Players;   // skin, hair, style (0 as drawn, 1 shaved, 2 bald)
+		TArray<FString> Ids;   // sorted, for the name fallback
+	};
+	const FLooksData& LooksData()
+	{
+		static FLooksData D; static bool bTried = false;
+		if (bTried) return D;
+		bTried = true;
+		TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/Sprites/W98A/looks.json"));
+		if (!J.IsValid()) { UE_LOG(LogPF, Warning, TEXT("PF looks: no GameData/Sprites/W98A/looks.json")); return D; }
+		auto Stops = [](const TArray<TSharedPtr<FJsonValue>>& A, FLinearColor* Out)
+		{
+			for (int32 i = 0; i < 5 && i < A.Num(); ++i)
+			{
+				const TArray<TSharedPtr<FJsonValue>>& C = A[i]->AsArray();
+				Out[i] = FLinearColor::FromSRGBColor(FColor(uint8(C[0]->AsNumber()), uint8(C[1]->AsNumber()), uint8(C[2]->AsNumber())));
+			}
+		};
+		Stops(J->GetArrayField(TEXT("france_skin")), D.FrSkin); Stops(J->GetArrayField(TEXT("france_hair")), D.FrHair);
+		for (const TCHAR* F : { TEXT("skins"), TEXT("hairs") })
+			for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(F))
+			{
+				TArray<FLinearColor> R; R.SetNum(5); Stops(V->AsObject()->GetArrayField(TEXT("stops")), R.GetData());
+				(FCString::Strcmp(F, TEXT("skins")) == 0 ? D.Skins : D.Hairs).Add(R);
+			}
+		for (const auto& KV : J->GetObjectField(TEXT("players"))->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& A = KV.Value->AsArray();
+			if (A.Num() >= 2) { const FString Id(*KV.Key); D.Players.Add(Id, FIntVector(int32(A[0]->AsNumber()), int32(A[1]->AsNumber()), A.Num() > 2 ? int32(A[2]->AsNumber()) : 0)); D.Ids.Add(Id); }
+		}
+		D.Ids.Sort();
+		D.bOk = D.Skins.Num() > 0 && D.Hairs.Num() > 0;
+		UE_LOG(LogPF, Log, TEXT("PF looks: %d skin tones, %d hair colours, %d men"), D.Skins.Num(), D.Hairs.Num(), D.Players.Num());
+		return D;
+	}
+}
+
+bool PFLooks::Ramps(const FString& Portrait, const FString& Nation, const FString& Name, FLinearColor Out[10], int32* OutSkin, int32* OutHair)
+{
+	const FLooksData& D = LooksData();
+	if (!D.bOk) return false;
+	const FIntVector* L = D.Players.Find(Portrait);
+	if (!L)
+	{
+		// an edited picture (or none): a squad mate's look, picked by his name, so it stays his from match to match
+		const uint32 H = FCrc::StrCrc32(*Name);
+		TArray<const FString*> Mates;
+		for (const FString& Id : D.Ids) if (Id.StartsWith(Nation + TEXT("_"))) Mates.Add(&Id);
+		if (Mates.Num()) L = D.Players.Find(*Mates[H % Mates.Num()]);
+		else if (D.Ids.Num()) L = D.Players.Find(D.Ids[H % D.Ids.Num()]);
+	}
+	if (!L) return false;
+	const int32 S = FMath::Clamp(L->X, 0, D.Skins.Num() - 1), Hc = FMath::Clamp(L->Y, 0, D.Hairs.Num() - 1), St = L->Z;
+	// his skin ramp at a level (0..1), piecewise linear in linear light (looks.ramp_at)
+	auto SkinAt = [&D, S](float Lv) { const float X = FMath::Clamp(Lv, 0.f, 1.f) * 4.f; const int32 I = FMath::Min(int32(X), 3); return FMath::Lerp(D.Skins[S][I], D.Skins[S][I + 1], X - I); };
+	for (int32 i = 0; i < 5; ++i)
+	{
+		const float Lv = i * 0.25f;
+		// the hair's target (looks.hair_target): as drawn, or his scalp: shaved = his skin a shade down with a third of
+		// the hair colour for the stubble, bald = his skin alone
+		const FLinearColor Hair = St == 1 ? SkinAt(0.1f + 0.5f * Lv) * (0.65f * 0.85f) + D.Hairs[Hc][i] * 0.35f : St == 2 ? SkinAt(0.2f + 0.6f * Lv) : D.Hairs[Hc][i];
+		Out[i] = D.Skins[S][i]; Out[5 + i] = Hair;
+	}
+	if (OutSkin) *OutSkin = S;
+	if (OutHair) *OutHair = Hc;
+	return true;
+}
+
+UTexture2D* PFLooks::LookTexture(const FString& Role, const TArray<uint8>& AtlasBGRA, int32 Wd, int32 Ht, bool bMips)
+{
+	static TMap<FString, UTexture2D*> Made;
+	if (UTexture2D** Hit = Made.Find(Role)) return *Hit;
+	Made.Add(Role, nullptr);
+	TArray<uint8> L; int32 W = 0, H = 0;
+	if (!PF::LoadPngRaw(FString::Printf(TEXT("GameData/Sprites/W98A/%s_looks.png"), *Role), L, W, H) || W != Wd || H != Ht || AtlasBGRA.Num() < int64(W) * H * 4)
+	{
+		UE_LOG(LogPF, Warning, TEXT("PF looks: no GameData/Sprites/W98A/%s_looks.png of the atlas's size"), *Role);
+		return nullptr;
+	}
+	UTexture2D* T = UTexture2D::CreateTransient(W, H, PF_B8G8R8A8);
+	if (!T) return nullptr;
+	T->Filter = bMips ? TF_Trilinear : TF_Nearest; T->SRGB = false; T->NeverStream = true;
+	T->LODGroup = bMips ? TEXTUREGROUP_UI : TEXTUREGROUP_Pixels2D;   // as the atlas (PF::MakeTexture), so both pick the same mip
+	T->AddressX = TA_Clamp; T->AddressY = TA_Clamp;
+	FMemory::Memcpy(T->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE), L.GetData(), int64(W) * H * 4);
+	T->GetPlatformData()->Mips[0].BulkData.Unlock();
+	if (bMips)
+	{
+		// the atlas's mips are alpha-weighted (PF::MakeTexture); the look map's are weighted by the same alpha, so a filtered
+		// texel's weights and levels are those of the very texels its colour came from
+		TArray<uint8> Al; Al.SetNumUninitialized(int64(W) * H);
+		for (int64 i = 0; i < int64(W) * H; ++i) Al[i] = AtlasBGRA[i * 4 + 3];
+		while (W > 1 && H > 1 && T->GetPlatformData()->Mips.Num() < 7)
+		{
+			const int32 W2 = W / 2, H2 = H / 2;
+			TArray<uint8> O; O.SetNumUninitialized(int64(W2) * H2 * 4); TArray<uint8> A2; A2.SetNumUninitialized(int64(W2) * H2);
+			ParallelFor(H2, [&](int32 y)
+			{
+				for (int32 x = 0; x < W2; ++x)
+				{
+					int32 Sum[4] = { 0, 0, 0, 0 }, A = 0;
+					for (int32 k = 0; k < 4; ++k)
+					{
+						const int64 Si = int64(y * 2 + (k >> 1)) * W + x * 2 + (k & 1);
+						const int32 Aw = Al[Si]; A += Aw;
+						for (int32 c = 0; c < 4; ++c) Sum[c] += L[Si * 4 + c] * Aw;
+					}
+					uint8* D = &O[(int64(y) * W2 + x) * 4];
+					for (int32 c = 0; c < 4; ++c) D[c] = A > 0 ? uint8(Sum[c] / A) : L[(int64(y * 2) * W + x * 2) * 4 + c];
+					A2[int64(y) * W2 + x] = uint8(A / 4);
+				}
+			});
+			FTexture2DMipMap* M = new FTexture2DMipMap(W2, H2, 1);
+			T->GetPlatformData()->Mips.Add(M);
+			M->BulkData.Lock(LOCK_READ_WRITE);
+			FMemory::Memcpy(M->BulkData.Realloc(int64(W2) * H2 * 4), O.GetData(), int64(W2) * H2 * 4);
+			M->BulkData.Unlock();
+			L = MoveTemp(O); Al = MoveTemp(A2); W = W2; H = H2;
+		}
+	}
+	T->UpdateResource();
+	T->AddToRoot();
+	Made[Role] = T;
+	UE_LOG(LogPF, Log, TEXT("PF looks: %s look map %d x %d, %d mips"), *Role, Wd, Ht, T->GetPlatformData()->Mips.Num());
+	return T;
 }

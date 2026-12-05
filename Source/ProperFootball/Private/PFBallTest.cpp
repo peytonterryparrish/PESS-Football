@@ -486,6 +486,8 @@ void PFAnimTests()
 			Slowest = FMath::Max(Slowest, FPlatformTime::Seconds() - T0); ++Sets;
 			if (!bOk || !S.bTakes) { Check(false, FString::Printf(TEXT("%s %s loads the approved takes"), *Nt.Id, Kd)); continue; }
 			const bool bK = FCString::Strcmp(Kd, TEXT("keeper")) == 0;
+			// v0.17 looks: with -pflooks every set carries its role's look map (and without it none is made)
+			Check(PFLooks::On() ? S.Looks != nullptr : S.Looks == nullptr, FString::Printf(TEXT("%s %s: look map %s"), *Nt.Id, Kd, PFLooks::On() ? TEXT("made") : TEXT("not made")));
 			int32 Bad = 0;
 			for (const TCHAR* Ac : (bK ? TArrayView<const TCHAR*>(Keeper) : TArrayView<const TCHAR*>(Player)))
 			{
@@ -521,6 +523,30 @@ void PFAnimTests()
 			}
 		}
 	Check(FranceShirt != 0, TEXT("France's shirt texel was read"));
+	if (PFLooks::On())
+	{
+		// v0.17 looks: every nation's 22 men have a look read off their portrait, a side is not one look, and an edited
+		// picture still gets one (a squad mate's, by name)
+		int32 Men = 0, Flat = 0; TMap<int32, int32> SkinUse, HairUse;
+		for (const FPFClub& Nt : N)
+		{
+			TSet<int32> Seen;
+			for (int32 i = 1; i <= 22; ++i)
+			{
+				FLinearColor R[10]; int32 Sk = -1, Hr = -1;
+				const bool bOk = PFLooks::Ramps(FString::Printf(TEXT("%s_%d"), *Nt.Id, i), Nt.Id, TEXT("x"), R, &Sk, &Hr);
+				Check(bOk, FString::Printf(TEXT("%s_%d has a look"), *Nt.Id, i)); ++Men;
+				Seen.Add(Sk * 16 + Hr); ++SkinUse.FindOrAdd(Sk); ++HairUse.FindOrAdd(Hr);
+			}
+			if (Seen.Num() < 2) ++Flat;
+		}
+		FLinearColor R[10];
+		Check(PFLooks::Ramps(TEXT("D:/my_picture.png"), TEXT("brazil"), TEXT("Edited Man"), R), TEXT("an edited picture still has a look"));
+		Check(Flat == 0, FString::Printf(TEXT("%d nations with one look for all 22"), Flat));
+		FString U; for (const auto& KV : SkinUse) U += FString::Printf(TEXT("s%d=%d "), KV.Key, KV.Value);
+		for (const auto& KV : HairUse) U += FString::Printf(TEXT("h%d=%d "), KV.Key, KV.Value);
+		UE_LOG(LogPF, Display, TEXT("PFANIMTEST looks: %d men, %s"), Men, *U);
+	}
 	UE_LOG(LogPF, Display, TEXT("PFANIMTEST %d sets, %d takes checked, %d frames resolved; slowest set %.2f s"), Sets, Takes, Frames, Slowest);
 	UE_LOG(LogPF, Display, TEXT("PFANIMTEST self test: %d failed"), GBallFail);
 }
