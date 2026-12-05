@@ -142,6 +142,37 @@ bool FPFMatch::GKReel(float Dt)
 							else if (C == TEXT("gk_long")) { Z.Frac = 0.9f; Z.Z = 1.6f; }
 							else { Z.Frac = 1.f; Z.Z = 2.15f; }
 							Z.Note = FString::Printf(TEXT("%s (%s), %s dive, ball at %.2f m"), *Sv, *C, Z.Side > 0 ? TEXT("screen-left (as drawn)") : TEXT("screen-right (mirrored)"), Z.Z);
+								// v0.17 gkdive2 films: -pfgkreeldistinct keeps one take of each drawing (a _flip twin is the same frames),
+								// -pfgkreelboth films every dive to both sides (category <cat>_L / <cat>_R)
+								static const bool bDistinct = FParse::Param(FCommandLine::Get(), TEXT("pfgkreeldistinct")), bBoth = FParse::Param(FCommandLine::Get(), TEXT("pfgkreelboth"));
+								if (bDistinct)
+								{
+									bool bSame = false;
+									for (const FName& Ot : Tks)
+									{
+										if (Ot == Tk) break;
+										const FPFAnim* OA = S.Anims.Find(Ot);
+										if (!OA || OA->N != A->N) continue;
+										bool bAll = true;
+										for (int32 i = 0; i < A->N && bAll; ++i)
+										{
+											const FPFFrame& F1 = S.Get(EPFDir::S, FPFSpriteSet::AnimFrame(Tk, i)); const FPFFrame& F2 = S.Get(EPFDir::S, FPFSpriteSet::AnimFrame(Ot, i));
+											bAll = F1.UV0.Equals(F2.UV0) && F1.UV1.Equals(F2.UV1) && F1.bFlip == F2.bFlip;
+										}
+										if (bAll) { bSame = true; break; }
+									}
+									if (bSame) continue;
+								}
+								if (bBoth)
+								{
+									for (int32 Sd : { 1, -1 })
+									{
+										FReelScene Z2 = Z; Z2.Side = Sd; Z2.Cat = Z.Cat + (Sd > 0 ? TEXT("_L") : TEXT("_R"));
+										Z2.Note = FString::Printf(TEXT("%s (%s), %s dive, ball at %.2f m"), *Sv, *C, Sd > 0 ? TEXT("screen-left") : TEXT("screen-right"), Z.Z);
+										Scenes.Add(Z2);
+									}
+									continue;
+								}
 						}
 						else if (F == TEXT("gk_set")) { Z.Kind = EK::Set; Z.Cat = TEXT("set") + Bk; }
 						else if (F == TEXT("gk_ready")) { Z.Kind = EK::Ready; Z.Cat = TEXT("ready") + Bk; Z.Note += TEXT(" - the engine draws only gk_ready (its first take) for a keeper standing with the ball near; the others are swapped in"); }
@@ -417,6 +448,13 @@ bool FPFMatch::GKReel(float Dt)
 				if (Z.Kind == EK::Dive && At(Tc) && K.Act == EPFAct::Dive)
 				{
 					// parried: the whole take plays (flight, down, the take's own get-up)
+						{
+							// where the ball meets him, against his feet in sprite texels (the frame drawn then: the next PFGKD2 line)
+							FPFProjection Pv = Proj; Pv.Az *= HeightScale;
+							const float Tex = Pv.Az.Size() * PlayerHeightM / 64.f / FMath::Max(0.25f, Sets[K.SpriteSet].Texels);
+							const FVector2D BO = (Pv.ToAtlas(Ball.Pos) - Proj.GroundToAtlas(K.Pos)) / Tex;
+							UE_LOG(LogPF, Display, TEXT("PFGKREEL contact %d ball %.1f %.1f z %.2f actT %.3f"), Sc, BO.X, BO.Y, Ball.Pos.Z, K.ActT);
+						}
 					bTouched = true;
 					Ball.Vel = FVector(-Ball.Vel.X * 0.22f, Z.Side * FMath::Max(6.5f, FMath::Abs((float)Ball.Vel.Y) * 0.5f + 3.f), 3.f);
 					Ball.LastTouch = Who; Ball.LastTeam = K.Team; Ball.LastKind = 18;

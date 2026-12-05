@@ -5641,6 +5641,29 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (DF.bValid)
 			{
 				const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0;
+				// test only (the -pfgkreel films): where the ball is against his feet, in sprite texels, frame by frame
+				if (Pl.Index == GKReelWho)
+				{
+					const FVector2D BO = (Pv.ToAtlas(Ball.Pos) - Proj.GroundToAtlas(Pl.Pos)) * Zoom / SpS;
+					UE_LOG(LogPF, Display, TEXT("PFGKD2 pose %s right %d ball %.1f %.1f z %.2f"), *Pose.ToString(), bRight ? 1 : 0, BO.X, BO.Y, Ball.Pos.Z);
+				}
+				// v0.17 candidate -pfgkdive2 (PFGkDive2.cpp): the take redrawn lying along the goal line, its own drawing for
+				// this side of the screen, drawn as it is (no mirror)
+				if (PFGkDive2::On())
+				{
+					const FName RP(*(Pose.ToString() + (bRight ? TEXT("_dr") : TEXT("_dl"))));
+					if (Set.Has(RP))
+					{
+						const FPFFrame& RF = Set.Get(EPFDir::S, RP);
+						if (RF.bValid)
+						{
+							FCanvasTileItem RT = TileF(RF, false);
+							C->DrawItem(RT);
+							if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos, bRight, false);
+							continue;
+						}
+					}
+				}
 				FCanvasTileItem DT = TileF(DF, bRight);
 				// v0.17 test hook -pfgkside (the owner: north-goal dives "dive and lean back" instead of going sideways): the dive
 				// carries him along his goal line, which this camera sees as a 40-degree slope, so a flight drawn flat to the

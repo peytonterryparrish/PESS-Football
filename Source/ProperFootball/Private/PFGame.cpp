@@ -182,6 +182,10 @@ void APFPlayerController::PlayerTick(float Dt)
 		}
 		if (FVector2D(StickX, StickY).SizeSquared() > 0.1f) N.bPadUsed = true;
 	}
+	// test only: an off-screen film (-pfgkreel, -pfreel) or -pfnopad takes no input (a pad in use elsewhere on this PC, e.g.
+	// the owner playing, reached the hidden run: his Start paused a reel mid-scene)
+	static const bool bDeaf = FParse::Param(FCommandLine::Get(), TEXT("pfnopad")) || FParse::Param(FCommandLine::Get(), TEXT("pfgkreel")) || FParse::Param(FCommandLine::Get(), TEXT("pfreel"));
+	if (bDeaf) N = FPFPadState();
 	Pad = N;
 	if (N.pA || N.pB || N.pStart || N.pUp || N.pDown || N.pLeft || N.pRight)
 		UE_LOG(LogPF, Log, TEXT("PF input A%d B%d Start%d U%d D%d L%d R%d (player input %s)"), N.pA, N.pB, N.pStart, N.pUp, N.pDown, N.pLeft, N.pRight,

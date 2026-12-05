@@ -115,3 +115,12 @@ namespace PFKitParts
 	// the Name & Kit picker: the man's kit, front and back side by side, in this kit (BGRA); false when the files are missing
 	bool KitModel(const FPFKit& K, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH);
 }
+
+namespace PFGkDive2
+{
+	// v0.17 candidate (-pfgkdive2, off until the owner approves): the keeper's dives redrawn lying along the goal line, a
+	// drawing for each side (PFGkDive2.cpp, Tools/coupe/gkdive2.py)
+	bool On();
+	// PFSprites Load: "keeper" / "keeper_back" become their gkdive2 sets (the approved set with the redrawn frames added)
+	void Role(FString& Role);
+}

@@ -520,6 +520,28 @@ void PFAnimTests()
 				UE_LOG(LogPF, Display, TEXT("PFANIMTEST %-12s %-6s shirt texel #%06X (kit %s)"), *Nt.Id, Kd, C, *Nt.Kits.Home.Shirt.ToFColor(false).ToHex().Left(6));
 			}
 		}
+	// v0.17 candidate -pfgkdive2: both keeper sets of every nation carry a redrawn frame for each side of every dive and get-up frame
+	if (PFGkDive2::On())
+	{
+		int32 D2 = 0, D2Bad = 0;
+		for (const FPFClub& Nt : N)
+			for (const TCHAR* Kd : { TEXT("keeper"), TEXT("keeperback") })
+			{
+				FPFSpriteSet S;
+				if (!S.Load(FString::Printf(TEXT("W98/%s_%s"), *Nt.Id, Kd))) { Check(false, FString::Printf(TEXT("gkdive2: %s %s loads"), *Nt.Id, Kd)); continue; }
+				for (const TCHAR* Ac : { TEXT("gk_dive_low"), TEXT("gk_dive_high"), TEXT("gk_getup") })
+					if (const TArray<FName>* Tk = S.AnimTakes.Find(FName(Ac)))
+						for (const FName& T : *Tk)
+							for (int32 i = 0; i < S.Anims[T].N; ++i)
+								for (const TCHAR* Sd : { TEXT("_dl"), TEXT("_dr") })
+								{
+									const FName Pz(*(FPFSpriteSet::AnimFrame(T, i).ToString() + Sd)); ++D2;
+									if (!S.Has(Pz) || !S.Get(EPFDir::S, Pz).bValid || !S.Get(EPFDir::S, Pz).bRect) { if (++D2Bad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2 %s %s: no %s"), *Nt.Id, Kd, *Pz.ToString()); }
+								}
+			}
+		Check(D2 > 0 && D2Bad == 0, FString::Printf(TEXT("gkdive2: %d redrawn dive frames resolve (%d missing)"), D2, D2Bad));
+		UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2: %d redrawn frames checked, %d missing"), D2, D2Bad);
+	}
 	Check(FranceShirt != 0, TEXT("France's shirt texel was read"));
 	UE_LOG(LogPF, Display, TEXT("PFANIMTEST %d sets, %d takes checked, %d frames resolved; slowest set %.2f s"), Sets, Takes, Frames, Slowest);
 	UE_LOG(LogPF, Display, TEXT("PFANIMTEST self test: %d failed"), GBallFail);

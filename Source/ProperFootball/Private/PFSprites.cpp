@@ -189,6 +189,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 	if (InId.StartsWith(TEXT("W98/")) && !FParse::Param(FCommandLine::Get(), TEXT("pfstill")) && InId.Mid(4).Split(TEXT("_"), &TakeNation, &TakeKind, ESearchCase::IgnoreCase, ESearchDir::FromEnd))
 	{
 		TakeRole = TakeKind == TEXT("keeper") ? TEXT("keeper") : TakeKind == TEXT("keeperback") ? TEXT("keeper_back") : TEXT("player");
+		if (TakeRole != TEXT("player")) PFGkDive2::Role(TakeRole);   // v0.17 candidate -pfgkdive2 (does nothing without it)
 		const FString Rel = FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), *TakeRole);
 		if (TakeKind == TEXT("keeperback")) TakeKind = TEXT("keeper");   // v0.15: the keeper drawn from behind wears the keeper kit map
 		if (FPaths::FileExists(PF::DataPath(Rel))) JsonRel = Rel; else TakeNation.Empty();
