@@ -478,6 +478,7 @@ void PFAnimTests()
 	const TArray<FPFClub>& N = PFWorld::Nations();
 	double Slowest = 0.; int32 Sets = 0, Takes = 0, Frames = 0;
 	uint32 FranceShirt = 0;
+	int32 HeadFrames = 0;   // v0.17 heads: resolved frames that carry a head anchor (-pfheads only)
 	for (const FPFClub& Nt : N)
 		for (const TCHAR* Kd : { TEXT("player"), TEXT("away"), TEXT("keeper") })
 		{
@@ -504,6 +505,7 @@ void PFAnimTests()
 						for (int32 i = 0; i < A.N; ++i)
 						{
 							uint8 Got = 255; const FPFFrame& F = S.Get(EPFDir(Sl), FPFSpriteSet::AnimFrame(T, i), &Got); ++Frames;
+							if (F.HeadDir >= 0) ++HeadFrames;
 							if (!F.bValid || !F.bRect || Got != Sl) { ++Bad; if (Bad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST %s %s: %s frame %d in %s drew %s"), *Nt.Id, Kd, *T.ToString(), i, FPFSpriteSet::DirName(EPFDir(Sl)), Got < 24 ? FPFSpriteSet::DirName(EPFDir(Got)) : TEXT("nothing")); }
 						}
 				}
@@ -547,6 +549,34 @@ void PFAnimTests()
 		for (const auto& KV : HairUse) U += FString::Printf(TEXT("h%d=%d "), KV.Key, KV.Value);
 		UE_LOG(LogPF, Display, TEXT("PFANIMTEST looks: %d men, %s"), Men, *U);
 	}
+	// v0.17 heads: with -pfheads nearly every frame carries a head anchor (the rest keep the drawn head), every man has a
+	// head type, and every head type has its upper cell in every facing and tilt; without it no frame carries one
+	if (PFHeads::On())
+	{
+		Check(HeadFrames >= Frames * 0.97, FString::Printf(TEXT("heads: %d of %d frames carry a head anchor"), HeadFrames, Frames));
+		Check(PFHeads::Atlas() != nullptr, TEXT("heads: the heads atlas loads"));
+		if (PFLooks::On()) Check(PFHeads::Look() != nullptr, TEXT("heads: the heads look map loads"));
+		int32 Men = 0, NoHead = 0, Missing = 0; TMap<FString, int32> Use;
+		for (const FPFClub& Nt : N)
+			for (int32 i = 1; i <= 22; ++i)
+			{
+				const int32 H = PFHeads::HeadOf(FString::Printf(TEXT("%s_%d"), *Nt.Id, i), Nt.Id, TEXT("x")); ++Men;
+				if (H < 0) { ++NoHead; continue; }
+				++Use.FindOrAdd(PFHeads::HeadName(H));
+			}
+		for (const auto& KV : Use)
+		{
+			int32 H = -1;
+			for (int32 h = 0; h < 64 && H < 0; ++h) if (PFHeads::HeadName(h) == KV.Key) H = h;
+			for (int32 d = 0; d < 8; ++d) for (int32 a = -180; a < 180; a += 15) { PFHeads::FCell Cl; if (!PFHeads::Cell(H, d, float(a), false, Cl)) ++Missing; }
+		}
+		Check(NoHead == 0, FString::Printf(TEXT("heads: %d of %d men without a head type"), NoHead, Men));
+		Check(Missing == 0, FString::Printf(TEXT("heads: %d head cells missing"), Missing));
+		Check(PFHeads::HeadOf(TEXT("D:/my_picture.png"), TEXT("brazil"), TEXT("Edited Man")) >= 0, TEXT("heads: an edited picture still has a head"));
+		FString U; for (const auto& KV : Use) U += FString::Printf(TEXT("%s=%d "), *KV.Key, KV.Value);
+		UE_LOG(LogPF, Display, TEXT("PFANIMTEST heads: %d of %d frames anchored, %d men, %d head types used: %s"), HeadFrames, Frames, Men, Use.Num(), *U);
+	}
+	else Check(HeadFrames == 0, FString::Printf(TEXT("heads off: %d frames carry a head anchor"), HeadFrames));
 	UE_LOG(LogPF, Display, TEXT("PFANIMTEST %d sets, %d takes checked, %d frames resolved; slowest set %.2f s"), Sets, Takes, Frames, Slowest);
 	UE_LOG(LogPF, Display, TEXT("PFANIMTEST self test: %d failed"), GBallFail);
 }

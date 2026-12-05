@@ -24,6 +24,10 @@ struct FPFFrame
 	// from the feet (top-left of the rectangle as shown, flips included)
 	bool bRect = false;
 	FVector2D Off = FVector2D::ZeroVector, Px = FVector2D::ZeroVector;
+	// v0.17 heads (-pfheads only, Tools/coupe/heads.py): the drawn head's facing (0..7 = south, south-east, east, north-east,
+	// north, north-west, west, south-west; -1: no anchor, the drawn head stays), its tilt (degrees clockwise) and its neck
+	// point (texels in the unflipped rectangle)
+	int8 HeadDir = -1; int16 HeadAng = 0; FVector2D HeadP = FVector2D::ZeroVector;
 };
 
 // v0.9.9: an approved animation (Tools/pipeline/build_anim_atlas.py): frames "<anim>_fNN", played at Dt a frame,
@@ -129,4 +133,28 @@ namespace PFLooks
 	bool Ramps(const FString& Portrait, const FString& Nation, const FString& Name, FLinearColor Out[10], int32* OutSkin = nullptr, int32* OutHair = nullptr);
 	// the look map of a W98A role, made once (mips weighted by the atlas's alpha as PF::MakeTexture weights the atlas's)
 	UTexture2D* LookTexture(const FString& Role, const TArray<uint8>& AtlasBGRA, int32 W, int32 H, bool bMips);
+}
+
+// v0.17 heads (-pfheads; off until the owner approves it. Owner: "draw a bunch of new heads ... and then you just attach
+// them to the animations ... All the arms and the legs and the cleats all stay the same"): each match player wears the
+// head of his portrait's hairstyle (GameData/Sprites/W98A/heads_players.json: a few shared basic heads, recoloured by his
+// looks, and one head per distinctive hairstyle). Every drawing's drawn head is erased from the atlas at load
+// (<role>_hdops.png) and the head type's sprite for the drawing's facing and tilt (heads.png, heads.json) is drawn at the
+// drawing's neck point (<role>_heads.json): its upper part before the body, its hanging hair after it. Without the switch
+// nothing of it is read or made.
+namespace PFHeads
+{
+	bool On();
+	// erase the drawn heads of a W98A role's atlas (or of its look map: the same ops, so a copied pixel keeps its look)
+	void ApplyOps(const FString& Role, TArray<uint8>& BGRA, int32 W, int32 H);
+	// each frame's head anchor (FPFFrame::HeadDir, HeadAng, HeadP) from <role>_heads.json
+	void ReadAnchors(const FString& Role, TMap<FName, FPFFrame>& Frames);
+	// his head type: his portrait's, or (an edited picture) a squad mate's by name; -1 none
+	int32 HeadOf(const FString& Portrait, const FString& Nation, const FString& Name);
+	FString HeadName(int32 Head);
+	struct FCell { FVector2D UV0 = FVector2D::ZeroVector, UV1 = FVector2D::ZeroVector, Px = FVector2D::ZeroVector, P = FVector2D::ZeroVector; bool bValid = false; };
+	// a head type's sprite for a facing (0..7) and tilt (degrees, nearest 15): upper (before the body) or lower (after)
+	bool Cell(int32 Head, int32 Dir, float Ang, bool bLower, FCell& Out);
+	UTexture2D* Atlas();     // heads.png (made once, rooted)
+	UTexture2D* Look();      // heads_looks.png, mipped as the heads atlas
 }
