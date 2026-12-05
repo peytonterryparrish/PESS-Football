@@ -38,11 +38,23 @@ namespace
 		return true;
 	}
 
-	void RecolourTakes(TArray<uint8>& Px, const FString& Nation, const FString& Kind)
+	void RecolourTakes(TArray<uint8>& Px, const FString& Nation, const FString& Kind, const FString& Role)
 	{
 		static TSharedPtr<FJsonObject> KM = PF::LoadJson(TEXT("GameData/Sprites/W98A/kitmaps.json"));
 		if (!KM.IsValid() || Nation == TEXT("france") && !PFEdit::KitEdited(Nation, Kind == TEXT("away")) && Kind != TEXT("away")) return;
 		if (Kind != TEXT("keeper") && !FParse::Param(FCommandLine::Get(), TEXT("pfoldkits")) && RecolourByParts(Px, Nation, Kind == TEXT("away"))) return;
+		// v0.16 (owner: "their heads are still changing color on the top of the hair"): the per-colour maps move France's
+		// black and dark greys (the keeper's kit), and his hair, its outline and his eyes are as dark; the atlas's head mask
+		// (Tools/coupe/kit_parts.py, <role>_head.png: hair, face and the outline round them) keeps the head as drawn
+		static TMap<FString, TArray<uint8>> Heads;
+		TArray<uint8>* Head = Heads.Find(Role);
+		if (!Head)
+		{
+			Head = &Heads.Add(Role); TArray<uint8> Raw; int32 HW = 0, HH = 0;
+			if (PF::LoadPngRaw(FString::Printf(TEXT("GameData/Sprites/W98A/%s_head.png"), *Role), Raw, HW, HH)) { Head->SetNumUninitialized(HW * HH); for (int32 i = 0; i < HW * HH; ++i) (*Head)[i] = Raw[i * 4 + 2]; }
+			else UE_LOG(LogPF, Warning, TEXT("PF takes: no head mask GameData/Sprites/W98A/%s_head.png, the per-colour kit maps may touch the hair"), *Role);
+		}
+		const uint8* Keep = Head->Num() * 4 == Px.Num() ? Head->GetData() : nullptr;
 		const TSharedPtr<FJsonObject>* NJ; const TSharedPtr<FJsonObject>* MJ;
 		if (!KM->TryGetObjectField(Nation, NJ) || !(*NJ)->TryGetObjectField(Kind == TEXT("keeper") ? TEXT("keeper") : Kind == TEXT("away") ? TEXT("away") : TEXT("player"), MJ)) return;
 		TArray<TPair<FColor, FColor>> Map;
@@ -77,7 +89,7 @@ namespace
 		TMap<uint32, uint32> Cache; Cache.Reserve(8192);
 		for (int64 i = 0; i < Px.Num(); i += 4)
 		{
-			if (Px[i + 3] == 0) continue;
+			if (Px[i + 3] == 0 || (Keep && Keep[i / 4])) continue;
 			const uint32 K = (uint32(Px[i + 2]) << 16) | (uint32(Px[i + 1]) << 8) | Px[i];
 			if (const uint32* Hit = Cache.Find(K)) { Px[i + 2] = uint8(*Hit >> 16); Px[i + 1] = uint8(*Hit >> 8); Px[i] = uint8(*Hit); continue; }
 			int32 R = Px[i + 2], G = Px[i + 1], B = Px[i];
@@ -113,10 +125,11 @@ bool FPFSpriteSet::Load(const FString& InId)
 	Id = InId;
 	// v0.14.1: a nation's match figure plays the owner's approved takes (W98A), recoloured to its kit; -pfstill keeps the
 	// v0.12 still pose
-	FString JsonRel = FString::Printf(TEXT("GameData/Sprites/%s.json"), *Id), TakeNation, TakeKind;
+	FString JsonRel = FString::Printf(TEXT("GameData/Sprites/%s.json"), *Id), TakeNation, TakeKind, TakeRole;
 	if (InId.StartsWith(TEXT("W98/")) && !FParse::Param(FCommandLine::Get(), TEXT("pfstill")) && InId.Mid(4).Split(TEXT("_"), &TakeNation, &TakeKind, ESearchCase::IgnoreCase, ESearchDir::FromEnd))
 	{
-		const FString Rel = FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), TakeKind == TEXT("keeper") ? TEXT("keeper") : TakeKind == TEXT("keeperback") ? TEXT("keeper_back") : TEXT("player"));
+		TakeRole = TakeKind == TEXT("keeper") ? TEXT("keeper") : TakeKind == TEXT("keeperback") ? TEXT("keeper_back") : TEXT("player");
+		const FString Rel = FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), *TakeRole);
 		if (TakeKind == TEXT("keeperback")) TakeKind = TEXT("keeper");   // v0.15: the keeper drawn from behind wears the keeper kit map
 		if (FPaths::FileExists(PF::DataPath(Rel))) JsonRel = Rel; else TakeNation.Empty();
 	}
@@ -146,7 +159,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 		if (!R) { FRaw N; if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), N.Px, N.W, N.H)) return false; R = &RawCache.Add(JsonRel, MoveTemp(N)); }
 		Px = R->Px; PxW = R->W; PxH = R->H;
 		const double T0 = FPlatformTime::Seconds();
-		RecolourTakes(Px, TakeNation, TakeKind);
+		RecolourTakes(Px, TakeNation, TakeKind, TakeRole);
 		UE_LOG(LogPF, Log, TEXT("PF takes %s %s: recoloured in %.2f s"), *TakeNation, *TakeKind, FPlatformTime::Seconds() - T0);
 	}
 	else if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), Px, PxW, PxH)) return false;

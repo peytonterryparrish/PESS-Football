@@ -509,7 +509,7 @@
 "chin_y": 276.2,
 "eye_y": 165.3,
 "scale": 0.99,
-"score": 0.951,
+"score": 0.952,
 "top_y": 55
 },
 "before": {
@@ -581,7 +581,7 @@
 "chin_y": 277.4,
 "eye_y": 164.8,
 "scale": 1.005,
-"score": 0.728,
+"score": 0.727,
 "top_y": 50
 },
 "before": {
@@ -869,7 +869,7 @@
 "chin_y": 277.2,
 "eye_y": 166.3,
 "scale": 0.99,
-"score": 0.968,
+"score": 0.969,
 "top_y": 50
 },
 "before": {
@@ -1391,7 +1391,7 @@
 "chin_y": 277.4,
 "eye_y": 164.8,
 "scale": 1.005,
-"score": 0.935,
+"score": 0.936,
 "top_y": 75
 },
 "before": {
@@ -2795,7 +2795,7 @@
 "chin_y": 277.6,
 "eye_y": 166.2,
 "scale": 0.995,
-"score": 0.858,
+"score": 0.859,
 "top_y": 55
 },
 "before": {
@@ -2917,10 +2917,10 @@
 },
 "colombia_17": {
 "after": {
-"centre_x": 139.3,
-"chin_y": 276.6,
-"eye_y": 165.2,
-"scale": 0.995,
+"centre_x": 139.6,
+"chin_y": 276.2,
+"eye_y": 165.3,
+"scale": 0.99,
 "score": 0.942,
 "top_y": 55
 },
@@ -3065,7 +3065,7 @@
 "chin_y": 277.4,
 "eye_y": 164.8,
 "scale": 1.005,
-"score": 0.874,
+"score": 0.873,
 "top_y": 70
 },
 "before": {
@@ -3137,7 +3137,7 @@
 "chin_y": 278.1,
 "eye_y": 164.4,
 "scale": 1.015,
-"score": 0.688,
+"score": 0.686,
 "top_y": 20
 },
 "before": {
@@ -4033,11 +4033,11 @@
 },
 "england_13": {
 "after": {
-"centre_x": 139.7,
-"chin_y": 277.4,
-"eye_y": 164.8,
-"scale": 1.005,
-"score": 0.941,
+"centre_x": 140.3,
+"chin_y": 277.6,
+"eye_y": 166.2,
+"scale": 0.995,
+"score": 0.94,
 "top_y": 45
 },
 "before": {
@@ -4181,7 +4181,7 @@
 "chin_y": 276.6,
 "eye_y": 165.2,
 "scale": 0.995,
-"score": 0.905,
+"score": 0.904,
 "top_y": 75
 },
 "before": {
@@ -4307,7 +4307,7 @@
 "chin_y": 277.4,
 "eye_y": 164.8,
 "scale": 1.005,
-"score": 0.896,
+"score": 0.894,
 "top_y": 40
 },
 "before": {
@@ -4397,7 +4397,7 @@
 "chin_y": 276.6,
 "eye_y": 165.2,
 "scale": 0.995,
-"score": 0.912,
+"score": 0.913,
 "top_y": 50
 },
 "before": {
@@ -4595,7 +4595,7 @@
 "chin_y": 276.2,
 "eye_y": 165.3,
 "scale": 0.99,
-"score": 0.964,
+"score": 0.965,
 "top_y": 55
 },
 "before": {
@@ -4609,11 +4609,11 @@
 },
 "france_22": {
 "after": {
-"centre_x": 140.3,
-"chin_y": 277.6,
-"eye_y": 166.2,
-"scale": 0.995,
-"score": 0.958,
+"centre_x": 140.6,
+"chin_y": 277.2,
+"eye_y": 166.3,
+"scale": 0.99,
+"score": 0.956,
 "top_y": 50
 },
 "before": {
@@ -4847,7 +4847,7 @@
 "chin_y": 277.0,
 "eye_y": 165.0,
 "scale": 1.0,
-"score": 0.922,
+"score": 0.921,
 "top_y": 50
 },
 "before": {
@@ -4955,7 +4955,7 @@
 "chin_y": 276.6,
 "eye_y": 165.2,
 "scale": 0.995,
-"score": 0.946,
+"score": 0.947,
 "top_y": 30
 },
 "before": {
@@ -5837,7 +5837,7 @@
 "chin_y": 276.6,
 "eye_y": 165.2,
 "scale": 0.995,
-"score": 0.959,
+"score": 0.96,
 "top_y": 40
 },
 "before": {
@@ -6269,7 +6269,7 @@
 "chin_y": 277.4,
 "eye_y": 164.8,
 "scale": 1.005,
-"score": 0.92,
+"score": 0.919,
 "top_y": 55
 },
 "before": {
@@ -6481,10 +6481,10 @@
 },
 "japan_17": {
 "after": {
-"centre_x": 139.6,
-"chin_y": 276.2,
-"eye_y": 165.3,
-"scale": 0.99,
+"centre_x": 140.3,
+"chin_y": 276.6,
+"eye_y": 165.2,
+"scale": 0.995,
 "score": 0.934,
 "top_y": 50
 },
@@ -6755,7 +6755,7 @@
 "chin_y": 276.2,
 "eye_y": 165.3,
 "scale": 0.99,
-"score": 0.943,
+"score": 0.942,
 "top_y": 0
 },
 "before": {
@@ -6900,7 +6900,7 @@
 "eye_y": 164.8,
 "scale": 1.005,
 "score": 0.947,
-"top_y": 50
+"top_y": 55
 },
 "before": {
 "centre_x": 140.9,
@@ -7093,10 +7093,10 @@
 },
 "mexico_8": {
 "after": {
-"centre_x": 140.0,
-"chin_y": 277.0,
-"eye_y": 165.0,
-"scale": 1.0,
+"centre_x": 139.7,
+"chin_y": 277.4,
+"eye_y": 164.8,
+"scale": 1.005,
 "score": 0.949,
 "top_y": 50
 },
@@ -7439,7 +7439,7 @@
 "chin_y": 277.8,
 "eye_y": 164.6,
 "scale": 1.01,
-"score": 0.908,
+"score": 0.907,
 "top_y": 65
 },
 "before": {
@@ -7475,7 +7475,7 @@
 "chin_y": 276.7,
 "eye_y": 163.6,
 "scale": 1.01,
-"score": 0.897,
+"score": 0.898,
 "top_y": 45
 },
 "before": {
@@ -7637,7 +7637,7 @@
 "chin_y": 277.6,
 "eye_y": 166.2,
 "scale": 0.995,
-"score": 0.902,
+"score": 0.901,
 "top_y": 75
 },
 "before": {
@@ -7961,7 +7961,7 @@
 "chin_y": 277.0,
 "eye_y": 165.0,
 "scale": 1.0,
-"score": 0.946,
+"score": 0.945,
 "top_y": 55
 },
 "before": {
@@ -8123,7 +8123,7 @@
 "chin_y": 277.4,
 "eye_y": 164.8,
 "scale": 1.005,
-"score": 0.941,
+"score": 0.942,
 "top_y": 55
 },
 "before": {
@@ -8645,8 +8645,8 @@
 "chin_y": 276.4,
 "eye_y": 166.6,
 "scale": 0.98,
-"score": 0.943,
-"top_y": 15
+"score": 0.942,
+"top_y": 20
 },
 "before": {
 "centre_x": 140.4,
@@ -9077,7 +9077,7 @@
 "chin_y": 277.8,
 "eye_y": 164.6,
 "scale": 1.01,
-"score": 0.946,
+"score": 0.947,
 "top_y": 55
 },
 "before": {
@@ -9347,7 +9347,7 @@
 "chin_y": 277.0,
 "eye_y": 165.0,
 "scale": 1.0,
-"score": 0.957,
+"score": 0.958,
 "top_y": 45
 },
 "before": {
@@ -9545,7 +9545,7 @@
 "chin_y": 276.6,
 "eye_y": 165.2,
 "scale": 0.995,
-"score": 0.83,
+"score": 0.829,
 "top_y": 50
 },
 "before": {
@@ -9686,8 +9686,8 @@
 "saudi-arabia_19": {
 "after": {
 "centre_x": 140.3,
-"chin_y": 277.6,
-"eye_y": 166.2,
+"chin_y": 276.6,
+"eye_y": 165.2,
 "scale": 0.995,
 "score": 0.875,
 "top_y": 50
@@ -10247,7 +10247,7 @@
 "chin_y": 277.0,
 "eye_y": 165.0,
 "scale": 1.0,
-"score": 0.963,
+"score": 0.962,
 "top_y": 40
 },
 "before": {
@@ -11039,7 +11039,7 @@
 "chin_y": 276.6,
 "eye_y": 165.2,
 "scale": 0.995,
-"score": 0.725,
+"score": 0.724,
 "top_y": 45
 },
 "before": {
@@ -11813,7 +11813,7 @@
 "chin_y": 276.6,
 "eye_y": 165.2,
 "scale": 0.995,
-"score": 0.934,
+"score": 0.933,
 "top_y": 45
 },
 "before": {
@@ -11903,7 +11903,7 @@
 "chin_y": 276.6,
 "eye_y": 165.2,
 "scale": 0.995,
-"score": 0.846,
+"score": 0.847,
 "top_y": 45
 },
 "before": {
@@ -12011,7 +12011,7 @@
 "chin_y": 276.2,
 "eye_y": 165.3,
 "scale": 0.99,
-"score": 0.967,
+"score": 0.966,
 "top_y": 50
 },
 "before": {
@@ -12083,7 +12083,7 @@
 "chin_y": 277.4,
 "eye_y": 164.8,
 "scale": 1.005,
-"score": 0.714,
+"score": 0.713,
 "top_y": 30
 },
 "before": {
@@ -12173,7 +12173,7 @@
 "chin_y": 277.4,
 "eye_y": 164.8,
 "scale": 1.005,
-"score": 0.952,
+"score": 0.951,
 "top_y": 50
 },
 "before": {
@@ -12263,7 +12263,7 @@
 "chin_y": 277.4,
 "eye_y": 164.8,
 "scale": 1.005,
-"score": 0.746,
+"score": 0.744,
 "top_y": 45
 },
 "before": {
@@ -12461,7 +12461,7 @@
 "chin_y": 276.6,
 "eye_y": 165.2,
 "scale": 0.995,
-"score": 0.912,
+"score": 0.911,
 "top_y": 40
 },
 "before": {
