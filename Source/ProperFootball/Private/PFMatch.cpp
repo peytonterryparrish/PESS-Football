@@ -5092,6 +5092,72 @@ UMaterialInstanceDynamic* FPFMatch::MidFor(UMaterialInterface* M, int32 Set, con
 	return D;
 }
 
+// v0.17 looks (-pflooks; owner approval pending): a match player's own skin tone and hair colour, read off his portrait
+// (PFLooks, Tools/coupe/looks.py). The take is sampled from its atlas as the plain texture draw samples it, plus the
+// atlas's look map and his ramps (/Game/PF/M_PFSpriteLooks). One instance per man and set (a keeper has front and back).
+UMaterialInstanceDynamic* FPFMatch::LookMidFor(const FPFPlayer& Pl)
+{
+	if (!PFLooks::On() || !Sets.IsValidIndex(Pl.SpriteSet)) return nullptr;
+	const FPFSpriteSet& S = Sets[Pl.SpriteSet];
+	if (!S.Atlas || !S.Looks) return nullptr;
+	const uint64 Key = (uint64(Pl.SpriteSet) << 32) | uint64(0x10000 + Pl.Team * 0x100 + Pl.Index);   // MidFor's keys are 0..4
+	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	static UMaterialInterface* LooksMat = nullptr; static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		LooksMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFSpriteLooks.M_PFSpriteLooks"));
+		if (LooksMat) LooksMat->AddToRoot(); else UE_LOG(LogPF, Warning, TEXT("PF looks: no /Game/PF/M_PFSpriteLooks (Tools/ue/make_looks_material.py)"));
+	}
+	FLinearColor R[10];
+	FString Nation, Kind; S.Id.Mid(4).Split(TEXT("_"), &Nation, &Kind, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	int32 Sk = -1, Hr = -1;
+	if (!LooksMat || !PFLooks::Ramps(Pl.Setup.Portrait, Nation, Pl.Setup.Name, R, &Sk, &Hr)) { Mids.Add(Key, nullptr); return nullptr; }
+	UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(LooksMat, GetTransientPackage());
+	D->SetTextureParameterValue(TEXT("Atlas"), S.Atlas);
+	D->SetTextureParameterValue(TEXT("Look"), S.Looks);
+	static const TCHAR* Nm[10] = { TEXT("S0"), TEXT("S1"), TEXT("S2"), TEXT("S3"), TEXT("S4"), TEXT("H0"), TEXT("H1"), TEXT("H2"), TEXT("H3"), TEXT("H4") };
+	for (int32 i = 0; i < 10; ++i) D->SetVectorParameterValue(Nm[i], FLinearColor(R[i].R, R[i].G, R[i].B, 0.f));
+	UE_LOG(LogPF, Log, TEXT("PF looks: %s (%s, %s) skin %d hair %d"), *Pl.Setup.Name, *Pl.Setup.Portrait, *S.Id, Sk, Hr);
+	Mids.Add(Key, D);
+	return D;
+}
+
+// v0.17 heads (-pfheads; owner approval pending): the head type of his portrait's hairstyle (PFHeads, Tools/coupe/heads.py)
+int32 FPFMatch::HeadFor(const FPFPlayer& Pl)
+{
+	if (!PFHeads::On() || !Sets.IsValidIndex(Pl.SpriteSet)) return -1;
+	const uint32 Key = uint32(Pl.Team) * 256u + uint32(Pl.Index);
+	if (const int32* H = HeadTypes.Find(Key)) return *H;
+	FString Nation, Kind; Sets[Pl.SpriteSet].Id.Mid(4).Split(TEXT("_"), &Nation, &Kind, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	const int32 H = PFHeads::HeadOf(Pl.Setup.Portrait, Nation, Pl.Setup.Name);
+	HeadTypes.Add(Key, H);
+	UE_LOG(LogPF, Log, TEXT("PF heads: %s (%s) head %s"), *Pl.Setup.Name, *Pl.Setup.Portrait, *PFHeads::HeadName(H));
+	return H;
+}
+
+// v0.17 heads with -pflooks: his head through M_PFSpriteLooks (the heads atlas, its look map, his ramps), so the new head
+// has his skin tone and, on a basic head, his hair colour
+UMaterialInstanceDynamic* FPFMatch::HeadMidFor(const FPFPlayer& Pl)
+{
+	if (!PFLooks::On() || !PFHeads::On()) return nullptr;
+	const uint64 Key = (uint64(0xFFFF) << 32) | uint64(0x20000 + Pl.Team * 0x100 + Pl.Index);
+	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	UTexture2D* HA = PFHeads::Atlas(); UTexture2D* HL = PFHeads::Look();
+	UMaterialInterface* LooksMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFSpriteLooks.M_PFSpriteLooks"));
+	FLinearColor R[10];
+	FString Nation, Kind;
+	if (Sets.IsValidIndex(Pl.SpriteSet)) Sets[Pl.SpriteSet].Id.Mid(4).Split(TEXT("_"), &Nation, &Kind, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	if (!HA || !HL || !LooksMat || !PFLooks::Ramps(Pl.Setup.Portrait, Nation, Pl.Setup.Name, R)) { Mids.Add(Key, nullptr); return nullptr; }
+	UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(LooksMat, GetTransientPackage());
+	D->SetTextureParameterValue(TEXT("Atlas"), HA);
+	D->SetTextureParameterValue(TEXT("Look"), HL);
+	static const TCHAR* Nm[10] = { TEXT("S0"), TEXT("S1"), TEXT("S2"), TEXT("S3"), TEXT("S4"), TEXT("H0"), TEXT("H1"), TEXT("H2"), TEXT("H3"), TEXT("H4") };
+	for (int32 i = 0; i < 10; ++i) D->SetVectorParameterValue(Nm[i], FLinearColor(R[i].R, R[i].G, R[i].B, 0.f));
+	Mids.Add(Key, D);
+	return D;
+}
+
 void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 {
 	if (!C) return;
@@ -5613,8 +5679,31 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		// v0.12: the hi-res art carries its own colours (no kit keys) and its own mips, so it is drawn straight from the texture:
 		// the kit material samples it point by point and darkened it
 		const bool bArt = Set.Texels > 1.01f && Set.Atlas;
+		// v0.17 looks (-pflooks only): a match player's takes go through his own look instance (null without the switch)
+		UMaterialInstanceDynamic* LookMid = (bArt && It.Kind == 0 && PFLooks::On()) ? LookMidFor(Pl) : nullptr;
+		// v0.17 heads (-pfheads only): his head type's sprite for the drawing's facing and tilt at its neck point (the drawn
+		// head is erased from the atlas): the upper part before the body (the drawn neck, collar and raised arms in front of
+		// it), the hanging hair (ponytails, dreads, long hair below the collar line) after it
+		const int32 HeadT = (bArt && It.Kind == 0 && PFHeads::On()) ? HeadFor(Pl) : -1;
+		auto DrawHead = [&](const FPFFrame& Fr, bool bMir, bool bLower)
+		{
+			if (HeadT < 0 || !Fr.bRect || Fr.HeadDir < 0) return;
+			UTexture2D* HT = PFHeads::Atlas();
+			PFHeads::FCell Cl;
+			if (!HT || !PFHeads::Cell(HeadT, Fr.HeadDir, Fr.HeadAng, bLower, Cl)) return;
+			const bool bFl = Fr.bFlip != bMir;
+			FVector2D Off = Fr.Off; if (bMir) Off.X = -(Off.X + Fr.Px.X);
+			const FVector2D TL(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS));
+			const FVector2D Neck = TL + FVector2D(bFl ? Fr.Px.X - Fr.HeadP.X : Fr.HeadP.X, Fr.HeadP.Y) * SpS;
+			FVector2D A = Cl.UV0, B = Cl.UV1;
+			if (bFl) Swap(A.X, B.X);   // a flipped drawing's head is the same head flipped (its tilt mirrors with it)
+			const FVector2D At(FMath::RoundToFloat(Neck.X - (bFl ? Cl.Px.X - Cl.P.X : Cl.P.X) * SpS), FMath::RoundToFloat(Neck.Y - Cl.P.Y * SpS));
+			if (UMaterialInstanceDynamic* HM = HeadMidFor(Pl)) { FCanvasTileItem I(At, HM->GetRenderProxy(), Cl.Px * SpS, A, B); C->DrawItem(I); return; }
+			FCanvasTileItem I(At, HT->GetResource(), Cl.Px * SpS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I);
+		};
 		auto Tile = [&](const FVector2D& At, const FVector2D& A, const FVector2D& B)
 		{
+			if (LookMid) return FCanvasTileItem(At, LookMid->GetRenderProxy(), Size, A, B);
 			if (!bArt) return FCanvasTileItem(At, Mid->GetRenderProxy(), Size, A, B);
 			FCanvasTileItem I(At, Set.Atlas->GetResource(), Size, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; return I;
 		};
@@ -5626,6 +5715,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			FVector2D Off = Fr.Off; bool bFl = Fr.bFlip;
 			if (bMir) { Off.X = -(Off.X + Fr.Px.X); bFl = !bFl; }
 			if (bFl) Swap(A.X, B.X);
+			if (LookMid) return FCanvasTileItem(FVector2D(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS)), LookMid->GetRenderProxy(), Fr.Px * SpS, A, B);
 			FCanvasTileItem I(FVector2D(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS)), Set.Atlas->GetResource(), Fr.Px * SpS, A, B, FLinearColor::White);
 			I.BlendMode = SE_BLEND_Translucent; return I;
 		};
@@ -5640,7 +5730,9 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			{
 				const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0;
 				FCanvasTileItem DT = TileF(DF, bRight);
+				DrawHead(DF, bRight, false);
 				C->DrawItem(DT);
+				DrawHead(DF, bRight, true);
 				if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos, bRight, false);
 				continue;
 			}
@@ -5723,7 +5815,9 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		if (bHolds && ThrowBehind.Num()) if (const TArray<FName>* Rv = Set.Resolved.Find(Pose)) if (const bool* Bb = ThrowBehind.Find((*Rv)[uint8(DrawDir) % 24])) bBallBack = *Bb;
 		if (bHolds && bBallBack) HeldBall(Set, DrawDir, Pose, Pos, false, true);
 		FCanvasTileItem T = F.bRect ? TileF(F, false) : Tile(Pos, UV0, UV1);
+		DrawHead(F, false, false);
 		C->DrawItem(T);
+		DrawHead(F, false, true);
 		if (bHolds && !bBallBack) HeldBall(Set, DrawDir, Pose, Pos, false, false);
 		// the card in the referee's raised hand
 		if (It.Kind == 2 && It.Idx == 0 && Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("ref_card") && Pose == TEXT("ref_card"))

@@ -363,7 +363,23 @@ void UPFNation::StoreDraw(UCanvas* C)
 			Fl->DBox(C, Feet.X - 34 * Sh, ToD(StoreX, StoreFloor).Y - 6, 68 * Sh, 12, PFHex(0x000000, 0.35f * Sh));
 			const FVector2D P0 = Fl->DP(Feet.X + Fr.Off.X * K, Feet.Y + Fr.Off.Y * K), P1 = Fl->DP(Feet.X + (Fr.Off.X + Fr.Px.X) * K, Feet.Y + (Fr.Off.Y + Fr.Px.Y) * K);
 			const float U0 = Fr.UV0.X * Walker->AtlasPx.X, U1 = Fr.UV1.X * Walker->AtlasPx.X, V0 = Fr.UV0.Y * Walker->AtlasPx.Y, V1 = Fr.UV1.Y * Walker->AtlasPx.Y;
+			// v0.17 heads (-pfheads only): the takes' drawn head is erased, so your man gets the France head back from the heads
+			// atlas (the upper part before the body, any hanging hair after it), as PFMatch draws a match player's head
+			auto StoreHead = [&](bool bLower)
+			{
+				if (!PFHeads::On() || Fr.HeadDir < 0) return;
+				UTexture2D* HT = PFHeads::Atlas(); PFHeads::FCell Cl;
+				if (!HT || !PFHeads::Cell(PFHeads::HeadOf(FString(), FString(), FString()), Fr.HeadDir, Fr.HeadAng, bLower, Cl)) return;
+				const float NX = Feet.X + (Fr.Off.X + (Fr.bFlip ? Fr.Px.X - Fr.HeadP.X : Fr.HeadP.X)) * K, NY = Feet.Y + (Fr.Off.Y + Fr.HeadP.Y) * K;
+				const float AX = NX - (Fr.bFlip ? Cl.Px.X - Cl.P.X : Cl.P.X) * K, AY = NY - Cl.P.Y * K;
+				const FVector2D Q0 = Fl->DP(AX, AY), Q1 = Fl->DP(AX + Cl.Px.X * K, AY + Cl.Px.Y * K);
+				const float TW = HT->GetSizeX(), TH = HT->GetSizeY();
+				const float HU0 = Cl.UV0.X * TW, HU1 = Cl.UV1.X * TW;
+				Fl->TexUV(C, HT, Q0.X, Q0.Y, Q1.X - Q0.X, Q1.Y - Q0.Y, Fr.bFlip ? HU1 : HU0, Cl.UV0.Y * TH, Fr.bFlip ? HU0 : HU1, Cl.UV1.Y * TH, Wt);
+			};
+			StoreHead(false);
 			Fl->TexUV(C, Walker->Atlas, P0.X, P0.Y, P1.X - P0.X, P1.Y - P0.Y, Fr.bFlip ? U1 : U0, V0, Fr.bFlip ? U0 : U1, V1, Wt);
+			StoreHead(true);
 		}
 	}
 	// v0.16 the touch: a little burst of gold where his finger meets the pack

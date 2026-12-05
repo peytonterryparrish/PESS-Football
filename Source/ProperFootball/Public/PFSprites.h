@@ -24,6 +24,10 @@ struct FPFFrame
 	// from the feet (top-left of the rectangle as shown, flips included)
 	bool bRect = false;
 	FVector2D Off = FVector2D::ZeroVector, Px = FVector2D::ZeroVector;
+	// v0.17 heads (-pfheads only, Tools/coupe/heads.py): the drawn head's facing (0..7 = south, south-east, east, north-east,
+	// north, north-west, west, south-west; -1: no anchor, the drawn head stays), its tilt (degrees clockwise) and its neck
+	// point (texels in the unflipped rectangle)
+	int8 HeadDir = -1; int16 HeadAng = 0; FVector2D HeadP = FVector2D::ZeroVector;
 };
 
 // v0.9.9: an approved animation (Tools/pipeline/build_anim_atlas.py): frames "<anim>_fNN", played at Dt a frame,
@@ -59,6 +63,7 @@ struct FPFSpriteSet
 	bool bTakes = false;          // v0.14.1 (W98A): every action's "_NN" takes are its variety, even beside a plain name
 	bool bRects = false;          // v0.14.1 (W98A): frames are rectangles placed from the feet (FPFFrame::bRect)
 	TArray<uint8> Raw; int32 RawW = 0, RawH = 0;   // v0.10.3: officials keep their decoded atlas (the referee's change kit)
+	UTexture2D* Looks = nullptr;  // v0.17 looks (-pflooks only): the atlas's look map, mipped as the atlas (rooted, shared by every set of the role)
 	TMap<FName, FPFFrame> Frames; // "dir/pose"
 	TSet<FName> Poses;
 	TMap<FName, FVector2D> Hands; // v0.8: "dir/pose" -> ball centre in cell pixels for ball-in-hands frames (<id>_hands.json)
@@ -114,4 +119,42 @@ namespace PFKitParts
 	void RecolourStrip(uint8* Px, const uint8* Uv, int32 Num, const uint8* Strip);
 	// the Name & Kit picker: the man's kit, front and back side by side, in this kit (BGRA); false when the files are missing
 	bool KitModel(const FPFKit& K, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH);
+}
+
+// v0.17 looks (-pflooks; off until the owner approves it. Owner: "more skin tones and hairstyles"): each match player
+// with his own skin tone and hair colour, read off his own portrait (GameData/Sprites/W98A/looks.json,
+// Tools/coupe/looks.py), drawn by /Game/PF/M_PFSpriteLooks through the atlas's look map. Without the switch nothing of
+// it is read or made.
+namespace PFLooks
+{
+	bool On();
+	// his ramps for the material: Out[0..4] skin S0..S4, Out[5..9] hair H0..H4 (his colours, linear light); false if
+	// there is no look data. Portrait "<nation>_<place>" picks his own; any other (an edited picture) a squad mate's by name.
+	bool Ramps(const FString& Portrait, const FString& Nation, const FString& Name, FLinearColor Out[10], int32* OutSkin = nullptr, int32* OutHair = nullptr);
+	// the look map of a W98A role, made once (mips weighted by the atlas's alpha as PF::MakeTexture weights the atlas's)
+	UTexture2D* LookTexture(const FString& Role, const TArray<uint8>& AtlasBGRA, int32 W, int32 H, bool bMips);
+}
+
+// v0.17 heads (-pfheads; off until the owner approves it. Owner: "draw a bunch of new heads ... and then you just attach
+// them to the animations ... All the arms and the legs and the cleats all stay the same"): each match player wears the
+// head of his portrait's hairstyle (GameData/Sprites/W98A/heads_players.json: a few shared basic heads, recoloured by his
+// looks, and one head per distinctive hairstyle). Every drawing's drawn head is erased from the atlas at load
+// (<role>_hdops.png) and the head type's sprite for the drawing's facing and tilt (heads.png, heads.json) is drawn at the
+// drawing's neck point (<role>_heads.json): its upper part before the body, its hanging hair after it. Without the switch
+// nothing of it is read or made.
+namespace PFHeads
+{
+	bool On();
+	// erase the drawn heads of a W98A role's atlas (or of its look map: the same ops, so a copied pixel keeps its look)
+	void ApplyOps(const FString& Role, TArray<uint8>& BGRA, int32 W, int32 H);
+	// each frame's head anchor (FPFFrame::HeadDir, HeadAng, HeadP) from <role>_heads.json
+	void ReadAnchors(const FString& Role, TMap<FName, FPFFrame>& Frames);
+	// his head type: his portrait's, or (an edited picture) a squad mate's by name; -1 none
+	int32 HeadOf(const FString& Portrait, const FString& Nation, const FString& Name);
+	FString HeadName(int32 Head);
+	struct FCell { FVector2D UV0 = FVector2D::ZeroVector, UV1 = FVector2D::ZeroVector, Px = FVector2D::ZeroVector, P = FVector2D::ZeroVector; bool bValid = false; };
+	// a head type's sprite for a facing (0..7) and tilt (degrees, nearest 15): upper (before the body) or lower (after)
+	bool Cell(int32 Head, int32 Dir, float Ang, bool bLower, FCell& Out);
+	UTexture2D* Atlas();     // heads.png (made once, rooted)
+	UTexture2D* Look();      // heads_looks.png, mipped as the heads atlas
 }

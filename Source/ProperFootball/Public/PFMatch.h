@@ -662,6 +662,10 @@ private:
 	void OnDiveTouch(FPFPlayer& K, bool bHeld);         // a diving keeper got to the ball (held or parried): his time down
 	bool DrawReplaySwap(bool bIn);                      // Draw: swap the replay frame in (and back out)
 	UMaterialInstanceDynamic* MidFor(UMaterialInterface* M, int32 Set, const FPFKit* Kit);
+	UMaterialInstanceDynamic* LookMidFor(const FPFPlayer& Pl);   // v0.17 looks (-pflooks): his own skin and hair (null: drawn as drawn)
+	int32 HeadFor(const FPFPlayer& Pl);                          // v0.17 heads (-pfheads): his head type (PFHeads), -1 none
+	UMaterialInstanceDynamic* HeadMidFor(const FPFPlayer& Pl);   // v0.17 heads + looks: his head drawn with his skin and hair ramps
+	TMap<uint32, int32> HeadTypes;                               // v0.17 heads: team * 256 + index -> head type
 	void SetBanner(const FString& S, float T = 1.6f)
 	{
 		// v0.10.3 (fable_iss_advice_v3 P1.4): no dark SAVE! box over the players; small letters by the keeper instead
