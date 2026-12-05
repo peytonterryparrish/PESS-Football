@@ -7,6 +7,8 @@
 // a catch) the moment a set has them, so this file only swaps the set the keeper loads:
 //   -pfgkhold          the candidate "a" (ball at the chest)
 //   -pfgkhold=<v>      candidate <v>: a, b (ball at the belly, arms low), c (tucked under the right arm)
+//   -pfgkhold=ac       several letters: each nation's keeper gets one of them, the same every match (owner, 2026-12-05: A and
+//                      C both Best, "use both A and C"); his front set and back set always match
 // GameData/Sprites/W98A/<role>_gkhold_<v>.{json,png} is the approved set with the new takes added below it (same frames,
 // same places; Tools/coupe/gk_hold_atlas.py), <role>_gkhold_<v>_head.png its head mask, and <role>_gkhold_<v>_hands.json
 // the glove anchor of every new frame, where HeldBall draws the ball (in front of him, behind him facing away). Without the
@@ -21,6 +23,7 @@
 #include "UnrealClient.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
+#include "Misc/Crc.h"
 #include "Dom/JsonObject.h"
 
 namespace PFGkHold
@@ -36,11 +39,21 @@ namespace PFGkHold
 		return V;
 	}
 
-	// PFSprites Load: a keeper role ("keeper", "keeper_back") becomes its -pfgkhold candidate, with the glove anchors
-	void Role(FString& Role, TMap<FName, FVector2D>& Hands)
+	// the candidate letters of -pfgkhold, in order ("ac" -> a, c)
+	static TArray<FString> Letters()
 	{
-		const FString& V = Variant();
-		if (V.IsEmpty()) return;
+		TArray<FString> L;
+		for (const TCHAR C : Variant()) if (FChar::IsAlpha(C) && !L.Contains(FString::Chr(C))) L.Add(FString::Chr(C));
+		return L;
+	}
+
+	// PFSprites Load: a keeper role ("keeper", "keeper_back") becomes its -pfgkhold candidate, with the glove anchors. With more
+	// than one letter the nation picks its letter by a fixed hash of its id, so a keeper carries the ball the same way every match.
+	void Role(FString& Role, TMap<FName, FVector2D>& Hands, const FString& Nation)
+	{
+		const TArray<FString> L = Letters();
+		if (L.Num() == 0) return;
+		const FString V = L.Num() == 1 ? L[0] : L[FCrc::StrCrc32(*Nation.ToLower()) % uint32(L.Num())];
 		const FString R = Role + TEXT("_gkhold_") + V;
 		if (!FPaths::FileExists(PF::DataPath(FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), *R))))
 		{
@@ -54,7 +67,7 @@ namespace PFGkHold
 				const TArray<TSharedPtr<FJsonValue>>& A = KV.Value->AsArray();
 				if (A.Num() >= 2) Hands.Add(FName(*KV.Key), FVector2D(A[0]->AsNumber(), A[1]->AsNumber()));
 			}
-		UE_LOG(LogPF, Log, TEXT("PF gkhold: %s (%d glove anchors)"), *R, Hands.Num());
+		UE_LOG(LogPF, Log, TEXT("PF gkhold: %s for %s (%d glove anchors)"), *R, *Nation, Hands.Num());
 	}
 }
 
