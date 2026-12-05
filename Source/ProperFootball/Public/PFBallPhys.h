@@ -9,6 +9,8 @@
 // Spin is kept as r*w along the ball's line (m/s, topspin +): pure rolling has Spin == ground speed.
 #pragma once
 #include "CoreMinimal.h"
+#include "Misc/Parse.h"
+#include "Misc/CommandLine.h"
 
 namespace PFBallPhys
 {
@@ -18,14 +20,26 @@ namespace PFBallPhys
 	constexpr float StopV = 0.10f;   // m/s: slower than this and it has stopped
 	constexpr float SpinTau = 10.f;  // s: spin decay in flight
 
-	struct FSurface { float A0 = 0.75f, Mu = 0.45f, EDrop = 0.f; const TCHAR* Name = TEXT("dry"); };
+	// B (1/s): v0.16 match grass - a resistance that grows with the ball's speed (the blades it combs through), on top of
+	// the study's rolling resistance A0. The study's own surfaces (B 0) are kept for the physics test (StudySurface).
+	struct FSurface { float A0 = 0.75f, Mu = 0.45f, EDrop = 0.f, B = 0.f; const TCHAR* Name = TEXT("dry"); };
 
-	// the match's weather (0 dry, 1 rain, 2 snow, 3 fog, 4 overcast) -> the pitch: rain makes it slick, snow heavy
-	inline FSurface Surface(int32 Weather)
+	// the study's pitches (ball_physics_study.md): rain makes it slick, snow heavy
+	inline FSurface StudySurface(int32 Weather)
 	{
 		FSurface S;
 		if (Weather == 1) { S.A0 = 0.55f; S.Mu = 0.30f; S.Name = TEXT("wet"); }
 		else if (Weather == 2) { S.A0 = 1.15f; S.Mu = 0.55f; S.EDrop = 0.10f; S.Name = TEXT("heavy"); }
+		return S;
+	}
+	// v0.16 (owner: "if we mispass a ball, the ball continues to roll forever"): the match's grass is twice the study's
+	// rolling resistance plus a speed-proportional drag (B), so a ball rolling at 10 m/s stops in about 16 m and 4 s (the
+	// study's billiard-table turf: 30 m and 7.7 s), a 20 m/s drive in about 31 m (48 m). -pfoldroll: the study's grass.
+	inline FSurface Surface(int32 Weather)
+	{
+		FSurface S = StudySurface(Weather);
+		static const bool bOld = FParse::Param(FCommandLine::Get(), TEXT("pfoldroll"));
+		if (!bOld) { S.A0 *= 2.f; S.B = Weather == 2 ? 0.14f : Weather == 1 ? 0.07f : 0.10f; }
 		return S;
 	}
 
@@ -45,19 +59,19 @@ namespace PFBallPhys
 	{
 		const float S = V.Size();
 		if (S < StopV) { V = FVector2D::ZeroVector; Spin = 0.f; return; }
-		const float Slip = S - Spin, Fr = Sf.Mu * GR;
+		const float Slip = S - Spin, Fr = Sf.Mu * GR, Gr = Sf.B * S;
 		float Ns;
 		if (Slip > 0.02f)          // skidding: friction slows it and spins it up
 		{
-			Ns = S - (Fr + Drag(S)) * Dt; Spin += 1.5f * Fr * Dt;
+			Ns = S - (Fr + Drag(S) + Gr) * Dt; Spin += 1.5f * Fr * Dt;
 			if (Ns <= Spin) Spin = Ns = FMath::Max(Ns, 0.f);
 		}
 		else if (Slip < -0.02f)    // over-spun (topspin off a bounce): friction pulls it on
 		{
-			Ns = S + (Fr - Drag(S)) * Dt; Spin -= 1.5f * Fr * Dt;
+			Ns = S + (Fr - Drag(S) - Gr) * Dt; Spin -= 1.5f * Fr * Dt;
 			if (Ns >= Spin) Spin = Ns;
 		}
-		else { Ns = S - (Sf.A0 + Drag(S)) * Dt; Spin = Ns; }   // rolling
+		else { Ns = S - (Sf.A0 + Drag(S) + Gr) * Dt; Spin = Ns; }   // rolling
 		if (Ns < StopV) { V = FVector2D::ZeroVector; Spin = 0.f; return; }
 		V *= Ns / S;
 	}

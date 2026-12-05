@@ -329,7 +329,7 @@ void FPFMatch::SetPieceGo(FPFPlayer& T)
 		// the clip picks up from the held frame (ball over his head), not from the ball at his waist
 		const FPFClip& C = PFClips::Get(TEXT("throwin"));
 		if (Sets.IsValidIndex(T.SpriteSet) && !bOldAnims && C.EventIndex > 0)
-			if (const FPFAnim* A = Sets[T.SpriteSet].Anims.Find(TEXT("throwin")))
+			if (const FPFAnim* A = Sets[T.SpriteSet].FindAnim(TEXT("throwin"), T.Index, nullptr))   // v0.16: the take the clip draws (PoseFor's seed)
 				if (A->Ev >= 2 && A->N > 1)
 				{
 					float Ev = 0.f; for (int32 i = 0; i < C.EventIndex && i < C.Times.Num(); ++i) Ev += C.Times[i];
@@ -435,7 +435,8 @@ FName FPFMatch::SetPiecePose(const FPFPlayer& Pl) const
 	if (Phase != EPFPhase::Restart || Restart != EPFRestart::ThrowIn || Pl.Index != RestartTaker || Pl.Act != EPFAct::None) return NAME_None;
 	if (!Sets.IsValidIndex(Pl.SpriteSet)) return NAME_None;
 	const FPFSpriteSet& S = Sets[Pl.SpriteSet];
-	if (!bOldAnims) if (const FPFAnim* A = S.Anims.Find(TEXT("throwin"))) if (A->Ev >= 2) return FPFSpriteSet::AnimFrame(TEXT("throwin"), A->Ev - 2);
+	// v0.16: the same take the throw then plays (PoseFor picks it by the man), so the ball does not jump between takes
+	{ FName Tk; if (!bOldAnims) if (const FPFAnim* A = S.FindAnim(TEXT("throwin"), Pl.Index, &Tk)) if (A->Ev >= 2) return FPFSpriteSet::AnimFrame(Tk, A->Ev - 2); }
 	return S.Has(TEXT("throwin_back")) ? FName(TEXT("throwin_back")) : NAME_None;
 }
 
@@ -444,6 +445,23 @@ void FPFMatch::SetPieceHands()
 {
 	if (bSPHandsDone) return;
 	bSPHandsDone = true;
+	// v0.16 (owner: "the ball on throw-ins is not even in his hands"): the W98A figures' throw-in takes, every frame in every
+	// view, from the drawings (Tools/pipeline/throwin_hands.py): the ball in his hands over his head, behind it as he swings
+	// it back, and forward to the release. "behind": drawn behind the body (behind his head from the front, in front of
+	// him from behind). -pfoldhands: the chest anchor.
+	static TSharedPtr<FJsonObject> TJ = FParse::Param(FCommandLine::Get(), TEXT("pfoldhands")) ? nullptr : PF::LoadJson(TEXT("GameData/Match/throwin_hands.json"));
+	for (FPFSpriteSet& S : Sets)
+	{
+		if (TJ.IsValid() && S.Id.StartsWith(TEXT("W98/")) && !S.Id.EndsWith(TEXT("keeper")) && !S.Id.EndsWith(TEXT("keeperback")))
+			for (const auto& KV : TJ->Values)
+			{
+				const TArray<TSharedPtr<FJsonValue>>& A = KV.Value->AsArray();
+				if (A.Num() < 3) continue;
+				const FName K(*KV.Key);
+				S.Hands.Add(K, FVector2D(A[0]->AsNumber(), A[1]->AsNumber()));
+				ThrowBehind.Add(K, A[2]->AsNumber() > 0.5);
+			}
+	}
 	for (FPFSpriteSet& S : Sets)
 	{
 		if (!S.Id.StartsWith(TEXT("N01"))) continue;   // v0.10.1: the v0.10.0 copy (-pfbodyab) too
