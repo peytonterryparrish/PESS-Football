@@ -999,6 +999,7 @@ int32 FPFMatch::WantSlot(const FPFPlayer& Pl, const FPFSpriteSet& S) const
 // (PFDRILL lines). -pfbody=N01_v100 draws it with the v0.10.0 atlas. Quits when done.
 bool FPFMatch::AnimDrill(float Dt)
 {
+	if (GKHoldFilm(Dt)) return true;   // v0.17 test hook -pfholdfilm (PFGkHold.cpp)
 	static int32 On = -1;
 	if (On < 0) On = FParse::Param(FCommandLine::Get(), TEXT("pfanimdrill")) ? 1 : 0;
 	if (!On || P.Num() < 2) return false;

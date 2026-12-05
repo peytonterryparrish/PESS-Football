@@ -1,0 +1,16 @@
+{
+ "variant": "c",
+ "name": "ball tucked under the right arm",
+ "kind": "still",
+ "facing": "south",
+ "frames": 3,
+ "loop": false,
+ "dt": 0.12,
+ "words": "seen from the front, chest and face toward the viewer, man in gloves standing still and relaxed, feet together, upright posture, right arm bent and pressed against his right hip, right glove curled forward at the hip as if tucking something round under the arm, left arm swinging gently, alone on the grass",
+ "offset": [
+  1,
+  31
+ ],
+ "seed": 3222,
+ "src": "stand"
+}

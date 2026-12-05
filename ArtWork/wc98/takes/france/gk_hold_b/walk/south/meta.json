@@ -1,0 +1,16 @@
+{
+ "variant": "b",
+ "name": "ball at the belly, arms low",
+ "kind": "walk",
+ "facing": "south",
+ "frames": 12,
+ "loop": true,
+ "dt": 0.1,
+ "words": "seen from the front, chest and face toward the viewer, man in gloves walking calmly, smooth strides, upright posture, both forearms held forward at waist height, gloved hands cupped together in front of his belly, elbows bent and close to his sides, carrying something round in front of his stomach, alone on the grass",
+ "offset": [
+  1,
+  29
+ ],
+ "seed": 2715,
+ "src": "gk_walk/01 gait keys"
+}

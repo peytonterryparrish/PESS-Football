@@ -1,0 +1,16 @@
+{
+ "variant": "c",
+ "name": "ball tucked under the right arm",
+ "kind": "walk",
+ "facing": "east",
+ "frames": 12,
+ "loop": true,
+ "dt": 0.1,
+ "words": "man in gloves walking calmly, smooth strides, upright posture, right arm bent and pressed against his right hip, right glove curled forward at the hip as if tucking something round under the arm, left arm swinging gently, alone on the grass",
+ "offset": [
+  6,
+  31
+ ],
+ "seed": 2722,
+ "src": "gk_walk/01 gait keys"
+}

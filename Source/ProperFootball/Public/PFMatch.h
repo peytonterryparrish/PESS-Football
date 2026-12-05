@@ -646,6 +646,7 @@ private:
 	void IndirectFreeKick(int32 Team, FVector2D Spot, const TCHAR* Msg);
 	void EnforceRestartDistances();
 	void GiveKeeperHands(FPFPlayer& K);
+	bool GKHoldFilm(float Dt);   // v0.17 test hook -pfholdfilm (PFGkHold.cpp): films the keeper's catch, hold and walk with the ball
 	void SwitchHuman(int32 NewIdx);
 	EPFDir ScreenDir(FVector2D WorldDir) const;
 	FName PoseFor(const FPFPlayer& Pl) const;

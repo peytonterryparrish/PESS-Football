@@ -1,0 +1,16 @@
+{
+ "variant": "a",
+ "name": "ball at the chest",
+ "kind": "walk",
+ "facing": "east",
+ "frames": 12,
+ "loop": true,
+ "dt": 0.1,
+ "words": "man in gloves walking calmly, smooth strides, upright posture, both forearms raised in front of his chest, gloved hands pressed together at the middle of his chest, elbows tucked in to his sides, holding something round against his chest, alone on the grass",
+ "offset": [
+  3,
+  31
+ ],
+ "seed": 2708,
+ "src": "gk_walk/01 gait keys"
+}
