@@ -6,6 +6,9 @@ Run headless (never touches the game project):
 Writes into <out_dir>:
     clay.png   1920x1080 lit render, every surface a neutral clay (the painter colours it)
     id.png     960x540 16-bit raw ID pass: R = kind/32, G = u (around the bowl / along the boards), B = v (across)
+    flood.png  960x540 16-bit raw: the clay lit by the floodlights alone (v0.16: the light pools of the grade)
+    beams_0.png, beams_1.png, beams_2.png  960x540 16-bit raw: the floodlights' beams in a thin haze, every surface black
+               (v0.16 volumetric light, one per bank: the far roof, the right roof, the left roof)
 
 Everything here is modelled from scratch (our own asset). The camera comes from GameData/UI/Squad3D/camera.json.
 Blender is right-handed; our world has +y = screen right, so Blender Y = -y.
@@ -93,9 +96,12 @@ def make_mats():
         MATS[k] = m
 
 
-def set_id_mode(on):
+def set_id_mode(on, strength=1.0):
     for m in MATS.values():
         m.node_tree.nodes['idmix'].inputs['Fac'].default_value = 1.0 if on else 0.0
+        for n in m.node_tree.nodes:
+            if n.type == 'EMISSION':
+                n.inputs['Strength'].default_value = strength
 
 
 # ---------------------------------------------------------------- geometry
@@ -243,7 +249,69 @@ def setup_scene():
     return total, near_from
 
 
-def render(path, w, h, samples, idpass):
+# ---------------------------------------------------------------- v0.16 floodlights: spots under the roof fascia, three banks
+# (the far roof, the right roof, the left roof), each lamp a narrow spot aimed across at the pitch; a thin haze makes their
+# beams. Angles t on the bowl (0 = far end centre, + = screen right); our end (|t| > 125) is behind the camera.
+BANKS = [
+    [-27, -20, -13, -6, 1, 8, 15, 22, 29],               # 0: the far roof
+    [36, 46, 56, 66, 76, 86, 96, 106, 116],              # 1: the right roof
+    [-36, -46, -56, -66, -76, -86, -96, -106, -116],     # 2: the left roof
+]
+LAMP_W = 150000.0
+
+
+def build_floods():
+    import mathutils
+    lamps = []
+    rnd = np.random.default_rng(98)
+    for bank, ts in enumerate(BANKS):
+        for k, deg in enumerate(ts):
+            t = math.radians(deg)
+            x, y = ring(np.array([t]), 13.6); x, y = float(x[0]), float(y[0])
+            z = 39.0
+            # each lamp a narrow shaft to its own spot on the pitch, so the beams fan out across the frame
+            if bank == 0:
+                tx, ty = float(rnd.uniform(-48, 5)), y * 0.2 + float(rnd.uniform(-14, 14))
+            else:
+                tx, ty = float(rnd.uniform(-46, 22)), -y * 0.35 + float(rnd.uniform(-10, 10))
+            ld = bpy.data.lights.new(f'Flood{bank}_{k}', 'SPOT')
+            ld.energy = LAMP_W; ld.spot_size = math.radians(9.5); ld.spot_blend = 0.22; ld.shadow_soft_size = 0.4
+            ld.color = (1.0, 0.95, 0.84)
+            lo = bpy.data.objects.new(f'Flood{bank}_{k}', ld); bpy.context.scene.collection.objects.link(lo)
+            lo.location = bl((x, y, z))
+            d = mathutils.Vector(bl((tx, ty, 0.0))) - mathutils.Vector(bl((x, y, z)))
+            lo.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+            lo['bank'] = bank
+            lamps.append(lo)
+    return lamps
+
+
+def build_haze():
+    """a thin haze under the roof, for the beams pass only: three homogeneous slabs, thicker going up and none on the
+    grass, so the shafts fade before they reach the pitch (seen down their length, a beam's foot would otherwise pile up
+    into a bright blob). Slabs, not a density gradient: this Cycles renders a node-driven density as empty."""
+    obs = []
+    X0, X1, Y0, Y1 = -95.0, 110.0, -80.0, 80.0
+    slabs = [(5.0 + i * 6.0, 11.0 + i * 6.0 if i < 5 else 46.0, 0.0012 * (i + 1)) for i in range(6)]
+    for i, (Z0, Z1, dens) in enumerate(slabs):
+        me = bpy.data.meshes.new(f'Haze{i}')
+        v = [(X0, Y0, Z0), (X1, Y0, Z0), (X1, Y1, Z0), (X0, Y1, Z0), (X0, Y0, Z1), (X1, Y0, Z1), (X1, Y1, Z1), (X0, Y1, Z1)]
+        f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+        me.from_pydata([bl(p) for p in v], [], f); me.update()
+        ob = bpy.data.objects.new(f'Haze{i}', me); bpy.context.scene.collection.objects.link(ob)
+        m = bpy.data.materials.new(f'haze{i}'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+        out = nt.nodes.new('ShaderNodeOutputMaterial')
+        vol = nt.nodes.new('ShaderNodeVolumePrincipled')
+        vol.inputs['Density'].default_value = dens
+        vol.inputs['Anisotropy'].default_value = 0.2
+        nt.links.new(vol.outputs[0], out.inputs['Volume'])
+        ob.data.materials.append(m)
+        ob.hide_render = True
+        obs.append(ob)
+    return obs
+
+
+def render(path, w, h, samples, idpass, floods=None, haze=None, mode='clay', bank=-1):
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     try:
@@ -265,17 +333,40 @@ def render(path, w, h, samples, idpass):
     sc.render.image_settings.color_depth = '16' if idpass else '8'
     sc.render.image_settings.color_mode = 'RGB'
     set_id_mode(idpass)
+    for lo in (floods or []):
+        lo.hide_render = mode == 'clay' or mode == 'id' or (mode == 'beams' and lo['bank'] != bank)
+    for hz in (haze or []):
+        hz.hide_render = mode != 'beams'
     if idpass:
         sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.0
         bpy.data.lights['Sun'].energy = 0.0
+    if mode in ('flood', 'beams'):
+        # v0.16: the floodlights alone, linear: 16-bit raw like the id pass
+        sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.0
+        bpy.data.lights['Sun'].energy = 0.0
+        sc.view_settings.view_transform = 'Raw'
+        sc.render.image_settings.color_depth = '16'
+        sc.cycles.use_denoising = True
+        sc.cycles.filter_width = 1.5
+        sc.cycles.max_bounces = 0 if mode == 'beams' else 1
+        try:
+            sc.cycles.volume_bounces = 0
+        except Exception:
+            pass
+        if mode == 'beams':
+            set_id_mode(True, 0.0)      # every surface black: it only hides the haze behind it
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
 
 
 if __name__ == '__main__':
     total, near_from = setup_scene()
+    floods = build_floods(); haze = build_haze()
     W, H = CAM['image_size']
-    render(os.path.join(OUT, 'clay.png'), W, H, 128, False)
-    render(os.path.join(OUT, 'id.png'), W // 2, H // 2, 1, True)
-    json.dump({'boards_total_m': total, 'boards_near_from': near_from, 'nseg': NSEG}, open(os.path.join(OUT, 'scene.json'), 'w'))
+    render(os.path.join(OUT, 'clay.png'), W, H, 128, False, floods, haze, 'clay')
+    render(os.path.join(OUT, 'id.png'), W // 2, H // 2, 1, True, floods, haze, 'id')
+    render(os.path.join(OUT, 'flood.png'), W // 2, H // 2, 64, False, floods, haze, 'flood')
+    for b in range(len(BANKS)):
+        render(os.path.join(OUT, f'beams_{b}.png'), W // 2, H // 2, 160, False, floods, haze, 'beams', b)
+    json.dump({'boards_total_m': total, 'boards_near_from': near_from, 'nseg': NSEG, 'banks': BANKS}, open(os.path.join(OUT, 'scene.json'), 'w'))
     print('STADIUM DONE', OUT)

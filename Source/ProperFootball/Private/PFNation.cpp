@@ -167,6 +167,71 @@ int32 UPFNation::Ovr(int32 Key) const { return Key >= 0 && People.IsValidIndex(K
 float UPFNation::AlbumShare() const { int32 N = 0; for (int32 p = 0; p < People.Num(); ++p) N += Best(p) >= 0; return People.Num() ? N / float(People.Num()) : 0.f; }
 int32 UPFNation::TeamOvr() const { int32 S = 0; for (int32 K : XI) S += Ovr(K); return FMath::RoundToInt(S / 11.f); }
 
+// ------------------------------------------------------------------------------------------------ v0.16 chemistry
+// A link joins two neighbouring places of the formation (PFWorld::FormationSlots order: the keeper, the back line left to
+// right, the midfield, the front). Green: both men of one nation; yellow: one confederation; red: neither. A man's chemistry
+// (0..3) comes from how many of the eleven share his nation - 2-3 one, 4-6 two, 7 or more three - and one more for a green
+// link, at most three. The team's is the sum (0..33). In a match every stat of his is ChemStat (2) higher a point.
+const TArray<FIntPoint>& UPFNation::ChemLinks(const FString& Form)
+{
+	// 4-4-2: GK LB LCB RCB RB LM LCM RCM RM LS RS
+	static const TArray<FIntPoint> L442 = { { 0, 2 }, { 0, 3 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 }, { 4, 8 }, { 5, 6 }, { 6, 7 }, { 7, 8 }, { 5, 9 }, { 6, 9 }, { 7, 10 }, { 8, 10 }, { 9, 10 } };
+	// 4-3-3: GK LB LCB RCB RB LCM CM RCM LW ST RW
+	static const TArray<FIntPoint> L433 = { { 0, 2 }, { 0, 3 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 1, 5 }, { 2, 6 }, { 3, 6 }, { 4, 7 }, { 5, 6 }, { 6, 7 }, { 5, 8 }, { 6, 9 }, { 7, 10 }, { 8, 9 }, { 9, 10 } };
+	// 5-3-2: GK LWB LCB CB RCB RWB LCM CM RCM LS RS
+	static const TArray<FIntPoint> L532 = { { 0, 2 }, { 0, 3 }, { 0, 4 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 1, 6 }, { 2, 6 }, { 3, 7 }, { 4, 8 }, { 5, 8 }, { 6, 7 }, { 7, 8 }, { 6, 9 }, { 8, 10 }, { 9, 10 } };
+	return Form == TEXT("4-3-3") ? L433 : Form == TEXT("5-3-2") ? L532 : L442;
+}
+
+int32 UPFNation::Confed(int32 Nation)
+{
+	// the 32 nations of 1998 (GameData/Nations/nations.json): 0 UEFA, 1 CONMEBOL, 2 CAF, 3 AFC, 4 CONCACAF
+	static const TMap<FString, int32> C = {
+		{ TEXT("scotland"), 0 }, { TEXT("norway"), 0 }, { TEXT("italy"), 0 }, { TEXT("austria"), 0 }, { TEXT("france"), 0 }, { TEXT("denmark"), 0 }, { TEXT("spain"), 0 }, { TEXT("bulgaria"), 0 },
+		{ TEXT("netherlands"), 0 }, { TEXT("belgium"), 0 }, { TEXT("germany"), 0 }, { TEXT("yugoslavia"), 0 }, { TEXT("romania"), 0 }, { TEXT("england"), 0 }, { TEXT("croatia"), 0 },
+		{ TEXT("brazil"), 1 }, { TEXT("chile"), 1 }, { TEXT("paraguay"), 1 }, { TEXT("colombia"), 1 }, { TEXT("argentina"), 1 },
+		{ TEXT("morocco"), 2 }, { TEXT("cameroon"), 2 }, { TEXT("south-africa"), 2 }, { TEXT("nigeria"), 2 }, { TEXT("tunisia"), 2 },
+		{ TEXT("saudi-arabia"), 3 }, { TEXT("south-korea"), 3 }, { TEXT("iran"), 3 }, { TEXT("japan"), 3 },
+		{ TEXT("mexico"), 4 }, { TEXT("usa"), 4 }, { TEXT("jamaica"), 4 } };
+	const TArray<FPFClub>& N = PFWorld::Nations();
+	const int32* V = N.IsValidIndex(Nation) ? C.Find(N[Nation].Id) : nullptr;
+	return V ? *V : -1;
+}
+
+int32 UPFNation::LinkCol(int32 A, int32 B) const
+{
+	if (A < 0 || B < 0 || !People.IsValidIndex(A / 8) || !People.IsValidIndex(B / 8)) return -1;
+	const int32 Na = People[A / 8].Nation, Nb = People[B / 8].Nation;
+	if (Na == Nb) return 2;
+	const int32 Ca = Confed(Na); return Ca >= 0 && Ca == Confed(Nb) ? 1 : 0;
+}
+
+int32 UPFNation::Chem(const int32 In[11], int32 Out[11]) const
+{
+	int32 Team = 0;
+	const TArray<FIntPoint>& Links = ChemLinks(Formation);
+	for (int32 i = 0; i < 11; ++i)
+	{
+		Out[i] = 0;
+		if (In[i] < 0 || !People.IsValidIndex(In[i] / 8)) continue;
+		const int32 Nt = People[In[i] / 8].Nation; int32 Same = 0;
+		for (int32 k = 0; k < 11; ++k) Same += In[k] >= 0 && People.IsValidIndex(In[k] / 8) && People[In[k] / 8].Nation == Nt;
+		bool bGreen = false;
+		for (const FIntPoint& Lk : Links) if ((Lk.X == i || Lk.Y == i) && LinkCol(In[Lk.X], In[Lk.Y]) == 2) bGreen = true;
+		Out[i] = FMath::Min(int32(ChemMax), (Same >= 7 ? 3 : Same >= 4 ? 2 : Same >= 2 ? 1 : 0) + (bGreen ? 1 : 0));
+		Team += Out[i];
+	}
+	return Team;
+}
+
+void UPFNation::ChemBoost(FPFStats& S, int32 Points, bool bKeeper)
+{
+	const int32 B = FMath::Clamp(Points, 0, int32(ChemMax)) * ChemStat; if (B <= 0) return;
+	auto Up = [B](uint8& V) { V = uint8(FMath::Clamp(int32(V) + B, 1, 99)); };
+	Up(S.Pace); Up(S.Accel); Up(S.Agility); Up(S.Control); Up(S.Passing); Up(S.Shooting); Up(S.Heading); Up(S.Tackling); Up(S.Positioning); Up(S.Reactions); Up(S.Stamina);
+	if (bKeeper) Up(S.Keeping);
+}
+
 // ------------------------------------------------------------------------------------------------ packs
 int32 UPFNation::RollTier(int32 Pack, int32 MinTier)
 {
@@ -319,11 +384,12 @@ void UPFNation::Candidates(int32 Slot)
 
 bool UPFNation::Slot3D(int32 Slot, float& X, float& Yb, float& Wc, float& Depth) const
 {
-	// v0.14: the formation spot on the 3D pitch; the sticker stands 7.5 m tall there (as in the mock-up)
+	// v0.14: the formation spot on the 3D pitch; the sticker stands 7.5 m tall there (as in the mock-up). v0.16 (owner: "zoom
+	// in more ... the player stickers will be a little bigger"): the closer camera, and 8.25 m (camera.json sticker_h_m)
 	const TArray<FVector2D> Sl = PFWorld::FormationSlots(Formation);
 	if (!Sl.IsValidIndex(Slot)) return false;
 	const FVector P = PFSquad3D::SlotWorld(Sl[Slot]); FVector2D A, B; float Dt = 0.f;
-	if (!PFSquad3D::Project(P, A, Depth) || !PFSquad3D::Project(P + FVector(0, 0, 7.5f), B, Dt)) return false;
+	if (!PFSquad3D::Project(P, A, Depth) || !PFSquad3D::Project(P + FVector(0, 0, PFSquad3D::StickerHeight()), B, Dt)) return false;
 	X = A.X; Yb = A.Y; Wc = (A.Y - B.Y) * 0.75f;
 	return true;
 }
@@ -359,12 +425,15 @@ bool UPFNation::MySetup(FPFMatchSetup& S, int32 OppNation, FString& Why)
 	S.Seed = FPlatformTime::Cycles64();
 	S.Home.Name = TeamName(); S.Home.Short = TEXT("YOU"); S.Home.BadgePath = COUPE("cocarde"); S.Home.Figure = KitNation; S.Home.ClubSlug = KitNation; S.Home.bHuman = true;
 	const TArray<FVector2D> Sl = PFWorld::FormationSlots(Formation); const TArray<EPFRole> R = PFWorld::FormationRoles(Formation);
+	int32 Ch[11]; const int32 TeamChem = Chem(XI, Ch);   // v0.16: chemistry makes them play better (not their cards)
 	for (int32 i = 0; i < 11; ++i)
 	{
 		if (XI[i] < 0) { Why = TEXT("Every place needs a sticker."); return false; }
 		FPFPlayerSetup P; P.Name = People[XI[i] / 8].P.Name; P.Number = i + 1; P.Role = R[i]; P.Slot = Sl[i]; P.Stats = StatsOf(XI[i]); P.Sprite = KitNation; P.Shirt = People[XI[i] / 8].P.Shirt; P.Portrait = FString::Printf(TEXT("%s_%d"), *N[People[XI[i] / 8].Nation].Id, People[XI[i] / 8].Idx + 1);
+		ChemBoost(P.Stats, Ch[i], R[i] == EPFRole::GK);
 		S.Home.XI.Add(P);
 	}
+	UE_LOG(LogPF, Display, TEXT("PFCHEM match: team chemistry %d/33, each man +%d on every stat a point (%d %d %d %d %d %d %d %d %d %d %d)"), TeamChem, int32(ChemStat), Ch[0], Ch[1], Ch[2], Ch[3], Ch[4], Ch[5], Ch[6], Ch[7], Ch[8], Ch[9], Ch[10]);
 	S.Away = PFWorld::NationTeam(Opp);
 	PFWorld::DressTeams(S, Kit->Kits, Opp.Kits);
 	static const TCHAR* St[] = { TEXT("Daylight"), TEXT("Sunset"), TEXT("Floodlit_Night") };
@@ -450,6 +519,12 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 		break;
 	case EPFNScreen::Team:
 	{
+		{
+			// v0.16: the stands roar when the team's chemistry goes up (and cheer a little at every sticker put in)
+			int32 Ch[11]; const int32 Tc = Chem(XI, Ch);
+			if (ChemShown >= 0 && Tc > ChemShown) { PFSquad3D::Cheer(2.6f); ChemUpT = Fl->Time; Fl->PlaySfx(TEXT("crowd_goal"), 0.3f); }
+			ChemShown = Tc;
+		}
 		FVector2D D((Pad.pRight ? 1 : 0) - (Pad.pLeft ? 1 : 0), (Pad.pDown ? 1 : 0) - (Pad.pUp ? 1 : 0));
 		if (!D.IsNearlyZero())
 		{
@@ -463,7 +538,7 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 		}
 		// v0.14 (owner: "move cards around"): pick a sticker up and drop it on another place - the two swap. The mouse drags
 		// (or clicks one, then the other); a sticker from the rack on the left goes in where it is dropped.
-		auto Drop = [&](int32 To) { if (Held >= 0 && To >= 0 && To != Held) { Swap(XI[Held], XI[To]); Save(); Pick(); RackFor = -2; } Held = -1; bHeldMouse = false; };
+		auto Drop = [&](int32 To) { if (Held >= 0 && To >= 0 && To != Held) { Swap(XI[Held], XI[To]); Save(); Pick(); RackFor = -2; PFSquad3D::Cheer(1.2f); } Held = -1; bHeldMouse = false; };
 		if (RackHeld >= 0)
 		{
 			if (Pad.rClick || !Pad.bLMB)
@@ -476,7 +551,7 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 					for (int32 i = 0; i < 11; ++i) if (XI[i] >= 0 && XI[i] / 8 == K / 8) Was = i;
 					if (Was >= 0 && Was != To) XI[Was] = XI[To];
 					XI[To] = K;
-					Sel = To; Save(); Pick(); RackFor = -2;
+					Sel = To; Save(); Pick(); RackFor = -2; PFSquad3D::Cheer(1.2f);
 				}
 				RackHeld = -1; RackHeldKey = -1;
 			}
@@ -759,16 +834,100 @@ void UPFNation::Draw(UCanvas* C)
 	{
 		// v0.14 (the owner's pick of 15 mock-ups, "02 behind the goal"): the pitch from behind our goal, in a pixel stadium
 		// painted in the kit nation's colours, its main stand holding up the flag (PFSquad3D); the stickers stand on it
+		// v0.16 (owner: "make the stadium look and feel alive ... dramatic lighting ... volumetric"): the living stadium -
+		// the fans move, the floodlights' shafts breathe in the haze - and the chemistry lines glowing on the grass
 		const FPFClub* Kn = PFWorld::FindNation(KitNation);
-		if (Kn)
-		{
-			const FString Key = PFSquad3D::KeyOf(*Kn);
-			if (!Fl->HasTex(Key)) { TArray<uint8> Px; int32 Rw = 0, Rh = 0; PFSquad3D::Render(*Kn, Px, Rw, Rh); Fl->PutTex(Key, PF::MakeTexture(Px, Rw, Rh, true, false, false)); }
-			Fl->DTex(C, Key, 0, 0, 1920, 1080);
-		}
+		if (Kn) Fl->DTex(C, PFSquad3D::Live(Fl, *Kn), 0, 0, 1920, 1080);
 		else Fl->CBg(C, TEXT("2038"), 0.55f);
-		Fl->CHead(C, TEXT("TEAM MANAGEMENT"), Held >= 0 || RackHeld >= 0 ? TEXT("DROP HIM ON A PLACE") : TEXT("PICK UP A STICKER, DROP IT ON A PLACE"), Formation, FString::Printf(TEXT("OVERALL %d"), TeamOvr()));
+		PFSquad3D::DrawLight(C, Fl, false);
 		auto Surname = [this](int32 Key) { FString S = People[Key / 8].P.Name, L, R; if (S.Split(TEXT(". "), &L, &R)) S = R; return S.ToUpper(); };
+		const float Tn = Fl->Time;
+		// the eleven, or as they would be if the sticker in the hand went down where it points: the chemistry shows live
+		int32 Ex[11]; FMemory::Memcpy(Ex, XI, sizeof(XI)); bool bPreview = false;
+		{
+			const int32 To = RackHeld >= 0 || bHeldMouse ? HoverSlot() : Sel;
+			if (RackHeld >= 0 && RackHeldKey >= 0 && To >= 0)
+			{
+				int32 Was = -1; for (int32 i = 0; i < 11; ++i) if (Ex[i] >= 0 && Ex[i] / 8 == RackHeldKey / 8) Was = i;
+				if (Was >= 0 && Was != To) Ex[Was] = Ex[To];
+				Ex[To] = RackHeldKey; bPreview = true;
+			}
+			else if (Held >= 0 && To >= 0 && To != Held) { Swap(Ex[Held], Ex[To]); bPreview = true; }
+		}
+		int32 Ch[11]; const int32 TeamChem = Chem(Ex, Ch);
+		const TArray<FVector2D> Sl = PFWorld::FormationSlots(Formation);
+		auto Wa = [](const FLinearColor& K, float A) { return FLinearColor(K.R, K.G, K.B, A); };
+		// soft shadows on the grass: one from each far corner's floodlights, falling toward us either side, and a dark
+		// patch under his feet; in perspective, fading away from the sticker
+		for (int32 i = 0; i < 11 && Sl.Num() == 11; ++i)
+		{
+			if (XI[i] < 0 || i == Held) continue;
+			const FVector F = PFSquad3D::SlotWorld(Sl[i]); const float Hm = PFSquad3D::StickerHeight(), Hw = Hm * 0.34f;
+			const FLinearColor Sh(0.01f, 0.03f, 0.02f, 0.3f), Sh0(0.01f, 0.03f, 0.02f, 0.f);
+			for (int32 s = -1; s <= 1; s += 2)
+			{
+				const FVector Dir = FVector(-1.f, 0.72f * s, 0.f).GetSafeNormal() * Hm * 0.8f;
+				const FVector P[4] = { F + FVector(0, -Hw, 0), F + FVector(0, Hw, 0), F + Dir + FVector(0, Hw * 0.7f, 0), F + Dir + FVector(0, -Hw * 0.7f, 0) };
+				const FLinearColor K[4] = { Sh, Sh, Sh0, Sh0 };
+				PFSquad3D::GroundPoly(C, Fl, MakeArrayView(P), MakeArrayView(K), false);
+			}
+			FVector Q[18]; FLinearColor Kq[18]; Q[0] = F; Kq[0] = FLinearColor(0.01f, 0.03f, 0.02f, 0.45f);
+			for (int32 k = 0; k < 17; ++k) { const float An = k / 16.f * 2.f * PI; Q[k + 1] = F + FVector(FMath::Cos(An) * 2.2f, FMath::Sin(An) * Hw * 1.1f, 0); Kq[k + 1] = FLinearColor(0.01f, 0.03f, 0.02f, 0.f); }
+			PFSquad3D::GroundPoly(C, Fl, MakeArrayView(Q), MakeArrayView(Kq), false);
+		}
+		// the chemistry links on the grass (owner: "3D chemistry lines that have VFX ... red, yellow and green"), drawn
+		// through the stadium's camera: a soft glow, a bright core, energy running from man to man, sparkles; the
+		// stickers stand on them. Under each man a pool of his own chemistry's colour.
+		static const FLinearColor LinkC[4] = { FLinearColor(0.45f, 0.48f, 0.55f), FLinearColor(1.f, 0.16f, 0.1f), FLinearColor(1.f, 0.76f, 0.08f), FLinearColor(0.25f, 1.f, 0.5f) };   // empty, red, yellow, green (display colours)
+		static const FLinearColor ManC[4] = { FLinearColor(1.f, 0.2f, 0.12f), FLinearColor(1.f, 0.6f, 0.08f), FLinearColor(0.75f, 1.f, 0.2f), FLinearColor(0.25f, 1.f, 0.5f) };
+		auto Hot = [](const FLinearColor& K) { return FLinearColor(0.3f + K.R * 0.7f, 0.3f + K.G * 0.7f, 0.3f + K.B * 0.7f, 1.f); };   // the white-hot middle, still its colour
+		const TArray<FIntPoint>& Links = ChemLinks(Formation);
+		// first a dark bed under every link, so a glow reads on the bright grass (green on green above all)
+		for (int32 k = 0; k < Links.Num() && Sl.Num() == 11; ++k)
+			PFSquad3D::GroundRibbon(C, Fl, PFSquad3D::SlotWorld(Sl[Links[k].X]), PFSquad3D::SlotWorld(Sl[Links[k].Y]), 3.2f, FLinearColor(0.f, 0.05f, 0.03f, 0.6f), FLinearColor(0.f, 0.05f, 0.03f, 0.f), false);
+		for (int32 i = 0; i < 11 && Sl.Num() == 11; ++i)
+		{
+			if (Ex[i] < 0) continue;
+			const FVector F = PFSquad3D::SlotWorld(Sl[i]); const FLinearColor K = ManC[FMath::Clamp(Ch[i], 0, 3)]; const float Br = 0.75f + 0.25f * FMath::Sin(Tn * 2.4f + i);
+			FVector Q[18]; FLinearColor Kq[18]; Q[0] = F; Kq[0] = Wa(K, 0.55f * Br);
+			for (int32 k = 0; k < 17; ++k) { const float An = k / 16.f * 2.f * PI; Q[k + 1] = F + FVector(FMath::Cos(An) * 3.4f, FMath::Sin(An) * 4.2f, 0); Kq[k + 1] = Wa(K, 0.f); }
+			PFSquad3D::GroundPoly(C, Fl, MakeArrayView(Q), MakeArrayView(Kq), true);
+		}
+		for (int32 k = 0; k < Links.Num() && Sl.Num() == 11; ++k)
+		{
+			const FIntPoint Lk = Links[k]; const int32 Lc = LinkCol(Ex[Lk.X], Ex[Lk.Y]); const FLinearColor Cc = LinkC[Lc + 1], Hc = Hot(Cc);
+			const FVector A = PFSquad3D::SlotWorld(Sl[Lk.X]), B = PFSquad3D::SlotWorld(Sl[Lk.Y]); const float Len = FVector::Dist2D(A, B);
+			const float Br = Lc < 0 ? 0.3f : 0.85f + 0.15f * FMath::Sin(Tn * 3.f + k * 1.3f);
+			PFSquad3D::GroundRibbon(C, Fl, A, B, 3.6f, Wa(Cc, 0.22f * Br), Wa(Cc, 0.f), true);    // the wide glow
+			PFSquad3D::GroundRibbon(C, Fl, A, B, 1.3f, Wa(Cc, 0.5f * Br), Wa(Cc, 0.f), true);     // the inner glow
+			PFSquad3D::GroundRibbon(C, Fl, A, B, 0.5f, Wa(Hc, 0.95f * Br), Wa(Cc, 0.45f * Br), true);    // the core
+			if (Lc < 0 || Len < 1.f) continue;
+			// energy: comets running along the link, more and quicker the better it is, each way in turn
+			const int32 Np = Lc + 1; const float Speed = 9.f + 5.f * Lc;
+			for (int32 p = 0; p < Np; ++p)
+			{
+				float U = FMath::Frac(Tn * Speed / Len + p / float(Np) + k * 0.37f); const bool bBack = (p + k) & 1; if (bBack) U = 1.f - U;
+				const float Tail = FMath::Min(4.5f, Len * 0.35f) / Len, U0 = FMath::Clamp(bBack ? U + Tail : U - Tail, 0.f, 1.f);
+				const FVector H = A + (B - A) * U, Tl = A + (B - A) * U0, Nn = FVector(-(B - A).Y, (B - A).X, 0).GetSafeNormal();
+				const FVector P[4] = { Tl + Nn * 0.25f, H + Nn * 0.55f, H - Nn * 0.55f, Tl - Nn * 0.25f };
+				const FLinearColor K[4] = { Wa(Cc, 0.f), Wa(Hc, 1.f), Wa(Hc, 1.f), Wa(Cc, 0.f) };
+				PFSquad3D::GroundPoly(C, Fl, MakeArrayView(P), MakeArrayView(K), true);
+				FVector Hd[9]; FLinearColor Kh[9]; Hd[0] = H; Kh[0] = Wa(Hc, 0.6f);
+				for (int32 q = 0; q < 8; ++q) { const float An = q / 7.f * 2.f * PI; Hd[q + 1] = H + FVector(FMath::Cos(An) * 1.0f, FMath::Sin(An) * 1.0f, 0); Kh[q + 1] = Wa(Cc, 0.f); }
+				PFSquad3D::GroundPoly(C, Fl, MakeArrayView(Hd), MakeArrayView(Kh), true);
+			}
+			// sparkles: a twinkle somewhere along it every so often, a four-point star in stadium pixels
+			for (int32 s = 0; s < 2; ++s)
+			{
+				const float Per = 0.7f + 0.2f * s, Ph = Tn / Per + k * 0.61f + s * 0.5f; const int32 Cyc = FMath::FloorToInt(Ph); const float Age = Ph - Cyc;
+				const uint32 Hh = uint32(Cyc * 7919 + k * 104729 + s * 31) * 2654435761u; const float U = ((Hh >> 8) & 1023) / 1023.f;
+				FVector2D Sp; float Dd; if (!PFSquad3D::Project(A + (B - A) * U, Sp, Dd)) continue;
+				const float Ak = FMath::Sin(Age * PI) * (0.4f + 0.3f * Lc);
+				const float Sx = FMath::RoundToFloat(Sp.X * 0.5f) * 2.f, Sy = FMath::RoundToFloat(Sp.Y * 0.5f) * 2.f;
+				auto Px2 = [&](float Dx, float Dy, float M) { const FVector2D P0 = Fl->DP(Sx + Dx, Sy + Dy), P1 = Fl->DP(Sx + Dx + 2, Sy + Dy + 2); FCanvasTileItem It(P0, GWhiteTexture, P1 - P0, PFSquad3D::Glow(Hc, Ak * M)); It.BlendMode = SE_BLEND_Additive; C->DrawItem(It); };
+				Px2(0, 0, 1.f); Px2(2, 0, 0.6f); Px2(-2, 0, 0.6f); Px2(0, 2, 0.6f); Px2(0, -2, 0.6f); if (Age > 0.3f && Age < 0.7f) { Px2(4, 0, 0.3f); Px2(-4, 0, 0.3f); Px2(0, 4, 0.3f); Px2(0, -4, 0.3f); }
+			}
+		}
 		// far to near, so the near ones stand in front
 		int32 Ord[11]; float Dp[11];
 		for (int32 i = 0; i < 11; ++i) { float X, Yb, Wc; Ord[i] = i; if (!Slot3D(i, X, Yb, Wc, Dp[i])) Dp[i] = 0.f; }
@@ -779,7 +938,6 @@ void UPFNation::Draw(UCanvas* C)
 			float X, Yb, Wc, D; if (!Slot3D(i, X, Yb, Wc, D)) continue;
 			const float Hc = Wc * 4.f / 3.f, Y = Yb - Hc;
 			Fl->Hot(X - Wc * 0.5f, Y, Wc, Hc, &Sel, i);
-			Fl->DBox(C, X - Wc * 0.42f, Yb - Wc * 0.05f, Wc * 0.95f, Wc * 0.1f, PFHex(0x0A1408, 0.45f));   // its shadow on the grass
 			if (i == Held || XI[i] < 0)
 			{
 				// an empty place (or the one whose sticker is in the hand): a dashed gold outline
@@ -797,10 +955,42 @@ void UPFNation::Draw(UCanvas* C)
 				Plates.Add({ X, Yb, i });
 			}
 		}
+		// v0.16: a chemistry diamond, two design units a pixel (lit: his chemistry's colour with a bright middle)
+		auto Diamond = [&](float Cx, float Cy, bool bLit, const FLinearColor& K)
+		{
+			static const int32 Wr[5] = { 2, 6, 10, 6, 2 };
+			const FLinearColor Ed = bLit ? PFKitCol(FLinearColor(K.R * 0.55f, K.G * 0.55f, K.B * 0.55f)) : PFHex(0x5A6490), In = bLit ? PFKitCol(K) : PFHex(0x1A2040);
+			for (int32 r = 0; r < 5; ++r) Fl->DBox(C, Cx - Wr[r] * 0.5f, Cy - 5 + r * 2, Wr[r], 2, Ed);
+			for (int32 r = 1; r < 4; ++r) Fl->DBox(C, Cx - (Wr[r] - 4) * 0.5f, Cy - 5 + r * 2, FMath::Max(2, Wr[r] - 4), 2, In);
+			if (bLit) Fl->DBox(C, Cx - 1, Cy - 3, 2, 2, FLinearColor(1, 1, 1, 0.85f));
+		};
 		for (const FPlate& Pl : Plates)   // the names over everything, so a nearer sticker never hides one
 		{
-			const FString Nm = Surname(XI[Pl.Slot]); const float Tw = FMath::Min(Nm.Len() * 11.f + 22.f, 220.f);
-			Fl->DBox(C, Pl.X - Tw * 0.5f, Pl.Yb + 4, Tw, 28, PFHex(0x0A0E28, 0.82f)); Fl->CTxV(C, Nm, Pl.X, Pl.Yb + 4, 28, 20, FLinearColor::White, EPFAlign::Center, false, 210);
+			// his name, and his chemistry in three diamonds beside it
+			const FString Nm = Surname(XI[Pl.Slot]); const float Tw = FMath::Min(Nm.Len() * 11.f + 22.f, 220.f), Pw = Tw + 44.f, X0 = Pl.X - Pw * 0.5f;
+			Fl->DBox(C, X0, Pl.Yb + 4, Pw, 28, PFHex(0x0A0E28, 0.82f)); Fl->CTxV(C, Nm, X0 + Tw * 0.5f, Pl.Yb + 4, 28, 20, FLinearColor::White, EPFAlign::Center, false, 210);
+			const int32 Cm = FMath::Clamp(Ch[Pl.Slot], 0, 3);
+			for (int32 d = 0; d < 3; ++d) Diamond(X0 + Tw + 4 + d * 12.f, Pl.Yb + 18, d < Cm, ManC[Cm]);
+		}
+		// the haze and the dust in front of the stickers, the camera flashes in the stands
+		PFSquad3D::DrawLight(C, Fl, true);
+		PFSquad3D::DrawFlashes(C, Fl);
+		Fl->CHead(C, TEXT("TEAM MANAGEMENT"), Held >= 0 || RackHeld >= 0 ? TEXT("DROP HIM ON A PLACE") : TEXT("PICK UP A STICKER, DROP IT ON A PLACE"), Formation, FString::Printf(TEXT("OVERALL %d   CHEMISTRY %d/33"), TeamOvr(), TeamChem));
+		{
+			// the team's chemistry: 33 points in eleven bars of three, red to yellow to green; while a sticker is in the hand,
+			// what it would be with him put down there
+			const float Mx = 1574, My = 112, Mw = 330, Mh = 62;
+			Fl->DBox(C, Mx, My, Mw, Mh, PFHex(0x0A0E28, 0.86f)); Fl->DBox(C, Mx, My, Mw, 3, PFHex(TeamChem >= 22 ? 0x3CE65A : TeamChem >= 11 ? 0xF6B91C : 0xE0402E, 0.9f));
+			Fl->CTxV(C, TEXT("TEAM CHEMISTRY"), Mx + 14, My + 6, 24, 18, PFHex(0xA9B0D0));
+			const float Up = FMath::Clamp(1.f - (Tn - ChemUpT) / 1.2f, 0.f, 1.f);
+			Fl->CTxV(C, FString::Printf(TEXT("%d/33"), TeamChem), Mx + Mw - 14, My + 2, 30, 28 + 6 * Up, Up > 0.f ? PFHex(0x8CFF9C) : FLinearColor::White, EPFAlign::Right, true);
+			if (bPreview && ChemShown >= 0 && TeamChem != ChemShown) Fl->CTxV(C, FString::Printf(TEXT("%+d"), TeamChem - ChemShown), Mx + 200, My + 4, 26, 22, PFHex(TeamChem > ChemShown ? 0x5CF07A : 0xFF5A4A), EPFAlign::Center, true);
+			for (int32 s = 0; s < 11; ++s)
+			{
+				const float Bx = Mx + 14 + s * 28.f, By = My + 38, F = FMath::Clamp((TeamChem - s * 3) / 3.f, 0.f, 1.f);
+				Fl->DBox(C, Bx, By, 24, 14, PFHex(0x1A2040));
+				if (F > 0.f) Fl->DBox(C, Bx, By, 24 * F, 14, PFHex(s < 4 ? 0xE0402E : s < 8 ? 0xF6B91C : 0x3CE65A));
+			}
 		}
 		// the rack: his place's other stickers from your collection, to drag on
 		if (RackHeld < 0 && (RackFor != Sel || RackForm != Formation)) {   // frozen while one is dragged
@@ -818,6 +1008,20 @@ void UPFNation::Draw(UCanvas* C)
 			Fl->CTxV(C, PFWorld::Nations()[Pp.Nation].Name.ToUpper(), 200, 214, 30, 22, PFHex(0xA9B0D0), EPFAlign::Left, false, 330);
 			Fl->CTag(C, int32(Pp.P.Role), 200, 254, 30); Fl->CTxV(C, RoleName[FMath::Clamp(int32(Pp.P.Role), 0, 3)], 250, 250, 36, 24, FLinearColor::White, EPFAlign::Left, false, 280);
 			Fl->CTxV(C, FString::Printf(TEXT("AGE %d"), AgeOf(Pn)), 200, 292, 36, 28, LastYear(Pn) ? PFHex(0xFF5A5A) : FLinearColor::White, EPFAlign::Left, true);
+			{
+				// v0.16: his chemistry where he stands (or would stand), and what it gives him in a match
+				int32 At = -1; for (int32 i = 0; i < 11; ++i) if (Ex[i] == Show) At = i;
+				if (At >= 0)
+				{
+					// after his age on the same line: CHEM, three diamonds, "+6 IN MATCHES" (each stat), measured to fit the panel
+					const int32 Cm = FMath::Clamp(Ch[At], 0, 3);
+					float Cx = 200.f + Fl->CMeasure(FString::Printf(TEXT("AGE %d"), AgeOf(Pn)), 28, true) + 22.f;
+					Fl->CTxV(C, TEXT("CHEM"), Cx, 292, 36, 20, PFHex(0xA9B0D0)); Cx += Fl->CMeasure(TEXT("CHEM"), 20, false) + 10.f;
+					for (int32 d = 0; d < 3; ++d) Diamond(Cx + 5.f + d * 14.f, 310, d < Cm, ManC[Cm]);
+					Cx += 48.f;
+					Fl->CTxV(C, Cm > 0 ? FString::Printf(TEXT("+%d IN MATCHES"), Cm * int32(ChemStat)) : FString(TEXT("NO BOOST")), Cx, 292, 36, 20, Cm > 0 ? PFHex(0x5CF07A) : PFHex(0xA9B0D0), EPFAlign::Left, false, FMath::Max(40.f, 530.f - Cx));
+				}
+			}
 			if (LastYear(Pn)) Fl->CTxV(C, TEXT("LAST YEAR - RETIRES AT 35"), 200, 324, 28, 20, PFHex(0xFF5A5A), EPFAlign::Left, false, 330);
 			Fl->CTxV(C, FString::Printf(TEXT("%s  -  OVERALL %d"), TierNames[Show % 8], Ovr(Show)), 200, 350, 32, 24, Gold, EPFAlign::Left, false, 330);
 			DrawStats(C, Show, 36, 392, 486);
@@ -1049,6 +1253,74 @@ void UPFNation::SelfTest()
 	UE_LOG(LogPF, Display, TEXT("PFNATION kit clashes left: %d of %d"), Clash, N.Num() * (N.Num() - 1));
 }
 
+// v0.16 the chemistry self-test (-pfteamtest): every formation's links (each place has two or more), the album's eleven, and
+// a made-up 4-4-2 whose numbers are known: seven Brazilians (3 each), two Argentines side by side on the left (1 + a green
+// link = 2), a Frenchman and a Nigerian alone (0), so 25 of 33; and what chemistry 3 adds to a man's stats in a match
+void UPFNation::ChemTest()
+{
+	bNoSave = true; Load();   // a test never writes the save
+	int32 Fails = 0;
+	auto Check = [&Fails](bool bOk, const FString& What) { if (!bOk) Fails++; UE_LOG(LogPF, Display, TEXT("PFCHEM %s %s"), bOk ? TEXT("ok  ") : TEXT("FAIL"), *What); };
+	const FString F0 = Formation; int32 X0[11]; FMemory::Memcpy(X0, XI, sizeof(XI));
+	for (const TCHAR* Fm : { TEXT("4-4-2"), TEXT("4-3-3"), TEXT("5-3-2") })
+	{
+		int32 Deg[11] = {}; for (const FIntPoint& L : ChemLinks(Fm)) { Deg[L.X]++; Deg[L.Y]++; }
+		int32 Least = 99; FString Ds; for (int32 i = 0; i < 11; ++i) { Least = FMath::Min(Least, Deg[i]); Ds += FString::Printf(TEXT("%d "), Deg[i]); }
+		Check(Least >= 2 && PFWorld::FormationSlots(Fm).Num() == 11, FString::Printf(TEXT("%s: %d links, links a place: %s"), Fm, ChemLinks(Fm).Num(), *Ds));
+	}
+	{
+		int32 Ch[11]; const int32 Tc = Chem(XI, Ch); FString L;
+		for (int32 i = 0; i < 11; ++i) L += XI[i] >= 0 ? FString::Printf(TEXT("%s %d, "), *PFWorld::Nations()[People[XI[i] / 8].Nation].Id, Ch[i]) : FString(TEXT("empty, "));
+		FString Lk; for (const FIntPoint& P : ChemLinks(Formation)) Lk += FString::Printf(TEXT("%d-%d %s  "), P.X, P.Y, *FString(TEXT("-RYG")).Mid(LinkCol(XI[P.X], XI[P.Y]) + 1, 1));
+		UE_LOG(LogPF, Display, TEXT("PFCHEM album eleven (%s): team chemistry %d/33: %s"), *Formation, Tc, *L);
+		UE_LOG(LogPF, Display, TEXT("PFCHEM album links: %s"), *Lk);
+	}
+	{
+		// the made-up eleven (keys of people by nation; the chemistry does not ask whether they are owned)
+		const TArray<FPFClub>& N = PFWorld::Nations();
+		auto Idx = [&N](const TCHAR* Id) { return N.IndexOfByPredicate([Id](const FPFClub& X) { return X.Id == Id; }); };
+		const int32 Bra = Idx(TEXT("brazil")), Arg = Idx(TEXT("argentina")), Fra = Idx(TEXT("france")), Nga = Idx(TEXT("nigeria"));
+		if (Bra < 0 || Arg < 0 || Fra < 0 || Nga < 0) { Check(false, TEXT("the four nations of the sample are in nations.json")); }
+		else
+		{
+			Formation = TEXT("4-4-2");
+			const int32 Nat[11] = { Bra, Arg, Bra, Bra, Fra, Arg, Bra, Bra, Nga, Bra, Bra };
+			int32 Used[64] = {};
+			for (int32 i = 0; i < 11; ++i) XI[i] = (Nat[i] * 22 + Used[Nat[i] % 64]++) * 8;
+			int32 Ch[11]; const int32 Tc = Chem(XI, Ch);
+			const int32 Want[11] = { 3, 2, 3, 3, 0, 2, 3, 3, 0, 3, 3 };
+			bool bSame = true; FString Got; for (int32 i = 0; i < 11; ++i) { bSame &= Ch[i] == Want[i]; Got += FString::Printf(TEXT("%d "), Ch[i]); }
+			Check(bSame && Tc == 25, FString::Printf(TEXT("sample 4-4-2 (BRA x7, ARG x2 at LB and LM, FRA RB, NGA RM): chemistry %s= %d/33 (want 3 2 3 3 0 2 3 3 0 3 3 = 25)"), *Got, Tc));
+			int32 Cn[3] = {}; for (const FIntPoint& P : ChemLinks(Formation)) { const int32 Lc = LinkCol(XI[P.X], XI[P.Y]); if (Lc >= 0) Cn[Lc]++; }
+			Check(Cn[2] == 10 && Cn[1] == 3 && Cn[0] == 4, FString::Printf(TEXT("sample links: %d green, %d yellow (ARG-BRA), %d red (want 10, 3, 4)"), Cn[2], Cn[1], Cn[0]));
+			Check(Confed(Bra) == 1 && Confed(Fra) == 0 && Confed(Nga) == 2 && Confed(Idx(TEXT("japan"))) == 3 && Confed(Idx(TEXT("jamaica"))) == 4, TEXT("confederations: Brazil CONMEBOL, France UEFA, Nigeria CAF, Japan AFC, Jamaica CONCACAF"));
+			int32 Unknown = 0; for (int32 n = 0; n < N.Num() && n < 32; ++n) Unknown += Confed(n) < 0;
+			Check(Unknown == 0, FString::Printf(TEXT("every one of the 32 nations has a confederation (%d without)"), Unknown));
+			FPFStats S = StatsOf(XI[2]); const FPFStats S0 = S; ChemBoost(S, Ch[2], false);
+			Check(S.Pace == FMath::Min(99, S0.Pace + 6) && S.Passing == FMath::Min(99, S0.Passing + 6) && S.Tackling == FMath::Min(99, S0.Tackling + 6),
+				FString::Printf(TEXT("a match adds %d a point: chemistry 3 takes pace %d -> %d, passing %d -> %d, overall %d -> %d"), int32(ChemStat), S0.Pace, S.Pace, S0.Passing, S.Passing, S0.Overall(false), S.Overall(false)));
+			// and the match itself gets them so (MySetup): the keeper's keeping too, the Nigerian on his own nothing
+			FPFMatchSetup Ms; FString Why;
+			if (MySetup(Ms, Fra, Why) && Ms.Home.XI.Num() == 11)
+			{
+				const FPFStats K0 = StatsOf(XI[0]), M8 = StatsOf(XI[8]);
+				Check(Ms.Home.XI[2].Stats.Pace == S.Pace && Ms.Home.XI[0].Stats.Keeping == FMath::Min(99, K0.Keeping + 6) && Ms.Home.XI[8].Stats.Pace == M8.Pace,
+					FString::Printf(TEXT("the match line-up: LCB pace %d (card %d), keeper keeping %d (card %d), the lone Nigerian pace %d (card %d)"), Ms.Home.XI[2].Stats.Pace, S0.Pace, Ms.Home.XI[0].Stats.Keeping, K0.Keeping, Ms.Home.XI[8].Stats.Pace, M8.Pace));
+			}
+			else UE_LOG(LogPF, Display, TEXT("PFCHEM (no match line-up to check: %s)"), *Why);
+		}
+	}
+	Formation = F0; FMemory::Memcpy(XI, X0, sizeof(XI));
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfchemtest")))
+	{
+		// headless (-pfchemtest -nullrhi): the living crowd on the CPU too; -pflivedir=<folder> keeps its frames as PNGs
+		const FPFClub* Kn = PFWorld::FindNation(KitNation); if (!Kn) Kn = PFWorld::FindNation(TEXT("brazil"));
+		FString Dir; FParse::Value(FCommandLine::Get(), TEXT("pflivedir="), Dir);
+		if (Kn) Fails += PFSquad3D::LiveTest(*Kn, Dir);
+	}
+	UE_LOG(LogPF, Display, TEXT("PFCHEM self test: %d failed"), Fails);
+}
+
 // v0.14 -pfteamtest: the 3D team screen driven through UPFFlow's own input path with a synthetic pad and mouse (no OS
 // input, nothing saved: TestFill): pick up / drop by pad, a mouse drag between two places, a drag from the rack
 bool UPFNation::TeamTest(float T, FPFPadState& Pad)
@@ -1060,11 +1332,44 @@ bool UPFNation::TeamTest(float T, FPFPadState& Pad)
 	auto Check = [](bool bOk, const FString& What) { if (!bOk) Fails++; UE_LOG(LogPF, Display, TEXT("PFTEAM %s %s"), bOk ? TEXT("ok  ") : TEXT("FAIL"), *What); };
 	auto Centre = [this, Fl](int32 Slot) { float X = 960, Yb = 540, Wc = 100, D; Slot3D(Slot, X, Yb, Wc, D); return FVector2D(Fl->OX + X * Fl->MU, Fl->OY + (Yb - Wc * 2.f / 3.f) * Fl->MU); };
 	auto Mouse = [&Pad](FVector2D M, bool bDown) { Pad.Mouse = M; Pad.bMouse = true; Pad.bLMB = bDown; };
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfteamlive")))
+	{
+		// v0.16 -pfteamtest -pfteamlive: the living stadium in pictures (nothing saved: TestFill). A burst of frames of the
+		// crowd through its show (the wave, the bounce, the roar), each formation's chemistry, a sticker held over a
+		// place (the live preview), a cheer
+		static int32 Ls = 0; static float LiveT = 2.f;
+		if (Ls == 0) { ChemTest(); Ls = 1; LiveT = 2.f; }
+		if (T < LiveT) return true;
+		// the frames are taken at these seconds of the crowd's 20-second show (PFSquad3D PoseOf): the wave, the bounce, the roar
+		static const float Burst[] = { 2.0f, 2.1f, 2.2f, 2.3f, 2.4f, 2.5f, 8.0f, 8.1f, 8.2f, 8.3f, 12.0f, 12.2f };
+		const int32 Nb = UE_ARRAY_COUNT(Burst);
+		const int32 Li = Ls - 1;
+		if (Li < Nb)
+		{
+			const float Cy = FMath::Fmod(Fl->Time, 20.f);
+			if (Cy < Burst[Li] || Cy > Burst[Li] + 0.3f) return true;
+			Shot(*FString::Printf(TEXT("live_%02d"), Li)); ++Ls; LiveT = T + 0.05f; return true;
+		}
+		switch (Li - Nb)
+		{
+		case 0: Formation = TEXT("4-3-3"); Fix(); Sel = 6; break;
+		case 1: Shot(TEXT("chem_433")); break;
+		case 2: Formation = TEXT("5-3-2"); Fix(); Sel = 3; break;
+		case 3: Shot(TEXT("chem_532")); break;
+		case 4: Formation = TEXT("4-4-2"); Fix(); Sel = 9; Pad.pA = true; break;   // pick up a forward (the pad goes on to Tick)
+		case 5: Pad.pLeft = true; break;                                             // and hold him over his neighbour
+		case 6: Shot(TEXT("chem_preview")); break;
+		case 7: Pad.pB = true; PFSquad3D::Cheer(3.f); break;                         // put him back, the stands erupt
+		case 8: Shot(TEXT("cheer")); break;
+		default: UE_LOG(LogPF, Display, TEXT("PFTEAM live shots done")); return false;
+		}
+		++Ls; LiveT = T + 0.6f; return true;
+	}
 	if (T < NextT) { if (Step == 9 || Step == 10 || Step == 13 || Step == 14) Mouse(From + (To - From) * FMath::Min(1.f, Sub / 12.f), true); return true; }   // the button stays down until the release step
 	NextT = T + 0.3f;
 	switch (Step++)
 	{
-	case 0: Shot(TEXT("00_start")); FMemory::Memcpy(Before, XI, sizeof(XI)); break;
+	case 0: ChemTest(); Shot(TEXT("00_start")); FMemory::Memcpy(Before, XI, sizeof(XI)); break;
 	case 1: Pad.pA = true; break;                                    // pad: pick up the keeper's place
 	case 2: Pad.pUp = true; break;
 	case 3: Check(Held == 0, FString::Printf(TEXT("A picks the sticker up (in hand: place %d)"), Held)); A = Sel; Shot(TEXT("01_held_pad")); break;

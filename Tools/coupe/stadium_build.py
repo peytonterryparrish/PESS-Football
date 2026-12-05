@@ -1,11 +1,14 @@
-"""Rebuild the Team screen stadium backdrop end to end (about 20 s):
+"""Rebuild the Team screen stadium backdrop end to end (about a minute):
 
     python Tools/coupe/stadium_build.py [render_dir]
 
 1. stadium_camera.py  -> GameData/UI/Squad3D/camera.json
-2. stadium_blender.py -> render_dir/clay.png, id.png, scene.json (Blender, headless, our own procedural bowl)
-3. stadium_paint.py   -> GameData/UI/Squad3D/stadium_base.png, stadium_tint.png, stadium_flag_rect.json
-                         + ArtWork/coupe/squad3d_v015/stadium_<nation>.png previews
+2. stadium_blender.py -> render_dir/clay.png, id.png, flood.png, beams_0/1/2.png, scene.json (Blender, headless,
+                         our own procedural bowl, its floodlights and their shafts in the haze)
+3. stadium_paint.py   -> GameData/UI/Squad3D/stadium_base.png, stadium_tint.png, stadium_flag_rect.json, and v0.16's
+                         stadium_crowd.png (the fans the game moves), stadium_light.png (the floodlit grade),
+                         stadium_beams.png (the shafts, a bank a channel)
+                         + ArtWork/coupe/squad3d_v015/stadium_<nation>.png and _lit_1080.png previews
 4. stadium_verify.py  -> checks camera.json against the render, ArtWork/coupe/squad3d_v015/verify_*.png
 """
 import os, subprocess, sys, tempfile

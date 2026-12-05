@@ -154,6 +154,10 @@ def paint(render_dir):
 
     base = np.zeros((H, W, 3), np.uint8)
     tint = np.zeros((H, W, 4), np.uint8)
+    # v0.16 the living crowd (stadium_crowd.png): every pixel of a fan, for the game to move in pixel steps.
+    # R = the fan's own random byte (all his pixels share it), G = part (1 body, 2 head) + 4 upper tier + 8 neutral shirt,
+    # B = where round the bowl (0..255, 128 = the far end's middle) for waves, A = 255 on a fan
+    crowd = np.zeros((H, W, 4), np.uint8)
     blot = vnoise(14, 1) * 0.6 + vnoise(5, 2) * 0.4    # painterly low-frequency variation
     fleck = hsh(JJ, II, 7)
 
@@ -237,6 +241,11 @@ def paint(render_dir):
         rgb[vom & (V > (0.615 if tier == 0 else 0.06))] = (60, 62, 70)
         base[m] = rgb[m]
         tint[m, 0] = R[m]; tint[m, 1] = G[m]; tint[m, 2] = Bv[m]; tint[m, 3] = A[m]
+        cm = m & fan & (head | body) & ~vom & ~gap
+        crowd[cm, 0] = (hsh(row, col, 61 + tier) * 255).astype(np.uint8)[cm]
+        crowd[cm, 1] = (np.where(head, 2, 1) + tier * 4 + np.where(neutral, 8, 0)).astype(np.uint8)[cm]
+        crowd[cm, 2] = np.clip(np.rint((uu + 0.5) * 255), 0, 255).astype(np.uint8)[cm]
+        crowd[cm, 3] = 255
 
     # ---------------------------------------------------------------- walls, boxes, banners
     def concrete(mask, ramp, extra=0.0):
@@ -372,6 +381,12 @@ def paint(render_dir):
     ut_, st_, _ = superellipse_arc(34.5)
     s_up = np.interp(uu, ut_, st_)
     cand = (kind == K_UPPER) & (s_up > 13.0) & (s_up < 27.0) & (V > 0.30) & (V < 0.72)
+    cand &= JJ >= 58                 # v0.16: below the screen's 101-unit header bar (the zoomed camera puts this tier at the top)
+    if cand.sum() < 600:
+        # v0.16: the zoomed camera sees only the foot of the upper tier: the far lower tier's back rows hold it up instead
+        ut5, st5, _ = superellipse_arc(10.5)
+        s_lo = np.interp(uu, ut5, st5)
+        cand = (kind == K_LOWER) & (s_lo > 9.0) & (s_lo < 30.0) & (V > 0.5) & (V < 0.97) & (JJ >= 58)
     ys, xs = np.nonzero(cand)
     x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
     # 3:2, centred in the patch, a whole number of pixels
@@ -390,8 +405,62 @@ def paint(render_dir):
     for px_ in (fx0 - 2, fx0 + fw + 1):
         base[fy0 - 3:fy0 + fh + 2, px_] = (210, 210, 214)
         tint[fy0 - 3:fy0 + fh + 2, px_, 3] = 0
+    crowd[fy0 - 3:fy0 + fh + 2, fx0 - 2:fx0 + fw + 2] = 0      # nobody to move behind the flag
     fold_px = {'x': fx0, 'y': fy0, 'w': fw, 'h': fh}
-    return base, tint, fold_px
+    return base, tint, fold_px, crowd, kind, light
+
+
+# ------------------------------------------------------------------------------------------- v0.16 light
+def light_map(render_dir, kind):
+    """stadium_light.png: what the game multiplies the composited stadium by (RGB, 128 = 1.0): a floodlit evening.
+    The floodlights' pools on the pitch (flood.png, blurred soft), darker stands, a vignette round the middle of the
+    pitch, warm light and cool shade; ordered-dithered in 1/32 steps so it stays pixel art."""
+    fl = cv2.imread(os.path.join(render_dir, 'flood.png'), cv2.IMREAD_UNCHANGED).astype(np.float64) / 65535.0
+    alb = np.vectorize(lambda k: ALBEDO.get(int(k), 0.5))(kind)
+    irr = fl.mean(2) / np.maximum(alb, 0.2)
+    pitch = kind == K_GROUND
+    irr /= max(1e-6, np.percentile(irr[pitch], 96))
+    soft = cv2.GaussianBlur(irr.astype(np.float32), (0, 0), 22).astype(np.float64)
+    soft = soft / max(1e-6, np.percentile(soft[pitch], 97))
+    pool = np.clip(soft, 0, 1.25)
+    m = np.where(pitch, 0.80 + 0.30 * pool, 0.62 + 0.30 * np.clip(pool, 0, 1))
+    # vignette: an ellipse round the formation's middle (x 1234, y 600 in 1920 units)
+    vx = (II + 0.5 - 617.0) / 470.0; vy = (JJ + 0.5 - 300.0) / 330.0
+    r = np.sqrt(vx * vx + vy * vy)
+    vig = 1.0 - 0.38 * np.clip((r - 0.55) / 0.75, 0, 1) ** 1.5
+    m = m * vig
+    t = np.clip((m - 0.72) / 0.42, 0, 1)[..., None]
+    cool = np.array([0.88, 0.94, 1.10]); warm = np.array([1.07, 1.01, 0.90])
+    rgb = m[..., None] * (cool * (1 - t) + warm * t)
+    steps = rgb * 32.0
+    q = np.floor(steps) + ((steps - np.floor(steps)) > BAY[..., None])
+    return np.clip(q * 4.0, 0, 255).astype(np.uint8)
+
+
+def beams_map(render_dir):
+    """stadium_beams.png: the floodlights' shafts in the haze (Blender beams_<bank>.png), one bank a channel (R the far
+    roof, G the right, B the left), each 0..255 in 8 ordered-dithered levels. The game adds them over the stadium, each
+    bank breathing on its own."""
+    out = np.zeros((H, W, 3), np.uint8)
+    for b in range(3):
+        a = cv2.imread(os.path.join(render_dir, f'beams_{b}.png'), cv2.IMREAD_UNCHANGED).astype(np.float64) / 65535.0
+        a = cv2.GaussianBlur(a.mean(2).astype(np.float32), (0, 0), sigmaX=1.2, sigmaY=3.0).astype(np.float64)
+        a = np.clip(a / max(1e-9, np.percentile(a, 99.6)), 0, 1) ** 0.85
+        # the haze slabs end in straight sides: feather every edge of the lit area over ~24 px so no hard line shows
+        # (the frame's own border is not an edge: a shaft running off screen stays lit to it)
+        lit = (a > 0.03).astype(np.uint8)
+        dist = cv2.distanceTransform(lit, cv2.DIST_L2, 5)
+        f = np.clip(dist / 24.0, 0, 1)
+        a *= f * f * (3 - 2 * f)
+        out[..., b] = (dq(a * 7.0, 8) * (255 // 7)).astype(np.uint8)
+    return out
+
+
+def lit_preview(img, light, beams, k=(0.55, 0.45, 0.45)):
+    """what the game shows (still): img x light / 128 + the beams (warm white) at strengths k"""
+    o = img.astype(np.float64) * light.astype(np.float64) / 128.0
+    add = sum(beams[..., b].astype(np.float64)[..., None] * k[b] for b in range(3)) * np.array([1.0, 0.94, 0.80]) * 0.55
+    return np.clip(o + add, 0, 255).astype(np.uint8)
 
 
 def paint_pitch(cam, kind, light, base, tint):
@@ -574,10 +643,16 @@ def kit_colours(nation_id):
 
 if __name__ == '__main__':
     rd = sys.argv[1]
-    base, tint, flag = paint(rd)
+    base, tint, flag, crowd, kind, _ = paint(rd)
+    light = light_map(rd, kind)
+    beams = beams_map(rd)
     os.makedirs(OUTDIR, exist_ok=True)
     Image.fromarray(base, 'RGB').save(os.path.join(OUTDIR, 'stadium_base.png'), optimize=True)
     Image.fromarray(tint, 'RGBA').save(os.path.join(OUTDIR, 'stadium_tint.png'), optimize=True)
+    Image.fromarray(crowd, 'RGBA').save(os.path.join(OUTDIR, 'stadium_crowd.png'), optimize=True)
+    Image.fromarray(light, 'RGB').save(os.path.join(OUTDIR, 'stadium_light.png'), optimize=True)
+    Image.fromarray(beams, 'RGB').save(os.path.join(OUTDIR, 'stadium_beams.png'), optimize=True)
+    print('crowd pixels', int((crowd[..., 3] > 0).sum()), 'light mean', float(light.mean()) / 128.0)
     json.dump({'comment': 'Rectangle (960x540 pixels, top-left x/y, width/height) on the far stand where the game paints the '
                           "nation's flag, 3:2. Multiply by 2 for 1920x1080 units. The tint layer's A is 0 inside it.",
                **flag}, open(os.path.join(OUTDIR, 'stadium_flag_rect.json'), 'w'), indent=2)
@@ -589,4 +664,5 @@ if __name__ == '__main__':
         out = composite(base, tint, P, S)
         Image.fromarray(out).save(os.path.join(prev, f'stadium_{nid}.png'))
         Image.fromarray(out).resize((1920, 1080), Image.NEAREST).save(os.path.join(prev, f'stadium_{nid}_1080.png'))
+        Image.fromarray(lit_preview(out, light, beams)).resize((1920, 1080), Image.NEAREST).save(os.path.join(prev, f'stadium_{nid}_lit_1080.png'))
         print(nid, P, S)

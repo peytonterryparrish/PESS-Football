@@ -1,8 +1,16 @@
 #include "PFSquad3D.h"
 #include "PFWorld.h"
 #include "PFCore.h"
-#include "PFWorld.h"
+#include "PFFlow.h"
 #include "Dom/JsonObject.h"
+#include "Engine/Canvas.h"
+#include "Engine/Texture2D.h"
+#include "CanvasItem.h"
+#include "TextureResource.h"
+#include "IImageWrapper.h"
+#include "IImageWrapperModule.h"
+#include "Misc/FileHelper.h"
+#include "Modules/ModuleManager.h"
 
 namespace PFSquad3D { namespace
 {
@@ -322,9 +330,378 @@ namespace PFSquad3D
 
 	FVector SlotWorld(const FVector2D& S) { return FVector(-46.5f + S.X * 90.f, -S.Y * 27.f, 0.f); }
 
+	float StickerHeight()
+	{
+		static const float Hm = []() { double D = 7.5; if (TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/UI/Squad3D/camera.json"))) J->TryGetNumberField(TEXT("sticker_h_m"), D); return FMath::Clamp(float(D), 3.f, 15.f); }();
+		return Hm;
+	}
+
 	FString KeyOf(const FPFClub& N)
 	{
 		const FPFKit& K = N.Kits.Home;
 		return FString::Printf(TEXT("squad3d/%s/%s%s%s"), *N.Id, *KitC(K.Shirt).ToHex(), *KitC(K.Trim).ToHex(), *KitC(K.Shorts).ToHex());
+	}
+
+	// ------------------------------------------------------------------------------------------------ v0.16 the living stadium
+	namespace
+	{
+		// a fan's column of pixels in the painted stands (stadium_crowd.png): the unit the crowd moves in
+		struct FRun { uint16 X, Y0; uint8 Len, Hash, U, Bits; };   // Bits: 1 his head on top, 2 upper tier, 4 neutral shirt, 8 flag, 16 scarf
+		struct FFlash { int32 X, Y; float T0; };
+		struct FLiveState
+		{
+			bool bLoaded = false, bCrowd = false, bLight = false, bBeams = false;
+			int32 Iw = 0, Ih = 0;
+			TArray<uint8> Light;              // RGB multipliers, 128 = 1 (stadium_light.png)
+			TArray<uint8> Beam[3];            // the three banks, 0..255 (stadium_beams.png R G B)
+			TArray<FRun> Runs;
+			TArray<uint8> Fan;                // 1 where a fan's pixel is
+			FString Key;                      // the kit the picture is in
+			TArray<uint8> Static, Buf;        // BGRA: the graded picture, and the frame being made
+			FColor P = FColor::White, S = FColor::Black;
+			TWeakObjectPtr<UTexture2D> Tex;
+			float NextT = 0.f, CheerUntil = -1.f, CheerLen = 1.f, LastT = 0.f;
+			TArray<FFlash> Flashes;
+			uint32 Seed = 12345;
+			uint32 Rand() { Seed ^= Seed << 13; Seed ^= Seed >> 17; Seed ^= Seed << 5; return Seed; }
+		};
+		FLiveState& L() { static FLiveState S; return S; }
+
+		constexpr float LiveDt = 1.f / 12.f;   // the crowd moves 12 times a second (pixel-art timing)
+		const TCHAR* LiveTex = TEXT("squad3d/live");
+		const TCHAR* BeamTex[3] = { TEXT("squad3d/beam0"), TEXT("squad3d/beam1"), TEXT("squad3d/beam2") };
+
+		void Upload(UTexture2D* T, const TArray<uint8>& Px, int32 Wd, int32 Ht)
+		{
+			if (!T || !T->GetResource() || Px.Num() < Wd * Ht * 4) return;
+			FUpdateTextureRegion2D* R = new FUpdateTextureRegion2D(0, 0, 0, 0, Wd, Ht);
+			uint8* D = (uint8*)FMemory::Malloc(Px.Num()); FMemory::Memcpy(D, Px.GetData(), Px.Num());
+			T->UpdateTextureRegions(0, 1, R, Wd * 4, 4, D, [](uint8* Data, const FUpdateTextureRegion2D* Rg) { FMemory::Free(Data); delete Rg; });
+		}
+
+		void LoadLayers(UPFFlow* Fl)
+		{
+			FLiveState& S = L(); if (S.bLoaded) return; S.bLoaded = true;
+			TArray<uint8> Raw; int32 Wd = 0, Ht = 0;
+			if (PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_light.png"), Raw, Wd, Ht))
+			{
+				S.Iw = Wd; S.Ih = Ht; S.bLight = true; S.Light.SetNumUninitialized(Wd * Ht * 3);
+				for (int32 i = 0; i < Wd * Ht; ++i) { S.Light[i * 3] = Raw[i * 4 + 2]; S.Light[i * 3 + 1] = Raw[i * 4 + 1]; S.Light[i * 3 + 2] = Raw[i * 4]; }
+			}
+			if (PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_beams.png"), Raw, Wd, Ht))
+			{
+				S.bBeams = true;
+				for (int32 b = 0; b < 3; ++b)
+				{
+					S.Beam[b].SetNumUninitialized(Wd * Ht); TArray<uint8> Px; Px.SetNumUninitialized(Wd * Ht * 4);
+					const int32 Ch = 2 - b;   // BGRA: R is byte 2
+					for (int32 i = 0; i < Wd * Ht; ++i) { const uint8 V = Raw[i * 4 + Ch]; S.Beam[b][i] = V; Px[i * 4] = Px[i * 4 + 1] = Px[i * 4 + 2] = V; Px[i * 4 + 3] = 255; }
+					if (Fl) Fl->PutTex(BeamTex[b], PF::MakeTexture(Px, Wd, Ht, true, false, false));   // no flow: the CPU test (-pfchemtest)
+				}
+			}
+			if (PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_crowd.png"), Raw, Wd, Ht) && (!S.bLight || (Wd == S.Iw && Ht == S.Ih)))
+			{
+				S.Iw = Wd; S.Ih = Ht; S.bCrowd = true; S.Fan.SetNumZeroed(Wd * Ht);
+				// BGRA: R = byte 2 (his random byte), G = byte 1 (part), B = byte 0 (round the bowl), A = byte 3
+				for (int32 x = 0; x < Wd; ++x)
+					for (int32 y = 0; y < Ht;)
+					{
+						const uint8* Q = &Raw[(y * Wd + x) * 4];
+						if (Q[3] < 128) { ++y; continue; }
+						const int32 Y0 = y; const uint8 Hh = Q[2];
+						while (y < Ht && Raw[(y * Wd + x) * 4 + 3] >= 128 && Raw[(y * Wd + x) * 4 + 2] == Hh && y - Y0 < 12) { S.Fan[y * Wd + x] = 1; ++y; }
+						FRun R; R.X = uint16(x); R.Y0 = uint16(Y0); R.Len = uint8(y - Y0); R.Hash = Hh; R.U = Q[0];
+						R.Bits = ((Q[1] & 3) == 2 ? 1 : 0) | (Q[1] & 4 ? 2 : 0) | (Q[1] & 8 ? 4 : 0);
+						// one fan in ninety holds up a flag in the kit's colours, one in seven a scarf (each from his head's column)
+						const uint32 Hx = (uint32(Hh) * 2654435761u) ^ (uint32(x / 3) * 40503u) ^ (uint32(Y0 / 2) * 9176u);
+						if ((R.Bits & 1) && Y0 > 6 && (Hx % 90u) == 0u) R.Bits |= 8;
+						if ((R.Bits & 1) && (Hx % 7u) == 3u) R.Bits |= 16;
+						S.Runs.Add(R);
+					}
+				UE_LOG(LogPF, Display, TEXT("PFSQUAD3D living crowd: %d columns of fans, %d flags (%dx%d), light %d, beams %d"), S.Runs.Num(), S.Runs.FilterByPredicate([](const FRun& R) { return (R.Bits & 8) != 0; }).Num(), Wd, Ht, S.bLight ? 1 : 0, S.bBeams ? 1 : 0);
+			}
+		}
+
+		float CheerK(float T) { const FLiveState& S = L(); return S.CheerUntil > T ? FMath::Clamp((S.CheerUntil - T) / FMath::Max(0.5f, S.CheerLen) * 1.6f, 0.f, 1.f) : 0.f; }
+
+		// what a fan does now: 0..2 pixels up (a jump), arms 0 down / 1 at his head / 2 up, his scarf held up
+		struct FPose { int32 Dy = 0, Arms = 0; bool bScarf = false; };
+		FPose PoseOf(const FRun& R, float T, float Ck)
+		{
+			const float H1 = R.Hash / 255.f, H2 = FMath::Frac(R.Hash * 0.61803f + 0.17f), U = R.U / 255.f;
+			FPose P;
+			// calm: one fan in three lifts his hands or hops now and then, on his own clock
+			{ const float Per = 2.2f + 3.f * H2, Ph = FMath::Frac(T / Per + H1); if (H1 < 0.34f && Ph < 0.14f) P.Arms = 2; else if (H1 > 0.8f && Ph > 0.4f && Ph < 0.5f) P.Arms = 1; if (H2 < 0.12f && Ph > 0.55f && Ph < 0.62f) P.Dy = 1; }
+			// the show, 20 s a turn: 0-7 s the hands-up wave sweeps the stands twice, 7-11 s the stands bounce, 11-13.5 s a
+			// roar with the scarves up, then calm (the owner: "raising their hands up and then jumping and cheering")
+			const float Cy = FMath::Fmod(T, 20.f);
+			if (Cy < 7.f)
+			{
+				// u runs round the bowl: 0.25 the left stand, 0.5 the far end's middle, 0.75 the right
+				const float Wv = 0.1f + 0.8f * FMath::Frac(Cy / 3.5f); const float D = FMath::Abs(U - Wv);
+				if (D < 0.035f) { P.Arms = 2; if (D < 0.017f) P.Dy = R.Len >= 3 ? 2 : 1; } else if (D < 0.055f && U < Wv) P.Arms = FMath::Max(P.Arms, 1);
+			}
+			else if (Cy < 11.f)
+			{
+				const float Ramp = FMath::Clamp((Cy - 7.f) * 2.f, 0.f, 1.f);
+				if (H2 < 0.35f + 0.6f * Ramp) { const float B = FMath::Frac((Cy - 7.f) * 2.2f + H1 * 0.2f + (U > 0.5f ? 0.25f : 0.f)); P.Arms = 2; P.Dy = B < 0.42f ? (R.Len >= 3 && B < 0.2f ? 2 : 1) : 0; }
+			}
+			else if (Cy < 13.5f)
+			{
+				P.Arms = FMath::Frac(T * 3.6f + H1) < 0.55f ? 2 : 1; P.bScarf = true; P.Dy = H1 < 0.3f && FMath::Frac(T * 2.7f + H2) < 0.35f ? 1 : 0;
+			}
+			if (Ck > 0.f && H2 < 0.25f + 0.75f * Ck) { P.Arms = FMath::Frac(T * 4.f + H1) < 0.6f ? 2 : 1; P.Dy = FMath::Frac(T * 2.6f + H1 * 0.45f) < 0.45f ? 1 : 0; P.bScarf = true; }
+			return P;
+		}
+
+		void BuildStatic(UPFFlow* Fl, const FPFClub& N)
+		{
+			FLiveState& S = L();
+			TArray<uint8> Px; int32 Rw = 0, Rh = 0; Render(N, Px, Rw, Rh);
+			const FColor Pc = KitC(N.Kits.Home.Shirt), Tr = KitC(N.Kits.Home.Trim);
+			S.P = Pc; S.S = FMath::Abs(Tr.R - Pc.R) + FMath::Abs(Tr.G - Pc.G) + FMath::Abs(Tr.B - Pc.B) < 90 ? KitC(N.Kits.Home.Shorts) : Tr;
+			// the floodlit grade (stadium_light.png: RGB multipliers, 128 = 1)
+			if (S.bLight && Rw == S.Iw && Rh == S.Ih)
+				for (int32 i = 0; i < Rw * Rh; ++i)
+				{
+					uint8* O = &Px[i * 4]; const uint8* G = &S.Light[i * 3];
+					O[2] = uint8(FMath::Min(255, (O[2] * G[0] + 64) >> 7)); O[1] = uint8(FMath::Min(255, (O[1] * G[1] + 64) >> 7)); O[0] = uint8(FMath::Min(255, (O[0] * G[2] + 64) >> 7));
+				}
+			S.Static = Px; S.Buf = Px;
+			if (!S.bCrowd || Rw != S.Iw || Rh != S.Ih) S.Runs.Reset();   // the CPU fallback picture has no fans to move
+			UTexture2D* T = S.Tex.Get();
+			if (!Fl) {}   // the CPU test: no texture
+			else if (!T || T->GetSizeX() != Rw || T->GetSizeY() != Rh) { T = PF::MakeTexture(Px, Rw, Rh, true, false, false); Fl->PutTex(LiveTex, T); S.Tex = T; }
+			else Upload(T, Px, Rw, Rh);
+			S.Iw = Rw; S.Ih = Rh;
+		}
+
+		// one frame of the crowd into Buf
+		void Animate(float T)
+		{
+			FLiveState& S = L(); const int32 Wd = S.Iw, Ht = S.Ih;
+			if (S.Static.Num() != Wd * Ht * 4) return;
+			FMemory::Memcpy(S.Buf.GetData(), S.Static.GetData(), S.Static.Num());
+			uint8* B = S.Buf.GetData(); const uint8* St = S.Static.GetData();
+			auto Lit = [&S, Wd](int32 X, int32 Y, FColor C) -> FColor
+			{
+				if (!S.bLight) return C; const uint8* G = &S.Light[(Y * Wd + X) * 3];
+				return FColor(uint8(FMath::Min(255, (C.R * G[0]) >> 7)), uint8(FMath::Min(255, (C.G * G[1]) >> 7)), uint8(FMath::Min(255, (C.B * G[2]) >> 7)));
+			};
+			auto Put = [&](int32 X, int32 Y, FColor C) { if (X >= 0 && Y >= 0 && X < Wd && Y < Ht) { uint8* O = &B[(Y * Wd + X) * 4]; O[0] = C.B; O[1] = C.G; O[2] = C.R; } };
+			auto Get = [&](int32 X, int32 Y) { const uint8* Q = &St[(FMath::Clamp(Y, 0, Ht - 1) * Wd + FMath::Clamp(X, 0, Wd - 1)) * 4]; return FColor(Q[2], Q[1], Q[0]); };
+			static const FColor Skin[5] = { FColor(232, 196, 168), FColor(204, 160, 128), FColor(156, 112, 88), FColor(112, 80, 62), FColor(222, 186, 160) };
+			const float Ck = CheerK(T);
+			for (const FRun& R : S.Runs)
+			{
+				const FPose P = PoseOf(R, T, Ck);
+				const int32 X = R.X, Top = R.Y0 - P.Dy;
+				if (P.Dy > 0)
+				{
+					// up a pixel or two: the seat (the step behind him) shows where his legs were
+					const FColor Gap = R.Y0 > 0 && !S.Fan[(R.Y0 - 1) * Wd + X] ? Get(X, R.Y0 - 1) : FColor(Get(X, R.Y0 + R.Len - 1).R * 2 / 5, Get(X, R.Y0 + R.Len - 1).G * 2 / 5, Get(X, R.Y0 + R.Len - 1).B * 2 / 5);
+					for (int32 y = 0; y < R.Len; ++y) Put(X, R.Y0 + y - P.Dy, Get(X, R.Y0 + y));
+					for (int32 y = R.Len - P.Dy; y < R.Len; ++y) Put(X, R.Y0 + y, Gap);
+				}
+				const FColor Sk = Lit(X, FMath::Max(0, Top - 1), Skin[R.Hash % 5]);
+				if (P.Arms > 0)
+				{
+					if (!(R.Bits & 1)) { if (P.Arms == 2) { Put(X, Top - 1, Get(X, R.Y0)); Put(X, Top - 2, Sk); } else Put(X, Top - 1, Sk); }   // his shoulder's column: the arm and the hand
+					else if (R.Len <= 2 && P.Arms == 2) Put(X, Top - 1, Sk);                                                                      // a small fan far away: a hand over his head
+				}
+				if ((R.Bits & 16) && P.bScarf)
+				{
+					// a scarf held up over his head, the kit's two colours in turn
+					const int32 Y = Top - (P.Arms == 2 ? 2 : 1);
+					for (int32 d = -2; d <= 2; ++d) Put(X + d, Y, Lit(X + d, FMath::Max(0, Y), ((d + 2 + R.Hash) & 1) ? S.P : S.S));
+				}
+				if (R.Bits & 8)
+				{
+					// a flag on a pole, flying: three frames of a ripple, his own pace and side
+					const bool bBig = (R.Hash & 3) == 0; const int32 Fw = bBig ? 6 : 4, Fh = bBig ? 4 : 3, Pole = bBig ? 6 : 5, Side = (R.Hash & 4) ? 1 : -1;
+					for (int32 y = 1; y <= Pole; ++y) Put(X, Top - y, Lit(X, FMath::Max(0, Top - y), FColor(206, 206, 212)));
+					const int32 Fr = int32(T * (6.f + (R.Hash % 5))) + R.Hash;
+					for (int32 c = 1; c <= Fw; ++c)
+					{
+						const int32 Rip = ((Fr + c) % 4 == 0) ? 1 : ((Fr + c) % 4 == 2 && c > 2) ? -1 : 0;
+						for (int32 r = 0; r < Fh; ++r)
+						{
+							const int32 Yy = Top - Pole + r + Rip, Xx = X + Side * c;
+							const FColor C = (R.Hash & 8) ? (c * 3 <= Fw ? S.P : c * 3 <= Fw * 2 ? FColor(240, 240, 236) : S.S) : (r * 2 < Fh ? S.P : S.S);
+							Put(Xx, Yy, Lit(FMath::Clamp(Xx, 0, Wd - 1), FMath::Clamp(Yy, 0, Ht - 1), C));
+						}
+					}
+				}
+			}
+			// camera flashes: a white pixel and a grey cross for one frame
+			S.Flashes.RemoveAll([T](const FFlash& F) { return T - F.T0 > 0.16f; });
+			if (S.Runs.Num())
+			{
+				const int32 Nf = 1 + int32(Ck * 7.f) + (FMath::Fmod(T, 20.f) > 11.f && FMath::Fmod(T, 20.f) < 13.5f ? 4 : 0) + (S.Rand() % 3 == 0 ? 1 : 0);
+				for (int32 k = 0; k < Nf; ++k) { const FRun& R = S.Runs[S.Rand() % S.Runs.Num()]; if (R.Y0 * 2 > 104) S.Flashes.Add({ R.X, R.Y0, T }); }
+			}
+			for (const FFlash& F : S.Flashes) if (T - F.T0 < LiveDt * 0.9f) { Put(F.X, F.Y, FColor(255, 255, 248)); for (int32 d = 0; d < 4; ++d) Put(F.X + (d == 0) - (d == 1), F.Y + (d == 2) - (d == 3), FColor(196, 198, 200)); }
+		}
+
+		void AddBox(UCanvas* C, UPFFlow* Fl, float X, float Y, float Bw, float Bh, FLinearColor Col)
+		{
+			const FVector2D A = Fl->DP(X, Y), B = Fl->DP(X + Bw, Y + Bh);
+			FCanvasTileItem It(A, GWhiteTexture, B - A, Glow(Col)); It.BlendMode = SE_BLEND_Additive; C->DrawItem(It);
+		}
+		float BankK(int32 b, float T) { return FMath::Clamp(0.62f + 0.22f * FMath::Sin(T * 0.37f + b * 2.3f) + 0.1f * FMath::Sin(T * 1.13f + b * 0.9f) + 0.35f * CheerK(T), 0.f, 1.4f); }
+		const FLinearColor BankCol[3] = { FLinearColor(0.80f, 0.90f, 1.00f), FLinearColor(1.00f, 0.88f, 0.70f), FLinearColor(1.00f, 0.92f, 0.78f) };
+	}
+
+	FString Live(UPFFlow* Fl, const FPFClub& N)
+	{
+		FLiveState& S = L(); if (!Fl) return FString(LiveTex);
+		LoadLayers(Fl);
+		const FString Key = KeyOf(N);
+		if (Key != S.Key || !S.Tex.IsValid()) { S.Key = Key; BuildStatic(Fl, N); S.NextT = 0.f; }
+		const float T = Fl->Time;
+		if (S.Runs.Num() && (T >= S.NextT || T < S.LastT))
+		{
+			S.NextT = T + LiveDt; S.LastT = T;
+			Animate(T);
+			Upload(S.Tex.Get(), S.Buf, S.Iw, S.Ih);
+		}
+		return FString(LiveTex);
+	}
+
+	FLinearColor Glow(const FLinearColor& K, float A)
+	{
+		auto P = [A](float V) { return FMath::Pow(FMath::Clamp(V * A, 0.f, 1.f), 2.2f); };
+		return FLinearColor(P(K.R), P(K.G), P(K.B), 1.f);
+	}
+
+	void Cheer(float Seconds) { FLiveState& S = L(); const float T = S.LastT; S.CheerLen = Seconds; S.CheerUntil = FMath::Max(S.CheerUntil, T + Seconds); }
+
+	int32 LiveTest(const FPFClub& N, const FString& Dir)
+	{
+		// the crowd on the CPU alone (no window, no textures: -nullrhi): the layers, then the show at some of its moments -
+		// how many fans' columns have their hands up, are off their seats, hold a scarf up, and how many pixels moved
+		FLiveState& S = L(); int32 Fails = 0;
+		LoadLayers(nullptr); BuildStatic(nullptr, N);
+		auto Check = [&Fails](bool bOk, const FString& What) { if (!bOk) Fails++; UE_LOG(LogPF, Display, TEXT("PFSQUAD3D %s %s"), bOk ? TEXT("ok  ") : TEXT("FAIL"), *What); };
+		int32 Beam[3] = {}; for (int32 b = 0; b < 3; ++b) for (uint8 V : S.Beam[b]) Beam[b] += V > 24;
+		Check(S.bCrowd && S.bLight && S.bBeams && S.Runs.Num() > 5000, FString::Printf(TEXT("layers: crowd %d (%d columns of fans), light %d, beams %d (lit pixels %d %d %d), picture %dx%d"),
+			S.bCrowd ? 1 : 0, S.Runs.Num(), S.bLight ? 1 : 0, S.bBeams ? 1 : 0, Beam[0], Beam[1], Beam[2], S.Iw, S.Ih));
+		if (!S.Runs.Num()) return Fails;
+		struct FAt { float T; const TCHAR* What; };
+		static const FAt At[] = { { 1.0f, TEXT("the wave") }, { 2.0f, TEXT("the wave") }, { 2.25f, TEXT("the wave") }, { 2.5f, TEXT("the wave") }, { 8.0f, TEXT("the bounce") },
+			{ 8.2f, TEXT("the bounce") }, { 9.5f, TEXT("the bounce") }, { 12.0f, TEXT("the roar") }, { 12.2f, TEXT("the roar") }, { 16.0f, TEXT("calm") } };
+		const int32 Nr = S.Runs.Num(); int32 Prev = -1, Changes = 0;
+		auto Save = [&Dir, &S](const FString& Name)
+		{
+			if (Dir.IsEmpty()) return;
+			IImageWrapperModule& IWM = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
+			TSharedPtr<IImageWrapper> Wr = IWM.CreateImageWrapper(EImageFormat::PNG);
+			if (Wr.IsValid() && Wr->SetRaw(S.Buf.GetData(), S.Buf.Num(), S.Iw, S.Ih, ERGBFormat::BGRA, 8)) FFileHelper::SaveArrayToFile(Wr->GetCompressed(), *(Dir / Name));
+		};
+		auto Frame = [&](float T, const TCHAR* What) -> FIntVector
+		{
+			const float Ck = CheerK(T); int32 Up = 0, Jump = 0, Scarf = 0;
+			for (const FRun& R : S.Runs) { const FPose P = PoseOf(R, T, Ck); Up += P.Arms == 2; Jump += P.Dy > 0; Scarf += P.bScarf && (R.Bits & 16); }
+			S.Flashes.Reset(); Animate(T);
+			int32 Moved = 0; for (int32 i = 0; i < S.Iw * S.Ih; ++i) Moved += FMemory::Memcmp(&S.Buf[i * 4], &S.Static[i * 4], 3) != 0;
+			UE_LOG(LogPF, Display, TEXT("PFSQUAD3D t %5.2f %-10s hands up %5d (%4.1f%%), off their seats %5d (%4.1f%%), scarves up %4d, cheer %.2f, pixels moved %d"),
+				T, What, Up, 100.f * Up / Nr, Jump, 100.f * Jump / Nr, Scarf, Ck, Moved);
+			Save(FString::Printf(TEXT("live_%05.2f.png"), T));
+			return FIntVector(Up, Jump, Moved);
+		};
+		int32 Bounce = 0, Roar = 0, Calm = 0, WaveMoved = 0;
+		for (const FAt& A : At)
+		{
+			const FIntVector R = Frame(A.T, A.What);
+			Changes += Prev >= 0 && R.Z != Prev; Prev = R.Z;
+			if (A.T >= 8.f && A.T < 11.f) Bounce = FMath::Max(Bounce, R.Y); else if (A.T >= 11.f && A.T < 13.5f) Roar = FMath::Max(Roar, R.X); else if (A.T >= 13.5f) Calm = R.X; else WaveMoved = FMath::Max(WaveMoved, R.Z);
+		}
+		Check(WaveMoved > 1500 && Bounce > Nr / 4 && Roar > Nr / 3 && Calm < Nr / 4 && Changes >= 6,
+			FString::Printf(TEXT("the show: the wave moves %d pixels, the bounce lifts %d of %d, the roar raises %d hands, calm %d, frames that differ %d"), WaveMoved, Bounce, Nr, Roar, Calm, Changes));
+		// a sticker dropped in / the chemistry went up: the stands erupt
+		S.CheerUntil = -1.f; S.LastT = 16.f; Cheer(3.f);
+		const FIntVector Cr = Frame(16.5f, TEXT("a cheer"));
+		Check(Cr.X > Nr / 3 && Cr.X > Calm * 2, FString::Printf(TEXT("a cheer at a calm moment raises %d hands (calm %d)"), Cr.X, Calm));
+		S.CheerUntil = -1.f; S.Key.Reset();   // the game builds its own picture (with its texture) when it next draws
+		return Fails;
+	}
+
+	void DrawLight(UCanvas* C, UPFFlow* Fl, bool bFront)
+	{
+		FLiveState& S = L(); if (!C || !Fl || !S.bBeams) return;
+		const float T = Fl->Time, Front = bFront ? 0.3f : 1.f;
+		for (int32 b = 0; b < 3; ++b)
+		{
+			UTexture2D* Tx = Fl->GetTex(BeamTex[b]); if (!Tx) continue;
+			// each bank breathes on its own and sways a few stadium pixels, as if the lamps were swung slowly (through the
+			// texture's coordinates: clamped, so a shaft running off the side of the screen never leaves a gap there)
+			const float K = BankK(b, T) * 0.42f * Front, Du = FMath::RoundToFloat(5.f * FMath::Sin(T * 0.19f + b * 1.7f)) / float(FMath::Max(1, S.Iw));
+			const FVector2D A = Fl->DP(0, 0), B = Fl->DP(1920, 1080);
+			FCanvasTileItem It(A, Tx->GetResource(), B - A, FVector2D(-Du, 0.f), FVector2D(1.f - Du, 1.f), Glow(BankCol[b], K)); It.BlendMode = SE_BLEND_Additive; C->DrawItem(It);
+		}
+		// dust drifting in the light: lit only where a shaft is, one stadium pixel each (two design units)
+		const int32 Nd = bFront ? 70 : 120;
+		for (int32 i = 0; i < Nd; ++i)
+		{
+			const uint32 Hd = (uint32(i + (bFront ? 977 : 0)) * 2654435761u) ^ 0x9E3779B9u;
+			const float S1 = (Hd & 1023) / 1023.f, S2 = ((Hd >> 10) & 1023) / 1023.f, S3 = ((Hd >> 20) & 1023) / 1023.f;
+			const float X = 548.f + FMath::Frac(S1 + T * (0.004f + 0.008f * S2)) * 1372.f, Y = 104.f + FMath::Frac(S3 + T * (0.006f * S2 - 0.002f)) * 910.f + 8.f * FMath::Sin(T * 0.8f + S1 * 6.28f);
+			const int32 Ix = FMath::Clamp(int32(X * 0.5f), 0, S.Iw - 1), Iy = FMath::Clamp(int32(Y * 0.5f), 0, S.Ih - 1);
+			float Lb = 0.f; for (int32 b = 0; b < 3; ++b) if (S.Beam[b].Num()) Lb += S.Beam[b][Iy * S.Iw + Ix] / 255.f * BankK(b, T);
+			const float Tw = 0.55f + 0.45f * FMath::Sin(T * (2.f + 3.f * S2) + S3 * 6.28f), K = FMath::Clamp(Lb, 0.f, 1.f) * Tw * (bFront ? 0.9f : 0.6f);
+			if (K < 0.06f) continue;
+			const float Sz = (bFront && S2 > 0.7f) ? 4.f : 2.f;
+			AddBox(C, Fl, FMath::RoundToFloat(X * 0.5f) * 2.f, FMath::RoundToFloat(Y * 0.5f) * 2.f, Sz, Sz, FLinearColor(K, K * 0.95f, K * 0.82f, 1.f));
+		}
+	}
+
+	void DrawFlashes(UCanvas* C, UPFFlow* Fl)
+	{
+		FLiveState& S = L(); if (!C || !Fl) return;
+		const float T = Fl->Time;
+		for (const FFlash& F : S.Flashes)
+		{
+			const float A = FMath::Clamp(1.f - (T - F.T0) / 0.16f, 0.f, 1.f); if (A <= 0.f) continue;
+			const float X = F.X * 2.f, Y = F.Y * 2.f; if (Y < 104.f) continue;
+			// a four-point glint in stadium pixels: the core, then arms of three
+			AddBox(C, Fl, X, Y, 2, 2, FLinearColor(A, A, A * 0.95f, 1));
+			for (int32 k = 1; k <= 3; ++k)
+			{
+				const float Ak = A * (0.8f - k * 0.22f);
+				AddBox(C, Fl, X + k * 2.f, Y, 2, 2, FLinearColor(Ak, Ak, Ak, 1)); AddBox(C, Fl, X - k * 2.f, Y, 2, 2, FLinearColor(Ak, Ak, Ak, 1));
+				AddBox(C, Fl, X, Y + k * 2.f, 2, 2, FLinearColor(Ak, Ak, Ak, 1)); AddBox(C, Fl, X, Y - k * 2.f, 2, 2, FLinearColor(Ak, Ak, Ak, 1));
+			}
+		}
+	}
+
+	void GroundPoly(UCanvas* C, UPFFlow* Fl, TArrayView<const FVector> P, TArrayView<const FLinearColor> Col, bool bAdd)
+	{
+		if (!C || !Fl || P.Num() < 3) return;
+		TArray<FVector2D, TInlineAllocator<16>> Sc;
+		for (const FVector& Q : P) { FVector2D Xy; float D; if (!Project(Q, Xy, D)) return; Sc.Add(FVector2D(Fl->OX + Xy.X * Fl->MU, Fl->OY + Xy.Y * Fl->MU)); }
+		// the colours are display (sRGB) values: additive ones add about K x A on screen, translucent ones lay K at A
+		auto Cv = [&](int32 i) { const FLinearColor& K = Col[FMath::Min(i, Col.Num() - 1)]; if (bAdd) return Glow(K, K.A); FLinearColor L = Glow(K); L.A = K.A; return L; };
+		TArray<FCanvasUVTri> Tris;
+		for (int32 i = 1; i + 1 < Sc.Num(); ++i)
+		{
+			FCanvasUVTri Tr; Tr.V0_Pos = Sc[0]; Tr.V1_Pos = Sc[i]; Tr.V2_Pos = Sc[i + 1]; Tr.V0_UV = Tr.V1_UV = Tr.V2_UV = FVector2D(0.5f, 0.5f);
+			Tr.V0_Color = Cv(0); Tr.V1_Color = Cv(i); Tr.V2_Color = Cv(i + 1); Tris.Add(Tr);
+		}
+		FCanvasTriangleItem It(Tris, GWhiteTexture); It.BlendMode = bAdd ? SE_BLEND_Additive : SE_BLEND_Translucent; C->DrawItem(It);
+	}
+
+	void GroundRibbon(UCanvas* C, UPFFlow* Fl, const FVector& A, const FVector& B, float Wm, const FLinearColor& Mid, const FLinearColor& Edge, bool bAdd)
+	{
+		const FVector D = B - A; if (D.SizeSquared2D() < 1e-4f) return;
+		const FVector N = FVector(-D.Y, D.X, 0.f).GetSafeNormal() * (Wm * 0.5f), N2 = N * 0.5f;
+		// each side from the bright middle to the faded edge in two steps (half way: half as strong), so the fall-off
+		// looks even on screen (the canvas mixes the corners' colours before it encodes them)
+		const FLinearColor Hm = Mid + (Edge - Mid) * 0.5f;
+		for (int32 s = -1; s <= 1; s += 2)
+		{
+			const FVector Pa[4] = { A + N * s, B + N * s, B + N2 * s, A + N2 * s }; const FLinearColor Ca[4] = { Edge, Edge, Hm, Hm };
+			const FVector Pb[4] = { A + N2 * s, B + N2 * s, B, A }; const FLinearColor Cb[4] = { Hm, Hm, Mid, Mid };
+			GroundPoly(C, Fl, MakeArrayView(Pa), MakeArrayView(Ca), bAdd); GroundPoly(C, Fl, MakeArrayView(Pb), MakeArrayView(Cb), bAdd);
+		}
 	}
 }
