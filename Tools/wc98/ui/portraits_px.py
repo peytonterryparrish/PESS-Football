@@ -11,8 +11,9 @@ Why: the 1998 sheets were drawn at different sizes, so after the cut some men ca
   2 moves and scales the man so that face sits on the same lines on every sticker (FRAME below); the shirt that the
     move uncovers at the sides and the bottom is the shirt mirrored, the top stays clear.
   3 puts him on one grid of 5 x 5 blocks (Belgium's size), 56 x 84 blocks: each block is the mean of the opaque pixels
-    in its middle 3 x 3 (crisp like a sampled pixel, without the specks), solid when at least half of that was; lone
-    specks off the outline go and lone holes in it close; then 96 colours; then back up to 280 x 420 with hard edges.
+    in its middle 3 x 3 (crisp like a sampled pixel, without the specks), solid when at least half of that was; every
+    gap inside him and every one-block bite out of his outline closes, lone specks and one-block stubs go (mend());
+    then 96 colours; then back up to 280 x 420 with hard edges.
 portraits_px_fixes.json (optional) overrides a measurement for a man the face finder gets wrong: {"spain_3": {"eye_y": 150}}.
 portraits_px_report.json says, for each man, where his face was before and where it is after."""
 import os, sys, json, glob
@@ -109,15 +110,43 @@ def palette(col, solid, n=COLOURS):
     return out
 
 
+def neighbours(solid):
+    """solid 4- and 8-neighbours of each block (the canvas edge repeats the edge blocks)"""
+    sp = np.pad(solid, 1, mode="edge").astype(np.int32); h, w = solid.shape
+    at = lambda dy, dx: sp[1 + dy:1 + dy + h, 1 + dx:1 + dx + w]
+    n4 = at(1, 0) + at(-1, 0) + at(0, 1) + at(0, -1)
+    return n4, n4 + at(1, 1) + at(1, -1) + at(-1, 1) + at(-1, -1)
+
+
+def mend(col, solid, full, fcov):
+    """v0.16 (owner: "some pixels are missing in the hair on the portrait"): every gap inside the man is closed, of any
+    size (France 22's black hair and South Korea 22's had holes cut through to the sticker; collars lost their trim
+    stripes), and so is every bite out of his outline (a clear block with solid blocks on three sides) where the sheet
+    had paint and the grid lost it; bites the artist drew (the gaps between Mexico 10's spikes) stay. A block that hangs
+    on by one side only goes, and so does a lone speck. A new block takes the colour of the sheet under it when the
+    sheet had some there, otherwise it is painted in from the blocks around it."""
+    from scipy.ndimage import binary_fill_holes
+    was = solid.copy()
+    solid = binary_fill_holes(solid)
+    for _ in range(8):
+        n4, _ = neighbours(solid); bite = ~solid & (n4 >= 3) & (fcov >= .3)
+        if not bite.any(): break
+        solid = solid | bite
+    n4, n8 = neighbours(solid); solid = solid & ~((n4 <= 1) & (n8 <= 2)) & (n8 > 0)
+    new = solid & ~was
+    if new.any():
+        paint = cv2.inpaint(np.ascontiguousarray(col), (~was).astype(np.uint8), 2, cv2.INPAINT_TELEA)
+        use = new & (fcov >= .2); col = col.copy(); col[new] = paint[new]; col[use] = full[use]
+    return col, solid
+
+
 def finish(a, T, frame=FRAME, m=None, g=GRID, core=CORE):
     """one portrait (280 x 420 RGBA) on the common grid and lines; returns (picture, measurement)"""
     m = m or measure(a, T); _, _, off = dims(g)
-    col, solid = grid(place(a, m, frame, g), g, core)
-    # one-block specks off the outline go, one-block holes in it are filled
-    sp = np.pad(solid, 1, mode="edge"); cp = np.pad(col.astype(np.float32), ((1, 1), (1, 1), (0, 0)), mode="edge")
-    nb = [(sp[1 + dy:sp.shape[0] - 1 + dy, 1 + dx:sp.shape[1] - 1 + dx], cp[1 + dy:cp.shape[0] - 1 + dy, 1 + dx:cp.shape[1] - 1 + dx]) for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1))]
-    n4 = sum(k for k, _ in nb); hole = ~solid & (n4 == 4)
-    col[hole] = (sum(c for _, c in nb) / 4)[hole].astype(np.uint8); solid = (solid & (n4 > 0)) | hole
+    o = place(a, m, frame, g); col, solid = grid(o, g, core)
+    c, r, _ = dims(g); b = o[:r * g].reshape(r, g, c, g, 4); w = b[..., 3].sum((1, 3)) / 255.
+    full = np.clip(b[..., :3].sum((1, 3)) / np.maximum(w[..., None], 1e-3), 0, 255).astype(np.uint8)
+    col, solid = mend(col, solid, full, w / (g * g))
     col = palette(col, solid)
     big = np.repeat(np.repeat(np.dstack([col, solid.astype(np.uint8) * 255]), g, 0), g, 1)
     return np.ascontiguousarray(big[:CH, off:off + CW]), m

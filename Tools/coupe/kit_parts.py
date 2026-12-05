@@ -5,6 +5,7 @@ old per-colour kit maps matched the nearest France colour within 40, so brown ha
 socks' colour and shorts shades that had no key stayed white.
 
   python Tools/coupe/kit_parts.py            -> GameData/Sprites/W98A/player_parts.png (8-bit grey, same size as player.png)
+                                                and <role>_head.png for player, keeper, keeper_back (255 = his head)
   python Tools/coupe/kit_parts.py --preview usa brazil ...  -> ArtWork/coupe/kit_bleed_v015/<nation>.parts.png
 
 A value is part * 16 + source:
@@ -13,7 +14,11 @@ A value is part * 16 + source:
   source 0 France blue, 1 France white, 2 France red: the shading is the pixel's brightness against that colour's own
 The engine: colour = the nation kit's part colour x K, K = luma(pixel) / ref[source] (refs .25 .945 .354); a light
 target (luma > .59) takes K' = clamp(.45 + .55 K, .55, 1.04), any other clamp(K, .35, 1.3). A number takes the trim
-colour unless it is too close to the shirt, then black or white, whichever shows."""
+colour unless it is too close to the shirt, then black or white, whichever shows.
+v0.16 (owner: "their heads are still changing color on the top of the hair"): the red-brown highlights on top of his hair
+(about 7b1d15) are in France red's hue, so they were socks; his hair is now found in every drawing (hair_of) and is never
+kit. The keepers keep the per-colour maps, which move France's black and dark greys, so their heads (head_of) are kept
+as drawn through <role>_head.png."""
 import json, os, sys
 import numpy as np
 from PIL import Image
@@ -39,8 +44,73 @@ def classes(a):
     skin = (h >= 12) & (h <= 45) & (ch > .1) & (l < .8) & (al >= 8)
     return out, ch, skin
 
-def parts(a):
-    from scipy.ndimage import label
+def hlc(a):
+    """hue (-180..180, so France red's 340-360 is just below 0), HSL lightness and chroma, 0..1"""
+    rgb = a[..., :3].astype(np.float32); r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    mx, mn = rgb.max(-1), rgb.min(-1); d = np.maximum(mx - mn, 1e-3)
+    h = np.where(mx == r, 60 * (((g - b) / d) % 6), np.where(mx == g, 60 * ((b - r) / d + 2), 60 * ((r - g) / d + 4)))
+    h = np.where(mx == mn, 0, h); h = np.where(h > 180, h - 360, h)
+    return h, (mx + mn) / 510, (mx - mn) / 255
+
+def rects_of(js):
+    """every drawing's rectangle in an atlas (x, y, w, h), once"""
+    return sorted({(v[0], v[1], v[3], v[4]) for v in js["frames"].values()})
+
+def hair_of(a, rects):
+    """v0.16 the hair of every drawing (owner: "their heads are still changing color on the top of the hair"): the largest
+    patch of dark hair-brown in the drawing is his hair (checked on every take: the boots are grey-black, the skin lighter),
+    with the patches of it within 4 px (long hair parted in the middle is two), grown 3 px over the hair's own colours (the
+    red-brown highlights on top, about 7b1d15, are in France red's hue), its small holes filled"""
+    from scipy.ndimage import label, binary_dilation, binary_fill_holes
+    h, l, ch = hlc(a); op = a[..., 3] >= 8
+    dark = op & (l < .25) & (h > -5) & (h < 30) & (ch > .06)
+    lab, n = label(dark, structure=np.ones((3, 3)))
+    sz = np.bincount(lab.ravel(), minlength=n + 1); sz[0] = 0
+    keep = np.zeros(n + 1, bool)
+    for x, y, w, hh in rects:
+        u = np.unique(lab[y:y + hh, x:x + w]); u = u[u > 0]
+        if len(u): keep[u[np.argmax(sz[u])]] = True
+    hair = keep[lab]
+    for _ in range(2):
+        u = np.unique(lab[binary_dilation(hair, np.ones((9, 9), bool)) & dark]); keep[u[u > 0]] = True; hair = keep[lab]
+    fam = op & (h > -12) & (h < 32) & (l < .40)
+    for _ in range(3): hair |= binary_dilation(hair, np.ones((3, 3), bool)) & fam
+    holes = binary_fill_holes(hair) & ~hair
+    hl, hn = label(holes); hs = np.bincount(hl.ravel(), minlength=hn + 1); small = hs <= 8; small[0] = False
+    return hair | small[hl]
+
+def head_of(a, rects, hair=None):
+    """the whole head, which the per-colour recolour (the keepers) leaves as drawn: the hair, the face's skin joined to it
+    (within 10 px; hue up to 40, as the keeper's yellow shading from 41 up is kit), the eyes, brows and mouth they close
+    round (holes up to 12 px), and the dark outline round it all. Every other patch of the hair's dark brown is kept
+    too, with the brown round it (in a dive the arm can hide most of his hair, and then the biggest brown patch in the
+    drawing is a knee's shadow, not his hair), but only near the head does the black round it go with it: further off
+    that black is the keeper's shorts and boots, which are kit."""
+    from scipy.ndimage import label, binary_dilation, binary_fill_holes
+    if hair is None: hair = hair_of(a, rects)
+    h, l, ch = hlc(a); op = a[..., 3] >= 8
+    # hair_of grows over black too (the hair's outline); here black reaches 1 px past the brown, so a black elbow patch
+    # on the keeper's sleeve next to his hair stays kit
+    tint = hair & (ch > .06); hair = tint | (hair & binary_dilation(tint, np.ones((3, 3), bool)))
+    skin = op & (h >= 12) & (h <= 40) & (ch > .1) & (l < .8)
+    near = binary_dilation(hair, np.ones((3, 3), bool), iterations=10)
+    sl, sn = label(skin & near, structure=np.ones((3, 3)))
+    touch = np.zeros(sn + 1, bool); touch[np.unique(sl[binary_dilation(hair, np.ones((3, 3), bool))])] = True; touch[0] = False
+    core = hair | touch[sl]
+    dark = op & (l < .25) & (h > -5) & (h < 30) & (ch > .06)
+    fam = op & (h > -12) & (h < 32) & (l < .40) & (ch > .06)
+    other = dark.copy()
+    for _ in range(3): other |= binary_dilation(other, np.ones((3, 3), bool)) & fam
+    head = core | other
+    holes = binary_fill_holes(head) & ~head
+    hl, hn = label(holes); hs = np.bincount(hl.ravel(), minlength=hn + 1); small = hs <= 12; small[0] = False
+    head |= small[hl]
+    near = binary_dilation(core, np.ones((3, 3), bool), iterations=8)
+    return head | (binary_dilation(head & near, np.ones((3, 3), bool)) & op & (l < .25))
+
+def parts(a, rects=None, hair=None):
+    """the part map; rects (the drawings' rectangles) lets it find each drawing's hair, which is never kit"""
+    from scipy.ndimage import label, binary_dilation
     c, ch, skin = classes(a)
     cnt = lambda m, n: uniform_filter(m.astype(np.float32), n, mode="constant") * n * n
     b9, w9, r9 = cnt(c == 0, 9), cnt(c == 1, 9), cnt(c == 2, 9)
@@ -60,6 +130,19 @@ def parts(a):
     # never on skin: a light fleck on an arm or a face has more skin than kit round it
     kit = p > 0
     p[kit & (cnt(skin, 5) > cnt(kit, 5))] = 0
+    # never the hair (owner, v0.16: "their heads are still changing color on the top of the hair"): the hair's red-brown
+    # highlights (about 7b1d15, lightness .28-.36, chroma .40-.48) fall in France red's hue, so the top of the head took the
+    # socks' colour. France red as drawn (the socks, the chest band) has its bright red (about ef1b19) in the same patch,
+    # its shading joined to it; a red patch with no bright red in it that touches the hair is hair. (One with no bright red
+    # elsewhere stays kit: a sock in shadow on the far leg has none either.)
+    if hair is None and rects is not None: hair = hair_of(a, rects)
+    if hair is not None:
+        _, l, _ = hlc(a)
+        lab, n = label(red, structure=np.ones((3, 3)))
+        lit = np.zeros(n + 1, bool); lit[np.unique(lab[red & (l > .40) & (ch > .70)])] = True
+        near = np.zeros(n + 1, bool); near[np.unique(lab[red & binary_dilation(hair, np.ones((3, 3), bool))])] = True
+        lit[0] = True
+        p[(red & ~lit[lab] & near[lab]) | hair] = 0
     # specks: kit islands under 4 pixels go
     lab, n = label(p > 0); sz = np.bincount(lab.ravel()); small = sz < 4; small[0] = False
     p[small[lab]] = 0
@@ -90,33 +173,48 @@ def kit_of(nat, kind="home"):
     k = n["kits"][kind]; hx = lambda h: tuple(int(h[1 + i:3 + i], 16) for i in (0, 2, 4))
     return [hx(k[x]) for x in ("shirt", "trim", "shorts", "socks")]
 
-def model(atlas, pm):
+def model(atlas, pm, hair=None):
     """v0.15 the Name & Kit picker: the man standing, front and back, side by side, and his part map
     (GameData/Sprites/W98A/kit_model.png, kit_model_parts.png). The game keeps only the kit and blows it up."""
     js = json.load(open(os.path.join(W, "player.json")))
+    if hair is None: hair = np.zeros(pm.shape, bool)
     out = []
     for d in ("south", "north"):
         k = next(k for k in ("%s/idle_00_f00" % d, "%s/walk_00_f00" % d) if k in js["frames"])
-        x, y, _, w, h = js["frames"][k][:5]; out.append((atlas[y:y + h, x:x + w], pm[y:y + h, x:x + w]))
-    H = max(a.shape[0] for a, _ in out) + 4; Wd = sum(a.shape[1] for a, _ in out) + 12
-    img = np.zeros((H, Wd, 4), np.uint8); prt = np.zeros((H, Wd), np.uint8); x0 = 2
-    for a, p in out:
-        h, w = p.shape; img[H - 2 - h:H - 2, x0:x0 + w] = a; prt[H - 2 - h:H - 2, x0:x0 + w] = p; x0 += w + 8
+        x, y, _, w, h = js["frames"][k][:5]; out.append((atlas[y:y + h, x:x + w], pm[y:y + h, x:x + w], hair[y:y + h, x:x + w]))
+    H = max(a.shape[0] for a, _, _ in out) + 4; Wd = sum(a.shape[1] for a, _, _ in out) + 12
+    img = np.zeros((H, Wd, 4), np.uint8); prt = np.zeros((H, Wd), np.uint8); hr = np.zeros((H, Wd), bool); x0 = 2
+    for a, p, hm in out:
+        h, w = p.shape; img[H - 2 - h:H - 2, x0:x0 + w] = a; prt[H - 2 - h:H - 2, x0:x0 + w] = p; hr[H - 2 - h:H - 2, x0:x0 + w] = hm; x0 += w + 8
     # part 7: kit pixels of no family (the pink-white edge of the chest band) kept as drawn, where kit surrounds them
+    # (never the hair at the collar)
     c, ch, skin = classes(img); kit = prt > 0
     nb = uniform_filter(kit.astype(np.float32), 5, mode="constant") * 25
-    keep = (prt == 0) & ~skin & (img[..., 3] > 8) & (nb >= 10) & (luma(img[..., :3].astype(np.float32)) > .3)
+    keep = (prt == 0) & ~skin & ~hr & (img[..., 3] > 8) & (nb >= 10) & (luma(img[..., :3].astype(np.float32)) > .3)
     prt[keep] = 7 * 16
     Image.fromarray(img, "RGBA").save(os.path.join(W, "kit_model.png")); Image.fromarray(prt, "L").save(os.path.join(W, "kit_model_parts.png"))
     print("kit_model.png", img.shape)
 
+def heads(role):
+    """v0.16 <role>_head.png (8-bit grey, the atlas's size): 255 where a drawing's head is (hair, face, eyes, and the outline
+    round them), which the per-colour recolour (the keepers, and -pfoldkits) leaves as drawn: the keeper kit maps move
+    France's black and dark greys, and his hair and its outline are as dark"""
+    p = os.path.join(W, role + ".png")
+    if not os.path.exists(p): return
+    a = np.array(Image.open(p).convert("RGBA"))
+    hd = head_of(a, rects_of(json.load(open(os.path.join(W, role + ".json"))))) & (a[..., 3] > 0)
+    Image.fromarray(np.where(hd, 255, 0).astype(np.uint8), "L").save(os.path.join(W, role + "_head.png"), optimize=True)
+    print(role + "_head.png", hd.shape, "head pixels %d" % hd.sum())
+
 def main():
     atlas = np.array(Image.open(os.path.join(W, "player.png")).convert("RGBA"))
-    pm = parts(atlas)
+    hair = hair_of(atlas, rects_of(json.load(open(os.path.join(W, "player.json")))))
+    pm = parts(atlas, hair=hair)
     if "--preview" not in sys.argv:
         Image.fromarray(pm, "L").save(os.path.join(W, "player_parts.png"), optimize=True)
         print("player_parts.png", pm.shape, "kit pixels %.1f%%" % (100 * (pm > 0).sum() / max(1, (atlas[..., 3] > 8).sum())))
-        model(atlas, pm)
+        model(atlas, pm, hair)
+        for role in ("player", "keeper", "keeper_back"): heads(role)
         return
     js = json.load(open(os.path.join(W, "player.json")))
     picks = [(d, a) for a in ("walk_00_f03", "run_00_f04", "shot_00_f05", "idle_00_f00") for d in ("south", "east", "north", "north-west")]
