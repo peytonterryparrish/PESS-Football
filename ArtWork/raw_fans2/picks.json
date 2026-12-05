@@ -1,0 +1,7 @@
+{
+ "S01": {"fan_head": "notext/t2/f3"},
+ "S02": {"fan_head": "notext/t2/f2", "fan_bow": "notext/t2/f4"},
+ "S06": {"fan_head": "notext/t3/f3", "fan_bow": "notext/t3/f4"},
+ "S07": {"fan_head": "notext/t2/f3"},
+ "S08": {"fan_head": "notext/t2/f3"}
+}
