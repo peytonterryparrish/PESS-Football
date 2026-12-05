@@ -109,6 +109,9 @@ namespace PFKitParts
 	// v0.15: every kit pixel of a France take (Parts: part * 16 + source, Tools/coupe/kit_parts.py) moved to this kit's
 	// part colour, shaded; Px is BGRA. bOnlyKit clears everything else (skin, hair, boots): the Name & Kit picker's cut-out.
 	void Recolour(uint8* Px, const uint8* Parts, int32 Num, const FPFKit& K, bool bOnlyKit = false);
+	// v0.17 kits2 (-pfkits2): every kit pixel (Uv: U, V, garment * 16 + source per pixel, Tools/coupe/kits2.py) takes its
+	// colour from the nation's 64 x 64 kit strip (BGRA), shaded as Recolour does; other pixels are never written
+	void RecolourStrip(uint8* Px, const uint8* Uv, int32 Num, const uint8* Strip);
 	// the Name & Kit picker: the man's kit, front and back side by side, in this kit (BGRA); false when the files are missing
 	bool KitModel(const FPFKit& K, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH);
 }

@@ -266,6 +266,12 @@ namespace PFWorld
 	{
 		TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/Nations/nations.json"));
 		if (!J.IsValid()) return;
+		// v0.17 kits2 (-pfkits2, pending the owner's approval): each nation's kit colours are its kit strip's
+		// (GameData/Kits/kits2.json, Tools/coupe/kits2_designs.py), so the kit clash test, the referee's change and the HUD
+		// see the kit that is drawn; the keeper's is his own nation's design. An edit (PFEdit) still goes on top.
+		static const TSharedPtr<FJsonObject> K2 = FParse::Param(FCommandLine::Get(), TEXT("pfkits2")) ? PF::LoadJson(TEXT("GameData/Kits/kits2.json")) : nullptr;
+		const TSharedPtr<FJsonObject>* K2N = nullptr;
+		if (K2.IsValid()) K2->TryGetObjectField(TEXT("nations"), K2N);
 		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("items")))
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
@@ -273,6 +279,14 @@ namespace PFWorld
 			FPFClub N;
 			N.Id = O->GetStringField(TEXT("id"));
 			ApplyClub(N, O, false);
+			const TSharedPtr<FJsonObject>* KN = nullptr;
+			if (K2N && (*K2N)->TryGetObjectField(N.Id, KN))
+			{
+				const TSharedPtr<FJsonObject>* Kk = nullptr;
+				if ((*KN)->TryGetObjectField(TEXT("home"), Kk)) MergeKit(N.Kits.Home, *Kk, N.Id + TEXT(" kits2 home"));
+				if ((*KN)->TryGetObjectField(TEXT("away"), Kk)) MergeKit(N.Kits.Away, *Kk, N.Id + TEXT(" kits2 away"));
+				if ((*KN)->TryGetObjectField(TEXT("keeper"), Kk)) MergeKit(N.Kits.Keeper1, *Kk, N.Id + TEXT(" kits2 keeper"));
+			}
 			O->TryGetStringField(TEXT("group"), N.Group); O->TryGetStringField(TEXT("formation"), N.Formation);
 			N.Rating = O->GetIntegerField(TEXT("rating")); N.FirstSticker = O->GetIntegerField(TEXT("first_sticker"));
 			N.Stadium = N.Id;
@@ -467,6 +481,10 @@ namespace PFWorld
 		const bool b1 = KitsClash(H.Home, A.Home), b2 = KitsClash(H.Home, A.Away);
 		S.Away.bAwayKit = b1 && (!b2 || D(H.Home.Shirt, A.Away.Shirt) > D(H.Home.Shirt, A.Home.Shirt));
 		S.Away.Kit = S.Away.bAwayKit ? A.Away : A.Home;
+		// v0.17 kits2: a striped or chequered home shirt (Paraguay, Croatia) can clash with both of the visitors' kits; then
+		// the home side changes instead (only behind -pfkits2, so the game without it dresses every match as before)
+		static const bool bKits2 = FParse::Param(FCommandLine::Get(), TEXT("pfkits2"));
+		if (bKits2 && b1 && b2 && !KitsClash(H.Away, A.Home)) { S.Home.Kit = H.Away; S.Home.bAwayKit = true; S.Away.Kit = A.Home; S.Away.bAwayKit = false; }
 		S.Home.KeeperKit = H.Keeper1; S.Away.KeeperKit = A.Keeper1;
 	}
 
@@ -550,6 +568,11 @@ namespace PFWorld
 		auto Lum = [](const FLinearColor& X) { return 0.299f * X.R + 0.587f * X.G + 0.114f * X.B; };
 		if (Lum(A.Shirt) < 0.36f && Lum(B.Shirt) < 0.36f && FMath::Abs(Lum(A.Shirt) - Lum(B.Shirt)) < 0.22f) return true;
 		if (A.Pattern != 0 && B.Pattern != 0 && D(A.Shirt, B.Trim) < 0.45f && D(A.Trim, B.Shirt) < 0.45f) return true;
+		// v0.17 kits2 (-pfkits2 only): two patterned shirts that share a light colour read alike on the pitch (Argentina's
+		// sky-and-white stripes against Croatia's red-and-white checks)
+		static const bool bKits2 = FParse::Param(FCommandLine::Get(), TEXT("pfkits2"));
+		auto Shared = [&](const FLinearColor& X, const FLinearColor& Y) { return D(X, Y) < 0.45f && Lum(X) > 0.5f; };
+		if (bKits2 && A.Pattern != 0 && B.Pattern != 0 && (Shared(A.Shirt, B.Trim) || Shared(A.Trim, B.Shirt) || Shared(A.Trim, B.Trim))) return true;
 		if (A.Pattern != 0 && D(A.Trim, B.Shirt) < 0.45f && D(A.Shorts, B.Shorts) < 0.45f) return true;
 		if (B.Pattern != 0 && D(B.Trim, A.Shirt) < 0.45f && D(A.Shorts, B.Shorts) < 0.45f) return true;
 		return false;

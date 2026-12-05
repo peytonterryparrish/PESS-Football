@@ -1,0 +1,26 @@
+{
+ "player": {
+  "skin": 0,
+  "head": 0,
+  "feet_standing": 0,
+  "changed_outside_kit": 0,
+  "kits_checked": 64,
+  "kit_pixels": 4944845
+ },
+ "keeper": {
+  "skin": 0,
+  "head": 0,
+  "feet_standing": 0,
+  "changed_outside_kit": 0,
+  "kits_checked": 32,
+  "kit_pixels": 1443210
+ },
+ "keeper_back": {
+  "skin": 0,
+  "head": 0,
+  "feet_standing": 0,
+  "changed_outside_kit": 0,
+  "kits_checked": 32,
+  "kit_pixels": 947322
+ }
+}

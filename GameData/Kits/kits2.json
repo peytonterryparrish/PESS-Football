@@ -1,0 +1,1125 @@
+{
+ "about": "v0.17 kits2 (behind -pfkits2): each strip's colours for KitsClash, the referee and the HUD; Tools/coupe/kits2_designs.py",
+ "nations": {
+  "brazil": {
+   "home": {
+    "shirt": "#F8DC1C",
+    "trim": "#0A8A3C",
+    "shorts": "#1C4FC4",
+    "socks": "#F4F4F4",
+    "number": "#0A8A3C",
+    "pattern": "solid",
+    "source": "IMG_2113",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#2450C8",
+    "trim": "#F8DC1C",
+    "shorts": "#F4F4F4",
+    "socks": "#2450C8",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the 1998 change kit, blue with yellow trim, white shorts, blue socks"
+   },
+   "keeper": {
+    "shirt": "#14A03C",
+    "trim": "#0E7A30",
+    "shorts": "#181818",
+    "socks": "#14A03C",
+    "number": "#141414",
+    "pattern": "vertical",
+    "source": "IMG_2215",
+    "derived": false,
+    "note": ""
+   }
+  },
+  "argentina": {
+   "home": {
+    "shirt": "#78B8E8",
+    "trim": "#F4F4F4",
+    "shorts": "#101010",
+    "socks": "#F4F4F4",
+    "number": "#101010",
+    "pattern": "vertical",
+    "source": "IMG_2143",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#1B2E68",
+    "trim": "#78B8E8",
+    "shorts": "#1B2E68",
+    "socks": "#1B2E68",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the 1998 change kit, navy with sky-blue collar, cuffs and side stripe, navy shorts and socks"
+   },
+   "keeper": {
+    "shirt": "#F0D018",
+    "trim": "#108A50",
+    "shorts": "#181818",
+    "socks": "#F0D018",
+    "number": "#141414",
+    "pattern": "vertical",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 zigzag flash, yellow with a green and black chest zigzag"
+   }
+  },
+  "croatia": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#E02030",
+    "shorts": "#F4F4F4",
+    "socks": "#2048C0",
+    "number": "#1B2E78",
+    "pattern": "halves",
+    "source": "IMG_2144",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#2048C0",
+    "trim": "#E02030",
+    "shorts": "#2048C0",
+    "socks": "#2048C0",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2152",
+    "derived": false,
+    "note": ""
+   },
+   "keeper": {
+    "shirt": "#9CD02C",
+    "trim": "#6E9E1C",
+    "shorts": "#181818",
+    "socks": "#9CD02C",
+    "number": "#141414",
+    "pattern": "vertical",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 diamond harlequin, lime on lime"
+   }
+  },
+  "usa": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#1B2E68",
+    "shorts": "#1B2E68",
+    "socks": "#F4F4F4",
+    "number": "#1B2E68",
+    "pattern": "vertical",
+    "source": "IMG_2137",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#C82030",
+    "trim": "#F4F4F4",
+    "shorts": "#1B2E68",
+    "socks": "#F4F4F4",
+    "number": "#1B2E68",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design reversed, red with a white chest band, navy shorts, white socks"
+   },
+   "keeper": {
+    "shirt": "#2A3AD0",
+    "trim": "#C82030",
+    "shorts": "#181818",
+    "socks": "#181818",
+    "number": "#141414",
+    "pattern": "vertical",
+    "source": "IMG_2230",
+    "derived": false,
+    "note": ""
+   }
+  },
+  "france": {
+   "home": {
+    "shirt": "#2048C8",
+    "trim": "#D42430",
+    "shorts": "#F4F4F4",
+    "socks": "#D42430",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2121",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#2048C8",
+    "shorts": "#F4F4F4",
+    "socks": "#D42430",
+    "number": "#2048C8",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on white, blue chest band"
+   },
+   "keeper": {
+    "shirt": "#F0C818",
+    "trim": "#2048C8",
+    "shorts": "#181818",
+    "socks": "#F0C818",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: the keeper as drawn, yellow with the blue side flash"
+   }
+  },
+  "scotland": {
+   "home": {
+    "shirt": "#1B2550",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#1B2550",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2114",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F2C61E",
+    "trim": "#1B2550",
+    "shorts": "#1B2550",
+    "socks": "#1B2550",
+    "number": "#1B2550",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the change kit in the home design's colours reversed: yellow, navy collar and cuffs, navy shorts and socks"
+   },
+   "keeper": {
+    "shirt": "#D8252C",
+    "trim": "#A81820",
+    "shorts": "#181818",
+    "socks": "#D8252C",
+    "number": "#141414",
+    "pattern": "vertical",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 diamond harlequin, red on red"
+   }
+  },
+  "morocco": {
+   "home": {
+    "shirt": "#108A50",
+    "trim": "#D02430",
+    "shorts": "#108A50",
+    "socks": "#D02430",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2115",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#108A50",
+    "shorts": "#D02430",
+    "socks": "#108A50",
+    "number": "#108A50",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on white: green chest band, red shorts, green socks"
+   },
+   "keeper": {
+    "shirt": "#30B8E8",
+    "trim": "#1B2E68",
+    "shorts": "#181818",
+    "socks": "#30B8E8",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 paint splash, sky blue with navy and white"
+   }
+  },
+  "norway": {
+   "home": {
+    "shirt": "#D42430",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#D42430",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2116",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#1B2E68",
+    "trim": "#F4F4F4",
+    "shorts": "#1B2E68",
+    "socks": "#1B2E68",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: navy (the flag's blue) with white and red trim, navy shorts and socks; a white change kit clashed with Croatia's"
+   },
+   "keeper": {
+    "shirt": "#2CA858",
+    "trim": "#F4F4F4",
+    "shorts": "#181818",
+    "socks": "#2CA858",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 plain with a chest band, green with a white band edged navy"
+   }
+  },
+  "italy": {
+   "home": {
+    "shirt": "#1C50D0",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#1C50D0",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2117",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#1C50D0",
+    "shorts": "#1C50D0",
+    "socks": "#F4F4F4",
+    "number": "#1C50D0",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: white with blue collar and cuffs, blue shorts, white socks"
+   },
+   "keeper": {
+    "shirt": "#A8A8AC",
+    "trim": "#F4F4F4",
+    "shorts": "#181818",
+    "socks": "#A8A8AC",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 plain with a chest band, silver grey with a black band"
+   }
+  },
+  "chile": {
+   "home": {
+    "shirt": "#D02430",
+    "trim": "#F4F4F4",
+    "shorts": "#1C4CB8",
+    "socks": "#F4F4F4",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2118",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#D02430",
+    "shorts": "#1C4CB8",
+    "socks": "#F4F4F4",
+    "number": "#D02430",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on white, the shoulder flash in red and blue"
+   },
+   "keeper": {
+    "shirt": "#E86090",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#E86090",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 zigzag flash, pink with a black and white chest zigzag"
+   }
+  },
+  "cameroon": {
+   "home": {
+    "shirt": "#14633A",
+    "trim": "#F0C818",
+    "shorts": "#D02430",
+    "socks": "#F0C818",
+    "number": "#F0C818",
+    "pattern": "solid",
+    "source": "IMG_2119",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F0C818",
+    "trim": "#14633A",
+    "shorts": "#D02430",
+    "socks": "#14633A",
+    "number": "#14633A",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on yellow, green collar and shoulder stripes, red shorts, green socks"
+   },
+   "keeper": {
+    "shirt": "#9C70D8",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#9C70D8",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 shoulder blocks, lilac with a jagged black yoke"
+   }
+  },
+  "austria": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#F4F4F4",
+    "number": "#181818",
+    "pattern": "solid",
+    "source": "IMG_2120",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#C42028",
+    "trim": "#F4F4F4",
+    "shorts": "#181818",
+    "socks": "#F4F4F4",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: red with the black right sleeve panel, white collar, black shorts, white socks"
+   },
+   "keeper": {
+    "shirt": "#50B0F0",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#50B0F0",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 zigzag flash, sky blue with two black zigzags"
+   }
+  },
+  "south-africa": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#0E7A40",
+    "shorts": "#0E7A40",
+    "socks": "#F4F4F4",
+    "number": "#181818",
+    "pattern": "solid",
+    "source": "IMG_2122",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F0C018",
+    "trim": "#0E7A40",
+    "shorts": "#181818",
+    "socks": "#F4F4F4",
+    "number": "#181818",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home sweep on gold, black shorts, white socks"
+   },
+   "keeper": {
+    "shirt": "#D02830",
+    "trim": "#F0B818",
+    "shorts": "#181818",
+    "socks": "#D02830",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 zigzag flash, red with a gold and green zigzag"
+   }
+  },
+  "saudi-arabia": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#108A50",
+    "shorts": "#F4F4F4",
+    "socks": "#F4F4F4",
+    "number": "#108A50",
+    "pattern": "solid",
+    "source": "IMG_2123",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#108A50",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#F4F4F4",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on green, white trim, white shorts and socks"
+   },
+   "keeper": {
+    "shirt": "#F07818",
+    "trim": "#F4F4F4",
+    "shorts": "#181818",
+    "socks": "#F07818",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 zigzag flash, orange with a white zigzag"
+   }
+  },
+  "denmark": {
+   "home": {
+    "shirt": "#C82030",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#C82030",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2124",
+    "derived": false,
+    "note": "the sheet's sleeve and shorts chevrons are a maker's mark: a plain white shoulder stripe and side stripe instead"
+   },
+   "away": {
+    "shirt": "#C4C6CC",
+    "trim": "#C82030",
+    "shorts": "#C82030",
+    "socks": "#C82030",
+    "number": "#C82030",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: silver-grey with red trim, red shorts and socks; a white change kit clashed with Croatia's, a navy one with Norway's"
+   },
+   "keeper": {
+    "shirt": "#1CB098",
+    "trim": "#F4F4F4",
+    "shorts": "#181818",
+    "socks": "#1CB098",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 shoulder blocks, teal-green with black and dark teal jagged shoulders"
+   }
+  },
+  "spain": {
+   "home": {
+    "shirt": "#D02028",
+    "trim": "#1B2E78",
+    "shorts": "#1B2E78",
+    "socks": "#1B2E78",
+    "number": "#F0C018",
+    "pattern": "vertical",
+    "source": "IMG_2126",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#D02028",
+    "shorts": "#1B2E78",
+    "socks": "#1B2E78",
+    "number": "#D02028",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: white with red and gold side piping, navy shorts and socks"
+   },
+   "keeper": {
+    "shirt": "#20B8C8",
+    "trim": "#1890A0",
+    "shorts": "#1B2E78",
+    "socks": "#1B2E78",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "IMG_2231",
+    "derived": false,
+    "note": ""
+   }
+  },
+  "nigeria": {
+   "home": {
+    "shirt": "#128A48",
+    "trim": "#F4F4F4",
+    "shorts": "#128A48",
+    "socks": "#128A48",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2127",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#128A48",
+    "shorts": "#128A48",
+    "socks": "#128A48",
+    "number": "#128A48",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on white, green zigzag collar and cuffs, green shorts and socks"
+   },
+   "keeper": {
+    "shirt": "#8A30D0",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#181818",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "IMG_2233",
+    "derived": false,
+    "note": ""
+   }
+  },
+  "paraguay": {
+   "home": {
+    "shirt": "#D02430",
+    "trim": "#F4F4F4",
+    "shorts": "#2048C0",
+    "socks": "#2048C0",
+    "number": "#2048C0",
+    "pattern": "vertical",
+    "source": "IMG_2128",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F0C818",
+    "trim": "#2048C0",
+    "shorts": "#2048C0",
+    "socks": "#2048C0",
+    "number": "#2048C0",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: gold (the crest's star) with blue and red trim, blue shorts and socks; sky blue clashed with Argentina, white and blue with the white-and-blue and the red sides"
+   },
+   "keeper": {
+    "shirt": "#50B0F0",
+    "trim": "#2C88D0",
+    "shorts": "#181818",
+    "socks": "#50B0F0",
+    "number": "#141414",
+    "pattern": "vertical",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 diamond harlequin, sky blue with darker blue diamonds"
+   }
+  },
+  "bulgaria": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#108A50",
+    "shorts": "#108A50",
+    "socks": "#F4F4F4",
+    "number": "#108A50",
+    "pattern": "solid",
+    "source": "IMG_2129",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#D02430",
+    "trim": "#108A50",
+    "shorts": "#108A50",
+    "socks": "#D02430",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on red, green and white teeth, green shorts, red socks"
+   },
+   "keeper": {
+    "shirt": "#A8A8AC",
+    "trim": "#108A50",
+    "shorts": "#181818",
+    "socks": "#A8A8AC",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 zigzag flash, grey with a green and red zigzag"
+   }
+  },
+  "netherlands": {
+   "home": {
+    "shirt": "#F07018",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#F07018",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2130",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#F07018",
+    "shorts": "#F07018",
+    "socks": "#F4F4F4",
+    "number": "#F07018",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: white with orange and black trim, orange shorts, white socks"
+   },
+   "keeper": {
+    "shirt": "#B8B8C0",
+    "trim": "#8C8C98",
+    "shorts": "#181818",
+    "socks": "#B8B8C0",
+    "number": "#141414",
+    "pattern": "vertical",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 diamond harlequin, silver with a darker diamond front"
+   }
+  },
+  "belgium": {
+   "home": {
+    "shirt": "#D02028",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#D02028",
+    "number": "#F0C818",
+    "pattern": "solid",
+    "source": "IMG_2131",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#D02028",
+    "shorts": "#D02028",
+    "socks": "#D02028",
+    "number": "#D02028",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on white, red and black teeth, red shorts and socks"
+   },
+   "keeper": {
+    "shirt": "#2CA858",
+    "trim": "#F0C818",
+    "shorts": "#181818",
+    "socks": "#2CA858",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 zigzag flash, green with a gold zigzag"
+   }
+  },
+  "south-korea": {
+   "home": {
+    "shirt": "#D83038",
+    "trim": "#2048C8",
+    "shorts": "#2048C8",
+    "socks": "#D83038",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2132",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#D83038",
+    "shorts": "#2048C8",
+    "socks": "#D83038",
+    "number": "#2048C8",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: white with red shoulders, blue shorts, red socks"
+   },
+   "keeper": {
+    "shirt": "#2A60D8",
+    "trim": "#5A90F0",
+    "shorts": "#181818",
+    "socks": "#2A60D8",
+    "number": "#141414",
+    "pattern": "vertical",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 diamond harlequin, royal blue with light blue diamonds"
+   }
+  },
+  "mexico": {
+   "home": {
+    "shirt": "#106848",
+    "trim": "#0C5638",
+    "shorts": "#F4F4F4",
+    "socks": "#D02430",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2133",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#E2E2E2",
+    "shorts": "#106848",
+    "socks": "#D02430",
+    "number": "#106848",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: white with the calendar in pale grey, green collar and cuffs, green shorts, red socks"
+   },
+   "keeper": {
+    "shirt": "#F07018",
+    "trim": "#E8508C",
+    "shorts": "#181818",
+    "socks": "#F07018",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 paint splash, orange with pink, yellow and blue"
+   }
+  },
+  "germany": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#F4F4F4",
+    "number": "#181818",
+    "pattern": "solid",
+    "source": "IMG_2134",
+    "derived": false,
+    "note": "the sheet's three shoulder stripes are a maker's mark: left off"
+   },
+   "away": {
+    "shirt": "#107848",
+    "trim": "#F4F4F4",
+    "shorts": "#181818",
+    "socks": "#F4F4F4",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the classic green change shirt with a thin chest band, black shorts, white socks"
+   },
+   "keeper": {
+    "shirt": "#50B0F0",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#50B0F0",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 shoulder blocks, sky blue with black shoulders"
+   }
+  },
+  "yugoslavia": {
+   "home": {
+    "shirt": "#2048C8",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#F4F4F4",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2135",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#2048C8",
+    "shorts": "#2048C8",
+    "socks": "#F4F4F4",
+    "number": "#2048C8",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on white, blue shorts, white socks"
+   },
+   "keeper": {
+    "shirt": "#D02430",
+    "trim": "#F4F4F4",
+    "shorts": "#181818",
+    "socks": "#D02430",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 plain with a chest band, red with a white band edged blue"
+   }
+  },
+  "iran": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#108A50",
+    "shorts": "#F4F4F4",
+    "socks": "#F4F4F4",
+    "number": "#108A50",
+    "pattern": "solid",
+    "source": "IMG_2136",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#D02430",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#F4F4F4",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on red, white shorts and socks"
+   },
+   "keeper": {
+    "shirt": "#1CA0A0",
+    "trim": "#F4F4F4",
+    "shorts": "#181818",
+    "socks": "#1CA0A0",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 paint splash, teal with white and dark teal"
+   }
+  },
+  "england": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#1B2E68",
+    "shorts": "#1B2E68",
+    "socks": "#F4F4F4",
+    "number": "#1B2E68",
+    "pattern": "solid",
+    "source": "IMG_2138",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#C82030",
+    "trim": "#1B2E68",
+    "shorts": "#1B2E68",
+    "socks": "#F4F4F4",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on red, the sash in navy and white, navy shorts, white socks"
+   },
+   "keeper": {
+    "shirt": "#E8C020",
+    "trim": "#1B2E68",
+    "shorts": "#181818",
+    "socks": "#E8C020",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "IMG_2229",
+    "derived": false,
+    "note": ""
+   }
+  },
+  "colombia": {
+   "home": {
+    "shirt": "#F0D018",
+    "trim": "#E2C410",
+    "shorts": "#1B2E78",
+    "socks": "#D02430",
+    "number": "#1B2E78",
+    "pattern": "vertical",
+    "source": "IMG_2140",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#1B2E78",
+    "trim": "#F0D018",
+    "shorts": "#1B2E78",
+    "socks": "#D02430",
+    "number": "#F0D018",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: navy with yellow and red trim, navy shorts, red socks"
+   },
+   "keeper": {
+    "shirt": "#E86090",
+    "trim": "#6A20A8",
+    "shorts": "#181818",
+    "socks": "#E86090",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 paint splash, pink with purple and black"
+   }
+  },
+  "romania": {
+   "home": {
+    "shirt": "#F0D018",
+    "trim": "#D02430",
+    "shorts": "#F0D018",
+    "socks": "#F0D018",
+    "number": "#2048C0",
+    "pattern": "vertical",
+    "source": "IMG_2141",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#D02430",
+    "trim": "#F0D018",
+    "shorts": "#F0D018",
+    "socks": "#F0D018",
+    "number": "#F0D018",
+    "pattern": "vertical",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on red, blue and yellow teeth, yellow shorts and socks"
+   },
+   "keeper": {
+    "shirt": "#30B8E8",
+    "trim": "#1B2E68",
+    "shorts": "#181818",
+    "socks": "#30B8E8",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 plain with a chest band, sky blue with a navy band"
+   }
+  },
+  "tunisia": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#D02430",
+    "shorts": "#F4F4F4",
+    "socks": "#F4F4F4",
+    "number": "#D02430",
+    "pattern": "solid",
+    "source": "IMG_2142",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#D02430",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#F4F4F4",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on red, white shorts and socks"
+   },
+   "keeper": {
+    "shirt": "#2CA858",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#2CA858",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 shoulder blocks, green with black shoulders"
+   }
+  },
+  "jamaica": {
+   "home": {
+    "shirt": "#F0D018",
+    "trim": "#108A40",
+    "shorts": "#181818",
+    "socks": "#F0D018",
+    "number": "#181818",
+    "pattern": "solid",
+    "source": "IMG_2145",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#108A40",
+    "trim": "#F0D018",
+    "shorts": "#181818",
+    "socks": "#F0D018",
+    "number": "#181818",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on green, a gold diagonal, black shorts, gold socks"
+   },
+   "keeper": {
+    "shirt": "#2A60D8",
+    "trim": "#F0D018",
+    "shorts": "#181818",
+    "socks": "#2A60D8",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 plain with a chest band, royal blue with a gold band"
+   }
+  },
+  "japan": {
+   "home": {
+    "shirt": "#2038C8",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#2038C8",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2146",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#2038C8",
+    "shorts": "#F4F4F4",
+    "socks": "#2038C8",
+    "number": "#2038C8",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: white with blue flames up the sleeves, white shorts, blue socks"
+   },
+   "keeper": {
+    "shirt": "#F07018",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#F07018",
+    "number": "#141414",
+    "pattern": "solid",
+    "source": "",
+    "derived": false,
+    "note": "design: 1998 shoulder blocks, orange with a jagged black yoke"
+   }
+  }
+ }
+}

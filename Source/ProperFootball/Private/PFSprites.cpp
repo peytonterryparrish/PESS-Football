@@ -38,10 +38,70 @@ namespace
 		return true;
 	}
 
+	// v0.17 kits2 (-pfkits2; off until the owner approves it. Owner: "every nation needs to have their own jersey ... And I
+	// need to approve everything before it goes in the game"; keepers: "fix all the speckled issues or boot change color
+	// issues"): each nation's own kit, a 64 x 64 strip (GameData/Kits/<nation>_<home|away|keeper>.png,
+	// Tools/coupe/kits2_designs.py) painted through the atlas's UV map (GameData/Sprites/W98A/<role>_uv.png,
+	// Tools/coupe/kits2.py: garment, U round the body, V down it). The keepers no longer go through the per-colour maps
+	// (their 560,000 shades against 25 keys left speckle, and the boots' black moved with the kit's): only the pixels of
+	// their part map change, so boots, gloves, skin and hair stay as drawn in every frame (kits2.py check asserts it).
+	bool Kits2() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("pfkits2")); return b; }
+
+	// <role><Suffix>.png read once: 1 channel (a part map) or 3 (a UV map: U, V, garment * 16 + source)
+	const TArray<uint8>* RoleMap(const FString& Role, const TCHAR* Suffix, int32 Channels)
+	{
+		static TMap<FString, TArray<uint8>> Maps;
+		const FString Key = Role + Suffix;
+		if (const TArray<uint8>* Hit = Maps.Find(Key)) return Hit->Num() ? Hit : nullptr;
+		TArray<uint8>& M = Maps.Add(Key); TArray<uint8> Raw; int32 W = 0, H = 0;
+		if (PF::LoadPngRaw(FString::Printf(TEXT("GameData/Sprites/W98A/%s%s.png"), *Role, Suffix), Raw, W, H))
+		{
+			M.SetNumUninitialized(int64(W) * H * Channels);
+			for (int64 i = 0; i < int64(W) * H; ++i)
+			{
+				if (Channels == 1) M[i] = Raw[i * 4 + 2];
+				else { M[i * 3] = Raw[i * 4 + 2]; M[i * 3 + 1] = Raw[i * 4 + 1]; M[i * 3 + 2] = Raw[i * 4]; }
+			}
+		}
+		else UE_LOG(LogPF, Warning, TEXT("PF kits2: no GameData/Sprites/W98A/%s%s.png"), *Role, Suffix);
+		return M.Num() ? &M : nullptr;
+	}
+
+	bool RecolourByStrip(TArray<uint8>& Px, const FString& Nation, const FString& Kind, const FString& Role)
+	{
+		const TArray<uint8>* Uv = RoleMap(Role, TEXT("_uv"), 3);
+		if (!Uv || Uv->Num() / 3 * 4 != Px.Num()) return false;
+		const TCHAR* Kit = Kind == TEXT("keeper") ? TEXT("keeper") : Kind == TEXT("away") ? TEXT("away") : TEXT("home");
+		TArray<uint8> S; int32 SW = 0, SH = 0;
+		if (!PF::LoadPngRaw(FString::Printf(TEXT("GameData/Kits/%s_%s.png"), *Nation, Kit), S, SW, SH) || SW != 64 || SH != 64) return false;
+		const int32 N = Px.Num() / 4, Rows = 64, Per = (N + Rows - 1) / Rows;
+		ParallelFor(Rows, [&](int32 R) { const int32 A = R * Per, Nn = FMath::Min(Per, N - A); if (Nn > 0) PFKitParts::RecolourStrip(&Px[int64(A) * 4], &(*Uv)[int64(A) * 3], Nn, S.GetData()); });
+		UE_LOG(LogPF, Log, TEXT("PF kits2: %s %s from GameData/Kits/%s_%s.png"), *Nation, *Role, *Nation, Kit);
+		return true;
+	}
+
+	// a keeper's edited (or missing) strip: his part map (keeper_parts.png) in the nation's keeper colours
+	bool RecolourKeeperParts(TArray<uint8>& Px, const FString& Nation, const FString& Role)
+	{
+		const TArray<uint8>* Parts = RoleMap(Role, TEXT("_parts"), 1);
+		const FPFClub* Nw = PFWorld::FindNation(Nation);
+		if (!Parts || !Nw || Parts->Num() * 4 != Px.Num()) return false;
+		const FPFKit& K = Nw->Kits.Keeper1;
+		const int32 N = Parts->Num(), Rows = 64, Per = (N + Rows - 1) / Rows;
+		ParallelFor(Rows, [&](int32 R) { const int32 A = R * Per, Nn = FMath::Min(Per, N - A); if (Nn > 0) PFKitParts::Recolour(&Px[int64(A) * 4], &(*Parts)[A], Nn, K); });
+		return true;
+	}
+
 	void RecolourTakes(TArray<uint8>& Px, const FString& Nation, const FString& Kind, const FString& Role)
 	{
 		static TSharedPtr<FJsonObject> KM = PF::LoadJson(TEXT("GameData/Sprites/W98A/kitmaps.json"));
 		if (!KM.IsValid() || Nation == TEXT("france") && !PFEdit::KitEdited(Nation, Kind == TEXT("away")) && Kind != TEXT("away")) return;
+		if (Kits2())
+		{
+			const bool bEdited = Kind != TEXT("keeper") && PFEdit::KitEdited(Nation, Kind == TEXT("away"));
+			if (!bEdited && RecolourByStrip(Px, Nation, Kind, Role)) return;
+			if (Kind == TEXT("keeper") && RecolourKeeperParts(Px, Nation, Role)) return;
+		}
 		if (Kind != TEXT("keeper") && !FParse::Param(FCommandLine::Get(), TEXT("pfoldkits")) && RecolourByParts(Px, Nation, Kind == TEXT("away"))) return;
 		// v0.16 (owner: "their heads are still changing color on the top of the hair"): the per-colour maps move France's
 		// black and dark greys (the keeper's kit), and his hair, its outline and his eyes are as dark; the atlas's head mask
@@ -470,7 +530,8 @@ void PFKitParts::Recolour(uint8* Px, const uint8* Parts, int32 Num, const FPFKit
 	if (FMath::Abs(Lum(Col[5]) - Lum(Col[1])) < 0.22f && FMath::Abs(Col[5].X - Col[1].X) + FMath::Abs(Col[5].Y - Col[1].Y) + FMath::Abs(Col[5].Z - Col[1].Z) < 160.f)
 		Col[5] = Lum(Col[1]) > 0.5f ? FVector3f(24, 24, 28) : FVector3f(244, 244, 244);
 	bool bLight[6]; for (int32 i = 0; i < 6; ++i) bLight[i] = Lum(Col[i]) > 0.59f;
-	static const float Ref[3] = { 0.25f, 0.945f, 0.354f };
+	// v0.17: sources 3-5 are the keeper's yellow, black and grey (keeper_parts.png, -pfkits2 only); the outfield's are 0-2
+	static const float Ref[6] = { 0.25f, 0.945f, 0.354f, 0.705f, 0.143f, 0.364f };
 	for (int32 i = 0; i < Num; ++i)
 	{
 		uint8* P = &Px[i * 4]; const uint8 V = Parts[i]; const int32 Pt = V >> 4;
@@ -478,10 +539,41 @@ void PFKitParts::Recolour(uint8* Px, const uint8* Parts, int32 Num, const FPFKit
 		if (!V || Pt < 1 || Pt > 5) { if (bOnlyKit) P[3] = 0; continue; }
 		if (P[3] == 0) continue;
 		const float L = (0.299f * P[2] + 0.587f * P[1] + 0.114f * P[0]) / 255.f;
-		float Kf = L / Ref[FMath::Min(V & 15, 2)];
+		float Kf = L / Ref[FMath::Min(V & 15, 5)];
 		Kf = bLight[Pt] ? FMath::Clamp(0.45f + 0.55f * Kf, 0.55f, 1.04f) : FMath::Clamp(Kf, 0.35f, 1.3f);
 		const FVector3f& C = Col[Pt];
 		P[2] = uint8(FMath::Clamp(C.X * Kf, 0.f, 255.f)); P[1] = uint8(FMath::Clamp(C.Y * Kf, 0.f, 255.f)); P[0] = uint8(FMath::Clamp(C.Z * Kf, 0.f, 255.f));
+	}
+}
+
+void PFKitParts::RecolourStrip(uint8* Px, const uint8* Uv, int32 Num, const uint8* Strip)
+{
+	// the strip (Tools/coupe/kits2_designs.py): rows 0-31 torso (x = U / 4, y = V / 8), 32-39 sleeve (x = along / 4,
+	// y = 32 + side / 32), 40-47 shorts, 48-55 socks (y = 40 or 48 + V / 32), pixel (0, 56) the number. The same
+	// arithmetic as kits2.recolour2, which draws the approval board.
+	static const float Ref[6] = { 0.25f, 0.945f, 0.354f, 0.705f, 0.143f, 0.364f };
+	for (int32 i = 0; i < Num; ++i)
+	{
+		const uint8 B = Uv[i * 3 + 2]; const int32 G = B >> 4;
+		if (G < 1 || G > 5) continue;
+		uint8* P = &Px[int64(i) * 4];
+		if (P[3] == 0) continue;
+		const int32 U = Uv[i * 3], V = Uv[i * 3 + 1];
+		int32 X = U >> 2, Y = 0;
+		switch (G)
+		{
+		case 1: Y = V >> 3; break;
+		case 2: Y = 32 + (V >> 5); break;
+		case 3: Y = 40 + (V >> 5); break;
+		case 4: Y = 48 + (V >> 5); break;
+		default: X = 0; Y = 56; break;
+		}
+		const uint8* C = &Strip[(Y * 64 + X) * 4];
+		const float Cr = C[2], Cg = C[1], Cb = C[0];
+		const float L = (0.299f * P[2] + 0.587f * P[1] + 0.114f * P[0]) / 255.f;
+		float Kf = L / Ref[FMath::Min(B & 15, 5)];
+		Kf = (0.299f * Cr + 0.587f * Cg + 0.114f * Cb) / 255.f > 0.59f ? FMath::Clamp(0.45f + 0.55f * Kf, 0.55f, 1.04f) : FMath::Clamp(Kf, 0.35f, 1.3f);
+		P[2] = uint8(FMath::Clamp(Cr * Kf, 0.f, 255.f)); P[1] = uint8(FMath::Clamp(Cg * Kf, 0.f, 255.f)); P[0] = uint8(FMath::Clamp(Cb * Kf, 0.f, 255.f));
 	}
 }
 
