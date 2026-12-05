@@ -31,7 +31,7 @@ const FPFNine* UPFFlow::Nine(const FString& Name)
 	if (!bKitLoaded)
 	{
 		bKitLoaded = true;
-		for (const TCHAR* KitFile : { TEXT("GameData/UI/nov28/kit.json"), TEXT("GameData/UI/coupe/kit.json"), TEXT("GameData/UI/c98/kit.json") })   // v0.12: the COUPE 98 boxes are keyed by full path
+		for (const TCHAR* KitFile : { TEXT("GameData/UI/nov28/kit.json"), TEXT("GameData/UI/coupe/kit.json"), TEXT("GameData/UI/c98/kit.json"), TEXT("GameData/UI/c98/ui2/kit.json") })   // v0.12: the COUPE 98 boxes are keyed by full path
 		if (TSharedPtr<FJsonObject> J = PF::LoadJson(KitFile))
 			for (const auto& KV : J->Values)
 			{

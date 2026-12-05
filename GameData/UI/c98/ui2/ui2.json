@@ -1,0 +1,252 @@
+{
+ "kits": {
+  "brazil": {
+   "shirt": "#F8DC1C",
+   "trim": "#0A8A3C",
+   "shorts": "#1C4FC4",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2113"
+  },
+  "scotland": {
+   "shirt": "#1B2550",
+   "trim": "#F4F4F4",
+   "shorts": "#F4F4F4",
+   "socks": "#1B2550",
+   "pattern": "solid",
+   "sheet": "IMG_2114"
+  },
+  "morocco": {
+   "shirt": "#108A50",
+   "trim": "#D02030",
+   "shorts": "#D02030",
+   "socks": "#108A50",
+   "pattern": "solid",
+   "sheet": "IMG_2115"
+  },
+  "norway": {
+   "shirt": "#D42430",
+   "trim": "#F4F4F4",
+   "shorts": "#F4F4F4",
+   "socks": "#D42430",
+   "pattern": "solid",
+   "sheet": "IMG_2116"
+  },
+  "italy": {
+   "shirt": "#1C50D0",
+   "trim": "#F4F4F4",
+   "shorts": "#F4F4F4",
+   "socks": "#1C50D0",
+   "pattern": "solid",
+   "sheet": "IMG_2117"
+  },
+  "chile": {
+   "shirt": "#D02430",
+   "trim": "#1C4CB8",
+   "shorts": "#1C4CB8",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2118"
+  },
+  "cameroon": {
+   "shirt": "#14633A",
+   "trim": "#F0C818",
+   "shorts": "#D02430",
+   "socks": "#F0C818",
+   "pattern": "solid",
+   "sheet": "IMG_2119"
+  },
+  "austria": {
+   "shirt": "#F4F4F4",
+   "trim": "#181818",
+   "shorts": "#181818",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2120"
+  },
+  "france": {
+   "shirt": "#2048C8",
+   "trim": "#F4F4F4",
+   "shorts": "#F4F4F4",
+   "socks": "#D42430",
+   "pattern": "solid",
+   "sheet": "IMG_2121"
+  },
+  "south-africa": {
+   "shirt": "#F4F4F4",
+   "trim": "#F0B818",
+   "shorts": "#181818",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2122"
+  },
+  "saudi-arabia": {
+   "shirt": "#F4F4F4",
+   "trim": "#108A50",
+   "shorts": "#F4F4F4",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2123"
+  },
+  "spain": {
+   "shirt": "#D02028",
+   "trim": "#F0C018",
+   "shorts": "#1B2E78",
+   "socks": "#1B2E78",
+   "pattern": "solid",
+   "sheet": "IMG_2126"
+  },
+  "nigeria": {
+   "shirt": "#128A48",
+   "trim": "#F4F4F4",
+   "shorts": "#F4F4F4",
+   "socks": "#128A48",
+   "pattern": "solid",
+   "sheet": "IMG_2127"
+  },
+  "paraguay": {
+   "shirt": "#D02430",
+   "trim": "#F4F4F4",
+   "shorts": "#2048C0",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2128"
+  },
+  "bulgaria": {
+   "shirt": "#F4F4F4",
+   "trim": "#108A50",
+   "shorts": "#108A50",
+   "socks": "#D02430",
+   "pattern": "solid",
+   "sheet": "IMG_2129"
+  },
+  "netherlands": {
+   "shirt": "#F07018",
+   "trim": "#181818",
+   "shorts": "#F4F4F4",
+   "socks": "#F07018",
+   "pattern": "solid",
+   "sheet": "IMG_2130"
+  },
+  "belgium": {
+   "shirt": "#D02028",
+   "trim": "#F0C818",
+   "shorts": "#D02028",
+   "socks": "#D02028",
+   "pattern": "solid",
+   "sheet": "IMG_2131"
+  },
+  "south-korea": {
+   "shirt": "#D83038",
+   "trim": "#2048C8",
+   "shorts": "#2048C8",
+   "socks": "#D83038",
+   "pattern": "solid",
+   "sheet": "IMG_2132"
+  },
+  "mexico": {
+   "shirt": "#106848",
+   "trim": "#F4F4F4",
+   "shorts": "#F4F4F4",
+   "socks": "#D02430",
+   "pattern": "solid",
+   "sheet": "IMG_2133"
+  },
+  "germany": {
+   "shirt": "#F4F4F4",
+   "trim": "#181818",
+   "shorts": "#181818",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2134"
+  },
+  "yugoslavia": {
+   "shirt": "#2048C8",
+   "trim": "#F4F4F4",
+   "shorts": "#F4F4F4",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2135"
+  },
+  "iran": {
+   "shirt": "#F4F4F4",
+   "trim": "#D02430",
+   "shorts": "#F4F4F4",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2136"
+  },
+  "usa": {
+   "shirt": "#F4F4F4",
+   "trim": "#1B2E68",
+   "shorts": "#1B2E68",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2137"
+  },
+  "england": {
+   "shirt": "#F4F4F4",
+   "trim": "#1B2E68",
+   "shorts": "#1B2E68",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2138"
+  },
+  "colombia": {
+   "shirt": "#F0D018",
+   "trim": "#1B2E78",
+   "shorts": "#1B2E78",
+   "socks": "#D02430",
+   "pattern": "solid",
+   "sheet": "IMG_2140"
+  },
+  "romania": {
+   "shirt": "#F0D018",
+   "trim": "#2048C0",
+   "shorts": "#F0D018",
+   "socks": "#F0D018",
+   "pattern": "solid",
+   "sheet": "IMG_2141"
+  },
+  "tunisia": {
+   "shirt": "#F4F4F4",
+   "trim": "#D02430",
+   "shorts": "#F4F4F4",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2142"
+  },
+  "argentina": {
+   "shirt": "#78B8E8",
+   "trim": "#F4F4F4",
+   "shorts": "#181818",
+   "socks": "#F4F4F4",
+   "pattern": "solid",
+   "sheet": "IMG_2143"
+  },
+  "croatia": {
+   "shirt": "#F4F4F4",
+   "trim": "#E02030",
+   "shorts": "#F4F4F4",
+   "socks": "#2048C0",
+   "pattern": "solid",
+   "sheet": "IMG_2144"
+  },
+  "jamaica": {
+   "shirt": "#F0D018",
+   "trim": "#108A40",
+   "shorts": "#181818",
+   "socks": "#F0D018",
+   "pattern": "solid",
+   "sheet": "IMG_2145"
+  },
+  "japan": {
+   "shirt": "#2038C8",
+   "trim": "#F4F4F4",
+   "shorts": "#F4F4F4",
+   "socks": "#2038C8",
+   "pattern": "solid",
+   "sheet": "IMG_2146"
+  }
+ }
+}

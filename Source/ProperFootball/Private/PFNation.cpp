@@ -819,7 +819,7 @@ void UPFNation::Draw(UCanvas* C)
 	{
 	case EPFNScreen::Hub:
 	{
-		Fl->CBg(C, TEXT("2038"), 0.55f);
+		Fl->CBg(C, Fl->U2(TEXT("2038"), TEXT("ui2/08_tricolor_boulevard")), Fl->UI2() ? 0.35f : 0.55f);
 		Fl->CHead(C, TEXT("MY NATION"), TEXT("YOUR OWN SQUAD"), Purse, Rec);
 		static const TCHAR* L[][2] = { { TEXT("INTERNATIONAL CUP"), TEXT("GROUPS, KNOCKOUTS, PRIZE MONEY") }, { TEXT("TEAM"), TEXT("PICK YOUR ELEVEN") }, { TEXT("CARD STORE"), TEXT("PACKS FOR YOUR FRANCS") }, { TEXT("STICKER ALBUM"), TEXT("COLLECT ALL 704") }, { TEXT("NAME & KIT"), TEXT("MAKE IT YOURS") } };
 		TArray<FPFMenuItem> I; I.SetNum(5); for (int32 i = 0; i < 5; ++i) { I[i].Label = L[i][0]; I[i].Icon = L[i][1]; }
@@ -838,7 +838,7 @@ void UPFNation::Draw(UCanvas* C)
 	}
 	case EPFNScreen::Opponent:
 	{
-		Fl->CBg(C, TEXT("2026"), 0.55f);
+		Fl->CBg(C, Fl->U2(TEXT("2026"), TEXT("ui2/13_cobalt_broadcast")), Fl->UI2() ? 0.25f : 0.55f);
 		Fl->CHead(C, TEXT("CHOOSE YOUR OPPONENT"), TEXT("FRIENDLY MATCH"), Purse, TEXT("STRONGER NATIONS PAY MORE"));
 		Fl->CWin(C, 40, 146, 1350, 848); Fl->CNationGrid(C, Sel, -1, -1, 60, 170, 164, 200, [](int32) { return -1.f; });
 		Fl->CTeamCard(C, N[Opponent], FString::Printf(TEXT("A WIN PAYS %d F"), 400 + 120 * N[Opponent].Tier), 1420, 146, 440, 848, true, false);
@@ -1160,7 +1160,7 @@ void UPFNation::Draw(UCanvas* C)
 		// v0.15 (owner: "crop out the skin and just have the shorts and the jersey and the socks ... a cutout of each of the
 		// jerseys in the game from that one model ... blown up as the kit selector"): the match man's kit alone, front and
 		// back, in each nation's kit as it is now (an edited kit too), blown up with hard pixels; the next kits either side
-		Fl->CBg(C, TEXT("2038"), 0.5f);
+		Fl->CBg(C, Fl->U2(TEXT("2038"), TEXT("ui2/20_rouge_locker")), Fl->UI2() ? 0.35f : 0.5f);
 		Fl->CHead(C, TEXT("NAME & KIT"), TEXT("MAKE IT YOURS"), Purse);
 		const FPFClub* K = PFWorld::FindNation(KitNation); const FString Nm = TeamName().ToUpper(), Kn = K ? K->Name.ToUpper() : FString();
 		TArray<FPFMenuItem> I; I.SetNum(2); I[0].Label = TEXT("NAME"); I[0].Icon = CustomName.IsEmpty() ? TEXT("PICK ONE, OR TYPE YOURS") : TEXT("YOUR OWN NAME"); I[0].Value = [Nm]() { return Nm; }; I[0].OnChange = [](int32) {}; I[1].Label = TEXT("KIT"); I[1].Icon = TEXT("WHOSE SHIRT YOU WEAR"); I[1].Value = [Kn]() { return Kn; }; I[1].OnChange = [](int32) {};
@@ -1179,6 +1179,14 @@ void UPFNation::Draw(UCanvas* C)
 		{
 			if (d == 0) continue;
 			const FPFClub& Nt = N[(Ki + d + 64) % 32]; const float S = 2.f, Cx = 960 + d * 330 + (d > 0 ? 260 : -260) * (FMath::Abs(d) == 1 ? 1.f : 0.6f);
+			if (Fl->UI2())
+			{
+				// -pfui2: the neighbours' own 2D kits
+				const float Hh = FMath::Abs(d) == 1 ? 250.f : 190.f, Bw = Hh * 264 / 314.f;
+				Fl->CKitArt(C, Nt.Id, Nt.Kits.Home, Cx - Bw * 0.5f, 560 - Hh * 0.5f - 10, Hh, FMath::Abs(d) == 1 ? 0.75f : 0.4f); Fl->Hot(Cx - Bw * 0.5f, 560 - Hh * 0.5f, Bw, Hh, &Sel, 1, d < 0 ? '<' : '>');
+				Fl->CTxV(C, Nt.Name.ToUpper(), Cx, 690, 34, 22, FLinearColor(1, 1, 1, FMath::Abs(d) == 1 ? 0.8f : 0.45f), EPFAlign::Center, false, 300);
+				continue;
+			}
 			const FString Key = KitTex(Nt, false); UTexture2D* T = Fl->GetTex(Key);
 			if (T) { const float W = T->GetSizeX() * S, H = T->GetSizeY() * S; Fl->DTex(C, Key, FMath::RoundToFloat(Cx - W * 0.5f), 560 - H * 0.5f, W, H, FLinearColor(1, 1, 1, FMath::Abs(d) == 1 ? 0.75f : 0.4f)); Fl->Hot(Cx - W * 0.5f, 560 - H * 0.5f, W, H, &Sel, 1, d < 0 ? '<' : '>'); }
 			Fl->CTxV(C, Nt.Name.ToUpper(), Cx, 690, 34, 22, FLinearColor(1, 1, 1, FMath::Abs(d) == 1 ? 0.8f : 0.45f), EPFAlign::Center, false, 300);
@@ -1187,9 +1195,11 @@ void UPFNation::Draw(UCanvas* C)
 		{
 			// the kit picked: home big, away beside it
 			const FString Kh = KitTex(*K, false), Ka = KitTex(*K, true);
-			if (UTexture2D* T = Fl->GetTex(Kh)) { const float S = 5.f, W = T->GetSizeX() * S, H = T->GetSizeY() * S; Fl->DBox(C, 960 - W * 0.5f - 16, 316, W + 32, H + 20, PFHex(0x050A1E, 0.45f)); Fl->DTex(C, Kh, 960 - W * 0.5f, 326, W, H); }
+			if (Fl->UI2() && Fl->CKitMock(C, K->Id, K->Kits.Home, 960 - 240 * 264 / 314.f, 330, 480, 1.f, 2)) {}   // -pfui2: the nation's own 2D kit, framed
+			else if (UTexture2D* T = Fl->GetTex(Kh)) { const float S = 5.f, W = T->GetSizeX() * S, H = T->GetSizeY() * S; Fl->DBox(C, 960 - W * 0.5f - 16, 316, W + 32, H + 20, PFHex(0x050A1E, 0.45f)); Fl->DTex(C, Kh, 960 - W * 0.5f, 326, W, H); }
 			Fl->CTxV(C, TEXT("HOME"), 960, 846, 30, 24, PFHex(0xA9B0D0), EPFAlign::Center);
 			if (UTexture2D* T = Fl->GetTex(Ka)) { const float W = T->GetSizeX() * 1.5f, H = T->GetSizeY() * 1.5f; Fl->DBox(C, 1236, 652, W + 8, H + 8, PFHex(0x050A1E, 0.45f)); Fl->DTex(C, Ka, 1240, 656, W, H); Fl->CTxV(C, TEXT("CHANGE KIT"), 1240 + W * 0.5f, 664 + H, 26, 20, PFHex(0xA9B0D0), EPFAlign::Center); }
+			if (Fl->UI2()) { Fl->CCrest(C, K->Id, 960 - 330, 336, 140); }
 			Fl->CPx(C, Kn, 960, 878, 2.f, EPFAlign::Center, false, 900);
 			Fl->CTxV(C, TEXT("Your whole team wears this nation's kit. Edit a kit in the EDITOR and it shows here."), 960, 930, 32, 24, Soft, EPFAlign::Center, false, 1700);
 		}
@@ -1197,7 +1207,7 @@ void UPFNation::Draw(UCanvas* C)
 		break;
 	}
 	case EPFNScreen::Message:
-		Fl->CBg(C, TEXT("2039"), 0.5f);
+		Fl->CBg(C, Fl->U2(TEXT("2039"), TEXT("ui2/12_bunting_square")), Fl->UI2() ? 0.4f : 0.5f);
 		Fl->CWin(C, 360, 330, 1200, 400, FString(), true);
 		Fl->CPx(C, Msg, 960, 396, 4.f, EPFAlign::Center, false, 1100);
 		Fl->CTxV(C, Msg2, 960, 520, 60, 38, Wt, EPFAlign::Center, false, 1100);

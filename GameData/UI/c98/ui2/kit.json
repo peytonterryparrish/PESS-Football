@@ -1,0 +1,50 @@
+{
+ "GameData/UI/c98/ui2/frame/portrait_window_default.png#n": {
+  "m": [
+   10,
+   10,
+   10,
+   10
+  ]
+ },
+ "GameData/UI/c98/ui2/frame/portrait_window_focused.png#n": {
+  "m": [
+   10,
+   10,
+   10,
+   10
+  ]
+ },
+ "GameData/UI/c98/ui2/frame/portrait_window_selected.png#n": {
+  "m": [
+   10,
+   10,
+   10,
+   10
+  ]
+ },
+ "GameData/UI/c98/ui2/frame/modal_header_default.png#n": {
+  "m": [
+   8,
+   8,
+   8,
+   8
+  ]
+ },
+ "GameData/UI/c98/ui2/frame/modal_header_selected.png#n": {
+  "m": [
+   8,
+   8,
+   8,
+   8
+  ]
+ },
+ "GameData/UI/c98/ui2/frame/modal_header_alert.png#n": {
+  "m": [
+   8,
+   8,
+   8,
+   8
+  ]
+ }
+}

@@ -125,6 +125,7 @@ void UPFFlow::CFlag(UCanvas* C, const FString& Nation, float X, float Y, float W
 
 void UPFFlow::CTier(UCanvas* C, int32 N, float X, float Y, float H)
 {
+	if (UI2()) { for (int32 i = 0; i < 5; ++i) CBall2(C, true, X + i * H * 1.12f, Y, H, i < N ? FLinearColor::White : FLinearColor(0.10f, 0.12f, 0.2f, 0.55f)); return; }   // -pfui2: the gold 1998 ball
 	for (int32 i = 0; i < 5; ++i) DTex(C, TEXT("GameData/UI/c98/px/ball.png"), X + i * H * 1.12f, Y, H, H, i < N ? FLinearColor::White : FLinearColor(0.10f, 0.12f, 0.2f, 0.55f));
 }
 
@@ -187,7 +188,7 @@ void UPFFlow::CMenu(UCanvas* C, TArray<FPFMenuItem>& Items, int32 S, float X, fl
 		const float Ry = Y + i * (RowH + Gap), Px = bSub ? RowH * 0.46f : RowH * 0.52f;
 		Hot(X, Ry, W, RowH, Sp, i);
 		CNine(C, !It.bEnabled ? TEXT("btn_dis") : bSel ? TEXT("btn_sel") : TEXT("btn"), X, Ry, W, RowH);
-		if (bSel) CPart(C, TEXT("ball"), X - 40, Ry + RowH * 0.5f - 46 + 2 * FMath::Sin(Time * 7.f), 3.f);
+		if (bSel) { if (UI2()) CBall2(C, false, X - 40, Ry + RowH * 0.5f - 44 + 2 * FMath::Sin(Time * 7.f), 88.f); else CPart(C, TEXT("ball"), X - 40, Ry + RowH * 0.5f - 46 + 2 * FMath::Sin(Time * 7.f), 3.f); }
 		const FLinearColor Col = bSel ? FLinearColor::White : PFHex(0xF4F1E6), Cs = bSel ? PFHex(0xD6E2FF) : PFHex(0xA9B0D0);
 		float ValW = 0.f;
 		if (It.Value)
@@ -265,9 +266,21 @@ void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float
 {
 	CWin(C, X, Y, W, H, Side, bActive);
 	const float Fw = FMath::Min(W * 0.56f, 260.f);
-	CFlag(C, N.Id, X + (W - Fw) * 0.5f, Y + 62, Fw, Fw * 2 / 3, true);
-	if (!N.Crest.IsEmpty()) { const FVector2D P = DP(X + W - 104, Y + 56); BadgeFit(C, N.Crest, P.X, P.Y, 76 * MU, 76 * MU); }
+	const bool bU2 = UI2();
+	if (bU2)
+	{
+		// -pfui2: the flag and the nation's crest side by side, the name on a plate
+		const float Gw = FMath::Min(Fw * 0.74f, W * 0.5f - 44), Gh = Gw * 2 / 3, Cs = FMath::Min(132.f, Fw * 2 / 3 + 8);
+		CFlag(C, N.Id, X + W * 0.5f - Gw - 16, Y + 62 + (Fw * 2 / 3 - Gh) * 0.5f, Gw, Gh, true);
+		CCrest(C, N.Id, X + W * 0.5f + 12, Y + 62 + Fw / 3 - Cs * 0.5f, Cs);
+	}
+	else
+	{
+		CFlag(C, N.Id, X + (W - Fw) * 0.5f, Y + 62, Fw, Fw * 2 / 3, true);
+		if (!N.Crest.IsEmpty()) { const FVector2D P = DP(X + W - 104, Y + 56); BadgeFit(C, N.Crest, P.X, P.Y, 76 * MU, 76 * MU); }
+	}
 	const float Ty = Y + 62 + Fw * 2 / 3 + 24;
+	if (bU2) CPlate(C, bActive ? TEXT("modal_header_selected") : TEXT("modal_header_default"), X + 18, Ty - 6, W - 36, 58);
 	CPx(C, N.Name, X + W * 0.5f, Ty + 6, 2.f, EPFAlign::Center, true, W - 50);
 	CTier(C, N.Tier, X + W * 0.5f - 2.5f * 30 * 1.12f, Ty + 54, 30);
 	int32 Ovr = 0; const FIntVector4 L = NationLines(N, Ovr);
@@ -279,13 +292,13 @@ void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float
 		CMeter(C, X + 78, Yy + 3, W - 148, 22, FMath::Clamp((L[i] - 40) / 55.f, 0.05f, 1.f), 0xF6B91C);
 	}
 	const float Fy = By + 156, Fh = Y + H - Fy - 20;
-	if (Fh > 80) { const float Iw = FMath::Min(W - 40, Fh * 264 / 314.f); CKitPic(C, bAway ? N.Kits.Away : N.Kits.Home, X + (W - Iw) * 0.5f, Fy + (Fh - Iw * 314 / 264.f) * 0.5f, Iw * 314 / 264.f); }
+	if (Fh > 80) { const float Iw = FMath::Min(W - 40, Fh * 264 / 314.f); CKitArt(C, N.Id, bAway ? N.Kits.Away : N.Kits.Home, X + (W - Iw) * 0.5f, Fy + (Fh - Iw * 314 / 264.f) * 0.5f, Iw * 314 / 264.f, 1.f, bActive ? 2 : 1); }
 }
 
 // ------------------------------------------------------------------------------------------------ screens
 void UPFFlow::CDrawTitle(UCanvas* C)
 {
-	CBg(C, TEXT("2005"));
+	CBg(C, U2(TEXT("2005"), TEXT("ui2/28_france_globe")));
 	for (int32 i = 0; i < 10; ++i) Box(C, 0, C->ClipY * (0.62f + i * 0.038f), C->ClipX, C->ClipY * 0.038f + 1, PFHex(0x050A1E, i * 0.07f));
 	// the logo on a tricolour banner
 	const float Bob = 4.f * FMath::Sin(Time * 1.6f);
@@ -363,7 +376,7 @@ void UPFFlow::CTickMain(const FPFPadState& Pad)
 
 void UPFFlow::CDrawMain(UCanvas* C)
 {
-	CBg(C, TEXT("2068"), 0.42f);
+	CBg(C, U2(TEXT("2068"), TEXT("ui2/01_opening_day")), UI2() ? 0.30f : 0.42f);
 	CHead(C, TEXT("COUPE 98"), TEXT("MAIN MENU"), TEXT("32 NATIONS"), PFVersion());
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Main);
 	const TArray<FPFClub>& N = PFWorld::Nations(); UPFNation* Na = UPFNation::Get(this);
@@ -393,7 +406,7 @@ void UPFFlow::CDrawMain(UCanvas* C)
 	{
 		const FPFClub& A = N[(Rot * 5 + 8) % 32]; const FPFClub& B = N[(Rot * 11 + 3) % 32];
 		CFlag(C, A.Id, Px + 50, 220, 210, 140, true); CFlag(C, B.Id, Px + 316, 220, 210, 140, true); CPx(C, TEXT("VS"), Px + Pw * 0.5f, 396, 3.f, EPFAlign::Center);
-		CKitPic(C, A.Kits.Home, Px + 24, 480, 320); CKitPic(C, B.Kits.Home, Px + 290, 480, 320);
+		CKitArt(C, A.Id, A.Kits.Home, Px + 24, 480, 320); CKitArt(C, B.Id, B.Kits.Home, Px + 290, 480, 320);
 	}
 	else if (Sel == 2 && Na) { static const int32 T[] = { 3, 7, 5 }; for (int32 i : { 0, 2, 1 }) { const float W = i == 1 ? 280 : 210; Na->DrawSticker(C, (Rot * 37 + i * 151 + 9) % Na->NumPeople(), T[i], Px + 60 + i * 130 - (i == 1 ? 12 : 0) + (i == 2 ? 20 : 0), i == 1 ? 230 : 290, W); } CPx(C, FString::Printf(TEXT("%lld F"), Na->Francs), Px + Pw * 0.5f, 700, 3.f, EPFAlign::Center); }
 	else if (Sel == 3 && Na)
@@ -438,7 +451,7 @@ void UPFFlow::CDrawFriendly(UCanvas* C)
 	static const TCHAR* T[] = { TEXT("CHOOSE THE HOME NATION"), TEXT("CHOOSE THE AWAY NATION"), TEXT("READY TO KICK OFF") };
 	if (PNStage < 2)
 	{
-		CBg(C, TEXT("2003"), 0.55f);
+		CBg(C, U2(TEXT("2003"), TEXT("ui2/13_cobalt_broadcast")), UI2() ? 0.25f : 0.55f);
 		CHead(C, TEXT("PLAY NOW"), TEXT("FRIENDLY MATCH"), T[PNStage], TEXT("32 NATIONS, 8 GROUPS"));
 		CTeamCard(C, N[FriendlyHome], TEXT("HOME"), 36, 146, 400, 848, PNStage == 0, false); CTeamCard(C, N[FriendlyAway], TEXT("AWAY"), 1484, 146, 400, 848, PNStage == 1, false);
 		CWin(C, 456, 146, 1008, 848);
@@ -461,7 +474,7 @@ void UPFFlow::CDrawFriendly(UCanvas* C)
 	for (int32 k = 0; k < 2; ++k)
 	{
 		const FPFTeamSetup& Tm = k ? S.Away : S.Home; const float X = 1262 + k * 296;
-		CTxV(C, Tm.Name.ToUpper(), X + 142, 596, 40, 32, FLinearColor::White, EPFAlign::Center, false, 280); CKitPic(C, Tm.Kit, X + 18, 640, 290); CTxV(C, Tm.bAwayKit ? TEXT("SECOND KIT") : TEXT("FIRST KIT"), X + 142, 934, 26, 22, PFHex(0xA9B0D0), EPFAlign::Center);
+		CTxV(C, Tm.Name.ToUpper(), X + 142, 596, 40, 32, FLinearColor::White, EPFAlign::Center, false, 280); CKitArt(C, Tm.Figure, Tm.Kit, X + 18, 640, 290); CTxV(C, Tm.bAwayKit ? TEXT("SECOND KIT") : TEXT("FIRST KIT"), X + 142, 934, 26, 22, PFHex(0xA9B0D0), EPFAlign::Center);
 	}
 	if (PFWorld::KitsClash(S.Home.Kit, S.Away.Kit)) CRibbon(C, TEXT("KITS TOO ALIKE"), 1, 1554, 460, 560, 1.f, 2.f);
 	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:SELECT"), TEXT("B:BACK") });
@@ -469,7 +482,7 @@ void UPFFlow::CDrawFriendly(UCanvas* C)
 
 void UPFFlow::CDrawOptions(UCanvas* C)
 {
-	CBg(C, TEXT("2041"), 0.45f);
+	CBg(C, U2(TEXT("2041"), TEXT("ui2/15_tactics_blue")), UI2() ? 0.2f : 0.45f);
 	CHead(C, TEXT("OPTIONS"), TEXT("SETTINGS"), FString(), PFVersion());
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Options);
 	CWin(C, 420, 250, 1080, 590, TEXT("OPTIONS"), true); CList(C, Items, &Sel, 460, 300, 1000, 74, 12, 6);
@@ -482,7 +495,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	const FPFMatch& M = MatchActor->Match; const FPFMatchSetup& S = M.Setup;
 	// the tunnel first, then the ground itself
 	const bool bGround = PreMatchT > 3.2f;
-	CBg(C, bGround ? MatchScene(S) : FString(TEXT("2040")), 0.f); if (bGround) CWeather(C, S.Weather);
+	CBg(C, bGround ? MatchScene(S) : U2(TEXT("2040"), TEXT("ui2/05_tunnel_glow")), 0.f); if (bGround) CWeather(C, S.Weather);
 	for (int32 i = 0; i < 8; ++i) Box(C, 0, C->ClipY * (0.45f + i * 0.07f), C->ClipX, C->ClipY * 0.07f + 1, PFHex(0x050A1E, 0.08f + i * 0.05f));
 	const int32 Vi = Venues().IndexOfByPredicate([&S](const FPFVenue& V) { return V.Id == S.Venue; });
 	CHead(C, Vi >= 0 ? Venues()[Vi].Town : FString(TEXT("MATCH DAY")), PlaceLine(S), S.bWatchOnly ? TEXT("CPU V CPU") : TEXT("KICK-OFF"), TEXT("MATCH DAY"));
@@ -494,7 +507,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		const FString Fig = T.Figure.IsEmpty() ? FString(TEXT("france")) : T.Figure;
 		const bool bNat = !T.BadgePath.Contains(TEXT("cocarde"));
 		if (bNat) CFlag(C, Fig, X + 30, 466, 150, 100, true); else DTex(C, COUPE("cocarde"), X + 44, 456, 120, 120);
-		CPx(C, T.Name, X + 206, 470, 3.f, EPFAlign::Left, true, W - 240);
+		CPx(C, T.Name, X + 206, 470, 3.f, EPFAlign::Left, true, UI2() ? W - 350 : W - 240);
 		CTxV(C, FString::Printf(TEXT("%s     OVERALL %d"), T.bHuman ? TEXT("1 PLAYER") : TEXT("CPU"), M.TeamOverall(t)), X + 206, 538, 34, 30, PFHex(0xFFD23C));
 		// his two best outfield men as stickers, and the kit
 		if (Na)
@@ -503,7 +516,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 			Bst.Sort([&T](int32 a, int32 b) { return T.XI[a].Stats.Overall(false) > T.XI[b].Stats.Overall(false); });
 			for (int32 k = 0; k < FMath::Min(2, Bst.Num()); ++k) { const int32 Pn = Na->FindPerson(T.XI[Bst[k]].Portrait); if (Pn >= 0) Na->DrawSticker(C, Pn, 0, X + 28 + k * 180, 596, 168); }
 		}
-		CKitPic(C, T.Kit, X + 140, 836, 140);
+		if (UI2()) { CCrest(C, T.Figure, X + W - 126, 448, 104); CKitArt(C, T.Figure, T.Kit, X + 150, 832, 150); } else CKitPic(C, T.Kit, X + 140, 836, 140);
 		for (int32 i = 0; i < T.XI.Num(); ++i)
 		{
 			const FPFPlayerSetup& P = T.XI[i]; const float Y = 584 + i * 36;
