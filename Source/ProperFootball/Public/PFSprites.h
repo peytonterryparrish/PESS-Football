@@ -152,6 +152,8 @@ namespace PFHeads
 	// his head type: his portrait's, or (an edited picture) a squad mate's by name; -1 none
 	int32 HeadOf(const FString& Portrait, const FString& Nation, const FString& Name);
 	FString HeadName(int32 Head);
+	// a shared basic head (any number of men); false: a distinctive head, which belongs to its one man
+	bool IsBasic(int32 Head);
 	struct FCell { FVector2D UV0 = FVector2D::ZeroVector, UV1 = FVector2D::ZeroVector, Px = FVector2D::ZeroVector, P = FVector2D::ZeroVector; bool bValid = false; };
 	// a head type's sprite for a facing (0..7) and tilt (degrees, nearest 15): upper (before the body) or lower (after)
 	bool Cell(int32 Head, int32 Dir, float Ang, bool bLower, FCell& Out);

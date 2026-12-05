@@ -595,6 +595,29 @@ void PFAnimTests()
 		Check(NoHead == 0, FString::Printf(TEXT("heads: %d of %d men without a head type"), NoHead, Men));
 		Check(Missing == 0, FString::Printf(TEXT("heads: %d head cells missing"), Missing));
 		Check(PFHeads::HeadOf(TEXT("D:/my_picture.png"), TEXT("brazil"), TEXT("Edited Man")) >= 0, TEXT("heads: an edited picture still has a head"));
+		// owner (heads board): a distinctive head is its one man's. Every man of every squad (places 1-30, so a longer edited
+		// squad too) and 40 edited pictures per nation: a distinctive head is worn once, and a fallback is always basic
+		{
+			TMap<int32, int32> Worn; int32 FallDistinct = 0;
+			for (const FPFClub& Nt : N)
+			{
+				for (int32 i = 1; i <= 30; ++i)
+				{
+					const FString Id = FString::Printf(TEXT("%s_%d"), *Nt.Id, i);
+					const int32 H = PFHeads::HeadOf(Id, Nt.Id, Id);
+					if (H >= 0 && !PFHeads::IsBasic(H)) ++Worn.FindOrAdd(H);
+				}
+				for (int32 k = 0; k < 40; ++k)
+				{
+					const int32 H = PFHeads::HeadOf(FString::Printf(TEXT("D:/edited_%d.png"), k), Nt.Id, FString::Printf(TEXT("Edited Man %d"), k * 7919));
+					if (H >= 0 && !PFHeads::IsBasic(H)) ++FallDistinct;
+				}
+			}
+			int32 Shared = 0; FString Dl;
+			for (const auto& KV : Worn) { if (KV.Value != 1) ++Shared; Dl += FString::Printf(TEXT("%s "), *PFHeads::HeadName(KV.Key)); }
+			Check(Worn.Num() > 0 && Shared == 0 && FallDistinct == 0, FString::Printf(TEXT("heads: %d distinctive heads, %d worn by more than one man, %d fallbacks distinctive"), Worn.Num(), Shared, FallDistinct));
+			UE_LOG(LogPF, Display, TEXT("PFANIMTEST heads unique: %d distinctive heads each on one man, %d edited pictures all basic: %s"), Worn.Num(), N.Num() * 40, *Dl);
+		}
 		FString U; for (const auto& KV : Use) U += FString::Printf(TEXT("%s=%d "), *KV.Key, KV.Value);
 		UE_LOG(LogPF, Display, TEXT("PFANIMTEST heads: %d of %d frames anchored, %d men, %d head types used: %s"), HeadFrames, Frames, Men, Use.Num(), *U);
 	}

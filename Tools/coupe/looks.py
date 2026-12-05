@@ -242,12 +242,21 @@ def portrait_look(p, data, nation=None):
     # the colour, by its hue, lightness and saturation (the portraits' hair is drawn in a few tones per colour)
     if hc[1] > hc[0] + 25 or hc[2] > hc[0] + 25: name = "black" if hL < 60 else "dark brown" if hL < 100 else "blond"   # dyed (the green braids)
     elif hL < 30: name = "black"
+    # v0.17 heads board (owner: "the Japan keeper must have black hair, not brown", and the other dark-haired men): a near-black
+    # hair with no warmth in it (red over blue by 14 or less) is black; the warm ones (red-brown) stay dark brown
+    elif hL < 38 and hc[0] - hc[2] <= 14: name = "black"
     elif hs < .15 and hL > 70: name = "grey"
     elif hh < 28 and hs > .58 and hL > 60: name = "ginger"
     elif hh >= 27 and hL > 105: name = "blond"
     elif hL >= 75: name = "brown"
     else: name = "dark brown"
     return [SKIN_IX[s], [n for n, _ in HAIRS].index(name), style]
+
+# owner's corrections from the heads board (2026-12-05): "nigeria_2 (green ponytails) is a black player" (his portrait's
+# cheekbones read light under the green dye's glow); the Japan keepers' hair is black. Same reading fault (a bald or lit scalp
+# beside light cheekbones), found by the Fable audit and the skin sheet: nigeria_6 dark; jamaica_10 and _22 tan, not fair
+OVERRIDE = {"nigeria_2": {"skin": "dark"}, "nigeria_6": {"skin": "dark"}, "jamaica_10": {"skin": "tan"}, "jamaica_22": {"skin": "tan"},
+            "japan_1": {"hair": "black"}, "japan_12": {"hair": "black"}}
 
 def portraits(data):
     out = {}; bare = []
@@ -261,6 +270,9 @@ def portraits(data):
             # black on the brown, dark and deep tones, dark brown on the lighter ones (his stubble's colour is his scalp's)
             lk = [lk[0], HAIRS.index(("black", 2094)) if lk[0] >= SKIN_IX["brown"] else HAIRS.index(("dark brown", 2105)), 0]
             bare.append(f[:-4])
+        o = OVERRIDE.get(f[:-4], {})
+        if "skin" in o: lk = [SKIN_IX[o["skin"]], lk[1], lk[2]]
+        if "hair" in o: lk = [lk[0], [n for n, _ in HAIRS].index(o["hair"]), lk[2]]
         out[f[:-4]] = lk
     data["bare_on_portrait"] = bare
     return out

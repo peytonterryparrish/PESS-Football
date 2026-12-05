@@ -793,6 +793,7 @@ namespace
 		TArray<int32> Angles; int32 NDir = 8;
 		TArray<TArray<PFHeads::FCell>> Cells;   // [head][(dir * angles + angle) * 2 + lower]
 		TMap<FString, int32> Players; TArray<FString> Ids;
+		TSet<int32> Basic;   // the shared heads (heads_players.json "basic"): the only ones a fallback may hand out
 		FVector2D Size = FVector2D(1, 1);
 	};
 	const FHeadsData& HeadsData()
@@ -828,6 +829,8 @@ namespace
 		for (const auto& KV : P->GetObjectField(TEXT("players"))->Values)
 			if (const int32* Hi = D.Index.Find(KV.Value->AsString())) { D.Players.Add(FString(*KV.Key), *Hi); D.Ids.Add(FString(*KV.Key)); }
 		D.Ids.Sort();
+		const TArray<TSharedPtr<FJsonValue>>* BA = nullptr;
+		if (P->TryGetArrayField(TEXT("basic"), BA)) for (const TSharedPtr<FJsonValue>& V : *BA) if (const int32* Hi = D.Index.Find(V->AsString())) D.Basic.Add(*Hi);
 		D.bOk = D.Names.Num() > 0 && D.Angles.Num() > 0;
 		UE_LOG(LogPF, Log, TEXT("PF heads: %d head types, %d men, atlas %d x %d"), D.Names.Num(), D.Players.Num(), int32(D.Size.X), int32(D.Size.Y));
 		return D;
@@ -866,14 +869,17 @@ int32 PFHeads::HeadOf(const FString& Portrait, const FString& Nation, const FStr
 	const FHeadsData& D = HeadsData();
 	if (!D.bOk) return -1;
 	if (const int32* H = D.Players.Find(Portrait)) return *H;
-	// an edited picture (or none): a squad mate's head by his name, so it stays his from match to match (as PFLooks)
+	// an edited picture (or none): a squad mate's head by his name, so it stays his from match to match (as PFLooks). Only a
+	// mate wearing a shared basic head: a distinctive head belongs to its one man (owner, heads board)
 	const uint32 C = FCrc::StrCrc32(*Name);
 	TArray<const FString*> Mates;
-	for (const FString& Id : D.Ids) if (Id.StartsWith(Nation + TEXT("_"))) Mates.Add(&Id);
+	for (const FString& Id : D.Ids) if (Id.StartsWith(Nation + TEXT("_")) && D.Basic.Contains(D.Players[Id])) Mates.Add(&Id);
 	if (Mates.Num()) return D.Players[*Mates[C % Mates.Num()]];
 	if (const int32* M = D.Index.Find(TEXT("mullet"))) return *M;
 	return -1;
 }
+
+bool PFHeads::IsBasic(int32 Head) { return HeadsData().Basic.Contains(Head); }
 
 FString PFHeads::HeadName(int32 Head) { const FHeadsData& D = HeadsData(); return D.Names.IsValidIndex(Head) ? D.Names[Head] : FString(TEXT("none")); }
 

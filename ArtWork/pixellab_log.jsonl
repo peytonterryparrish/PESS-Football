@@ -16008,3 +16008,7 @@
 {"path": "/generate-8-rotations-v3", "tag": "v017_heads_rot_dreads_shoulder_s1", "job": "b9647fb5-6494-4a57-9ff4-b5ddfffe2efd", "s": 64.9}
 {"path": "/generate-8-rotations-v3", "tag": "v017_heads_rot_blond_curtains_s1", "job": "c2c581ce-ef24-4574-8c8f-b009beacd488", "s": 64.4}
 {"path": "/generate-8-rotations-v3", "tag": "v017_heads_rot_bleached_mullet_s1", "job": "29e4a882-5813-487a-8fd1-95f31c6a3b72", "s": 94.8}
+{"path": "/inpaint-v3", "tag": "v017_heads_south_ponytail_long_s2", "job": "1db84aec-d2d2-4964-9bee-ab7b5401b474", "s": 56.3}
+{"path": "/inpaint-v3", "tag": "v017_heads_south_ponytail_long_s1", "job": "4629bc2b-a756-4cda-9257-05398913ad9b", "s": 67.6}
+{"path": "/inpaint-v3", "tag": "v017_heads_south_ponytail_long_s3", "job": "daab353b-507e-4144-ac4c-366502cfcce6", "s": 112.0}
+{"path": "/generate-8-rotations-v3", "tag": "v017_heads_rot_ponytail_long_s2", "job": "836e2ee0-82cd-4676-a9d0-7b673aab6f9b", "s": 91.6}
