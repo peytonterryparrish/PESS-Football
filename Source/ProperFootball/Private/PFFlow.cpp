@@ -116,6 +116,7 @@ void UPFFlow::Begin(UWorld* World)
 	int32 TestMatches = 0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("pfsimtest="), TestMatches)) { RunMatchTest(TestMatches); return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfnationtest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->SelfTest(); QuitAt = Time + 0.5f; return; }   // v0.12: packs, odds, kit clashes
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfchemtest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->ChemTest(); QuitAt = Time + 0.5f; return; }   // v0.16: chemistry and the living crowd, headless
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfedittest"))) { PFEdit::SelfTest(); QuitAt = Time + 0.5f; return; }   // v0.13
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfcuptest"))) { if (UPFCup* Cu = UPFCup::Get(this)) Cu->SelfTest(); QuitAt = Time + 0.5f; return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("pffeeltest"))) { RunFeelTest(); return; }

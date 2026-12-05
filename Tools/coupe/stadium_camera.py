@@ -22,11 +22,22 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'GameData', 'UI', 'Squad3D', 'camera.json')
 
 W, H = 1920, 1080
-# the design: 25 degrees down, 150 m from a point 4 m past the centre spot
-TH, DIST, TX = 25.0, 150.0, 4.0
-RUN_X, RUN_Y = 54.5, 36.0          # pitch plus 2 m of run-off
-NEAR_HALF_W, NEAR_Y = 650.0, 1050.0  # the near run-off corners land at x = cx +- 650, y = 1050
-CX = 1225.0                          # middle of the pitch rectangle x 560..1890
+# v0.16 (owner: "it's a little too far. The camera needs to zoom in more on the field evenly ... and the player stickers
+# will be a little bigger"): 24 degrees down, 160 m from a point 4 m past the centre spot, a long lens (focal 2400 px) and
+# the middle of the formations (14 m into our half, on the pitch's centre line) on the middle of the screen right of the
+# player column (x 1234, y 650). Our goal line sits just under the hint bar, the far goal at y ~ 296 with the far stand
+# above it; the stickers are ~1.4x the v0.15 ones (1.3x from the lens, and 8.25 m tall instead of 7.5: STICKER_H).
+TH, DIST, TX = 24.0, 160.0, 4.0
+FOCAL = 2400.0
+ANCHOR, ANCHOR_PX = (-14.0, 0.0), (1234.0, 650.0)
+STICKER_H = 8.25                       # a sticker's height in metres (PFNation::Slot3D reads it from camera.json)
+VIEW = (560.0, 110.0, 1905.0, 1012.0)  # where every sticker (and its name plate) must fit: right of the player column, between the bars
+# PFWorld::FormationSlots: x 0 own goal .. 1 their goal, y -1..1 across; world = (-46.5 + 90 x, 27 y)
+FORMS = {
+    '4-4-2': [(0.0, 0), (0.18, -0.85), (0.15, -0.3), (0.15, 0.3), (0.18, 0.85), (0.44, -0.85), (0.40, -0.3), (0.40, 0.3), (0.44, 0.85), (0.72, -0.25), (0.72, 0.25)],
+    '4-3-3': [(0.0, 0), (0.18, -0.85), (0.15, -0.3), (0.15, 0.3), (0.18, 0.85), (0.42, -0.5), (0.38, 0), (0.42, 0.5), (0.68, -0.8), (0.74, 0), (0.68, 0.8)],
+    '5-3-2': [(0.0, 0), (0.22, -0.95), (0.14, -0.45), (0.12, 0), (0.14, 0.45), (0.22, 0.95), (0.42, -0.5), (0.40, 0), (0.42, 0.5), (0.72, -0.25), (0.72, 0.25)],
+}
 
 
 def basis(eye, tgt):
@@ -68,15 +79,14 @@ def load(path=OUT):
 
 def solve():
     th = math.radians(TH)
-    eye = np.array([round(TX - DIST * math.cos(th), 2), 0.0, round(DIST * math.sin(th), 2)])
+    eye = np.array([round(TX - DIST * math.cos(th), 3), 0.0, round(DIST * math.sin(th), 3)])
     tgt = np.array([TX, 0.0, 0.0])
     f, r, u = basis(eye, tgt)
-    d = np.array([-RUN_X, RUN_Y, 0.0]) - eye
-    foc = NEAR_HALF_W / ((d @ r) / (d @ f))
-    vfov = round(2 * math.degrees(math.atan(540.0 / foc)), 3)
+    vfov = round(2 * math.degrees(math.atan(540.0 / FOCAL)), 4)
     foc = 540.0 / math.tan(math.radians(vfov) / 2)
-    yc = (d @ u) / (d @ f) * foc
-    cy = round(NEAR_Y + yc, 1)
+    d = np.array([ANCHOR[0], ANCHOR[1], 0.0]) - eye
+    cx = round(ANCHOR_PX[0] - (d @ r) / (d @ f) * foc, 2)
+    cy = round(ANCHOR_PX[1] + (d @ u) / (d @ f) * foc, 2)
     cam = {
         'comment': 'COUPE 98 Team screen camera. World metres: x along the pitch toward the far goal, y across '
                    '(+ = screen right), z up, origin = centre spot. Pixel coords are in 1920x1080 units '
@@ -88,8 +98,9 @@ def solve():
         'vfov_deg': vfov,
         'hfov_deg': round(2 * math.degrees(math.atan(960.0 / foc)), 4),
         'focal_px': round(foc, 4),
-        'cx': CX,
+        'cx': cx,
         'cy': cy,
+        'sticker_h_m': STICKER_H,
         'pitch': {'length': 105.0, 'width': 68.0},
         'projection': 'd=P-eye; fwd=normalize(target-eye); rt=(0,1,0); up=cross(fwd,rt); '
                       'px=cx+(d.rt)/(d.fwd)*focal_px; py=cy-(d.up)/(d.fwd)*focal_px; focal_px=540/tan(vfov/2)',
@@ -97,10 +108,27 @@ def solve():
     return cam
 
 
+def sticker_boxes(cam, form):
+    """every place's sticker as (x0, y0, x1, y1) in 1920x1080 units as PFNation::Slot3D stands it, with its name plate"""
+    out = []
+    for sx, sy in FORMS[form]:
+        X, Y = -46.5 + sx * 90.0, sy * 27.0
+        q, _ = project(cam, [[X, Y, 0.0], [X, Y, STICKER_H]])
+        wc = (q[0, 1] - q[1, 1]) * 0.75
+        out.append((q[0, 0] - wc / 2, q[0, 1] - wc * 4 / 3, q[0, 0] + wc / 2, q[0, 1] + 32))
+    return out
+
+
 def check(cam):
-    corners = np.array([[sx * RUN_X, sy * RUN_Y, 0] for sx in (-1, 1) for sy in (-1, 1)])
+    corners = np.array([[sx * 52.5, sy * 34.0, 0] for sx in (-1, 1) for sy in (-1, 1)])
     p, _ = project(cam, corners)
-    ok = (p[:, 0] >= 560).all() and (p[:, 0] <= 1890).all() and (p[:, 1] >= 70).all() and (p[:, 1] <= 1060).all()
+    ok = True
+    for fm in FORMS:
+        b = np.array(sticker_boxes(cam, fm))
+        inside = bool((b[:, 0] >= VIEW[0]).all() and (b[:, 1] >= VIEW[1]).all() and (b[:, 2] <= VIEW[2]).all() and (b[:, 3] <= VIEW[3]).all())
+        print(f'{fm}: stickers x {b[:, 0].min():.0f}..{b[:, 2].max():.0f}, y {b[:, 1].min():.0f}..{b[:, 3].max():.0f}, '
+              f'widths {(b[:, 2] - b[:, 0]).min():.0f}..{(b[:, 2] - b[:, 0]).max():.0f}, inside {VIEW}: {inside}')
+        ok &= inside
     return p, ok
 
 
@@ -108,8 +136,7 @@ if __name__ == '__main__':
     cam = solve()
     p, ok = check(cam)
     for c, q in zip(['near-left', 'near-right', 'far-left', 'far-right'], [p[0], p[1], p[2], p[3]]):
-        print(f'{c:10s} run-off corner -> ({q[0]:7.1f}, {q[1]:7.1f})')
-    print('inside x 560..1890, y 70..1060:', ok)
+        print(f'{c:10s} pitch corner -> ({q[0]:7.1f}, {q[1]:7.1f})')
     if not ok:
         sys.exit(1)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

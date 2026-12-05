@@ -119,6 +119,19 @@ private:
 	int32 Held = -1, RackSel = -1, RackHeld = -1, RackHeldKey = -1, RackFor = -2; bool bHeldMouse = false; FString RackForm; TArray<int32> Rack; TArray<FBox2D> RackBox;
 	FString TeamName() const;
 	int32 TeamOvr() const;
+	// v0.16 CHEMISTRY (owner: "chemistry lines ... red, yellow and green ... the more players you have from the same nation,
+	// the stronger the link, which adds to their overall, which makes them play better in matches"): links join neighbouring
+	// places; green the same nation, yellow the same confederation, red neither. A man's chemistry 0..3, the team's 0..33;
+	// in a match every stat of his is ChemStat higher a point (MySetup), the album's cards keep their own numbers
+	enum { ChemMax = 3, ChemStat = 2 };
+	static const TArray<FIntPoint>& ChemLinks(const FString& Form);   // neighbouring places of each formation (FormationSlots order)
+	static int32 Confed(int32 Nation);                                // 0 UEFA 1 CONMEBOL 2 CAF 3 AFC 4 CONCACAF, -1 unknown
+	int32 LinkCol(int32 KeyA, int32 KeyB) const;                      // 2 green, 1 yellow, 0 red, -1 an empty place
+	int32 Chem(const int32 InXI[11], int32 Out[11]) const;            // each place's chemistry; returns the team's
+	static void ChemBoost(FPFStats& S, int32 Points, bool bKeeper);    // what his chemistry adds in a match
+	void ChemTest();                                                  // -pfchemtest (headless) and -pfteamtest: links, sample elevens, the match boost
+	int32 ChemShown = -1;                                             // the team chemistry last shown (the crowd cheers when it rises)
+	float ChemUpT = -10.f;
 	void PlayMatch();
 	void DrawStats(UCanvas* C, int32 Key, float X, float Y, float W);
 	// v0.15 the CARD STORE (PFStore.cpp): a side-scrolling pixel shop; your man walks to a shelf and buys
