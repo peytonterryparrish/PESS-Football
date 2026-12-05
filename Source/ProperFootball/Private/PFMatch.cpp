@@ -802,6 +802,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	KeeperViews();
 	SetPieceDemo(Dt, Pad);   // v0.10 -pfrestart=<kind>: set-piece captures (PFSetPiece.cpp)
 	if (AnimDrill(Dt)) return;   // v0.10.1 -pfanimdrill: the scripted sprite drill (PFPresent.cpp; it runs PresentTick itself)
+	if (GKReel(Dt)) return;      // v0.17 -pfgkreel / -pfreel: the take reels (PFGkReel.cpp; test only)
 	// v0.10.1 test hook: -pfquitat=S quits after S real seconds (match recordings)
 	{
 		static float QuitAt = -1.f, QT = 0.f;
@@ -5599,6 +5600,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		if (It.Kind == 2 && !Set.Id.StartsWith(TEXT("R"))) continue;   // officials' sprites not built yet
 		if (It.Kind == 3 && !Set.Id.StartsWith(TEXT("C"))) continue;   // managers' sprites not built yet
 		FName Pose = PoseFor(Pl);
+		if (It.Kind == 0 && GKReelWho >= 0) Pose = GKReelPose(Pl, Pose);   // v0.17 -pfgkreel: the take being filmed (test only)
 		// v0.11.4 test hook: -pfanimlog counts the frames each approved take is drawn for (a PFANIM line a minute)
 		{
 			static const bool bAnimLog = FParse::Param(FCommandLine::Get(), TEXT("pfanimlog"));
@@ -5685,7 +5687,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		// head is erased from the atlas): the upper part before the body (the drawn neck, collar and raised arms in front of
 		// it), the hanging hair (ponytails, dreads, long hair below the collar line) after it
 		const int32 HeadT = (bArt && It.Kind == 0 && PFHeads::On()) ? HeadFor(Pl) : -1;
-		auto DrawHead = [&](const FPFFrame& Fr, bool bMir, bool bLower)
+		auto DrawHead = [&](const FPFFrame& Fr, bool bMir, bool bLower, FVector2D Shift = FVector2D::ZeroVector)
 		{
 			if (HeadT < 0 || !Fr.bRect || Fr.HeadDir < 0) return;
 			UTexture2D* HT = PFHeads::Atlas();
@@ -5693,7 +5695,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (!HT || !PFHeads::Cell(HeadT, Fr.HeadDir, Fr.HeadAng, bLower, Cl)) return;
 			const bool bFl = Fr.bFlip != bMir;
 			FVector2D Off = Fr.Off; if (bMir) Off.X = -(Off.X + Fr.Px.X);
-			const FVector2D TL(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS));
+			const FVector2D TL(FMath::RoundToFloat(Feet.X + Off.X * SpS) + Shift.X, FMath::RoundToFloat(Feet.Y + Off.Y * SpS) + Shift.Y);
 			const FVector2D Neck = TL + FVector2D(bFl ? Fr.Px.X - Fr.HeadP.X : Fr.HeadP.X, Fr.HeadP.Y) * SpS;
 			FVector2D A = Cl.UV0, B = Cl.UV1;
 			if (bFl) Swap(A.X, B.X);   // a flipped drawing's head is the same head flipped (its tilt mirrors with it)
@@ -5729,11 +5731,68 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (DF.bValid)
 			{
 				const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0;
+				// test only (the -pfgkreel films): where the ball is against his feet, in sprite texels, frame by frame
+				if (Pl.Index == GKReelWho)
+				{
+					const FVector2D BO = (Pv.ToAtlas(Ball.Pos) - Proj.GroundToAtlas(Pl.Pos)) * Zoom / SpS;
+					UE_LOG(LogPF, Display, TEXT("PFGKD2 pose %s right %d ball %.1f %.1f z %.2f"), *Pose.ToString(), bRight ? 1 : 0, BO.X, BO.Y, Ball.Pos.Z);
+				}
+				// v0.17 candidate -pfgkdive2 (PFGkDive2.cpp): the take redrawn lying along the goal line, its own drawing for
+				// this side of the screen, drawn as it is (no mirror)
+				if (PFGkDive2::On())
+				{
+					const FName RP(*(Pose.ToString() + (bRight ? TEXT("_dr") : TEXT("_dl"))));
+					if (Set.Has(RP))
+					{
+						const FPFFrame& RF = Set.Get(EPFDir::S, RP);
+						if (RF.bValid)
+						{
+							FCanvasTileItem RT = TileF(RF, false);
+							DrawHead(RF, false, false);   // -pfheads: the redrawn frame carries its own neck point
+							C->DrawItem(RT);
+							DrawHead(RF, false, true);
+							if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos, bRight, false);
+							continue;
+						}
+					}
+				}
 				FCanvasTileItem DT = TileF(DF, bRight);
-				DrawHead(DF, bRight, false);
+				// v0.17 test hook -pfgkside (the owner: north-goal dives "dive and lean back" instead of going sideways): the dive
+				// carries him along his goal line, which this camera sees as a 40-degree slope, so a flight drawn flat to the
+				// side climbs up (or drops down) the screen. Drawing only: the sprite keeps the sideways part of that travel and
+				// loses the up/down part (the game's position, and so every save, is unchanged).
+				FVector2D SideOff = FVector2D::ZeroVector;
+				{
+					// It eases back onto his real place while he gets up. -pfgkside=tilt instead keeps the travel and turns the flying
+					// body onto it (about the feet), so a body lying flat lies along the goal line as the camera sees it.
+					static int32 GKSide = -1;
+					if (GKSide < 0) { FString V; GKSide = FParse::Value(FCommandLine::Get(), TEXT("pfgkside="), V) ? (V == TEXT("tilt") ? 2 : 1) : (FParse::Param(FCommandLine::Get(), TEXT("pfgkside")) ? 1 : 0); }
+					if (GKSide > 0 && Pl.Clip.ToString().StartsWith(TEXT("gk_dive")))
+					{
+						const float MoveT = DiveMoveFor(Pl);
+						const float In = FMath::Min(Pl.ActT / MoveT, 1.f);
+						const float Out = FMath::Clamp(1.f - (Pl.ActT - MoveT - 0.25f) / 0.5f, 0.f, 1.f);
+						if (GKSide == 1)
+						{
+							const FVector2D Trav = Pl.DiveDir * Pl.A.KeeperReach * In;
+							SideOff.Y = -FMath::RoundToFloat(Proj.DirToScreen(Trav).Y * Zoom * Out);
+							DT.Position += SideOff;
+						}
+						else
+						{
+							const FVector2D S = Proj.DirToScreen(Pl.DiveDir).GetSafeNormal();
+							const float Slope = FMath::RadiansToDegrees(FMath::Atan2(S.Y, FMath::Abs(S.X)));   // + = the travel drops down the screen
+							// only a body lying flat is turned the whole way (a rising, upright frame keeps its own angle): by how wide the frame is
+							const float Flat = DF.bRect ? FMath::Clamp((DF.Px.X / FMath::Max(1.f, DF.Px.Y) - 1.f) / 1.2f, 0.f, 1.f) : 1.f;
+							DT.Rotation = FRotator(0.f, (bRight ? Slope : -Slope) * Flat * In * Out, 0.f);
+							DT.PivotPoint = (Feet - DT.Position) / DT.Size;
+						}
+					}
+				}
+				DrawHead(DF, bRight, false, SideOff);
 				C->DrawItem(DT);
-				DrawHead(DF, bRight, true);
-				if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos, bRight, false);
+				DrawHead(DF, bRight, true, SideOff);
+				if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos + SideOff, bRight, false);
 				continue;
 			}
 		}

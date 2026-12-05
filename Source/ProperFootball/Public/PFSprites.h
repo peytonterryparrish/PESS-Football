@@ -158,3 +158,12 @@ namespace PFHeads
 	UTexture2D* Atlas();     // heads.png (made once, rooted)
 	UTexture2D* Look();      // heads_looks.png, mipped as the heads atlas
 }
+
+namespace PFGkDive2
+{
+	// v0.17 candidate (-pfgkdive2, off until the owner approves): the keeper's dives redrawn lying along the goal line, a
+	// drawing for each side (PFGkDive2.cpp, Tools/coupe/gkdive2.py)
+	bool On();
+	// PFSprites Load: "keeper" / "keeper_back" become their gkdive2 sets (the approved set with the redrawn frames added)
+	void Role(FString& Role);
+}

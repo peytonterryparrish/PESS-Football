@@ -326,6 +326,11 @@ public:
 	bool InReplay() const { return ReplayIdx >= 0; }
 	void PresentTick(float Dt);      // per drawn frame: brake poses, follow-through clocks, the replay recorder
 	bool AnimDrill(float Dt);        // v0.10.1 -pfanimdrill: a scripted player for sprite A/B footage; true while it runs (no match step)
+	// v0.17 test hooks (PFGkReel.cpp): -pfgkreel stages every keeper take in a match scene and records it from two cameras;
+	// -pfreel the same for the outfield takes. Drawing only: GKReelPose swaps the take drawn for the man being filmed.
+	bool GKReel(float Dt);
+	FName GKReelPose(const FPFPlayer& Pl, FName Pose) const;
+	int32 GKReelWho = -1; FName GKReelTake, GKReelForce; float GKReelForceT = 0.f; bool bGKReelLoop = true;
 	struct FSnap { TArray<FPFPlayer> P; FPFBall Ball; bool bKeeperHands = false; float T = 0; };
 	TArray<FSnap> Replay;            // ring of snapshots (30 Hz, about 4 s), recorded while drawing open play
 	int32 ReplayHead = 0, ReplayN = 0, ReplayIdx = -1; float RecAcc = 0, ReplayClock = 0;
