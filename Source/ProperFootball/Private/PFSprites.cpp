@@ -240,6 +240,17 @@ bool FPFSpriteSet::Load(const FString& InId)
 				for (const TSharedPtr<FJsonValue>& V : *OK) { const int32 Sl = SlotOf(V->AsString()); if (Sl >= 0) A.OkSlots.Add(Sl); }
 			const TArray<TSharedPtr<FJsonValue>>* Gr;
 			if (O->TryGetArrayField(TEXT("ground"), Gr) && Gr->Num() >= 3) for (int32 g = 0; g < 3; ++g) A.Ground[g] = FMath::Clamp(int32((*Gr)[g]->AsNumber()), 0, FMath::Max(0, A.N - 1));
+			{
+				// v0.16: "gk_dramatic_right_back_06_flip" -> "gk_dramatic" (the keeper's dives are picked by the move drawn)
+				FString Src;
+				if (O->TryGetStringField(TEXT("src"), Src))
+				{
+					TArray<FString> Parts; Src.ParseIntoArray(Parts, TEXT("_"));
+					FString C;
+					for (const FString& Pt : Parts) { if (Pt == TEXT("left") || Pt == TEXT("right") || Pt == TEXT("back") || Pt == TEXT("flip") || Pt.IsNumeric()) continue; C += (C.IsEmpty() ? TEXT("") : TEXT("_")) + Pt; }
+					A.Cat = FName(*C);
+				}
+			}
 			if (A.N > 0) Anims.Add(FName(*KV.Key), A);
 		}
 	for (const auto& KV : Anims)

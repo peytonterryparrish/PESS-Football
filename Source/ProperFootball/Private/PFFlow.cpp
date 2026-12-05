@@ -123,7 +123,8 @@ void UPFFlow::Begin(UWorld* World)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfpasstest"))) { PFPassTests(); QuitAt = Time + 0.5f; return; }   // v0.9.8: only the pad passing tests
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfteamtest"))) { if (UPFNation* Na = UPFNation::Get(this)) { Go(EPFScreen::Nation); Na->Enter(false); Na->TestFill(); Na->Screen = EPFNScreen::Team; Na->Sel = 0; TeamTestT = 0.f; } return; }   // v0.14: the 3D team screen by pad and mouse
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfanimtest"))) { PFAnimTests(); QuitAt = Time + 0.5f; return; }   // v0.14.1
-	if (FParse::Param(FCommandLine::Get(), TEXT("pfballtest"))) { PFBallTests(); QuitAt = Time + 0.5f; return; }   // v0.14: ball physics and pass error
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfballtest"))) { PFBallTests(); QuitAt = Time + 0.5f; return; }
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfroundtest")) || FCString::Strifind(FCommandLine::Get(), TEXT("-pfroundtest="))) { PFRoundTests(); QuitAt = Time + 0.5f; return; }   // v0.16: loose balls, first-time strikes, 1v1s, dribbles, the goal hold   // v0.14: ball physics and pass error
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfsetpiecetest"))) { PFSetPieceTests(); QuitAt = Time + 0.5f; return; }   // v0.10: the pad's set pieces (PFSetPiece.cpp)
 	int32 TestSeasons = 0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("pfcareertest="), TestSeasons)) { RunCareerTest(TestSeasons); return; }
@@ -1390,6 +1391,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		In.bPass = Pad.pA; In.bLob = Pad.pX; In.bThrough = Pad.pY; In.bSwitch = Pad.pLB;
 		In.bPassHeld = Pad.bA; In.bThroughHeld = Pad.bY; In.bLobHeld = Pad.bX;   // v0.10: hold X to fill the cross bar   // v0.9.8: hold A / Y to fill the pass power bar
 		In.bShootHeld = Pad.bB; In.bShootPressed = Pad.pB; In.bShootReleased = Pad.rB; In.bChipMod = Pad.bLB;
+		In.bFinesseMod = Pad.bRB;   // v0.16: RB + B, the finesse shot
 		In.bFeintL = Pad.pFlickL; In.bFeintR = Pad.pFlickR; In.Look = Pad.Look;   // v0.10: right stick up / down = set-piece height
 		const int32 Sub = (bManageView && M.Highlight <= 0.f) ? 8 : 1;
 		for (int32 k = 0; k < Sub && !M.bFinished; ++k) M.Tick(Dt, k == 0 ? In : FPFPadInput());
@@ -1796,14 +1798,18 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		DrawRadar();
 	}
 	// the shot bar over the shooter's head, like the pass bar (fable section 8)
-	if (M.Human >= 0 && !M.Setup.bWatchOnly && M.P.IsValidIndex(M.Human) && M.P[M.Human].bCharging && M.HeadScreen.IsValidIndex(M.Human) && M.HeadScreen[M.Human].X > -1e8f && !bDotsNow)
+	if (M.Human >= 0 && !M.Setup.bWatchOnly && M.P.IsValidIndex(M.Human) && (M.P[M.Human].bCharging || M.bPreShot) && M.HeadScreen.IsValidIndex(M.Human) && M.HeadScreen[M.Human].X > -1e8f && !bDotsNow)
 	{
 		const FVector2D Hs = M.HeadScreen[M.Human];
 		const float BW = FMath::RoundToFloat(72 * U), BH = FMath::RoundToFloat(10 * U), Px = FMath::Max(1.f, FMath::RoundToFloat(2 * U));
 		const float X0 = FMath::RoundToFloat(Hs.X - BW * 0.5f), Y0 = BarY(M.Human, BH);
 		Box(C, X0 - Px, Y0 - Px, BW + 2 * Px, BH + 2 * Px, FLinearColor(0.f, 0.f, 0.f, 0.85f));
 		Box(C, X0, Y0, BW, BH, FLinearColor(0.08f, 0.1f, 0.16f, 0.9f));
-		Box(C, X0, Y0, FMath::RoundToFloat(BW * FMath::Clamp(M.P[M.Human].Charge, 0.04f, 1.f)), BH, FLinearColor(1.f, 0.75f, 0.1f, 1.f));
+		Box(C, X0, Y0, FMath::RoundToFloat(BW * FMath::Clamp(M.P[M.Human].Charge, 0.04f, 1.f)), BH, M.P[M.Human].Charge >= 0.98f ? FLinearColor(1.f, 0.3f, 0.1f, 1.f) : FLinearColor(1.f, 0.75f, 0.1f, 1.f));
+		// v0.16: what B will strike - the bar full is a power shot, RB a finesse, LB a chip; FIRST TIME while the ball is still coming
+		const TCHAR* Kind = M.ShotKindLive == 3 ? TEXT("CHIP") : M.ShotKindLive == 2 ? TEXT("FINESSE") : M.P[M.Human].Charge >= 0.98f ? TEXT("POWER") : nullptr;
+		const FString Lab = FString::Printf(TEXT("%s%s%s"), M.bPreShot ? TEXT("FIRST TIME") : TEXT(""), (M.bPreShot && Kind) ? TEXT(" ") : TEXT(""), Kind ? Kind : TEXT(""));
+		if (!Lab.IsEmpty()) { Text(C, Lab, Hs.X + U, Y0 - 13 * U, 0.75f, FLinearColor(0.f, 0.f, 0.f, 0.8f), EPFAlign::Center); Text(C, Lab, Hs.X, Y0 - 14 * U, 0.75f, FLinearColor(1.f, 0.9f, 0.4f, 1.f), EPFAlign::Center); }
 	}
 	// v0.10 goal show: G-O-A-L, the score card with the scorer under it, the fade to the kick-off (PFPresent.cpp)
 	{

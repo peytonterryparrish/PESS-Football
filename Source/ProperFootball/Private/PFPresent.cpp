@@ -257,6 +257,8 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 			const int32 Seed = bDive ? int32(FMath::Abs(Pl.DiveDir.X * 977.f + Pl.DiveDir.Y * 613.f)) + Pl.Index : Pl.Index;   // = PoseFor's take
 			FName Take;
 			const FPFAnim* A = bDive && Pl.bOneHand ? S.FindAnim(Pl.Clip.ToString().Contains(TEXT("high")) ? TEXT("gk_dive_one_high") : TEXT("gk_dive_one_low"), Pl.Index + Pl.ActN, &Take) : nullptr;
+			// v0.16: the take KeeperAI picked for this dive (PickDiveTake: by height, reach and pace; never the same twice running)
+			if (!A && bDive && !Pl.KickAnim.IsNone()) if (const FPFAnim* KA = S.Anims.Find(Pl.KickAnim)) { A = KA; Take = Pl.KickAnim; }
 			if (!A) A = S.FindAnim(*AN, Seed, &Take);
 			const FGround* G = A ? FindGround(Take, S) : nullptr;
 			if (A && G)
@@ -618,7 +620,7 @@ bool FPFMatch::DrawReplaySwap(bool bIn)
 // ------------------------------------------------------------------------------------------------ the goal show
 void FPFMatch::GoalStart(int32 ScoringTeam, bool bOwnGoal)
 {
-	GoalT = 0.f; GoalTeam = ScoringTeam;
+	GoalT = 0.f; GoalTeam = ScoringTeam; GoalHoldLogged = -1.f;
 	GoalScoreWas[0] = Score[0]; GoalScoreWas[1] = Score[1]; GoalScoreWas[ScoringTeam]--;
 	GoalScorer = (!bOwnGoal && P.IsValidIndex(Ball.LastTouch) && P[Ball.LastTouch].Team == ScoringTeam) ? Ball.LastTouch : -1;
 	GoalMinute = FMath::Max(1, FMath::CeilToInt(MatchClock));
@@ -654,6 +656,8 @@ void FPFMatch::GoalStart(int32 ScoringTeam, bool bOwnGoal)
 		GoalRunTo = S.Pos + Dir * FMath::Min(30.f, (float)FVector2D::Distance(To, S.Pos));
 		GoalRunTo.X = FMath::Clamp(GoalRunTo.X, -PHalfLen + 1.5f, PHalfLen - 1.5f); GoalRunTo.Y = FMath::Clamp(GoalRunTo.Y, -PHalfWid + 1.5f, PHalfWid - 1.5f);
 		S.Act = EPFAct::Celebrate; S.Clip = TEXT("celeb_run"); S.ActT = 0.f; S.ActLen = 99.f; S.PendingKick = EPFKick::None; S.bCharging = false;
+		// v0.16: he sees it hit the net first (the camera holds on it, GoalNetHold), then wheels away
+		if (!FParse::Param(FCommandLine::Get(), TEXT("pfoldgoalcut"))) { S.Clip = TEXT("celeb_wait"); S.ActT = -0.9f; }
 		// the three nearest team-mates chase him and mob him; the others jog over (within 30 m) or head back to their half
 		TArray<int32> Mates;
 		for (const FPFPlayer& Q : P) if (Q.Team == ScoringTeam && Q.Index != CelebLead && !Q.bKeeper && !Q.bSentOff) Mates.Add(Q.Index);
@@ -662,7 +666,7 @@ void FPFMatch::GoalStart(int32 ScoringTeam, bool bOwnGoal)
 		{
 			FPFPlayer& Q = P[Mates[k]];
 			Q.Act = EPFAct::Celebrate; Q.ActLen = 99.f; Q.PendingKick = EPFKick::None; Q.bCharging = false;
-			if (k < 3) { Q.Clip = TEXT("celeb_wait"); Q.ActT = -(0.25f + 0.2f * k); }
+			if (k < 3) { Q.Clip = TEXT("celeb_wait"); Q.ActT = -(0.25f + 0.2f * k) - (FParse::Param(FCommandLine::Get(), TEXT("pfoldgoalcut")) ? 0.f : 0.9f); }
 			else { Q.Clip = TEXT("celeb_jog"); Q.ActT = -(0.4f + 0.15f * (k % 4)); Q.bRestAdded = FVector2D::Distance(Q.Pos, S.Pos) < 30.f; }   // bRestAdded here: joins the group (else heads back)
 		}
 	}
@@ -682,7 +686,7 @@ void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
 	const float T0 = GoalT;
 	GoalT = PhaseT;
 	Highlight = FMath::Max(0.f, Highlight - Dt);
-	if (PhaseT > 1.5f) bGoalSkippable = true;
+	if (PhaseT > (FParse::Param(FCommandLine::Get(), TEXT("pfoldgoalcut")) ? 1.5f : GoalNetHold)) bGoalSkippable = true;   // v0.16: never before the ball in the net has been seen
 	// any button skips to the kick-off (after 1.5 s, so the press that scored can't)
 	if (bGoalSkippable && PhaseT < GoalFade0 && (Pad.bPass || Pad.bShootPressed || Pad.bLob || Pad.bThrough || Pad.bSwitch)) { PhaseT = GoalFade0; GoalT = PhaseT; ReplayIdx = -1; }
 	// each letter lands with a little screen shake

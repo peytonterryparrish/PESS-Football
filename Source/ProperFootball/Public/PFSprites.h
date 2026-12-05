@@ -42,6 +42,7 @@ struct FPFAnim
 	TArray<int32> EvAt;
 	TArray<int32> OffAt;
 	int32 Ground[3] = { -1, -1, -1 };   // v0.14.1: a dive's take-off, landing and last frames (W98A: found from the drawings)
+	FName Cat;                          // v0.16: the drawing's own move ("src" without side, view, number: gk_dramatic, gk_long, gk_short ...)
 };
 
 struct FPFSpriteSet

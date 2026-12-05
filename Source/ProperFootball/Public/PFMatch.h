@@ -199,6 +199,7 @@ struct FPFPadInput
 	bool bLobHeld = false;                                                // v0.10 cross bar: X still held
 	bool bShootHeld = false, bShootReleased = false, bShootPressed = false;
 	bool bChipMod = false;                    // LB held: B becomes a chip shot
+	bool bFinesseMod = false;                 // v0.16: RB held: B becomes a finesse shot (placed, curling in)
 	bool bFeintL = false, bFeintR = false;   // right stick flicked left / right this frame
 	FVector2D Look = FVector2D::ZeroVector;  // v0.10: the right stick (screen space, y down): set-piece height up / down
 };
@@ -280,7 +281,7 @@ public:
 	static constexpr float GoalScoreEnd = 4.3f;
 	// v0.10.3 (fable_iss_advice_v3 P1.5): the replay shows the build-up - the last 5 s at 1x, then its final 1.2 s again
 	// at 0.5x - so the show runs about 12.7 s (was 9.7: 2.4 s of replay at 0.7x); still skippable after 1.5 s
-	static constexpr float GoalReplay0 = 6.0f;   // v0.10.3 (play test E05): a second more of the live celebration (was 5.0)
+	static constexpr float GoalReplay0 = 7.0f;   // v0.10.3 (play test E05): a second more of the live celebration (was 5.0); v0.16: +1 s for the ball held in the net (GoalNetHold)
 	static constexpr float GoalReplayFull = 5.0f;
 	static constexpr float GoalReplaySlow = 1.2f;
 	static constexpr float GoalReplaySlowRate = 0.5f;
@@ -403,6 +404,47 @@ public:
 	int32 PadThroughPick(const FPFPlayer& From, FVector2D Aim, float Held, bool bLoftOnly, FVector2D& OutPt, float& OutT) const;
 	float PadShotQ = -1.f;   // v0.9.6: the quality of the pad's shot being struck (0 scuffed .. 1 perfect), -1 none
 	FString LastShotNote;    // v0.9.6: "far post, good" etc. (tests, captures)
+	// ---- v0.16 shooting (owner: "a 95 overall player is having a hard time scoring on a 60 overall goalkeeper", "pick our
+	// spot: left side of the goal, middle, or right side", "more variety, higher shots, power shots, finesse shots")
+	enum EPadShot : uint8 { PS_Basic, PS_Power, PS_Finesse, PS_Chip };
+	uint8 PadShotType = PS_Basic;     // the pad's shot being struck (Kick reads it)
+	float PadShotZ = -1.f;            // the height it is struck to cross the goal line at (-1: the old rise)
+	float PadShotCurl = 0.f;          // a finesse shot's bend (m/s2, + = left of its line)
+	int8 PadBeats = -1;               // the contest's roll for the shot being struck: 1 beats the keeper, 0 he can save it, -1 none
+	float PendShotCurl = 0.f;         // Kick: the bend handed to the ball after the common tail
+	static inline float AIBeatK = 1.f;   // sim tuning: the AI's contest scaled (-pfaibeat=)
+	float LastBeatP = -1.f;           // tests: the chance the last shot was given of beating the keeper
+	int32 LastShotZone = 2;           // tests: -1 / +1 a post (world y), 0 the middle, 2 auto
+	static float ShotBeatP(float Sq, float Kq, float Pf, float Pace, float Q, float Dist);   // the shooter-v-keeper contest
+	float KeeperQ(int32 ShooterTeam) const;                                                  // the keeper he faces, 0..1
+	void PadShoot(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir, FVector2D AimDir, bool bFirstTime);
+	// ---- v0.16 anticipation (owner: "on rebounds, allow us to strike the ball before the ball gets to us ... charge up,
+	// because the game knows the ball is going to get to our feet"): the ball's path ahead, who gets to it first, and the
+	// pad's man's strike pressed and charged before it arrives (played first time as it reaches him)
+	TArray<FVector> PathPos;          // the loose ball's predicted positions every PathDt (BallPhysics' own free flight)
+	static constexpr float PathDt = 1.f / 30.f;
+	void PredictBall();
+	bool InterceptFor(const FPFPlayer& Pl, FVector2D& OutAt, float& OutT, float React = 0.12f, float MaxZ = 1.05f) const;
+	bool PadAnticipates(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const;
+	uint8 ShotKindLive = 0;           // HUD: the shot B would strike now (0 shot, 2 finesse, 3 chip; a full bar reads POWER)
+	bool bPreShot = false;            // B pressed with the ball on its way to him: the shot is charging (or queued)
+	bool bPreShotHeld = false;        // ... and B is still held
+	float AntT = 99.f; FVector2D AntAt = FVector2D::ZeroVector;   // HUD / tests: the meeting point and when
+	int32 PT_FirstTime = 0, PT_FirstTimeShots = 0;   // tests: first-time strikes played
+	// ---- v0.16 dribbling (owner: "when I go left and then go right, it perfectly reads me every time"): defenders read the
+	// man on the ball from where he was a moment ago (their reaction lag, longer the better he is than them)
+	TArray<FVector2D> CarHistP, CarHistV; int32 CarHead = 0, CarOwner = -1;
+	float DefLag(const FPFPlayer& Def, const FPFPlayer& Atk) const;
+	FVector2D SeenBall(const FPFPlayer& Def, float Lead) const;
+	static float DribbleSkill(const FPFStats& S);
+	static float DefendSkill(const FPFStats& S);
+	// ---- v0.16 the goal (owner: "I want to see the ball in the net for at least 2 seconds before cutting away")
+	static constexpr float GoalNetHold = 2.4f;
+	float GoalHoldLogged = -1.f;
+	// ---- v0.16 keeper dives: the take drawn by the shot's height, reach and pace (dramatic at full stretch), never twice running
+	FName PickDiveTake(const FPFPlayer& K, bool bHigh, float Z, float Frac, float Speed, bool bOneHand);
+	FName LastDiveTake[2];
+	void RoundTests(const FString& Which);   // v0.16 -pfroundtest (PFBallTest.cpp)
 	// v0.9 turf and dust kicked up by slides and keeper landings (owner: "it's really hard to see how the slide tackles are looking")
 	struct FDust { FVector Pos, Vel; float T = 0, Life = 0.5f; int32 Kind = 0; };
 	TArray<FDust> Dust;
@@ -441,6 +483,7 @@ private:
 	FVector2D SPTarget = FVector2D::ZeroVector;   // throw-in: the point the throw is aimed at when released
 	bool bSPLaunch = false;                       // FireKick: the pad's set piece is the kick being struck (SetPieceLaunch sets the flight)
 	bool bSPHandsDone = false;
+	TMap<FName, bool> ThrowBehind;   // v0.16: throw-in frames ("dir/take_fNN") whose ball is drawn behind the body
 	void SetPieceBegin(FPFPlayer& T);
 	bool SetPieceHuman(FPFPlayer& T, const FPFPadInput& Pad, float Dt, bool bGKGo);
 	void SetPieceGo(FPFPlayer& T);
@@ -636,4 +679,5 @@ private:
 // v0.10 -pfsetpiecetest: the pad's set pieces (PFSetPiece.cpp), PFSETPIECE lines in the log
 void PFSetPieceTests();
 void PFBallTests();
+void PFRoundTests();   // v0.16: -pfroundtest[=loose|anticip|onevone|dribble|goal|keeper]: loose balls, first-time strikes, 1v1s by rating, dribbles by rating, the goal hold
 void PFAnimTests();   // v0.14.1: -pfanimtest, the owner's approved takes in every nation's sets (PFBallTest.cpp)   // v0.14: -pfballtest, the ball physics and the pass error spread (PFBallTest.cpp)
