@@ -1,0 +1,16 @@
+{
+ "variant": "b",
+ "name": "ball at the belly, arms low",
+ "kind": "still",
+ "facing": "north-east",
+ "frames": 3,
+ "loop": false,
+ "dt": 0.12,
+ "words": "seen from behind at an angle, his back and the number 1 toward the viewer, man in gloves standing still and relaxed, feet together, upright posture, both forearms held forward at waist height, gloved hands cupped together in front of his belly, elbows bent and close to his sides, carrying something round in front of his stomach, alone on the grass",
+ "offset": [
+  -2,
+  30
+ ],
+ "seed": 3215,
+ "src": "stand"
+}
