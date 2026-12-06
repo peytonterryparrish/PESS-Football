@@ -8,6 +8,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "PFWorld.h"
 #include "PFFlow.h"
+#include "PFBallPlay.h"   // v0.18 match-ball
 
 namespace
 {
@@ -817,6 +818,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	SetPieceDemo(Dt, Pad);   // v0.10 -pfrestart=<kind>: set-piece captures (PFSetPiece.cpp)
 	if (AnimDrill(Dt)) return;   // v0.10.1 -pfanimdrill: the scripted sprite drill (PFPresent.cpp; it runs PresentTick itself)
 	if (GKReel(Dt)) return;      // v0.17 -pfgkreel / -pfreel: the take reels (PFGkReel.cpp; test only)
+	if (BallFilm(Dt, Pad)) return;   // v0.18 -pfballfilm: the match-ball films (PFBallPlay.cpp; test only)
 	// v0.10.1 test hook: -pfquitat=S quits after S real seconds (match recordings)
 	{
 		static float QuitAt = -1.f, QT = 0.f;
@@ -1117,6 +1119,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 {
 	PhaseT += Dt;
 	DriftT += Dt;
+	BallPlayStep(Dt);   // v0.18 match-ball: the net, kick-timing and cross watches (PFBallPlay.cpp)
 	switch (Phase)
 	{
 	case EPFPhase::PreKick:
@@ -1132,7 +1135,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 				Sfx.Add(TEXT("whistle_short"));
 				Ball.Owner = RestartTaker; Ball.LastTouch = RestartTaker; Ball.LastTeam = T.Team;
 				int32 R = BestPassTarget(T, FVector2D(-AttackDir(T.Team), 0.3f), false);
-				if (R >= 0) Kick(T, EPFKick::Pass, P[R].Pos, 0.6f, R);
+				if (R >= 0) KickoffKick(T, R);   // v0.18 strikesync: played with the pass take, on its contact frame (PFBallPlay.cpp)
 				SetBanner(TEXT(""), 0);
 			}
 		}
@@ -1416,6 +1419,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 	MovePlayers(Dt);
 	MoveOfficials(Dt);
 	MoveManagers(Dt);
+	StrikeStep(Dt);   // v0.18 strikesync: first-time strikes and headers struck on their contact frame (PFBallPlay.cpp)
 	Possession(Dt);
 	BallPhysics(Dt);
 	CheckOut();
@@ -1612,6 +1616,7 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 		}
 	}
 
+	if (PlanStrike(H, Pad, RawDir, AimDir)) return;   // v0.18 strikesync: B / A / Y / X with the ball on its way, timed to meet it (PFBallPlay.cpp)
 	if (bHasBall || (Ball.Owner < 0 && Ball.LastTouch == Human && FVector2D::Distance(H.Pos, V2(Ball.Pos)) < 2.f))
 	{
 		// a kick in progress finishes; anything else (a turn, a trap) is cancelled by a kick press
@@ -1620,9 +1625,11 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 		auto KickNow = [&](FName Clip, EPFKick Kind, int32 R, FVector2D Aim, float Pow)
 		{
 			StartClip(H, Clip, Kind); H.KickTarget = R; H.KickAim = Aim; H.KickPower = Pow;
-			H.bEventFired = true; FireKick(H);
+			const bool bDefer = PadStrikeDefer(H);   // v0.18 strikesync: the ball leaves on the clip's contact frame (MovePlayers), not on the press
+			if (!bDefer) { H.bEventFired = true; FireKick(H); }
 			BufPass = BufLob = BufThrough = BufShoot = 0;
-			bPendSpace = false; bPadThroughFixed = false; PendPassCharge = -1.f; PassPick = -1; bPassCharging = false;
+			if (!bDefer) { bPendSpace = false; bPadThroughFixed = false; PendPassCharge = -1.f; }
+			PassPick = -1; bPassCharging = false;
 		};
 		// v0.16 the anticipated strike: B was pressed (and charged) before the ball got here - struck first time, now
 		if (bPreShot && bHasBall && !(H.bKeeper && bKeeperHands))
@@ -1733,10 +1740,11 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 		{
 			// v0.10 X with the cross bar: a tap is a low ball to the nearest man on the aim line, a held bar goes higher and
 			// further to a man further along it (full: the farthest - the far post, or the far winger for a switch)
-			FVector2D Pt; const int32 R = PadCrossPick(H, CrossAim(AimDir), PendLobHoldT, Pt);
+			FVector2D Pt; int32 R = PadCrossPick(H, CrossAim(AimDir), PendLobHoldT, Pt);
 			SetCross(H, Pt, CrossChargeFor(PendLobHoldT), PendLobHoldT < PassTapT);
+			if (R < 0) R = CrossReceiver(H, H.KickAim);   // v0.18 crosshead: nobody on the aim line - the team-mate nearest where it drops goes for it
 			PendLobHoldT = 0.25f;
-			KickNow(TEXT("lob"), EPFKick::Lob, R, Pt, 0.85f);
+			KickNow(TEXT("lob"), EPFKick::Lob, R, H.KickAim, 0.85f);   // (SetCross's aim: Pt, or crossdirect's)
 			return;
 		}
 		if (BufShoot > 0 && !H.bCharging) { H.bCharging = true; H.Charge = 0; BufShoot = 0; }
@@ -1788,6 +1796,7 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 			const float Vz = Ball.Vel.Z, Z0 = Ball.Pos.Z - 0.11f;
 			const float Tl = (Vz + FMath::Sqrt(FMath::Max(0.f, Vz * Vz + 2.f * G * Z0))) / G;
 			Goal2 = BP + BV * Tl * 0.92f;
+			if (PFBallPlay::CrossHead() && CrossBall()) Goal2 = CrossMeet(H);   // v0.18 crosshead: he attacks it where it comes to head height
 		}
 		else
 		{
@@ -1927,7 +1936,7 @@ void FPFMatch::PadShoot(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir, 
 		if (bChip) Aim = Goal + FVector2D(0, FMath::Clamp(Aim.Y - Goal.Y, -GoalHalf + 0.8f, GoalHalf - 0.8f));
 		if (bChip) PadShotQ = -1.f;
 		StartClip(H, bChip ? TEXT("lob") : TEXT("shot"), bChip ? EPFKick::Chip : EPFKick::Shot); H.KickAim = Aim; H.KickPower = FMath::Max(0.45f, H.Charge); H.KickTarget = -1;
-		H.bEventFired = true; FireKick(H);
+		if (!PadStrikeDefer(H)) { H.bEventFired = true; FireKick(H); }   // v0.18 strikesync: on the contact frame
 		return;
 	}
 	const FVector2D Goal = GoalCentre(H.Team, true);
@@ -2017,7 +2026,7 @@ void FPFMatch::PadShoot(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir, 
 	if (bChip) { Aim = Goal + FVector2D(0, FMath::Clamp(Yf - Goal.Y, -GoalHalf + 0.8f, GoalHalf - 0.8f)); PadShotQ = -1.f; }
 	H.Charge = Type == PS_Power ? 1.f : FMath::Max(0.45f, H.Charge);
 	StartClip(H, bChip ? TEXT("lob") : TEXT("shot"), bChip ? EPFKick::Chip : EPFKick::Shot); H.KickAim = Aim; H.KickPower = H.Charge; H.KickTarget = -1;
-	H.bEventFired = true; FireKick(H);
+	if (!PadStrikeDefer(H)) { H.bEventFired = true; FireKick(H); }   // v0.18 strikesync: on the contact frame
 	UE_LOG(LogPF, Verbose, TEXT("PFSHOT %s"), *LastShotNote);
 }
 
@@ -2049,6 +2058,7 @@ int32 FPFMatch::PadPassTarget(const FPFPlayer& From, FVector2D Aim, float Held, 
 	Aim = SafeN(Aim, From.Facing);
 	const FVector2D ScrAim = SafeN(Proj.DirToScreen(Aim), FVector2D(1, 0));
 	const bool bTap = Held < PassTapT;
+	if (bTap) { const int32 Tp = TapPassTarget(From, Aim, OutSpace); if (Tp != -2) return Tp; }   // v0.18 tappass: the near man the stick points at (PFBallPlay.cpp)
 	const int32 Ad = AttackDir(From.Team);
 	const float OffLine = FMath::Max(SecondLastX(1 - From.Team, Ad), (float)Ball.Pos.X * Ad);
 	float Dwant = PassDistFor(Held);
@@ -2151,6 +2161,7 @@ void FPFMatch::SetCross(FPFPlayer& Pl, FVector2D Target, float C, bool bTap)
 	if (bTap) { Pl.CrossPeak = FMath::Clamp(1.2f + D * 0.02f, 1.3f, 1.9f); Pl.CrossZa = 0.5f; return; }   // low and whipped, to his feet
 	Pl.CrossPeak = FMath::Lerp(2.4f, 7.f, C);          // head height for the middle of the bar, high and hanging when full
 	Pl.CrossZa = bBox ? 1.75f : 0.9f;                  // a header in the box; a switch comes down to his chest
+	{ FVector2D Tg = Target; CrossShape(Pl, Tg, Pl.CrossPeak); Pl.KickAim = Tg; }   // v0.18 crossdirect: lower, quicker, between the six-yard box and the spot
 }
 
 int32 FPFMatch::PadThroughPick(const FPFPlayer& From, FVector2D Aim, float Held, bool bLoftOnly, FVector2D& OutPt, float& OutT) const
@@ -2755,7 +2766,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 		else if (Ball.Owner < 0 && Ball.LastTeam == Team && P.IsValidIndex(Ball.LastTouch) && P[Ball.LastTouch].KickTarget == Pl.Index && Ball.Vel.SizeSquared() > 1.f)
 		{
 			// v0.14: meet it where its real path first reaches him (slowing, off line if misplaced): he moves his feet for it
-			Target = MeetPoint(Pl); Urgency = FVector2D::Distance(Target, Pl.Pos) > 1.2f ? 1.f : 0.35f;
+			Target = ReceiveAt(Pl); Urgency = FVector2D::Distance(Target, Pl.Pos) > 1.2f ? 1.f : 0.35f;   // v0.18 crosshead: a cross is attacked at head height (ReceiveAt; else MeetPoint)
 			if (PFAB(61) && Ball.Guide == Pl.Index) { Target = Pl.Pos + SafeN(V2(Ball.Pos) - Pl.Pos) * 0.8f; Urgency = 0.35f; }
 		}
 		else if (!bInPoss && Ball.Owner < 0 && Ball.LastKind == int32(EPFKick::Through) && Ball.LastTeam != Team && Ball.ThroughT < Pl.A.ReactSec * 0.7f + 0.25f && (Pl.Index == Press || Pl.Index == Cover))
@@ -3769,7 +3780,7 @@ void FPFMatch::FireKick(FPFPlayer& Pl)
 		|| (Pl.PendingKick == EPFKick::Throw) || (Pl.PendingKick == EPFKick::Punt && Ball.Owner == Pl.Index);
 	// v0.10 bug pass: a cross set up (SetCross) but never struck - the ball nicked off him in the wind-up - left CrossPeak set,
 	// so his next ordinary lob flew as that cross (its peak and drop); the clip's one chance to kick is now, so it goes either way
-	ON_SCOPE_EXIT { Pl.CrossPeak = -1.f; };
+	ON_SCOPE_EXIT { Pl.CrossPeak = -1.f; PadKickDone(Pl); };   // v0.18: (PadKickDone) a pad kick held for its contact frame is done
 	if (!bInReach) return;
 	FVector2D Aim = Pl.KickAim;
 	if (Pl.KickTarget >= 0 && Pl.PendingKick != EPFKick::Shot && !bPendSpace)
@@ -3898,7 +3909,7 @@ bool FPFMatch::PadAnticipates(const FPFPlayer& H, FVector2D& OutAt, float& OutT)
 	if (bOff || Ball.Owner >= 0 || Phase != EPFPhase::Play || H.bKeeper || H.NoTouch > 0.f || H.bSentOff || PathPos.Num() == 0) return false;
 	if (Ball.LastTouch == H.Index && Ball.LastKind != 17 && Ball.LastKind != 18 && Ball.LastKind != 16) return false;   // his own kick (a block, save or poke off him is a rebound)
 	const bool bMeant = Ball.LastTeam == H.Team && P.IsValidIndex(Ball.LastTouch) && P[Ball.LastTouch].KickTarget == H.Index;
-	if (!InterceptFor(H, OutAt, OutT, 0.08f, 1.4f) || OutT > 2.2f) return false;
+	if (!InterceptFor(H, OutAt, OutT, 0.08f, AntMaxZ(H)) || OutT > 2.2f) return false;   // v0.18 crosshead: a team-mate's cross at head height (AntMaxZ)
 	if (bMeant) return true;
 	// first to it: nobody on the other side gets there sooner (a keeper who can handle it counts)
 	for (const FPFPlayer& O : P)
@@ -4194,6 +4205,7 @@ static float PFShotVz(FVector From, FVector2D Dir, float Spd, float D, float Z, 
 
 void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, int32 Receiver)
 {
+	SyncNote(Pl, Type);   // v0.18 match-ball: its contact frame against the ball leaving (a tally; PFBallPlay.cpp)
 	Ball.bBeatsKeeper = false;
 	MarkOffside(Pl);
 	if (Type == EPFKick::Pass || Type == EPFKick::Through || Type == EPFKick::Lob) { AnyPassFrom = Pl.Index; AnyPassT = 0; AnyPassFromPos = Pl.Pos; AnyPassTo = Receiver; AnyPassMin = 99; Diag[42]++; Diag[44] += int64(FVector2D::Distance(Pl.Pos, Target)); }
@@ -4486,6 +4498,7 @@ FVector FPFMatch::KeeperSpill(const FVector& V, const FPFPlayer& K)
 
 void FPFMatch::BallPhysics(float Dt)
 {
+	if (NetKeep(Dt)) return;   // v0.18 netkeep: after a goal the net holds the ball (PFBallPlay.cpp)
 	if (Ball.Owner >= 0)
 	{
 		Ball.Spin = FVector2D(Ball.Vel.X, Ball.Vel.Y).Size();   // at his feet it rolls
@@ -4714,11 +4727,12 @@ void FPFMatch::Possession(float Dt)
 			if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0 || Pl.Act != EPFAct::None) continue;
 			if (FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) > 0.5f + Pl.A.HeadReach * 0.25f) continue;
 			if (Pl.Team == OffsideTeam && Pl.Index < 32 && (OffsideMask & (1u << Pl.Index))) { Offside(Pl); return; }
-			if (Rng.Unit() > 0.15f + 0.6f * T01(Pl.Setup.Stats.Heading)) { Pl.NoTouch = 0.3f; continue; }
+			if (Rng.Unit() > HeadWinP(Pl, 0.15f + 0.6f * T01(Pl.Setup.Stats.Heading))) { Pl.NoTouch = 0.3f; continue; }   // v0.18 crosshead: the man a cross is for wins it more
 			const FVector2D Goal = GoalCentre(Pl.Team, true);
 			// v0.11.4: a low one near goal, met on the run, is a diving header
 			const bool bDiveH = !bOldAtmos && Ball.Pos.Z < 1.8f && FVector2D::Distance(Pl.Pos, Goal) < 14.f && Pl.Vel.Size() > 2.5f;
 			StartClip(Pl, bDiveH ? TEXT("header_dive") : TEXT("header"));
+			StrikeNow(Pl);   // v0.18 strikesync: drawn from its contact frame, the frame the ball leaves on
 			if (bDiveH) Pl.Facing = SafeN(Goal - Pl.Pos, Pl.Facing);
 			FVector2D Aim;
 			if (FVector2D::Distance(Pl.Pos, Goal) < 18.f) { Aim = Goal + FVector2D(0, Rng.Range(-3.f, 3.f)); Shots[Pl.Team]++; LastShotTeam = Pl.Team; }

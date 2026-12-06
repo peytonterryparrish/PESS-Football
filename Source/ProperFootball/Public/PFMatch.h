@@ -184,6 +184,9 @@ struct FPFPlayer
 	// ball is drawn off its hold point while it goes over to a new take's (eases out: GkDrawSettle)
 	FVector2D GkBallBlend = FVector2D::ZeroVector, GkBallScr = FVector2D::ZeroVector; FName GkBallPose; bool bGkBallHad = false;
 	float GkLineHold = 0.f;   // v0.17 fix2b: metres his drawing is held short of his goal line (at least what keeps his feet out; let go at 2.5 m/s)
+	// v0.18 match-ball (PFBallPlay.cpp): a strike timed so its contact frame meets the ball - its kick (EPFKick; 0 none), the clip it
+	// belongs to (ActN), the button that asked for it (0 B, 1 A, 2 Y, 3 X, 4 none: an AI or unasked header)
+	uint8 Strike = 0, StrikeBtn = 4; int32 StrikeN = -1;
 };
 
 struct FPFBall
@@ -642,6 +645,35 @@ private:
 public:
 	void BallTests();   // v0.14 -pfballtest (PFBallTest.cpp)
 	mutable float DbgThroughMargin = 0, DbgThroughRun = 0, DbgMaxM = 0;   // test: the chosen space's predicted margin over the defence and the runner's time
+	// ---- v0.18 match-ball (PFBallPlay.cpp; each a ship-state switch, PFBallPlay.h): the ball stays in the net, a tap finds the close
+	// man, every kick leaves on its drawn contact frame (first-time strikes timed to the ball), crosses met by a header
+	bool NetKeep(float Dt);                                  // BallPhysics: the ball in the net after a goal (true: handled)
+	void BallPlayStep(float Dt);                             // the top of Step: the net, cross and kick-timing watches
+	void SyncNote(const FPFPlayer& Pl, EPFKick Type);        // Kick: the gap between the drawn contact and the ball leaving
+	float ContactAt(const FPFPlayer& Pl) const;              // game seconds into his clip at which its contact frame is drawn (-1 none)
+	bool PadStrikeDefer(FPFPlayer& H);                       // the pad's kick leaves on its contact frame, not on the press
+	void PadKickDone(const FPFPlayer& Pl);                   // FireKick: the deferred kick's pad state cleared
+	bool PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir, FVector2D AimDir);   // HumanControl: first-time strikes timed to the ball
+	void StrikeStep(float Dt);                               // after MovePlayers: planned strikes meet the ball; headers planned
+	void StrikeNow(FPFPlayer& Pl);                           // a strike that must go now: drawn from its contact frame
+	bool StrikeArrival(const FPFPlayer& Pl, float& OutT, float& OutZ, FVector2D& OutAt, bool bHead, float* OutReachT = nullptr) const;
+	bool StrikeInReach(const FPFPlayer& Pl, bool bHead) const;
+	void StrikeFire(FPFPlayer& Pl);
+	void StrikeCancel(FPFPlayer& Pl);
+	void PlanHeaders(float Dt);
+	bool CrossBall() const;                                  // a lofted ball in flight (a cross, a corner, a lob)
+	FVector2D CrossMeet(const FPFPlayer& R, float* OutT = nullptr) const;   // where he meets it at head height (else lower)
+	FVector2D ReceiveAt(const FPFPlayer& R) const;           // TeamAI: where the man a ball is meant for goes to meet it
+	float AntMaxZ(const FPFPlayer& H) const;                 // PadAnticipates: how high a ball he may meet (a cross: his head)
+	int32 CrossReceiver(const FPFPlayer& From, FVector2D Pt) const;   // the pad's cross with nobody on the aim line: who attacks it
+	float HeadWinP(const FPFPlayer& Pl, float Base) const;   // Possession: the chance he wins a header (a cross meant for him: better)
+	void CrossShape(const FPFPlayer& Pl, FVector2D& Target, float& Peak) const;   // SetCross: lower, quicker, between the six-yard box and the spot
+	int32 TapPassTarget(const FPFPlayer& From, FVector2D Aim, FVector2D& OutSpace) const;   // PadPassTarget: a tap (-2: the old way)
+	bool BallFilm(float& Dt, FPFPadInput& Pad); void KickoffKick(FPFPlayer& T, int32 R);             // -pfballfilm=<scene>: the owner's proof films (test only; fixed steps, scripted pad)
+	static int32 BallPlayTests(const FString& Which);        // the match-ball measurements (tap, sync, cross, setpiece, net); returns failures
+	bool bStrikeDefer = false; int32 StrikeDeferBy = -1, StrikeDeferN = -1; float BP_PlanActT = -1.f;
+	int32 BP_Owner = -2; float BP_OwnT = 0.f, BP_Clock = 0.f, BP_PlanCool = 0.f, BP_XPeak = 0.f; bool bBP_GoalSeen = false;
+	int32 BP_XState = 0, BP_XFrom = -1, BP_XTeam = -1, BP_XScore = 0, BP_XHeader = -1, BP_XBucket = 0; float BP_XT = 0.f, BP_XHeadT = 0.f;
 private:
 	int32 NearestToBall(int32 Team, bool bOutfieldOnly) const;
 	// v0.10 attacking play: the side's shape on the ball (by role, round the ball and their back line), the runs off it
