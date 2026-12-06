@@ -427,8 +427,8 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 	}
 	bool bHead = Z >= 1.15f;
 	if (bHead) { if (!StrikeArrival(H, T, Z, At, true) || Z < 1.15f || Z > 2.6f) { GWhy[3]++; return false; } }
-	if (bHead && MateJustHeaded(P, Ball, H)) { GWhy[3]++; return false; }   // a team-mate headed it a moment ago (crosshead)
 	else if (Z >= 0.45f) { GWhy[2]++; return false; }   // waist high: B volleys it as it drops to him (Possession), A takes it down
+	if (bHead && MateJustHeaded(P, Ball, H)) { GWhy[3]++; return false; }   // a team-mate headed it a moment ago (crosshead)
 	const FName Clip = bHead ? FName(TEXT("header")) : Btn == 0 ? FName(TEXT("shot")) : Btn == 3 ? FName(TEXT("lob")) : FName(TEXT("pass"));
 	const float Ar = FMath::Max(0.1f, H.A.AnimRate);
 	const float Lead = ClipEvent(Clip) / Ar;
