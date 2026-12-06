@@ -65,8 +65,8 @@ void UPFNation::StoreLoad()
 					const FString Old = FString(PFStoreArt::StoreDir) + Nm + TEXT(".png"), New = FString(PFStoreArt::StoreDir) + Nm + TEXT("2.png");
 					if (L.Tex == Old && FPaths::FileExists(PF::DataPath(New))) L.Tex = New;
 				}
-		// v0.18 -pfstreet2 (new art, off): tricolour banners on the street's lampposts (far2s.png)
-		if (FParse::Param(FCommandLine::Get(), TEXT("pfstreet2")))
+		// v0.18 street2 (the owner marked it best on the board: ship state, -pfnostreet2 = v0.18's first street): tricolour banners on the street's lampposts (far2s.png)
+		if (PF::Ship(TEXT("street2")))
 			for (FStoreLayer& L : StoreLayers)
 				if (L.Tex == FString(PFStoreArt::StoreDir) + TEXT("far2.png") && FPaths::FileExists(PF::DataPath(FString(PFStoreArt::StoreDir) + TEXT("far2s.png")))) L.Tex = FString(PFStoreArt::StoreDir) + TEXT("far2s.png");
 		if (J->TryGetArrayField(TEXT("packs"), A)) for (const TSharedPtr<FJsonValue>& B : *A) StorePack.Add(PFStoreArt::Bx(B->AsArray()));
@@ -91,9 +91,9 @@ void UPFNation::StoreLoad()
 			if (O->TryGetNumberField(TEXT("dir"), V)) Ln.Dir = int32(V); if (O->TryGetNumberField(TEXT("speed"), V)) Ln.Speed = V; Ln.Slots = O->TryGetNumberField(TEXT("slots"), V) ? int32(V) : 7;
 			StreetLanes.Add(Ln);
 		}
-		// v0.18 -pfstreet2 (off: new art for the owner's board): the new 1998 cars, vans, moped, bus and walkers (and a busier street: "slots")
+		// v0.18 street2 (owner: best; -pfnostreet2 turns it off): the new 1998 cars, vans, moped, bus and walkers (and a busier street: "slots")
 		// (street/street2.json) join the street's own; "only": true has them alone
-		if (FParse::Param(FCommandLine::Get(), TEXT("pfstreet2")))
+		if (PF::Ship(TEXT("street2")))
 			if (TSharedPtr<FJsonObject> J2 = PF::LoadJson(FString(PFStoreArt::StoreDir) + TEXT("street/street2.json")))
 			{
 				bool bOnly = false; J2->TryGetBoolField(TEXT("only"), bOnly);

@@ -317,7 +317,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 				const float T = Pl.ActT, Len = Pl.ActLen, Fl = bDive ? PDiveFlight(Pl) : FallFlight;
 				// v0.18 -pfgkgetball candidate: after a diving catch he gets up holding the ball (gk_getball: the candidate's take
 				// that starts lying the way his dive ends), over GetBallRise (OnDiveTouch made the dive as much longer)
-				const TArray<FName>* GBPool = bHeld && S.Id != TEXT("PK1") && !GkOldMotion() ? PFAnim18::GetBallPool(S) : nullptr;
+				const TArray<FName>* GBPool = bHeld && S.Id != TEXT("PK1") && !GkOldMotion() ? PFAnim18::GetBallPool(S, Pl.Clip.ToString().Contains(TEXT("high"))) : nullptr;
 				const float RUp = GBPool ? PFAnim18::GetBallRise : R.GetUp;
 				const float GetUp0 = Len - RUp - R.Stand, Stand0 = Len - R.Stand;
 				if (T < Fl) return Frame(Take, Spread(G->Start, G->Land, T / Fl));
@@ -493,7 +493,7 @@ void FPFMatch::OnDiveTouch(FPFPlayer& K, bool bHeld)
 	const FRest& R = bHeld ? (bOldAtmos ? DiveHeldOld : DiveHeld) : DiveParried;
 	K.ActLen = FMath::Max(K.ActT, PDiveFlight(K)) + R.Lie + R.GetUp + R.Stand;
 	// v0.18 -pfgkgetball candidate: his get-up with the ball takes GetBallRise (PresentPose), so the dive is as much longer
-	if (bHeld && K.bKeeper && !GkOldMotion() && Sets.IsValidIndex(K.SpriteSet) && Sets[K.SpriteSet].Id != TEXT("PK1") && PFAnim18::GetBallPool(Sets[K.SpriteSet])) K.ActLen += FMath::Max(0.f, PFAnim18::GetBallRise - R.GetUp);
+	if (bHeld && K.bKeeper && !GkOldMotion() && Sets.IsValidIndex(K.SpriteSet) && Sets[K.SpriteSet].Id != TEXT("PK1") && PFAnim18::GetBallPool(Sets[K.SpriteSet], K.Clip.ToString().Contains(TEXT("high")))) K.ActLen += FMath::Max(0.f, PFAnim18::GetBallRise - R.GetUp);
 	K.bRestAdded = !bHeld;
 	// v0.10.3 (fable_iss_advice_v3 P1.4): a diving save is an event - a beat's freeze; a parry keeps the crowd up while the
 	// rebound is live, a catch gets a round of applause (and the crowd settles as he holds it)

@@ -27,8 +27,19 @@ namespace PFAnim18
 		return FParse::Param(Cmd, *FString::Printf(TEXT("pf%s"), Name)) ? TCHAR('a') : TCHAR(0);
 	}
 	TCHAR Dribble2() { static const TCHAR c = Letter(TEXT("dribble2")); return c; }
-	TCHAR GkThrow2() { static const TCHAR c = Letter(TEXT("gkthrow2")); return c; }
-	TCHAR GkGetBall() { static const TCHAR c = Letter(TEXT("gkgetball")); return c; }
+	// v0.18 the owner's picks on the board (2026-12-06): the throw seen from the front B, from behind A. Ship state "gkthrow2"
+	// (-pfnogkthrow2: today's throw); -pfgkthrow2=a|b|c still plays one candidate at both ends (the board films). 's' = the picks
+	TCHAR GkThrow2() { static const TCHAR c = Letter(TEXT("gkthrow2")) ? Letter(TEXT("gkthrow2")) : PF::Ship(TEXT("gkthrow2")) ? TCHAR('s') : TCHAR(0); return c; }
+	static TCHAR GkThrow2For(const FPFSpriteSet& S) { const TCHAR c = GkThrow2(); return c == TCHAR('s') ? (S.Id.Contains(TEXT("back")) ? TCHAR('a') : TCHAR('b')) : c; }
+	// v0.18 the owner's picks (board, 2026-12-06: "A, B, B, A"): front low dive A, front high B, behind low B, behind high A.
+	// Ship state "gkgetball" (-pfnogkgetball: today's get-up); -pfgkgetball=a|b|c plays one candidate everywhere. 's' = the picks
+	TCHAR GkGetBall() { static const TCHAR c = Letter(TEXT("gkgetball")) ? Letter(TEXT("gkgetball")) : PF::Ship(TEXT("gkgetball")) ? TCHAR('s') : TCHAR(0); return c; }
+	static TCHAR GkGetBallFor(const FPFSpriteSet& S, bool bHigh)
+	{
+		const TCHAR c = GkGetBall();
+		if (c != TCHAR('s')) return c;
+		return S.Id.Contains(TEXT("back")) ? (bHigh ? TCHAR('a') : TCHAR('b')) : (bHigh ? TCHAR('b') : TCHAR('a'));
+	}
 
 	bool Role(FString& Role, TMap<FName, FVector2D>& Hands)
 	{
@@ -65,20 +76,22 @@ namespace PFAnim18
 
 	FName ThrowTake(const FPFSpriteSet& S, bool bFlip)
 	{
-		if (!GkThrow2()) return NAME_None;
-		const FName T(*FString::Printf(TEXT("gkm_throw2_%02d"), 2 * int32(GkThrow2() - TCHAR('a')) + (bFlip ? 1 : 0)));
+		const TCHAR C = GkThrow2For(S);
+		if (!C) return NAME_None;
+		const FName T(*FString::Printf(TEXT("gkm_throw2_%02d"), 2 * int32(C - TCHAR('a')) + (bFlip ? 1 : 0)));
 		return S.Anims.Contains(T) ? T : NAME_None;
 	}
 
-	const TArray<FName>* GetBallPool(const FPFSpriteSet& S)
+	const TArray<FName>* GetBallPool(const FPFSpriteSet& S, bool bHigh)
 	{
-		if (!GkGetBall()) return nullptr;
+		const TCHAR L = GkGetBallFor(S, bHigh);
+		if (!L) return nullptr;
 		// per set, by its id and atlas size (held by pointer: the address handed out stays put as the map grows)
 		static TMap<FString, TSharedPtr<TArray<FName>>> Pools;
-		const FString Key = FString::Printf(TEXT("%s|%.0fx%.0f"), *S.Id, S.AtlasPx.X, S.AtlasPx.Y);
+		const FString Key = FString::Printf(TEXT("%s|%.0fx%.0f|%c"), *S.Id, S.AtlasPx.X, S.AtlasPx.Y, L);
 		if (const TSharedPtr<TArray<FName>>* Hit = Pools.Find(Key)) return (*Hit)->Num() ? Hit->Get() : nullptr;
 		TArray<FName>& P = *Pools.Add(Key, MakeShared<TArray<FName>>());
-		const int32 C = int32(GkGetBall() - TCHAR('a'));
+		const int32 C = int32(L - TCHAR('a'));
 		for (int32 k = 0; k < 4; ++k)
 		{
 			const FName T(*FString::Printf(TEXT("gk_getball_%02d"), 4 * C + k));

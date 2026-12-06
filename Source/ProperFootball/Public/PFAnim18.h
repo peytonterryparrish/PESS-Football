@@ -28,7 +28,8 @@ namespace PFAnim18
 	// the throw (not the roll-out) -> this set's gkm_throw2_NN of the candidate (bFlip: its mirror image), else none
 	FName ThrowTake(const FPFSpriteSet& S, bool bFlip);
 	// the get-up with the ball: this set's gk_getball takes of the candidate (two ends, each with its mirror), else null
-	const TArray<FName>* GetBallPool(const FPFSpriteSet& S);
+	// (bHigh: after a high dive; with no letter given the owner's pick for this end and height)
+	const TArray<FName>* GetBallPool(const FPFSpriteSet& S, bool bHigh);
 	// seconds the get-up with the ball takes (today's held get-up is 0.42 s: too quick for a whole rise with the ball)
 	constexpr float GetBallRise = 0.80f;
 }
