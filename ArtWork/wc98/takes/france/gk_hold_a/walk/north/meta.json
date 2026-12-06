@@ -13,5 +13,9 @@
  ],
  "seed": 3685,
  "reseed": 1,
- "src": "gk_walk/01 gait keys"
+ "src": "gk_walk/01 gait keys",
+ "patched": {
+  "6": "mended: rows < 159 from f05 (moved -1), body of f06_old below"
+ },
+ "patched_note": "v0.17 heads_keepers: two re-rolls of this job (seeds 3685, 4662; Tools/wc98/gk_hold.py --reroll) broke at frame 6 the same way (the arms dropped), so frame 6 was mended from the take itself (--mend=6:5:159)"
 }

@@ -1,0 +1,6419 @@
+{
+ "basic_players": 673,
+ "counts": {
+  "afro_big": 1,
+  "afro_blond_big": 1,
+  "afro_long": 1,
+  "afro_medium": 1,
+  "afro_round": 1,
+  "bald": 15,
+  "bleached_crop": 1,
+  "bleached_mullet": 1,
+  "bleached_quiff": 1,
+  "bleached_top": 1,
+  "blond_curtains": 1,
+  "blond_spike_mane": 1,
+  "braids_long_a": 1,
+  "braids_long_b": 1,
+  "braids_long_c": 1,
+  "cornrows": 17,
+  "cornrows_beads": 1,
+  "crop": 76,
+  "curly": 26,
+  "curly_headband": 1,
+  "curly_headband_blue": 1,
+  "dreads_headband": 1,
+  "dreads_long": 1,
+  "dreads_shoulder": 1,
+  "frosted_spiky": 1,
+  "ginger_mane": 1,
+  "green_ponytails": 1,
+  "high_top": 1,
+  "long": 19,
+  "long_curly": 13,
+  "long_headband": 1,
+  "mullet": 164,
+  "plum_twists": 1,
+  "ponytail_long": 1,
+  "red_spiky": 1,
+  "short": 329,
+  "spiky": 14,
+  "twists": 1,
+  "twists_short": 1,
+  "white_spiky": 1
+ },
+ "distinct_players": 31,
+ "features": {
+  "argentina_1": {
+   "hair_top": 13175,
+   "rough": 0.25,
+   "side_low": 9890,
+   "skin_top": 0.03,
+   "top": 45,
+   "w110": 169
+  },
+  "argentina_10": {
+   "hair_top": 10750,
+   "rough": 0.4,
+   "side_low": 12490,
+   "skin_top": 0.106,
+   "top": 55,
+   "w110": 164
+  },
+  "argentina_11": {
+   "hair_top": 14350,
+   "rough": 0.35,
+   "side_low": 8890,
+   "skin_top": 0.026,
+   "top": 45,
+   "w110": 179
+  },
+  "argentina_12": {
+   "hair_top": 9225,
+   "rough": 0.3,
+   "side_low": 7440,
+   "skin_top": 0.0,
+   "top": 65,
+   "w110": 149
+  },
+  "argentina_13": {
+   "hair_top": 10200,
+   "rough": 0.3,
+   "side_low": 7015,
+   "skin_top": 0.0,
+   "top": 55,
+   "w110": 149
+  },
+  "argentina_14": {
+   "hair_top": 12375,
+   "rough": 0.2,
+   "side_low": 10940,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 159
+  },
+  "argentina_15": {
+   "hair_top": 10750,
+   "rough": 0.2,
+   "side_low": 7265,
+   "skin_top": 0.031,
+   "top": 55,
+   "w110": 159
+  },
+  "argentina_16": {
+   "hair_top": 14000,
+   "rough": 0.3,
+   "side_low": 8625,
+   "skin_top": 0.014,
+   "top": 50,
+   "w110": 174
+  },
+  "argentina_17": {
+   "hair_top": 9850,
+   "rough": 0.25,
+   "side_low": 7340,
+   "skin_top": 0.054,
+   "top": 60,
+   "w110": 159
+  },
+  "argentina_18": {
+   "hair_top": 11625,
+   "rough": 0.35,
+   "side_low": 13240,
+   "skin_top": 0.045,
+   "top": 55,
+   "w110": 164
+  },
+  "argentina_19": {
+   "hair_top": 12150,
+   "rough": 0.45,
+   "side_low": 9940,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 164
+  },
+  "argentina_2": {
+   "hair_top": 11775,
+   "rough": 0.51,
+   "side_low": 10065,
+   "skin_top": 0.0,
+   "top": 45,
+   "w110": 154
+  },
+  "argentina_20": {
+   "hair_top": 10450,
+   "rough": 0.2,
+   "side_low": 7040,
+   "skin_top": 0.025,
+   "top": 55,
+   "w110": 159
+  },
+  "argentina_21": {
+   "hair_top": 9175,
+   "rough": 0.25,
+   "side_low": 8065,
+   "skin_top": 0.121,
+   "top": 55,
+   "w110": 149
+  },
+  "argentina_22": {
+   "hair_top": 9450,
+   "rough": 0.25,
+   "side_low": 8690,
+   "skin_top": 0.0,
+   "top": 65,
+   "w110": 144
+  },
+  "argentina_3": {
+   "hair_top": 9350,
+   "rough": 0.3,
+   "side_low": 7055,
+   "skin_top": 0.005,
+   "top": 60,
+   "w110": 139
+  },
+  "argentina_4": {
+   "hair_top": 11950,
+   "rough": 0.4,
+   "side_low": 13365,
+   "skin_top": 0.045,
+   "top": 55,
+   "w110": 164
+  },
+  "argentina_5": {
+   "hair_top": 9725,
+   "rough": 0.2,
+   "side_low": 6965,
+   "skin_top": 0.023,
+   "top": 65,
+   "w110": 154
+  },
+  "argentina_6": {
+   "hair_top": 8825,
+   "rough": 0.2,
+   "side_low": 7450,
+   "skin_top": 0.106,
+   "top": 60,
+   "w110": 144
+  },
+  "argentina_7": {
+   "hair_top": 7000,
+   "rough": 0.4,
+   "side_low": 7140,
+   "skin_top": 0.173,
+   "top": 60,
+   "w110": 139
+  },
+  "argentina_8": {
+   "hair_top": 15225,
+   "rough": 0.3,
+   "side_low": 9140,
+   "skin_top": 0.017,
+   "top": 45,
+   "w110": 184
+  },
+  "argentina_9": {
+   "hair_top": 12125,
+   "rough": 0.15,
+   "side_low": 7725,
+   "skin_top": 0.005,
+   "top": 55,
+   "w110": 169
+  },
+  "austria_1": {
+   "hair_top": 7025,
+   "rough": 0.35,
+   "side_low": 7555,
+   "skin_top": 0.293,
+   "top": 60,
+   "w110": 144
+  },
+  "austria_10": {
+   "hair_top": 15000,
+   "rough": 0.3,
+   "side_low": 11365,
+   "skin_top": 0.041,
+   "top": 40,
+   "w110": 189
+  },
+  "austria_11": {
+   "hair_top": 11650,
+   "rough": 0.3,
+   "side_low": 7140,
+   "skin_top": 0.074,
+   "top": 50,
+   "w110": 159
+  },
+  "austria_12": {
+   "hair_top": 7825,
+   "rough": 0.3,
+   "side_low": 7140,
+   "skin_top": 0.024,
+   "top": 65,
+   "w110": 134
+  },
+  "austria_13": {
+   "hair_top": 10975,
+   "rough": 0.25,
+   "side_low": 10790,
+   "skin_top": 0.147,
+   "top": 50,
+   "w110": 159
+  },
+  "austria_14": {
+   "hair_top": 8450,
+   "rough": 0.3,
+   "side_low": 6115,
+   "skin_top": 0.081,
+   "top": 60,
+   "w110": 149
+  },
+  "austria_15": {
+   "hair_top": 10775,
+   "rough": 0.15,
+   "side_low": 6515,
+   "skin_top": 0.08,
+   "top": 55,
+   "w110": 169
+  },
+  "austria_16": {
+   "hair_top": 12625,
+   "rough": 0.4,
+   "side_low": 7540,
+   "skin_top": 0.104,
+   "top": 45,
+   "w110": 184
+  },
+  "austria_17": {
+   "hair_top": 11650,
+   "rough": 0.35,
+   "side_low": 6815,
+   "skin_top": 0.084,
+   "top": 50,
+   "w110": 164
+  },
+  "austria_18": {
+   "hair_top": 6875,
+   "rough": 0.3,
+   "side_low": 6905,
+   "skin_top": 0.302,
+   "top": 60,
+   "w110": 149
+  },
+  "austria_19": {
+   "hair_top": 14250,
+   "rough": 0.35,
+   "side_low": 9315,
+   "skin_top": 0.018,
+   "top": 50,
+   "w110": 174
+  },
+  "austria_2": {
+   "hair_top": 10000,
+   "rough": 0.4,
+   "side_low": 11265,
+   "skin_top": 0.111,
+   "top": 55,
+   "w110": 154
+  },
+  "austria_20": {
+   "hair_top": 8525,
+   "rough": 0.3,
+   "side_low": 6415,
+   "skin_top": 0.113,
+   "top": 60,
+   "w110": 144
+  },
+  "austria_21": {
+   "hair_top": 7000,
+   "rough": 0.3,
+   "side_low": 6940,
+   "skin_top": 0.233,
+   "top": 65,
+   "w110": 139
+  },
+  "austria_22": {
+   "hair_top": 9575,
+   "rough": 0.71,
+   "side_low": 8090,
+   "skin_top": 0.061,
+   "top": 35,
+   "w110": 149
+  },
+  "austria_3": {
+   "hair_top": 8475,
+   "rough": 0.2,
+   "side_low": 7165,
+   "skin_top": 0.171,
+   "top": 60,
+   "w110": 149
+  },
+  "austria_4": {
+   "hair_top": 11875,
+   "rough": 0.25,
+   "side_low": 7290,
+   "skin_top": 0.03,
+   "top": 45,
+   "w110": 164
+  },
+  "austria_5": {
+   "hair_top": 5450,
+   "rough": 0.3,
+   "side_low": 7165,
+   "skin_top": 0.171,
+   "top": 70,
+   "w110": 129
+  },
+  "austria_6": {
+   "hair_top": 12125,
+   "rough": 0.35,
+   "side_low": 8065,
+   "skin_top": 0.065,
+   "top": 50,
+   "w110": 169
+  },
+  "austria_7": {
+   "hair_top": 16650,
+   "rough": 0.51,
+   "side_low": 8340,
+   "skin_top": 0.045,
+   "top": 40,
+   "w110": 204
+  },
+  "austria_8": {
+   "hair_top": 12600,
+   "rough": 0.35,
+   "side_low": 6985,
+   "skin_top": 0.131,
+   "top": 45,
+   "w110": 179
+  },
+  "austria_9": {
+   "hair_top": 14275,
+   "rough": 0.25,
+   "side_low": 8040,
+   "skin_top": 0.042,
+   "top": 45,
+   "w110": 174
+  },
+  "belgium_1": {
+   "hair_top": 8575,
+   "rough": 0.4,
+   "side_low": 7915,
+   "skin_top": 0.071,
+   "top": 60,
+   "w110": 154
+  },
+  "belgium_10": {
+   "hair_top": 9675,
+   "rough": 0.3,
+   "side_low": 8565,
+   "skin_top": 0.164,
+   "top": 55,
+   "w110": 154
+  },
+  "belgium_11": {
+   "hair_top": 9400,
+   "rough": 0.3,
+   "side_low": 7815,
+   "skin_top": 0.178,
+   "top": 45,
+   "w110": 154
+  },
+  "belgium_12": {
+   "hair_top": 9850,
+   "rough": 0.25,
+   "side_low": 8090,
+   "skin_top": 0.142,
+   "top": 55,
+   "w110": 149
+  },
+  "belgium_13": {
+   "hair_top": 10975,
+   "rough": 0.3,
+   "side_low": 7490,
+   "skin_top": 0.042,
+   "top": 50,
+   "w110": 154
+  },
+  "belgium_14": {
+   "hair_top": 10775,
+   "rough": 0.25,
+   "side_low": 6890,
+   "skin_top": 0.056,
+   "top": 55,
+   "w110": 164
+  },
+  "belgium_15": {
+   "hair_top": 12725,
+   "rough": 0.3,
+   "side_low": 10040,
+   "skin_top": 0.009,
+   "top": 45,
+   "w110": 169
+  },
+  "belgium_16": {
+   "hair_top": 8600,
+   "rough": 0.35,
+   "side_low": 8815,
+   "skin_top": 0.216,
+   "top": 60,
+   "w110": 154
+  },
+  "belgium_17": {
+   "hair_top": 8650,
+   "rough": 0.3,
+   "side_low": 6830,
+   "skin_top": 0.131,
+   "top": 60,
+   "w110": 149
+  },
+  "belgium_18": {
+   "hair_top": 8300,
+   "rough": 0.4,
+   "side_low": 7140,
+   "skin_top": 0.088,
+   "top": 55,
+   "w110": 144
+  },
+  "belgium_19": {
+   "hair_top": 11025,
+   "rough": 0.3,
+   "side_low": 7415,
+   "skin_top": 0.104,
+   "top": 50,
+   "w110": 159
+  },
+  "belgium_2": {
+   "hair_top": 9075,
+   "rough": 0.25,
+   "side_low": 7640,
+   "skin_top": 0.163,
+   "top": 55,
+   "w110": 149
+  },
+  "belgium_20": {
+   "hair_top": 8775,
+   "rough": 0.35,
+   "side_low": 6590,
+   "skin_top": 0.096,
+   "top": 60,
+   "w110": 149
+  },
+  "belgium_21": {
+   "hair_top": 15650,
+   "rough": 0.4,
+   "side_low": 10140,
+   "skin_top": 0.065,
+   "top": 40,
+   "w110": 194
+  },
+  "belgium_22": {
+   "hair_top": 10075,
+   "rough": 0.2,
+   "side_low": 8065,
+   "skin_top": 0.103,
+   "top": 55,
+   "w110": 159
+  },
+  "belgium_3": {
+   "hair_top": 10275,
+   "rough": 0.3,
+   "side_low": 7415,
+   "skin_top": 0.07,
+   "top": 50,
+   "w110": 154
+  },
+  "belgium_4": {
+   "hair_top": 12200,
+   "rough": 0.4,
+   "side_low": 7990,
+   "skin_top": 0.049,
+   "top": 45,
+   "w110": 169
+  },
+  "belgium_5": {
+   "hair_top": 11375,
+   "rough": 0.2,
+   "side_low": 8915,
+   "skin_top": 0.072,
+   "top": 50,
+   "w110": 159
+  },
+  "belgium_6": {
+   "hair_top": 14425,
+   "rough": 0.3,
+   "side_low": 8215,
+   "skin_top": 0.056,
+   "top": 45,
+   "w110": 189
+  },
+  "belgium_7": {
+   "hair_top": 14300,
+   "rough": 0.35,
+   "side_low": 9015,
+   "skin_top": 0.047,
+   "top": 45,
+   "w110": 189
+  },
+  "belgium_8": {
+   "hair_top": 13425,
+   "rough": 0.25,
+   "side_low": 7890,
+   "skin_top": 0.035,
+   "top": 45,
+   "w110": 179
+  },
+  "belgium_9": {
+   "hair_top": 11925,
+   "rough": 0.35,
+   "side_low": 8915,
+   "skin_top": 0.094,
+   "top": 45,
+   "w110": 169
+  },
+  "brazil_1": {
+   "hair_top": 8625,
+   "rough": 0.2,
+   "side_low": 8140,
+   "skin_top": 0.23,
+   "top": 55,
+   "w110": 159
+  },
+  "brazil_10": {
+   "hair_top": 6375,
+   "rough": 0.4,
+   "side_low": 7940,
+   "skin_top": 0.147,
+   "top": 70,
+   "w110": 129
+  },
+  "brazil_11": {
+   "hair_top": 11725,
+   "rough": 0.2,
+   "side_low": 7115,
+   "skin_top": 0.009,
+   "top": 50,
+   "w110": 159
+  },
+  "brazil_12": {
+   "hair_top": 6950,
+   "rough": 0.3,
+   "side_low": 7340,
+   "skin_top": 0.163,
+   "top": 65,
+   "w110": 139
+  },
+  "brazil_13": {
+   "hair_top": 3200,
+   "rough": 0.4,
+   "side_low": 7665,
+   "skin_top": 0.715,
+   "top": 75,
+   "w110": 129
+  },
+  "brazil_14": {
+   "hair_top": 9025,
+   "rough": 0.2,
+   "side_low": 7640,
+   "skin_top": 0.097,
+   "top": 60,
+   "w110": 159
+  },
+  "brazil_15": {
+   "hair_top": 8025,
+   "rough": 0.35,
+   "side_low": 7815,
+   "skin_top": 0.078,
+   "top": 65,
+   "w110": 139
+  },
+  "brazil_16": {
+   "hair_top": 10750,
+   "rough": 0.3,
+   "side_low": 7690,
+   "skin_top": 0.024,
+   "top": 50,
+   "w110": 154
+  },
+  "brazil_17": {
+   "hair_top": 8000,
+   "rough": 0.3,
+   "side_low": 8040,
+   "skin_top": 0.256,
+   "top": 60,
+   "w110": 144
+  },
+  "brazil_18": {
+   "hair_top": 8775,
+   "rough": 0.2,
+   "side_low": 7665,
+   "skin_top": 0.108,
+   "top": 60,
+   "w110": 149
+  },
+  "brazil_19": {
+   "hair_top": 9225,
+   "rough": 0.25,
+   "side_low": 7290,
+   "skin_top": 0.116,
+   "top": 60,
+   "w110": 154
+  },
+  "brazil_2": {
+   "hair_top": 2950,
+   "rough": 0.35,
+   "side_low": 7640,
+   "skin_top": 0.672,
+   "top": 75,
+   "w110": 129
+  },
+  "brazil_20": {
+   "hair_top": 6675,
+   "rough": 0.4,
+   "side_low": 7490,
+   "skin_top": 0.224,
+   "top": 65,
+   "w110": 134
+  },
+  "brazil_21": {
+   "hair_top": 12950,
+   "rough": 0.3,
+   "side_low": 7440,
+   "skin_top": 0.009,
+   "top": 45,
+   "w110": 164
+  },
+  "brazil_22": {
+   "hair_top": 9250,
+   "rough": 0.3,
+   "side_low": 8215,
+   "skin_top": 0.193,
+   "top": 50,
+   "w110": 149
+  },
+  "brazil_3": {
+   "hair_top": 8325,
+   "rough": 0.35,
+   "side_low": 7265,
+   "skin_top": 0.043,
+   "top": 60,
+   "w110": 139
+  },
+  "brazil_4": {
+   "hair_top": 6725,
+   "rough": 0.4,
+   "side_low": 7215,
+   "skin_top": 0.188,
+   "top": 65,
+   "w110": 134
+  },
+  "brazil_5": {
+   "hair_top": 6925,
+   "rough": 0.3,
+   "side_low": 7465,
+   "skin_top": 0.211,
+   "top": 70,
+   "w110": 129
+  },
+  "brazil_6": {
+   "hair_top": 7075,
+   "rough": 0.3,
+   "side_low": 7265,
+   "skin_top": 0.144,
+   "top": 65,
+   "w110": 139
+  },
+  "brazil_7": {
+   "hair_top": 11550,
+   "rough": 0.1,
+   "side_low": 7790,
+   "skin_top": 0.111,
+   "top": 55,
+   "w110": 159
+  },
+  "brazil_8": {
+   "hair_top": 14600,
+   "rough": 0.3,
+   "side_low": 8090,
+   "skin_top": 0.059,
+   "top": 40,
+   "w110": 174
+  },
+  "brazil_9": {
+   "hair_top": 14250,
+   "rough": 0.2,
+   "side_low": 8465,
+   "skin_top": 0.064,
+   "top": 40,
+   "w110": 184
+  },
+  "bulgaria_1": {
+   "hair_top": 4050,
+   "rough": 0.4,
+   "side_low": 7190,
+   "skin_top": 0.774,
+   "top": 65,
+   "w110": 139
+  },
+  "bulgaria_10": {
+   "hair_top": 10950,
+   "rough": 0.3,
+   "side_low": 7590,
+   "skin_top": 0.094,
+   "top": 45,
+   "w110": 164
+  },
+  "bulgaria_11": {
+   "hair_top": 9600,
+   "rough": 0.4,
+   "side_low": 10140,
+   "skin_top": 0.036,
+   "top": 50,
+   "w110": 149
+  },
+  "bulgaria_12": {
+   "hair_top": 9925,
+   "rough": 0.3,
+   "side_low": 7115,
+   "skin_top": 0.144,
+   "top": 55,
+   "w110": 149
+  },
+  "bulgaria_13": {
+   "hair_top": 11400,
+   "rough": 0.2,
+   "side_low": 8040,
+   "skin_top": 0.009,
+   "top": 50,
+   "w110": 154
+  },
+  "bulgaria_14": {
+   "hair_top": 6800,
+   "rough": 0.3,
+   "side_low": 7590,
+   "skin_top": 0.169,
+   "top": 65,
+   "w110": 149
+  },
+  "bulgaria_15": {
+   "hair_top": 8700,
+   "rough": 0.3,
+   "side_low": 7340,
+   "skin_top": 0.175,
+   "top": 55,
+   "w110": 154
+  },
+  "bulgaria_16": {
+   "hair_top": 16675,
+   "rough": 0.2,
+   "side_low": 9540,
+   "skin_top": 0.039,
+   "top": 40,
+   "w110": 204
+  },
+  "bulgaria_17": {
+   "hair_top": 9950,
+   "rough": 0.3,
+   "side_low": 10590,
+   "skin_top": 0.075,
+   "top": 55,
+   "w110": 159
+  },
+  "bulgaria_18": {
+   "hair_top": 14575,
+   "rough": 0.3,
+   "side_low": 8115,
+   "skin_top": 0.021,
+   "top": 45,
+   "w110": 179
+  },
+  "bulgaria_19": {
+   "hair_top": 9950,
+   "rough": 0.2,
+   "side_low": 9265,
+   "skin_top": 0.065,
+   "top": 60,
+   "w110": 159
+  },
+  "bulgaria_2": {
+   "hair_top": 15450,
+   "rough": 0.4,
+   "side_low": 12740,
+   "skin_top": 0.004,
+   "top": 40,
+   "w110": 184
+  },
+  "bulgaria_20": {
+   "hair_top": 13450,
+   "rough": 0.2,
+   "side_low": 10915,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 174
+  },
+  "bulgaria_21": {
+   "hair_top": 6975,
+   "rough": 0.3,
+   "side_low": 7440,
+   "skin_top": 0.128,
+   "top": 65,
+   "w110": 144
+  },
+  "bulgaria_22": {
+   "hair_top": 12825,
+   "rough": 0.66,
+   "side_low": 8265,
+   "skin_top": 0.057,
+   "top": 30,
+   "w110": 164
+  },
+  "bulgaria_3": {
+   "hair_top": 12425,
+   "rough": 0.25,
+   "side_low": 7565,
+   "skin_top": 0.06,
+   "top": 50,
+   "w110": 174
+  },
+  "bulgaria_4": {
+   "hair_top": 11300,
+   "rough": 0.15,
+   "side_low": 8415,
+   "skin_top": 0.077,
+   "top": 50,
+   "w110": 159
+  },
+  "bulgaria_5": {
+   "hair_top": 13100,
+   "rough": 0.15,
+   "side_low": 9065,
+   "skin_top": 0.059,
+   "top": 45,
+   "w110": 169
+  },
+  "bulgaria_6": {
+   "hair_top": 13225,
+   "rough": 0.35,
+   "side_low": 7765,
+   "skin_top": 0.196,
+   "top": 40,
+   "w110": 194
+  },
+  "bulgaria_7": {
+   "hair_top": 12375,
+   "rough": 0.3,
+   "side_low": 8315,
+   "skin_top": 0.298,
+   "top": 40,
+   "w110": 194
+  },
+  "bulgaria_8": {
+   "hair_top": 10900,
+   "rough": 0.25,
+   "side_low": 7665,
+   "skin_top": 0.033,
+   "top": 50,
+   "w110": 159
+  },
+  "bulgaria_9": {
+   "hair_top": 12275,
+   "rough": 0.35,
+   "side_low": 7490,
+   "skin_top": 0.131,
+   "top": 45,
+   "w110": 174
+  },
+  "cameroon_1": {
+   "hair_top": 6525,
+   "rough": 0.2,
+   "side_low": 8040,
+   "skin_top": 0.163,
+   "top": 75,
+   "w110": 134
+  },
+  "cameroon_10": {
+   "hair_top": 6125,
+   "rough": 0.4,
+   "side_low": 8450,
+   "skin_top": 0.206,
+   "top": 65,
+   "w110": 139
+  },
+  "cameroon_11": {
+   "hair_top": 7475,
+   "rough": 0.35,
+   "side_low": 6900,
+   "skin_top": 0.247,
+   "top": 60,
+   "w110": 139
+  },
+  "cameroon_12": {
+   "hair_top": 4925,
+   "rough": 0.3,
+   "side_low": 7840,
+   "skin_top": 0.294,
+   "top": 75,
+   "w110": 129
+  },
+  "cameroon_13": {
+   "hair_top": 11775,
+   "rough": 0.45,
+   "side_low": 8300,
+   "skin_top": 0.062,
+   "top": 45,
+   "w110": 179
+  },
+  "cameroon_14": {
+   "hair_top": 8375,
+   "rough": 0.35,
+   "side_low": 8290,
+   "skin_top": 0.181,
+   "top": 55,
+   "w110": 144
+  },
+  "cameroon_15": {
+   "hair_top": 11100,
+   "rough": 0.3,
+   "side_low": 7395,
+   "skin_top": 0.127,
+   "top": 45,
+   "w110": 159
+  },
+  "cameroon_16": {
+   "hair_top": 16375,
+   "rough": 0.2,
+   "side_low": 7020,
+   "skin_top": 0.0,
+   "top": 40,
+   "w110": 209
+  },
+  "cameroon_17": {
+   "hair_top": 7600,
+   "rough": 0.35,
+   "side_low": 7195,
+   "skin_top": 0.177,
+   "top": 60,
+   "w110": 139
+  },
+  "cameroon_18": {
+   "hair_top": 5225,
+   "rough": 0.45,
+   "side_low": 7415,
+   "skin_top": 0.384,
+   "top": 60,
+   "w110": 139
+  },
+  "cameroon_19": {
+   "hair_top": 8975,
+   "rough": 0.3,
+   "side_low": 7045,
+   "skin_top": 0.133,
+   "top": 55,
+   "w110": 149
+  },
+  "cameroon_2": {
+   "hair_top": 6775,
+   "rough": 0.45,
+   "side_low": 7650,
+   "skin_top": 0.225,
+   "top": 60,
+   "w110": 139
+  },
+  "cameroon_20": {
+   "hair_top": 7550,
+   "rough": 0.51,
+   "side_low": 8995,
+   "skin_top": 0.237,
+   "top": 60,
+   "w110": 149
+  },
+  "cameroon_21": {
+   "hair_top": 6225,
+   "rough": 0.3,
+   "side_low": 7065,
+   "skin_top": 0.158,
+   "top": 70,
+   "w110": 139
+  },
+  "cameroon_22": {
+   "hair_top": 6975,
+   "rough": 0.3,
+   "side_low": 8715,
+   "skin_top": 0.254,
+   "top": 60,
+   "w110": 139
+  },
+  "cameroon_3": {
+   "hair_top": 6100,
+   "rough": 0.3,
+   "side_low": 5870,
+   "skin_top": 0.295,
+   "top": 70,
+   "w110": 134
+  },
+  "cameroon_4": {
+   "hair_top": 7675,
+   "rough": 0.3,
+   "side_low": 7550,
+   "skin_top": 0.137,
+   "top": 65,
+   "w110": 144
+  },
+  "cameroon_5": {
+   "hair_top": 5225,
+   "rough": 0.4,
+   "side_low": 7820,
+   "skin_top": 0.426,
+   "top": 70,
+   "w110": 134
+  },
+  "cameroon_6": {
+   "hair_top": 16200,
+   "rough": 0.45,
+   "side_low": 7435,
+   "skin_top": 0.081,
+   "top": 35,
+   "w110": 209
+  },
+  "cameroon_7": {
+   "hair_top": 6300,
+   "rough": 0.4,
+   "side_low": 7280,
+   "skin_top": 0.218,
+   "top": 60,
+   "w110": 139
+  },
+  "cameroon_8": {
+   "hair_top": 4850,
+   "rough": 0.4,
+   "side_low": 7150,
+   "skin_top": 0.331,
+   "top": 75,
+   "w110": 129
+  },
+  "cameroon_9": {
+   "hair_top": 8500,
+   "rough": 0.3,
+   "side_low": 10065,
+   "skin_top": 0.263,
+   "top": 55,
+   "w110": 149
+  },
+  "chile_1": {
+   "hair_top": 7725,
+   "rough": 0.4,
+   "side_low": 8090,
+   "skin_top": 0.163,
+   "top": 60,
+   "w110": 149
+  },
+  "chile_10": {
+   "hair_top": 11750,
+   "rough": 0.4,
+   "side_low": 9565,
+   "skin_top": 0.074,
+   "top": 50,
+   "w110": 164
+  },
+  "chile_11": {
+   "hair_top": 12500,
+   "rough": 0.3,
+   "side_low": 12215,
+   "skin_top": 0.042,
+   "top": 50,
+   "w110": 169
+  },
+  "chile_12": {
+   "hair_top": 8425,
+   "rough": 0.4,
+   "side_low": 7415,
+   "skin_top": 0.006,
+   "top": 60,
+   "w110": 139
+  },
+  "chile_13": {
+   "hair_top": 6925,
+   "rough": 0.3,
+   "side_low": 7190,
+   "skin_top": 0.309,
+   "top": 60,
+   "w110": 149
+  },
+  "chile_14": {
+   "hair_top": 7950,
+   "rough": 0.35,
+   "side_low": 6665,
+   "skin_top": 0.056,
+   "top": 65,
+   "w110": 144
+  },
+  "chile_15": {
+   "hair_top": 10325,
+   "rough": 0.3,
+   "side_low": 6310,
+   "skin_top": 0.0,
+   "top": 55,
+   "w110": 154
+  },
+  "chile_16": {
+   "hair_top": 11600,
+   "rough": 0.51,
+   "side_low": 8615,
+   "skin_top": 0.048,
+   "top": 50,
+   "w110": 159
+  },
+  "chile_17": {
+   "hair_top": 7775,
+   "rough": 0.3,
+   "side_low": 7715,
+   "skin_top": 0.055,
+   "top": 65,
+   "w110": 139
+  },
+  "chile_18": {
+   "hair_top": 10750,
+   "rough": 0.3,
+   "side_low": 6915,
+   "skin_top": 0.01,
+   "top": 55,
+   "w110": 159
+  },
+  "chile_19": {
+   "hair_top": 10850,
+   "rough": 0.3,
+   "side_low": 7320,
+   "skin_top": 0.032,
+   "top": 50,
+   "w110": 154
+  },
+  "chile_2": {
+   "hair_top": 10550,
+   "rough": 0.3,
+   "side_low": 7640,
+   "skin_top": 0.133,
+   "top": 50,
+   "w110": 159
+  },
+  "chile_20": {
+   "hair_top": 10575,
+   "rough": 0.4,
+   "side_low": 8340,
+   "skin_top": 0.056,
+   "top": 50,
+   "w110": 159
+  },
+  "chile_21": {
+   "hair_top": 9200,
+   "rough": 0.3,
+   "side_low": 7865,
+   "skin_top": 0.047,
+   "top": 65,
+   "w110": 149
+  },
+  "chile_22": {
+   "hair_top": 11175,
+   "rough": 0.25,
+   "side_low": 8265,
+   "skin_top": 0.081,
+   "top": 50,
+   "w110": 159
+  },
+  "chile_3": {
+   "hair_top": 5900,
+   "rough": 0.4,
+   "side_low": 7715,
+   "skin_top": 0.168,
+   "top": 70,
+   "w110": 129
+  },
+  "chile_4": {
+   "hair_top": 8275,
+   "rough": 0.3,
+   "side_low": 7290,
+   "skin_top": 0.048,
+   "top": 65,
+   "w110": 139
+  },
+  "chile_5": {
+   "hair_top": 8150,
+   "rough": 0.35,
+   "side_low": 7450,
+   "skin_top": 0.061,
+   "top": 65,
+   "w110": 139
+  },
+  "chile_6": {
+   "hair_top": 14025,
+   "rough": 0.4,
+   "side_low": 8490,
+   "skin_top": 0.018,
+   "top": 50,
+   "w110": 189
+  },
+  "chile_7": {
+   "hair_top": 16625,
+   "rough": 0.35,
+   "side_low": 8440,
+   "skin_top": 0.004,
+   "top": 40,
+   "w110": 204
+  },
+  "chile_8": {
+   "hair_top": 14100,
+   "rough": 0.3,
+   "side_low": 8340,
+   "skin_top": 0.009,
+   "top": 45,
+   "w110": 184
+  },
+  "chile_9": {
+   "hair_top": 11375,
+   "rough": 0.3,
+   "side_low": 7475,
+   "skin_top": 0.015,
+   "top": 55,
+   "w110": 164
+  },
+  "colombia_1": {
+   "hair_top": 14650,
+   "rough": 0.4,
+   "side_low": 11490,
+   "skin_top": 0.0,
+   "top": 45,
+   "w110": 189
+  },
+  "colombia_10": {
+   "hair_top": 11450,
+   "rough": 0.35,
+   "side_low": 7985,
+   "skin_top": 0.08,
+   "top": 55,
+   "w110": 164
+  },
+  "colombia_11": {
+   "hair_top": 19500,
+   "rough": 0.35,
+   "side_low": 13640,
+   "skin_top": 0.0,
+   "top": 40,
+   "w110": 219
+  },
+  "colombia_12": {
+   "hair_top": 5775,
+   "rough": 0.51,
+   "side_low": 7965,
+   "skin_top": 0.219,
+   "top": 70,
+   "w110": 129
+  },
+  "colombia_13": {
+   "hair_top": 8150,
+   "rough": 0.4,
+   "side_low": 6740,
+   "skin_top": 0.13,
+   "top": 60,
+   "w110": 139
+  },
+  "colombia_14": {
+   "hair_top": 10175,
+   "rough": 0.3,
+   "side_low": 7665,
+   "skin_top": 0.138,
+   "top": 50,
+   "w110": 139
+  },
+  "colombia_15": {
+   "hair_top": 9000,
+   "rough": 0.25,
+   "side_low": 7765,
+   "skin_top": 0.077,
+   "top": 55,
+   "w110": 144
+  },
+  "colombia_16": {
+   "hair_top": 7650,
+   "rough": 0.4,
+   "side_low": 6390,
+   "skin_top": 0.14,
+   "top": 65,
+   "w110": 139
+  },
+  "colombia_17": {
+   "hair_top": 8700,
+   "rough": 0.4,
+   "side_low": 7015,
+   "skin_top": 0.127,
+   "top": 55,
+   "w110": 139
+  },
+  "colombia_18": {
+   "hair_top": 10225,
+   "rough": 0.25,
+   "side_low": 8290,
+   "skin_top": 0.187,
+   "top": 40,
+   "w110": 149
+  },
+  "colombia_19": {
+   "hair_top": 12750,
+   "rough": 0.1,
+   "side_low": 14390,
+   "skin_top": 0.101,
+   "top": 55,
+   "w110": 184
+  },
+  "colombia_2": {
+   "hair_top": 12000,
+   "rough": 0.35,
+   "side_low": 14090,
+   "skin_top": 0.097,
+   "top": 50,
+   "w110": 174
+  },
+  "colombia_20": {
+   "hair_top": 9800,
+   "rough": 0.4,
+   "side_low": 8065,
+   "skin_top": 0.105,
+   "top": 50,
+   "w110": 159
+  },
+  "colombia_21": {
+   "hair_top": 7500,
+   "rough": 0.4,
+   "side_low": 6965,
+   "skin_top": 0.177,
+   "top": 60,
+   "w110": 139
+  },
+  "colombia_22": {
+   "hair_top": 8950,
+   "rough": 0.25,
+   "side_low": 9115,
+   "skin_top": 0.152,
+   "top": 55,
+   "w110": 154
+  },
+  "colombia_3": {
+   "hair_top": 9250,
+   "rough": 0.25,
+   "side_low": 7495,
+   "skin_top": 0.055,
+   "top": 60,
+   "w110": 144
+  },
+  "colombia_4": {
+   "hair_top": 5700,
+   "rough": 0.4,
+   "side_low": 7790,
+   "skin_top": 0.209,
+   "top": 70,
+   "w110": 129
+  },
+  "colombia_5": {
+   "hair_top": 7200,
+   "rough": 0.3,
+   "side_low": 7240,
+   "skin_top": 0.173,
+   "top": 65,
+   "w110": 134
+  },
+  "colombia_6": {
+   "hair_top": 6050,
+   "rough": 0.3,
+   "side_low": 8290,
+   "skin_top": 0.393,
+   "top": 65,
+   "w110": 139
+  },
+  "colombia_7": {
+   "hair_top": 13200,
+   "rough": 0.35,
+   "side_low": 7690,
+   "skin_top": 0.093,
+   "top": 40,
+   "w110": 174
+  },
+  "colombia_8": {
+   "hair_top": 20700,
+   "rough": 0.45,
+   "side_low": 14240,
+   "skin_top": 0.32,
+   "top": 20,
+   "w110": 279
+  },
+  "colombia_9": {
+   "hair_top": 10675,
+   "rough": 0.2,
+   "side_low": 6790,
+   "skin_top": 0.131,
+   "top": 45,
+   "w110": 149
+  },
+  "croatia_1": {
+   "hair_top": 11050,
+   "rough": 0.2,
+   "side_low": 7800,
+   "skin_top": 0.1,
+   "top": 50,
+   "w110": 164
+  },
+  "croatia_10": {
+   "hair_top": 13125,
+   "rough": 0.2,
+   "side_low": 8240,
+   "skin_top": 0.014,
+   "top": 50,
+   "w110": 174
+  },
+  "croatia_11": {
+   "hair_top": 9200,
+   "rough": 0.4,
+   "side_low": 7315,
+   "skin_top": 0.068,
+   "top": 55,
+   "w110": 144
+  },
+  "croatia_12": {
+   "hair_top": 7625,
+   "rough": 0.2,
+   "side_low": 7740,
+   "skin_top": 0.099,
+   "top": 65,
+   "w110": 139
+  },
+  "croatia_13": {
+   "hair_top": 10275,
+   "rough": 0.51,
+   "side_low": 7365,
+   "skin_top": 0.049,
+   "top": 50,
+   "w110": 159
+  },
+  "croatia_14": {
+   "hair_top": 6425,
+   "rough": 0.35,
+   "side_low": 6700,
+   "skin_top": 0.343,
+   "top": 65,
+   "w110": 139
+  },
+  "croatia_15": {
+   "hair_top": 11450,
+   "rough": 0.15,
+   "side_low": 6815,
+   "skin_top": 0.059,
+   "top": 50,
+   "w110": 164
+  },
+  "croatia_16": {
+   "hair_top": 14075,
+   "rough": 0.25,
+   "side_low": 7065,
+   "skin_top": 0.021,
+   "top": 45,
+   "w110": 174
+  },
+  "croatia_17": {
+   "hair_top": 11150,
+   "rough": 0.2,
+   "side_low": 7765,
+   "skin_top": 0.06,
+   "top": 50,
+   "w110": 159
+  },
+  "croatia_18": {
+   "hair_top": 10725,
+   "rough": 0.3,
+   "side_low": 6945,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 149
+  },
+  "croatia_19": {
+   "hair_top": 14125,
+   "rough": 0.45,
+   "side_low": 9490,
+   "skin_top": 0.025,
+   "top": 40,
+   "w110": 174
+  },
+  "croatia_2": {
+   "hair_top": 8675,
+   "rough": 0.25,
+   "side_low": 7640,
+   "skin_top": 0.022,
+   "top": 60,
+   "w110": 149
+  },
+  "croatia_20": {
+   "hair_top": 9975,
+   "rough": 0.3,
+   "side_low": 7065,
+   "skin_top": 0.141,
+   "top": 50,
+   "w110": 154
+  },
+  "croatia_21": {
+   "hair_top": 8925,
+   "rough": 0.2,
+   "side_low": 7490,
+   "skin_top": 0.127,
+   "top": 60,
+   "w110": 154
+  },
+  "croatia_22": {
+   "hair_top": 7800,
+   "rough": 0.35,
+   "side_low": 7715,
+   "skin_top": 0.301,
+   "top": 55,
+   "w110": 149
+  },
+  "croatia_3": {
+   "hair_top": 11050,
+   "rough": 0.4,
+   "side_low": 7325,
+   "skin_top": 0.072,
+   "top": 45,
+   "w110": 164
+  },
+  "croatia_4": {
+   "hair_top": 7075,
+   "rough": 0.2,
+   "side_low": 7490,
+   "skin_top": 0.284,
+   "top": 65,
+   "w110": 139
+  },
+  "croatia_5": {
+   "hair_top": 13100,
+   "rough": 0.2,
+   "side_low": 7515,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 174
+  },
+  "croatia_6": {
+   "hair_top": 15075,
+   "rough": 0.3,
+   "side_low": 9115,
+   "skin_top": 0.049,
+   "top": 40,
+   "w110": 189
+  },
+  "croatia_7": {
+   "hair_top": 14600,
+   "rough": 0.2,
+   "side_low": 7765,
+   "skin_top": 0.013,
+   "top": 45,
+   "w110": 174
+  },
+  "croatia_8": {
+   "hair_top": 13425,
+   "rough": 0.2,
+   "side_low": 7690,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 174
+  },
+  "croatia_9": {
+   "hair_top": 12375,
+   "rough": 0.3,
+   "side_low": 7795,
+   "skin_top": 0.077,
+   "top": 45,
+   "w110": 174
+  },
+  "denmark_1": {
+   "hair_top": 10325,
+   "rough": 0.3,
+   "side_low": 8040,
+   "skin_top": 0.118,
+   "top": 50,
+   "w110": 164
+  },
+  "denmark_10": {
+   "hair_top": 12225,
+   "rough": 0.3,
+   "side_low": 6495,
+   "skin_top": 0.075,
+   "top": 45,
+   "w110": 174
+  },
+  "denmark_11": {
+   "hair_top": 13000,
+   "rough": 0.1,
+   "side_low": 8250,
+   "skin_top": 0.053,
+   "top": 55,
+   "w110": 179
+  },
+  "denmark_12": {
+   "hair_top": 10225,
+   "rough": 0.45,
+   "side_low": 7725,
+   "skin_top": 0.053,
+   "top": 55,
+   "w110": 159
+  },
+  "denmark_13": {
+   "hair_top": 8000,
+   "rough": 0.35,
+   "side_low": 7865,
+   "skin_top": 0.144,
+   "top": 60,
+   "w110": 149
+  },
+  "denmark_14": {
+   "hair_top": 6300,
+   "rough": 0.4,
+   "side_low": 7060,
+   "skin_top": 0.326,
+   "top": 60,
+   "w110": 144
+  },
+  "denmark_15": {
+   "hair_top": 7900,
+   "rough": 0.3,
+   "side_low": 6715,
+   "skin_top": 0.06,
+   "top": 65,
+   "w110": 139
+  },
+  "denmark_16": {
+   "hair_top": 2825,
+   "rough": 0.4,
+   "side_low": 8195,
+   "skin_top": 0.831,
+   "top": 70,
+   "w110": 129
+  },
+  "denmark_17": {
+   "hair_top": 9975,
+   "rough": 0.3,
+   "side_low": 7575,
+   "skin_top": 0.254,
+   "top": 40,
+   "w110": 169
+  },
+  "denmark_18": {
+   "hair_top": 16350,
+   "rough": 0.3,
+   "side_low": 7700,
+   "skin_top": 0.012,
+   "top": 40,
+   "w110": 194
+  },
+  "denmark_19": {
+   "hair_top": 7600,
+   "rough": 0.25,
+   "side_low": 7240,
+   "skin_top": 0.176,
+   "top": 65,
+   "w110": 144
+  },
+  "denmark_2": {
+   "hair_top": 8450,
+   "rough": 0.2,
+   "side_low": 7615,
+   "skin_top": 0.134,
+   "top": 65,
+   "w110": 144
+  },
+  "denmark_20": {
+   "hair_top": 9575,
+   "rough": 0.2,
+   "side_low": 7340,
+   "skin_top": 0.346,
+   "top": 45,
+   "w110": 169
+  },
+  "denmark_21": {
+   "hair_top": 6600,
+   "rough": 0.35,
+   "side_low": 7500,
+   "skin_top": 0.105,
+   "top": 65,
+   "w110": 139
+  },
+  "denmark_22": {
+   "hair_top": 9150,
+   "rough": 0.3,
+   "side_low": 8015,
+   "skin_top": 0.184,
+   "top": 50,
+   "w110": 154
+  },
+  "denmark_3": {
+   "hair_top": 11225,
+   "rough": 0.35,
+   "side_low": 7665,
+   "skin_top": 0.01,
+   "top": 55,
+   "w110": 159
+  },
+  "denmark_4": {
+   "hair_top": 9525,
+   "rough": 0.2,
+   "side_low": 7190,
+   "skin_top": 0.127,
+   "top": 55,
+   "w110": 159
+  },
+  "denmark_5": {
+   "hair_top": 9750,
+   "rough": 0.4,
+   "side_low": 8220,
+   "skin_top": 0.182,
+   "top": 45,
+   "w110": 154
+  },
+  "denmark_6": {
+   "hair_top": 15200,
+   "rough": 0.51,
+   "side_low": 8690,
+   "skin_top": 0.004,
+   "top": 40,
+   "w110": 174
+  },
+  "denmark_7": {
+   "hair_top": 10625,
+   "rough": 0.3,
+   "side_low": 7415,
+   "skin_top": 0.175,
+   "top": 45,
+   "w110": 164
+  },
+  "denmark_8": {
+   "hair_top": 12550,
+   "rough": 0.3,
+   "side_low": 6815,
+   "skin_top": 0.009,
+   "top": 45,
+   "w110": 174
+  },
+  "denmark_9": {
+   "hair_top": 12550,
+   "rough": 0.3,
+   "side_low": 8065,
+   "skin_top": 0.092,
+   "top": 50,
+   "w110": 174
+  },
+  "england_1": {
+   "hair_top": 8725,
+   "rough": 0.3,
+   "side_low": 10290,
+   "skin_top": 0.223,
+   "top": 55,
+   "w110": 149
+  },
+  "england_10": {
+   "hair_top": 9125,
+   "rough": 0.25,
+   "side_low": 7940,
+   "skin_top": 0.174,
+   "top": 50,
+   "w110": 159
+  },
+  "england_11": {
+   "hair_top": 12300,
+   "rough": 0.3,
+   "side_low": 9215,
+   "skin_top": 0.15,
+   "top": 35,
+   "w110": 169
+  },
+  "england_12": {
+   "hair_top": 7350,
+   "rough": 0.3,
+   "side_low": 8140,
+   "skin_top": 0.137,
+   "top": 65,
+   "w110": 139
+  },
+  "england_13": {
+   "hair_top": 13350,
+   "rough": 0.3,
+   "side_low": 7540,
+   "skin_top": 0.013,
+   "top": 45,
+   "w110": 169
+  },
+  "england_14": {
+   "hair_top": 17000,
+   "rough": 0.3,
+   "side_low": 10415,
+   "skin_top": 0.16,
+   "top": 35,
+   "w110": 209
+  },
+  "england_15": {
+   "hair_top": 14200,
+   "rough": 0.4,
+   "side_low": 7300,
+   "skin_top": 0.017,
+   "top": 40,
+   "w110": 174
+  },
+  "england_16": {
+   "hair_top": 8200,
+   "rough": 0.3,
+   "side_low": 7990,
+   "skin_top": 0.24,
+   "top": 55,
+   "w110": 154
+  },
+  "england_17": {
+   "hair_top": 8825,
+   "rough": 0.35,
+   "side_low": 7475,
+   "skin_top": 0.184,
+   "top": 60,
+   "w110": 154
+  },
+  "england_18": {
+   "hair_top": 10075,
+   "rough": 0.35,
+   "side_low": 7200,
+   "skin_top": 0.184,
+   "top": 50,
+   "w110": 159
+  },
+  "england_19": {
+   "hair_top": 12825,
+   "rough": 0.2,
+   "side_low": 8740,
+   "skin_top": 0.147,
+   "top": 40,
+   "w110": 174
+  },
+  "england_2": {
+   "hair_top": 11950,
+   "rough": 0.4,
+   "side_low": 7440,
+   "skin_top": 0.052,
+   "top": 45,
+   "w110": 164
+  },
+  "england_20": {
+   "hair_top": 4700,
+   "rough": 0.4,
+   "side_low": 6480,
+   "skin_top": 0.311,
+   "top": 75,
+   "w110": 119
+  },
+  "england_21": {
+   "hair_top": 3700,
+   "rough": 0.3,
+   "side_low": 6855,
+   "skin_top": 0.48,
+   "top": 80,
+   "w110": 119
+  },
+  "england_22": {
+   "hair_top": 9400,
+   "rough": 0.25,
+   "side_low": 8740,
+   "skin_top": 0.086,
+   "top": 60,
+   "w110": 154
+  },
+  "england_3": {
+   "hair_top": 3850,
+   "rough": 0.35,
+   "side_low": 6675,
+   "skin_top": 0.169,
+   "top": 90,
+   "w110": 99
+  },
+  "england_4": {
+   "hair_top": 8450,
+   "rough": 0.25,
+   "side_low": 7215,
+   "skin_top": 0.291,
+   "top": 55,
+   "w110": 154
+  },
+  "england_5": {
+   "hair_top": 10000,
+   "rough": 0.2,
+   "side_low": 7340,
+   "skin_top": 0.168,
+   "top": 55,
+   "w110": 169
+  },
+  "england_6": {
+   "hair_top": 9000,
+   "rough": 0.45,
+   "side_low": 7940,
+   "skin_top": 0.195,
+   "top": 55,
+   "w110": 149
+  },
+  "england_7": {
+   "hair_top": 11175,
+   "rough": 0.3,
+   "side_low": 8250,
+   "skin_top": 0.172,
+   "top": 40,
+   "w110": 179
+  },
+  "england_8": {
+   "hair_top": 9900,
+   "rough": 0.3,
+   "side_low": 7940,
+   "skin_top": 0.04,
+   "top": 55,
+   "w110": 159
+  },
+  "england_9": {
+   "hair_top": 5100,
+   "rough": 0.4,
+   "side_low": 7515,
+   "skin_top": 0.262,
+   "top": 75,
+   "w110": 119
+  },
+  "france_1": {
+   "hair_top": 4575,
+   "rough": 0.3,
+   "side_low": 7805,
+   "skin_top": 0.78,
+   "top": 60,
+   "w110": 149
+  },
+  "france_10": {
+   "hair_top": 6725,
+   "rough": 0.3,
+   "side_low": 7265,
+   "skin_top": 0.244,
+   "top": 65,
+   "w110": 139
+  },
+  "france_11": {
+   "hair_top": 11875,
+   "rough": 0.45,
+   "side_low": 8390,
+   "skin_top": 0.075,
+   "top": 50,
+   "w110": 169
+  },
+  "france_12": {
+   "hair_top": 5950,
+   "rough": 0.3,
+   "side_low": 6165,
+   "skin_top": 0.248,
+   "top": 70,
+   "w110": 139
+  },
+  "france_13": {
+   "hair_top": 12600,
+   "rough": 0.35,
+   "side_low": 8415,
+   "skin_top": 0.051,
+   "top": 50,
+   "w110": 169
+  },
+  "france_14": {
+   "hair_top": 10075,
+   "rough": 0.25,
+   "side_low": 7290,
+   "skin_top": 0.069,
+   "top": 55,
+   "w110": 154
+  },
+  "france_15": {
+   "hair_top": 10225,
+   "rough": 0.25,
+   "side_low": 11890,
+   "skin_top": 0.245,
+   "top": 50,
+   "w110": 169
+  },
+  "france_16": {
+   "hair_top": 6075,
+   "rough": 0.4,
+   "side_low": 6130,
+   "skin_top": 0.286,
+   "top": 65,
+   "w110": 139
+  },
+  "france_17": {
+   "hair_top": 13475,
+   "rough": 0.3,
+   "side_low": 7870,
+   "skin_top": 0.061,
+   "top": 45,
+   "w110": 169
+  },
+  "france_18": {
+   "hair_top": 9625,
+   "rough": 0.3,
+   "side_low": 7540,
+   "skin_top": 0.102,
+   "top": 55,
+   "w110": 149
+  },
+  "france_19": {
+   "hair_top": 6350,
+   "rough": 0.4,
+   "side_low": 7390,
+   "skin_top": 0.196,
+   "top": 65,
+   "w110": 134
+  },
+  "france_2": {
+   "hair_top": 10475,
+   "rough": 0.2,
+   "side_low": 7715,
+   "skin_top": 0.096,
+   "top": 50,
+   "w110": 154
+  },
+  "france_20": {
+   "hair_top": 14350,
+   "rough": 0.3,
+   "side_low": 9085,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 184
+  },
+  "france_21": {
+   "hair_top": 9075,
+   "rough": 0.25,
+   "side_low": 7390,
+   "skin_top": 0.159,
+   "top": 55,
+   "w110": 149
+  },
+  "france_22": {
+   "hair_top": 10050,
+   "rough": 0.3,
+   "side_low": 8125,
+   "skin_top": 0.064,
+   "top": 50,
+   "w110": 159
+  },
+  "france_3": {
+   "hair_top": 5550,
+   "rough": 0.35,
+   "side_low": 7540,
+   "skin_top": 0.316,
+   "top": 70,
+   "w110": 129
+  },
+  "france_4": {
+   "hair_top": 10400,
+   "rough": 0.25,
+   "side_low": 8065,
+   "skin_top": 0.056,
+   "top": 50,
+   "w110": 159
+  },
+  "france_5": {
+   "hair_top": 6125,
+   "rough": 0.3,
+   "side_low": 7565,
+   "skin_top": 0.276,
+   "top": 70,
+   "w110": 134
+  },
+  "france_6": {
+   "hair_top": 5050,
+   "rough": 0.25,
+   "side_low": 6815,
+   "skin_top": 0.468,
+   "top": 65,
+   "w110": 139
+  },
+  "france_7": {
+   "hair_top": 14975,
+   "rough": 0.2,
+   "side_low": 14465,
+   "skin_top": 0.083,
+   "top": 50,
+   "w110": 199
+  },
+  "france_8": {
+   "hair_top": 8025,
+   "rough": 0.15,
+   "side_low": 7540,
+   "skin_top": 0.081,
+   "top": 65,
+   "w110": 144
+  },
+  "france_9": {
+   "hair_top": 8825,
+   "rough": 0.3,
+   "side_low": 7115,
+   "skin_top": 0.107,
+   "top": 60,
+   "w110": 149
+  },
+  "germany_1": {
+   "hair_top": 8975,
+   "rough": 0.25,
+   "side_low": 7890,
+   "skin_top": 0.153,
+   "top": 55,
+   "w110": 149
+  },
+  "germany_10": {
+   "hair_top": 12275,
+   "rough": 0.4,
+   "side_low": 9295,
+   "skin_top": 0.019,
+   "top": 50,
+   "w110": 164
+  },
+  "germany_11": {
+   "hair_top": 12475,
+   "rough": 0.15,
+   "side_low": 7520,
+   "skin_top": 0.104,
+   "top": 45,
+   "w110": 169
+  },
+  "germany_12": {
+   "hair_top": 5725,
+   "rough": 0.4,
+   "side_low": 8640,
+   "skin_top": 0.308,
+   "top": 65,
+   "w110": 139
+  },
+  "germany_13": {
+   "hair_top": 11650,
+   "rough": 0.35,
+   "side_low": 7950,
+   "skin_top": 0.088,
+   "top": 50,
+   "w110": 169
+  },
+  "germany_14": {
+   "hair_top": 8600,
+   "rough": 0.4,
+   "side_low": 7945,
+   "skin_top": 0.242,
+   "top": 50,
+   "w110": 154
+  },
+  "germany_15": {
+   "hair_top": 11550,
+   "rough": 0.3,
+   "side_low": 7595,
+   "skin_top": 0.183,
+   "top": 40,
+   "w110": 174
+  },
+  "germany_16": {
+   "hair_top": 14425,
+   "rough": 0.3,
+   "side_low": 8370,
+   "skin_top": 0.084,
+   "top": 35,
+   "w110": 179
+  },
+  "germany_17": {
+   "hair_top": 15300,
+   "rough": 0.51,
+   "side_low": 9275,
+   "skin_top": 0.004,
+   "top": 40,
+   "w110": 174
+  },
+  "germany_18": {
+   "hair_top": 11050,
+   "rough": 0.2,
+   "side_low": 7820,
+   "skin_top": 0.226,
+   "top": 45,
+   "w110": 164
+  },
+  "germany_19": {
+   "hair_top": 12250,
+   "rough": 0.25,
+   "side_low": 8765,
+   "skin_top": 0.224,
+   "top": 35,
+   "w110": 169
+  },
+  "germany_2": {
+   "hair_top": 10200,
+   "rough": 0.51,
+   "side_low": 7980,
+   "skin_top": 0.449,
+   "top": 30,
+   "w110": 159
+  },
+  "germany_20": {
+   "hair_top": 10075,
+   "rough": 0.45,
+   "side_low": 8670,
+   "skin_top": 0.258,
+   "top": 50,
+   "w110": 164
+  },
+  "germany_21": {
+   "hair_top": 10550,
+   "rough": 0.25,
+   "side_low": 7970,
+   "skin_top": 0.137,
+   "top": 50,
+   "w110": 159
+  },
+  "germany_22": {
+   "hair_top": 7725,
+   "rough": 0.35,
+   "side_low": 8365,
+   "skin_top": 0.391,
+   "top": 50,
+   "w110": 159
+  },
+  "germany_3": {
+   "hair_top": 12025,
+   "rough": 0.45,
+   "side_low": 7495,
+   "skin_top": 0.071,
+   "top": 50,
+   "w110": 164
+  },
+  "germany_4": {
+   "hair_top": 10325,
+   "rough": 0.51,
+   "side_low": 8290,
+   "skin_top": 0.209,
+   "top": 40,
+   "w110": 159
+  },
+  "germany_5": {
+   "hair_top": 6650,
+   "rough": 0.45,
+   "side_low": 7645,
+   "skin_top": 0.446,
+   "top": 50,
+   "w110": 149
+  },
+  "germany_6": {
+   "hair_top": 10450,
+   "rough": 0.81,
+   "side_low": 7795,
+   "skin_top": 0.35,
+   "top": 30,
+   "w110": 164
+  },
+  "germany_7": {
+   "hair_top": 7050,
+   "rough": 0.3,
+   "side_low": 8195,
+   "skin_top": 0.238,
+   "top": 60,
+   "w110": 149
+  },
+  "germany_8": {
+   "hair_top": 11200,
+   "rough": 0.35,
+   "side_low": 7950,
+   "skin_top": 0.125,
+   "top": 45,
+   "w110": 169
+  },
+  "germany_9": {
+   "hair_top": 12975,
+   "rough": 0.4,
+   "side_low": 7630,
+   "skin_top": 0.047,
+   "top": 45,
+   "w110": 174
+  },
+  "iran_1": {
+   "hair_top": 10350,
+   "rough": 0.2,
+   "side_low": 9340,
+   "skin_top": 0.0,
+   "top": 60,
+   "w110": 154
+  },
+  "iran_10": {
+   "hair_top": 12125,
+   "rough": 0.2,
+   "side_low": 6915,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 164
+  },
+  "iran_11": {
+   "hair_top": 15725,
+   "rough": 0.56,
+   "side_low": 9165,
+   "skin_top": 0.039,
+   "top": 30,
+   "w110": 189
+  },
+  "iran_12": {
+   "hair_top": 9925,
+   "rough": 0.25,
+   "side_low": 7890,
+   "skin_top": 0.0,
+   "top": 60,
+   "w110": 149
+  },
+  "iran_13": {
+   "hair_top": 10050,
+   "rough": 0.2,
+   "side_low": 7515,
+   "skin_top": 0.073,
+   "top": 55,
+   "w110": 159
+  },
+  "iran_14": {
+   "hair_top": 13375,
+   "rough": 0.25,
+   "side_low": 7640,
+   "skin_top": 0.0,
+   "top": 45,
+   "w110": 174
+  },
+  "iran_15": {
+   "hair_top": 9575,
+   "rough": 0.3,
+   "side_low": 7720,
+   "skin_top": 0.071,
+   "top": 55,
+   "w110": 159
+  },
+  "iran_16": {
+   "hair_top": 8375,
+   "rough": 0.3,
+   "side_low": 7075,
+   "skin_top": 0.126,
+   "top": 60,
+   "w110": 149
+  },
+  "iran_17": {
+   "hair_top": 9175,
+   "rough": 0.25,
+   "side_low": 7690,
+   "skin_top": 0.059,
+   "top": 60,
+   "w110": 149
+  },
+  "iran_18": {
+   "hair_top": 11450,
+   "rough": 0.25,
+   "side_low": 8515,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 159
+  },
+  "iran_19": {
+   "hair_top": 10375,
+   "rough": 0.2,
+   "side_low": 6930,
+   "skin_top": 0.0,
+   "top": 55,
+   "w110": 149
+  },
+  "iran_2": {
+   "hair_top": 8475,
+   "rough": 0.3,
+   "side_low": 7975,
+   "skin_top": 0.191,
+   "top": 60,
+   "w110": 154
+  },
+  "iran_20": {
+   "hair_top": 15325,
+   "rough": 0.35,
+   "side_low": 8790,
+   "skin_top": 0.039,
+   "top": 30,
+   "w110": 184
+  },
+  "iran_21": {
+   "hair_top": 12275,
+   "rough": 0.3,
+   "side_low": 7740,
+   "skin_top": 0.0,
+   "top": 45,
+   "w110": 169
+  },
+  "iran_22": {
+   "hair_top": 8025,
+   "rough": 0.3,
+   "side_low": 8515,
+   "skin_top": 0.006,
+   "top": 65,
+   "w110": 144
+  },
+  "iran_3": {
+   "hair_top": 11175,
+   "rough": 0.25,
+   "side_low": 6725,
+   "skin_top": 0.041,
+   "top": 50,
+   "w110": 159
+  },
+  "iran_4": {
+   "hair_top": 8050,
+   "rough": 0.3,
+   "side_low": 7390,
+   "skin_top": 0.167,
+   "top": 60,
+   "w110": 149
+  },
+  "iran_5": {
+   "hair_top": 11275,
+   "rough": 0.2,
+   "side_low": 7540,
+   "skin_top": 0.0,
+   "top": 55,
+   "w110": 169
+  },
+  "iran_6": {
+   "hair_top": 10400,
+   "rough": 0.3,
+   "side_low": 7365,
+   "skin_top": 0.005,
+   "top": 55,
+   "w110": 159
+  },
+  "iran_7": {
+   "hair_top": 10750,
+   "rough": 0.25,
+   "side_low": 8840,
+   "skin_top": 0.078,
+   "top": 50,
+   "w110": 159
+  },
+  "iran_8": {
+   "hair_top": 11500,
+   "rough": 0.2,
+   "side_low": 7290,
+   "skin_top": 0.01,
+   "top": 55,
+   "w110": 159
+  },
+  "iran_9": {
+   "hair_top": 11125,
+   "rough": 0.3,
+   "side_low": 7615,
+   "skin_top": 0.044,
+   "top": 45,
+   "w110": 159
+  },
+  "italy_1": {
+   "hair_top": 9625,
+   "rough": 0.45,
+   "side_low": 5840,
+   "skin_top": 0.011,
+   "top": 60,
+   "w110": 144
+  },
+  "italy_10": {
+   "hair_top": 12375,
+   "rough": 0.25,
+   "side_low": 8715,
+   "skin_top": 0.018,
+   "top": 50,
+   "w110": 169
+  },
+  "italy_11": {
+   "hair_top": 11450,
+   "rough": 0.3,
+   "side_low": 8715,
+   "skin_top": 0.117,
+   "top": 50,
+   "w110": 174
+  },
+  "italy_12": {
+   "hair_top": 9725,
+   "rough": 0.3,
+   "side_low": 6865,
+   "skin_top": 0.14,
+   "top": 55,
+   "w110": 149
+  },
+  "italy_13": {
+   "hair_top": 14625,
+   "rough": 0.25,
+   "side_low": 9240,
+   "skin_top": 0.013,
+   "top": 45,
+   "w110": 174
+  },
+  "italy_14": {
+   "hair_top": 12525,
+   "rough": 0.2,
+   "side_low": 8515,
+   "skin_top": 0.014,
+   "top": 50,
+   "w110": 169
+  },
+  "italy_15": {
+   "hair_top": 14325,
+   "rough": 0.35,
+   "side_low": 9290,
+   "skin_top": 0.031,
+   "top": 45,
+   "w110": 179
+  },
+  "italy_16": {
+   "hair_top": 6475,
+   "rough": 0.4,
+   "side_low": 7990,
+   "skin_top": 0.307,
+   "top": 60,
+   "w110": 139
+  },
+  "italy_17": {
+   "hair_top": 12825,
+   "rough": 0.4,
+   "side_low": 10615,
+   "skin_top": 0.05,
+   "top": 40,
+   "w110": 169
+  },
+  "italy_18": {
+   "hair_top": 5525,
+   "rough": 0.3,
+   "side_low": 7665,
+   "skin_top": 0.171,
+   "top": 70,
+   "w110": 129
+  },
+  "italy_19": {
+   "hair_top": 10725,
+   "rough": 0.3,
+   "side_low": 8295,
+   "skin_top": 0.0,
+   "top": 55,
+   "w110": 159
+  },
+  "italy_2": {
+   "hair_top": 10425,
+   "rough": 0.3,
+   "side_low": 6515,
+   "skin_top": 0.0,
+   "top": 55,
+   "w110": 149
+  },
+  "italy_20": {
+   "hair_top": 13000,
+   "rough": 0.3,
+   "side_low": 8565,
+   "skin_top": 0.014,
+   "top": 50,
+   "w110": 174
+  },
+  "italy_21": {
+   "hair_top": 12025,
+   "rough": 0.45,
+   "side_low": 8965,
+   "skin_top": 0.07,
+   "top": 50,
+   "w110": 169
+  },
+  "italy_22": {
+   "hair_top": 8625,
+   "rough": 0.3,
+   "side_low": 6685,
+   "skin_top": 0.036,
+   "top": 65,
+   "w110": 149
+  },
+  "italy_3": {
+   "hair_top": 10300,
+   "rough": 0.51,
+   "side_low": 8840,
+   "skin_top": 0.044,
+   "top": 50,
+   "w110": 159
+  },
+  "italy_4": {
+   "hair_top": 13150,
+   "rough": 0.3,
+   "side_low": 8690,
+   "skin_top": 0.084,
+   "top": 40,
+   "w110": 179
+  },
+  "italy_5": {
+   "hair_top": 13100,
+   "rough": 0.3,
+   "side_low": 7790,
+   "skin_top": 0.047,
+   "top": 45,
+   "w110": 169
+  },
+  "italy_6": {
+   "hair_top": 13650,
+   "rough": 0.25,
+   "side_low": 6140,
+   "skin_top": 0.09,
+   "top": 45,
+   "w110": 189
+  },
+  "italy_7": {
+   "hair_top": 8450,
+   "rough": 0.35,
+   "side_low": 7690,
+   "skin_top": 0.06,
+   "top": 65,
+   "w110": 139
+  },
+  "italy_8": {
+   "hair_top": 13850,
+   "rough": 0.3,
+   "side_low": 9840,
+   "skin_top": 0.056,
+   "top": 45,
+   "w110": 169
+  },
+  "italy_9": {
+   "hair_top": 9125,
+   "rough": 0.2,
+   "side_low": 8725,
+   "skin_top": 0.091,
+   "top": 60,
+   "w110": 159
+  },
+  "jamaica_1": {
+   "hair_top": 7450,
+   "rough": 0.3,
+   "side_low": 7925,
+   "skin_top": 0.172,
+   "top": 65,
+   "w110": 139
+  },
+  "jamaica_10": {
+   "hair_top": 6150,
+   "rough": 0.35,
+   "side_low": 6840,
+   "skin_top": 0.289,
+   "top": 65,
+   "w110": 144
+  },
+  "jamaica_11": {
+   "hair_top": 8950,
+   "rough": 0.51,
+   "side_low": 8590,
+   "skin_top": 0.202,
+   "top": 55,
+   "w110": 154
+  },
+  "jamaica_12": {
+   "hair_top": 8000,
+   "rough": 0.1,
+   "side_low": 8615,
+   "skin_top": 0.109,
+   "top": 70,
+   "w110": 139
+  },
+  "jamaica_13": {
+   "hair_top": 6850,
+   "rough": 0.3,
+   "side_low": 7440,
+   "skin_top": 0.285,
+   "top": 65,
+   "w110": 149
+  },
+  "jamaica_14": {
+   "hair_top": 7450,
+   "rough": 0.3,
+   "side_low": 7315,
+   "skin_top": 0.108,
+   "top": 65,
+   "w110": 144
+  },
+  "jamaica_15": {
+   "hair_top": 6950,
+   "rough": 0.25,
+   "side_low": 7315,
+   "skin_top": 0.29,
+   "top": 65,
+   "w110": 139
+  },
+  "jamaica_16": {
+   "hair_top": 6625,
+   "rough": 0.4,
+   "side_low": 7165,
+   "skin_top": 0.287,
+   "top": 65,
+   "w110": 144
+  },
+  "jamaica_17": {
+   "hair_top": 9450,
+   "rough": 0.3,
+   "side_low": 9390,
+   "skin_top": 0.217,
+   "top": 50,
+   "w110": 159
+  },
+  "jamaica_18": {
+   "hair_top": 7225,
+   "rough": 0.35,
+   "side_low": 7540,
+   "skin_top": 0.15,
+   "top": 65,
+   "w110": 139
+  },
+  "jamaica_19": {
+   "hair_top": 7850,
+   "rough": 0.4,
+   "side_low": 6915,
+   "skin_top": 0.164,
+   "top": 55,
+   "w110": 149
+  },
+  "jamaica_2": {
+   "hair_top": 6675,
+   "rough": 0.35,
+   "side_low": 7190,
+   "skin_top": 0.329,
+   "top": 65,
+   "w110": 139
+  },
+  "jamaica_20": {
+   "hair_top": 8125,
+   "rough": 0.4,
+   "side_low": 7315,
+   "skin_top": 0.24,
+   "top": 55,
+   "w110": 144
+  },
+  "jamaica_21": {
+   "hair_top": 7675,
+   "rough": 0.45,
+   "side_low": 6990,
+   "skin_top": 0.217,
+   "top": 60,
+   "w110": 149
+  },
+  "jamaica_22": {
+   "hair_top": 6625,
+   "rough": 0.4,
+   "side_low": 7790,
+   "skin_top": 0.327,
+   "top": 65,
+   "w110": 139
+  },
+  "jamaica_3": {
+   "hair_top": 6900,
+   "rough": 0.4,
+   "side_low": 6575,
+   "skin_top": 0.13,
+   "top": 65,
+   "w110": 134
+  },
+  "jamaica_4": {
+   "hair_top": 6450,
+   "rough": 0.4,
+   "side_low": 7365,
+   "skin_top": 0.24,
+   "top": 65,
+   "w110": 139
+  },
+  "jamaica_5": {
+   "hair_top": 7300,
+   "rough": 0.4,
+   "side_low": 6740,
+   "skin_top": 0.178,
+   "top": 65,
+   "w110": 134
+  },
+  "jamaica_6": {
+   "hair_top": 8100,
+   "rough": 0.4,
+   "side_low": 7790,
+   "skin_top": 0.227,
+   "top": 55,
+   "w110": 149
+  },
+  "jamaica_7": {
+   "hair_top": 6775,
+   "rough": 0.4,
+   "side_low": 7065,
+   "skin_top": 0.305,
+   "top": 65,
+   "w110": 139
+  },
+  "jamaica_8": {
+   "hair_top": 15250,
+   "rough": 0.3,
+   "side_low": 10890,
+   "skin_top": 0.174,
+   "top": 45,
+   "w110": 204
+  },
+  "jamaica_9": {
+   "hair_top": 9675,
+   "rough": 0.45,
+   "side_low": 8015,
+   "skin_top": 0.237,
+   "top": 50,
+   "w110": 159
+  },
+  "japan_1": {
+   "hair_top": 13400,
+   "rough": 0.25,
+   "side_low": 8565,
+   "skin_top": 0.036,
+   "top": 50,
+   "w110": 169
+  },
+  "japan_10": {
+   "hair_top": 10150,
+   "rough": 0.35,
+   "side_low": 8365,
+   "skin_top": 0.083,
+   "top": 50,
+   "w110": 154
+  },
+  "japan_11": {
+   "hair_top": 14700,
+   "rough": 0.3,
+   "side_low": 8740,
+   "skin_top": 0.0,
+   "top": 45,
+   "w110": 169
+  },
+  "japan_12": {
+   "hair_top": 7875,
+   "rough": 0.25,
+   "side_low": 8140,
+   "skin_top": 0.0,
+   "top": 70,
+   "w110": 134
+  },
+  "japan_13": {
+   "hair_top": 15050,
+   "rough": 0.4,
+   "side_low": 8010,
+   "skin_top": 0.004,
+   "top": 45,
+   "w110": 184
+  },
+  "japan_14": {
+   "hair_top": 12700,
+   "rough": 0.25,
+   "side_low": 8465,
+   "skin_top": 0.069,
+   "top": 40,
+   "w110": 164
+  },
+  "japan_15": {
+   "hair_top": 15800,
+   "rough": 0.51,
+   "side_low": 8435,
+   "skin_top": 0.008,
+   "top": 35,
+   "w110": 189
+  },
+  "japan_16": {
+   "hair_top": 11525,
+   "rough": 0.35,
+   "side_low": 8090,
+   "skin_top": 0.087,
+   "top": 45,
+   "w110": 169
+  },
+  "japan_17": {
+   "hair_top": 9650,
+   "rough": 0.4,
+   "side_low": 8115,
+   "skin_top": 0.148,
+   "top": 50,
+   "w110": 154
+  },
+  "japan_18": {
+   "hair_top": 12625,
+   "rough": 0.45,
+   "side_low": 7640,
+   "skin_top": 0.009,
+   "top": 45,
+   "w110": 169
+  },
+  "japan_19": {
+   "hair_top": 15650,
+   "rough": 0.2,
+   "side_low": 9090,
+   "skin_top": 0.063,
+   "top": 40,
+   "w110": 179
+  },
+  "japan_2": {
+   "hair_top": 11825,
+   "rough": 0.35,
+   "side_low": 7745,
+   "skin_top": 0.01,
+   "top": 50,
+   "w110": 164
+  },
+  "japan_20": {
+   "hair_top": 12300,
+   "rough": 0.51,
+   "side_low": 8040,
+   "skin_top": 0.121,
+   "top": 30,
+   "w110": 164
+  },
+  "japan_21": {
+   "hair_top": 10350,
+   "rough": 0.1,
+   "side_low": 8390,
+   "skin_top": 0.032,
+   "top": 60,
+   "w110": 159
+  },
+  "japan_22": {
+   "hair_top": 10000,
+   "rough": 0.25,
+   "side_low": 7515,
+   "skin_top": 0.12,
+   "top": 55,
+   "w110": 154
+  },
+  "japan_3": {
+   "hair_top": 8450,
+   "rough": 0.3,
+   "side_low": 8420,
+   "skin_top": 0.048,
+   "top": 65,
+   "w110": 149
+  },
+  "japan_4": {
+   "hair_top": 10850,
+   "rough": 0.35,
+   "side_low": 8415,
+   "skin_top": 0.024,
+   "top": 50,
+   "w110": 159
+  },
+  "japan_5": {
+   "hair_top": 10750,
+   "rough": 0.35,
+   "side_low": 8240,
+   "skin_top": 0.0,
+   "top": 60,
+   "w110": 154
+  },
+  "japan_6": {
+   "hair_top": 16325,
+   "rough": 0.3,
+   "side_low": 8325,
+   "skin_top": 0.017,
+   "top": 40,
+   "w110": 199
+  },
+  "japan_7": {
+   "hair_top": 10025,
+   "rough": 0.4,
+   "side_low": 8245,
+   "skin_top": 0.193,
+   "top": 45,
+   "w110": 159
+  },
+  "japan_8": {
+   "hair_top": 10250,
+   "rough": 0.4,
+   "side_low": 8115,
+   "skin_top": 0.137,
+   "top": 45,
+   "w110": 154
+  },
+  "japan_9": {
+   "hair_top": 14775,
+   "rough": 0.4,
+   "side_low": 8500,
+   "skin_top": 0.065,
+   "top": 40,
+   "w110": 179
+  },
+  "mexico_1": {
+   "hair_top": 10750,
+   "rough": 0.35,
+   "side_low": 13990,
+   "skin_top": 0.029,
+   "top": 50,
+   "w110": 154
+  },
+  "mexico_10": {
+   "hair_top": 19825,
+   "rough": 0.91,
+   "side_low": 13290,
+   "skin_top": 0.355,
+   "top": 0,
+   "w110": 254
+  },
+  "mexico_11": {
+   "hair_top": 8975,
+   "rough": 0.4,
+   "side_low": 8190,
+   "skin_top": 0.103,
+   "top": 55,
+   "w110": 149
+  },
+  "mexico_12": {
+   "hair_top": 8050,
+   "rough": 0.3,
+   "side_low": 7645,
+   "skin_top": 0.048,
+   "top": 65,
+   "w110": 139
+  },
+  "mexico_13": {
+   "hair_top": 11525,
+   "rough": 0.4,
+   "side_low": 11740,
+   "skin_top": 0.015,
+   "top": 55,
+   "w110": 159
+  },
+  "mexico_14": {
+   "hair_top": 9300,
+   "rough": 0.3,
+   "side_low": 7575,
+   "skin_top": 0.11,
+   "top": 55,
+   "w110": 149
+  },
+  "mexico_15": {
+   "hair_top": 8725,
+   "rough": 0.3,
+   "side_low": 7510,
+   "skin_top": 0.117,
+   "top": 55,
+   "w110": 149
+  },
+  "mexico_16": {
+   "hair_top": 12500,
+   "rough": 0.4,
+   "side_low": 14145,
+   "skin_top": 0.093,
+   "top": 50,
+   "w110": 174
+  },
+  "mexico_17": {
+   "hair_top": 10425,
+   "rough": 0.45,
+   "side_low": 7865,
+   "skin_top": 0.026,
+   "top": 55,
+   "w110": 159
+  },
+  "mexico_18": {
+   "hair_top": 10750,
+   "rough": 0.4,
+   "side_low": 7790,
+   "skin_top": 0.069,
+   "top": 50,
+   "w110": 159
+  },
+  "mexico_19": {
+   "hair_top": 9075,
+   "rough": 0.4,
+   "side_low": 8250,
+   "skin_top": 0.058,
+   "top": 55,
+   "w110": 149
+  },
+  "mexico_2": {
+   "hair_top": 11275,
+   "rough": 0.51,
+   "side_low": 12165,
+   "skin_top": 0.04,
+   "top": 55,
+   "w110": 154
+  },
+  "mexico_20": {
+   "hair_top": 8650,
+   "rough": 0.3,
+   "side_low": 7650,
+   "skin_top": 0.044,
+   "top": 60,
+   "w110": 144
+  },
+  "mexico_21": {
+   "hair_top": 9300,
+   "rough": 0.35,
+   "side_low": 8320,
+   "skin_top": 0.0,
+   "top": 60,
+   "w110": 144
+  },
+  "mexico_22": {
+   "hair_top": 8825,
+   "rough": 0.35,
+   "side_low": 7665,
+   "skin_top": 0.061,
+   "top": 60,
+   "w110": 144
+  },
+  "mexico_3": {
+   "hair_top": 9850,
+   "rough": 0.3,
+   "side_low": 7645,
+   "skin_top": 0.121,
+   "top": 50,
+   "w110": 149
+  },
+  "mexico_4": {
+   "hair_top": 10800,
+   "rough": 0.25,
+   "side_low": 8890,
+   "skin_top": 0.065,
+   "top": 50,
+   "w110": 154
+  },
+  "mexico_5": {
+   "hair_top": 12650,
+   "rough": 0.51,
+   "side_low": 12640,
+   "skin_top": 0.049,
+   "top": 45,
+   "w110": 164
+  },
+  "mexico_6": {
+   "hair_top": 10425,
+   "rough": 0.51,
+   "side_low": 7965,
+   "skin_top": 0.311,
+   "top": 40,
+   "w110": 164
+  },
+  "mexico_7": {
+   "hair_top": 13300,
+   "rough": 0.35,
+   "side_low": 7965,
+   "skin_top": 0.038,
+   "top": 45,
+   "w110": 174
+  },
+  "mexico_8": {
+   "hair_top": 11550,
+   "rough": 0.3,
+   "side_low": 9460,
+   "skin_top": 0.103,
+   "top": 50,
+   "w110": 174
+  },
+  "mexico_9": {
+   "hair_top": 10600,
+   "rough": 0.35,
+   "side_low": 7515,
+   "skin_top": 0.055,
+   "top": 55,
+   "w110": 159
+  },
+  "morocco_1": {
+   "hair_top": 8000,
+   "rough": 0.3,
+   "side_low": 9415,
+   "skin_top": 0.283,
+   "top": 60,
+   "w110": 149
+  },
+  "morocco_10": {
+   "hair_top": 7450,
+   "rough": 0.3,
+   "side_low": 8915,
+   "skin_top": 0.227,
+   "top": 60,
+   "w110": 139
+  },
+  "morocco_11": {
+   "hair_top": 7125,
+   "rough": 0.3,
+   "side_low": 7950,
+   "skin_top": 0.007,
+   "top": 70,
+   "w110": 129
+  },
+  "morocco_12": {
+   "hair_top": 14500,
+   "rough": 0.35,
+   "side_low": 10165,
+   "skin_top": 0.03,
+   "top": 45,
+   "w110": 194
+  },
+  "morocco_13": {
+   "hair_top": 8050,
+   "rough": 0.2,
+   "side_low": 8890,
+   "skin_top": 0.0,
+   "top": 65,
+   "w110": 129
+  },
+  "morocco_14": {
+   "hair_top": 12975,
+   "rough": 0.4,
+   "side_low": 7990,
+   "skin_top": 0.07,
+   "top": 45,
+   "w110": 179
+  },
+  "morocco_15": {
+   "hair_top": 13475,
+   "rough": 0.3,
+   "side_low": 9040,
+   "skin_top": 0.115,
+   "top": 45,
+   "w110": 174
+  },
+  "morocco_16": {
+   "hair_top": 16000,
+   "rough": 0.56,
+   "side_low": 8565,
+   "skin_top": 0.021,
+   "top": 30,
+   "w110": 184
+  },
+  "morocco_17": {
+   "hair_top": 8200,
+   "rough": 0.3,
+   "side_low": 7900,
+   "skin_top": 0.0,
+   "top": 65,
+   "w110": 134
+  },
+  "morocco_18": {
+   "hair_top": 6075,
+   "rough": 0.35,
+   "side_low": 8000,
+   "skin_top": 0.203,
+   "top": 70,
+   "w110": 129
+  },
+  "morocco_19": {
+   "hair_top": 5950,
+   "rough": 0.3,
+   "side_low": 7305,
+   "skin_top": 0.277,
+   "top": 65,
+   "w110": 139
+  },
+  "morocco_2": {
+   "hair_top": 2225,
+   "rough": 0.4,
+   "side_low": 9065,
+   "skin_top": 0.852,
+   "top": 75,
+   "w110": 129
+  },
+  "morocco_20": {
+   "hair_top": 13650,
+   "rough": 0.4,
+   "side_low": 7840,
+   "skin_top": 0.034,
+   "top": 45,
+   "w110": 179
+  },
+  "morocco_21": {
+   "hair_top": 7800,
+   "rough": 0.3,
+   "side_low": 7715,
+   "skin_top": 0.174,
+   "top": 60,
+   "w110": 139
+  },
+  "morocco_22": {
+   "hair_top": 8450,
+   "rough": 0.25,
+   "side_low": 8540,
+   "skin_top": 0.029,
+   "top": 65,
+   "w110": 139
+  },
+  "morocco_3": {
+   "hair_top": 6050,
+   "rough": 0.4,
+   "side_low": 8940,
+   "skin_top": 0.497,
+   "top": 55,
+   "w110": 149
+  },
+  "morocco_4": {
+   "hair_top": 8775,
+   "rough": 0.3,
+   "side_low": 8615,
+   "skin_top": 0.191,
+   "top": 55,
+   "w110": 144
+  },
+  "morocco_5": {
+   "hair_top": 7450,
+   "rough": 0.3,
+   "side_low": 9140,
+   "skin_top": 0.094,
+   "top": 65,
+   "w110": 139
+  },
+  "morocco_6": {
+   "hair_top": 12450,
+   "rough": 0.25,
+   "side_low": 7765,
+   "skin_top": 0.086,
+   "top": 45,
+   "w110": 174
+  },
+  "morocco_7": {
+   "hair_top": 14525,
+   "rough": 0.35,
+   "side_low": 14140,
+   "skin_top": 0.123,
+   "top": 45,
+   "w110": 199
+  },
+  "morocco_8": {
+   "hair_top": 6150,
+   "rough": 0.3,
+   "side_low": 7675,
+   "skin_top": 0.263,
+   "top": 70,
+   "w110": 129
+  },
+  "morocco_9": {
+   "hair_top": 22350,
+   "rough": 0.35,
+   "side_low": 9015,
+   "skin_top": 0.027,
+   "top": 20,
+   "w110": 239
+  },
+  "netherlands_1": {
+   "hair_top": 10425,
+   "rough": 0.35,
+   "side_low": 6390,
+   "skin_top": 0.105,
+   "top": 50,
+   "w110": 159
+  },
+  "netherlands_10": {
+   "hair_top": 11300,
+   "rough": 0.3,
+   "side_low": 6340,
+   "skin_top": 0.181,
+   "top": 45,
+   "w110": 164
+  },
+  "netherlands_11": {
+   "hair_top": 8050,
+   "rough": 0.2,
+   "side_low": 5360,
+   "skin_top": 0.104,
+   "top": 70,
+   "w110": 144
+  },
+  "netherlands_12": {
+   "hair_top": 5550,
+   "rough": 0.3,
+   "side_low": 8790,
+   "skin_top": 0.304,
+   "top": 70,
+   "w110": 139
+  },
+  "netherlands_13": {
+   "hair_top": 10800,
+   "rough": 0.3,
+   "side_low": 6990,
+   "skin_top": 0.204,
+   "top": 50,
+   "w110": 164
+  },
+  "netherlands_14": {
+   "hair_top": 3000,
+   "rough": 0.4,
+   "side_low": 7250,
+   "skin_top": 0.818,
+   "top": 60,
+   "w110": 139
+  },
+  "netherlands_15": {
+   "hair_top": 7225,
+   "rough": 0.2,
+   "side_low": 5865,
+   "skin_top": 0.113,
+   "top": 75,
+   "w110": 139
+  },
+  "netherlands_16": {
+   "hair_top": 7125,
+   "rough": 0.45,
+   "side_low": 7935,
+   "skin_top": 0.101,
+   "top": 75,
+   "w110": 139
+  },
+  "netherlands_17": {
+   "hair_top": 13400,
+   "rough": 0.25,
+   "side_low": 7190,
+   "skin_top": 0.035,
+   "top": 45,
+   "w110": 179
+  },
+  "netherlands_18": {
+   "hair_top": 9625,
+   "rough": 0.3,
+   "side_low": 6640,
+   "skin_top": 0.271,
+   "top": 45,
+   "w110": 164
+  },
+  "netherlands_19": {
+   "hair_top": 13775,
+   "rough": 0.35,
+   "side_low": 7240,
+   "skin_top": 0.085,
+   "top": 40,
+   "w110": 174
+  },
+  "netherlands_2": {
+   "hair_top": 11425,
+   "rough": 0.3,
+   "side_low": 6965,
+   "skin_top": 0.212,
+   "top": 45,
+   "w110": 169
+  },
+  "netherlands_20": {
+   "hair_top": 11925,
+   "rough": 0.35,
+   "side_low": 6420,
+   "skin_top": 0.041,
+   "top": 50,
+   "w110": 174
+  },
+  "netherlands_21": {
+   "hair_top": 11050,
+   "rough": 0.3,
+   "side_low": 6040,
+   "skin_top": 0.055,
+   "top": 50,
+   "w110": 159
+  },
+  "netherlands_22": {
+   "hair_top": 8525,
+   "rough": 0.3,
+   "side_low": 7515,
+   "skin_top": 0.103,
+   "top": 60,
+   "w110": 149
+  },
+  "netherlands_3": {
+   "hair_top": 12000,
+   "rough": 0.35,
+   "side_low": 6415,
+   "skin_top": 0.094,
+   "top": 45,
+   "w110": 164
+  },
+  "netherlands_4": {
+   "hair_top": 3550,
+   "rough": 0.4,
+   "side_low": 6065,
+   "skin_top": 0.813,
+   "top": 65,
+   "w110": 129
+  },
+  "netherlands_5": {
+   "hair_top": 12175,
+   "rough": 0.35,
+   "side_low": 6170,
+   "skin_top": 0.081,
+   "top": 40,
+   "w110": 169
+  },
+  "netherlands_6": {
+   "hair_top": 9925,
+   "rough": 0.3,
+   "side_low": 11365,
+   "skin_top": 0.155,
+   "top": 55,
+   "w110": 149
+  },
+  "netherlands_7": {
+   "hair_top": 9675,
+   "rough": 0.3,
+   "side_low": 6670,
+   "skin_top": 0.075,
+   "top": 60,
+   "w110": 159
+  },
+  "netherlands_8": {
+   "hair_top": 12525,
+   "rough": 0.35,
+   "side_low": 7645,
+   "skin_top": 0.1,
+   "top": 45,
+   "w110": 174
+  },
+  "netherlands_9": {
+   "hair_top": 9825,
+   "rough": 0.35,
+   "side_low": 11590,
+   "skin_top": 0.084,
+   "top": 55,
+   "w110": 149
+  },
+  "nigeria_1": {
+   "hair_top": 6525,
+   "rough": 0.2,
+   "side_low": 8165,
+   "skin_top": 0.157,
+   "top": 75,
+   "w110": 139
+  },
+  "nigeria_10": {
+   "hair_top": 12275,
+   "rough": 0.1,
+   "side_low": 7940,
+   "skin_top": 0.125,
+   "top": 35,
+   "w110": 144
+  },
+  "nigeria_11": {
+   "hair_top": 7500,
+   "rough": 0.4,
+   "side_low": 8240,
+   "skin_top": 0.25,
+   "top": 55,
+   "w110": 149
+  },
+  "nigeria_12": {
+   "hair_top": 4500,
+   "rough": 0.4,
+   "side_low": 7845,
+   "skin_top": 0.296,
+   "top": 75,
+   "w110": 129
+  },
+  "nigeria_13": {
+   "hair_top": 8525,
+   "rough": 0.25,
+   "side_low": 6840,
+   "skin_top": 0.161,
+   "top": 60,
+   "w110": 144
+  },
+  "nigeria_14": {
+   "hair_top": 8375,
+   "rough": 0.3,
+   "side_low": 6875,
+   "skin_top": 0.157,
+   "top": 60,
+   "w110": 149
+  },
+  "nigeria_15": {
+   "hair_top": 7925,
+   "rough": 0.4,
+   "side_low": 7140,
+   "skin_top": 0.238,
+   "top": 55,
+   "w110": 144
+  },
+  "nigeria_16": {
+   "hair_top": 9025,
+   "rough": 0.25,
+   "side_low": 7465,
+   "skin_top": 0.149,
+   "top": 55,
+   "w110": 144
+  },
+  "nigeria_17": {
+   "hair_top": 12500,
+   "rough": 0.2,
+   "side_low": 8090,
+   "skin_top": 0.089,
+   "top": 45,
+   "w110": 174
+  },
+  "nigeria_18": {
+   "hair_top": 11100,
+   "rough": 0.2,
+   "side_low": 7790,
+   "skin_top": 0.126,
+   "top": 45,
+   "w110": 149
+  },
+  "nigeria_19": {
+   "hair_top": 7500,
+   "rough": 0.35,
+   "side_low": 6965,
+   "skin_top": 0.168,
+   "top": 65,
+   "w110": 144
+  },
+  "nigeria_2": {
+   "hair_top": 14000,
+   "rough": 0.2,
+   "side_low": 11790,
+   "skin_top": 0.444,
+   "top": 55,
+   "w110": 249
+  },
+  "nigeria_20": {
+   "hair_top": 10825,
+   "rough": 0.3,
+   "side_low": 6940,
+   "skin_top": 0.174,
+   "top": 50,
+   "w110": 169
+  },
+  "nigeria_21": {
+   "hair_top": 18625,
+   "rough": 0.25,
+   "side_low": 6965,
+   "skin_top": 0.078,
+   "top": 25,
+   "w110": 219
+  },
+  "nigeria_22": {
+   "hair_top": 9825,
+   "rough": 0.4,
+   "side_low": 8240,
+   "skin_top": 0.184,
+   "top": 55,
+   "w110": 164
+  },
+  "nigeria_3": {
+   "hair_top": 7325,
+   "rough": 0.51,
+   "side_low": 7940,
+   "skin_top": 0.206,
+   "top": 60,
+   "w110": 139
+  },
+  "nigeria_4": {
+   "hair_top": 9500,
+   "rough": 0.25,
+   "side_low": 8390,
+   "skin_top": 0.229,
+   "top": 50,
+   "w110": 159
+  },
+  "nigeria_5": {
+   "hair_top": 8550,
+   "rough": 0.35,
+   "side_low": 7840,
+   "skin_top": 0.194,
+   "top": 55,
+   "w110": 139
+  },
+  "nigeria_6": {
+   "hair_top": 3000,
+   "rough": 0.4,
+   "side_low": 6790,
+   "skin_top": 0.861,
+   "top": 65,
+   "w110": 139
+  },
+  "nigeria_7": {
+   "hair_top": 3750,
+   "rough": 0.45,
+   "side_low": 7540,
+   "skin_top": 0.394,
+   "top": 75,
+   "w110": 119
+  },
+  "nigeria_8": {
+   "hair_top": 8650,
+   "rough": 0.35,
+   "side_low": 9315,
+   "skin_top": 0.361,
+   "top": 50,
+   "w110": 149
+  },
+  "nigeria_9": {
+   "hair_top": 5775,
+   "rough": 0.35,
+   "side_low": 7155,
+   "skin_top": 0.463,
+   "top": 65,
+   "w110": 139
+  },
+  "norway_1": {
+   "hair_top": 10525,
+   "rough": 0.35,
+   "side_low": 8615,
+   "skin_top": 0.308,
+   "top": 40,
+   "w110": 179
+  },
+  "norway_10": {
+   "hair_top": 18500,
+   "rough": 0.3,
+   "side_low": 7515,
+   "skin_top": 0.035,
+   "top": 30,
+   "w110": 214
+  },
+  "norway_11": {
+   "hair_top": 12200,
+   "rough": 0.4,
+   "side_low": 6950,
+   "skin_top": 0.318,
+   "top": 30,
+   "w110": 174
+  },
+  "norway_12": {
+   "hair_top": 8625,
+   "rough": 0.3,
+   "side_low": 8615,
+   "skin_top": 0.166,
+   "top": 55,
+   "w110": 149
+  },
+  "norway_13": {
+   "hair_top": 13150,
+   "rough": 0.45,
+   "side_low": 8965,
+   "skin_top": 0.1,
+   "top": 35,
+   "w110": 179
+  },
+  "norway_14": {
+   "hair_top": 13025,
+   "rough": 0.25,
+   "side_low": 7790,
+   "skin_top": 0.238,
+   "top": 35,
+   "w110": 179
+  },
+  "norway_15": {
+   "hair_top": 4700,
+   "rough": 0.4,
+   "side_low": 6935,
+   "skin_top": 0.576,
+   "top": 65,
+   "w110": 129
+  },
+  "norway_16": {
+   "hair_top": 11200,
+   "rough": 0.35,
+   "side_low": 6665,
+   "skin_top": 0.132,
+   "top": 45,
+   "w110": 169
+  },
+  "norway_17": {
+   "hair_top": 13750,
+   "rough": 0.25,
+   "side_low": 8375,
+   "skin_top": 0.102,
+   "top": 35,
+   "w110": 179
+  },
+  "norway_18": {
+   "hair_top": 14075,
+   "rough": 0.25,
+   "side_low": 6640,
+   "skin_top": 0.073,
+   "top": 40,
+   "w110": 179
+  },
+  "norway_19": {
+   "hair_top": 15125,
+   "rough": 0.25,
+   "side_low": 7615,
+   "skin_top": 0.105,
+   "top": 35,
+   "w110": 194
+  },
+  "norway_2": {
+   "hair_top": 11975,
+   "rough": 0.3,
+   "side_low": 12065,
+   "skin_top": 0.111,
+   "top": 45,
+   "w110": 179
+  },
+  "norway_20": {
+   "hair_top": 14550,
+   "rough": 0.4,
+   "side_low": 6735,
+   "skin_top": 0.122,
+   "top": 35,
+   "w110": 184
+  },
+  "norway_21": {
+   "hair_top": 5700,
+   "rough": 0.3,
+   "side_low": 5490,
+   "skin_top": 0.476,
+   "top": 65,
+   "w110": 139
+  },
+  "norway_22": {
+   "hair_top": 10675,
+   "rough": 0.2,
+   "side_low": 8390,
+   "skin_top": 0.158,
+   "top": 50,
+   "w110": 159
+  },
+  "norway_3": {
+   "hair_top": 9325,
+   "rough": 0.3,
+   "side_low": 7890,
+   "skin_top": 0.219,
+   "top": 50,
+   "w110": 154
+  },
+  "norway_4": {
+   "hair_top": 7100,
+   "rough": 0.3,
+   "side_low": 6815,
+   "skin_top": 0.255,
+   "top": 60,
+   "w110": 149
+  },
+  "norway_5": {
+   "hair_top": 11650,
+   "rough": 0.2,
+   "side_low": 8715,
+   "skin_top": 0.213,
+   "top": 40,
+   "w110": 169
+  },
+  "norway_6": {
+   "hair_top": 14225,
+   "rough": 0.76,
+   "side_low": 8790,
+   "skin_top": 0.258,
+   "top": 15,
+   "w110": 179
+  },
+  "norway_7": {
+   "hair_top": 11525,
+   "rough": 0.51,
+   "side_low": 8645,
+   "skin_top": 0.146,
+   "top": 50,
+   "w110": 164
+  },
+  "norway_8": {
+   "hair_top": 6650,
+   "rough": 0.3,
+   "side_low": 5580,
+   "skin_top": 0.243,
+   "top": 65,
+   "w110": 139
+  },
+  "norway_9": {
+   "hair_top": 13200,
+   "rough": 0.4,
+   "side_low": 7040,
+   "skin_top": 0.119,
+   "top": 40,
+   "w110": 174
+  },
+  "paraguay_1": {
+   "hair_top": 6325,
+   "rough": 0.3,
+   "side_low": 9140,
+   "skin_top": 0.128,
+   "top": 70,
+   "w110": 134
+  },
+  "paraguay_10": {
+   "hair_top": 13600,
+   "rough": 0.35,
+   "side_low": 7765,
+   "skin_top": 0.018,
+   "top": 50,
+   "w110": 179
+  },
+  "paraguay_11": {
+   "hair_top": 11725,
+   "rough": 0.4,
+   "side_low": 7690,
+   "skin_top": 0.053,
+   "top": 45,
+   "w110": 169
+  },
+  "paraguay_12": {
+   "hair_top": 8725,
+   "rough": 0.3,
+   "side_low": 9765,
+   "skin_top": 0.066,
+   "top": 60,
+   "w110": 144
+  },
+  "paraguay_13": {
+   "hair_top": 13025,
+   "rough": 0.4,
+   "side_low": 7740,
+   "skin_top": 0.053,
+   "top": 40,
+   "w110": 169
+  },
+  "paraguay_14": {
+   "hair_top": 9525,
+   "rough": 0.3,
+   "side_low": 8215,
+   "skin_top": 0.093,
+   "top": 50,
+   "w110": 144
+  },
+  "paraguay_15": {
+   "hair_top": 9750,
+   "rough": 0.3,
+   "side_low": 7690,
+   "skin_top": 0.059,
+   "top": 55,
+   "w110": 159
+  },
+  "paraguay_16": {
+   "hair_top": 13425,
+   "rough": 0.4,
+   "side_low": 13265,
+   "skin_top": 0.067,
+   "top": 50,
+   "w110": 184
+  },
+  "paraguay_17": {
+   "hair_top": 11050,
+   "rough": 0.3,
+   "side_low": 7325,
+   "skin_top": 0.028,
+   "top": 50,
+   "w110": 154
+  },
+  "paraguay_18": {
+   "hair_top": 11125,
+   "rough": 0.3,
+   "side_low": 8640,
+   "skin_top": 0.095,
+   "top": 45,
+   "w110": 159
+  },
+  "paraguay_19": {
+   "hair_top": 10575,
+   "rough": 0.4,
+   "side_low": 7740,
+   "skin_top": 0.137,
+   "top": 45,
+   "w110": 154
+  },
+  "paraguay_2": {
+   "hair_top": 7825,
+   "rough": 0.3,
+   "side_low": 6130,
+   "skin_top": 0.041,
+   "top": 65,
+   "w110": 134
+  },
+  "paraguay_20": {
+   "hair_top": 8975,
+   "rough": 0.35,
+   "side_low": 7735,
+   "skin_top": 0.0,
+   "top": 60,
+   "w110": 144
+  },
+  "paraguay_21": {
+   "hair_top": 11925,
+   "rough": 0.2,
+   "side_low": 8265,
+   "skin_top": 0.114,
+   "top": 45,
+   "w110": 169
+  },
+  "paraguay_22": {
+   "hair_top": 10700,
+   "rough": 0.35,
+   "side_low": 8515,
+   "skin_top": 0.042,
+   "top": 50,
+   "w110": 164
+  },
+  "paraguay_3": {
+   "hair_top": 11525,
+   "rough": 0.35,
+   "side_low": 13290,
+   "skin_top": 0.084,
+   "top": 55,
+   "w110": 164
+  },
+  "paraguay_4": {
+   "hair_top": 10550,
+   "rough": 0.35,
+   "side_low": 7690,
+   "skin_top": 0.047,
+   "top": 50,
+   "w110": 159
+  },
+  "paraguay_5": {
+   "hair_top": 12375,
+   "rough": 0.25,
+   "side_low": 7590,
+   "skin_top": 0.014,
+   "top": 50,
+   "w110": 164
+  },
+  "paraguay_6": {
+   "hair_top": 10725,
+   "rough": 0.25,
+   "side_low": 7740,
+   "skin_top": 0.102,
+   "top": 55,
+   "w110": 159
+  },
+  "paraguay_7": {
+   "hair_top": 9700,
+   "rough": 0.51,
+   "side_low": 7290,
+   "skin_top": 0.059,
+   "top": 50,
+   "w110": 149
+  },
+  "paraguay_8": {
+   "hair_top": 10150,
+   "rough": 0.2,
+   "side_low": 7590,
+   "skin_top": 0.035,
+   "top": 55,
+   "w110": 154
+  },
+  "paraguay_9": {
+   "hair_top": 12800,
+   "rough": 0.3,
+   "side_low": 13490,
+   "skin_top": 0.092,
+   "top": 50,
+   "w110": 179
+  },
+  "romania_1": {
+   "hair_top": 3425,
+   "rough": 0.35,
+   "side_low": 8490,
+   "skin_top": 0.727,
+   "top": 70,
+   "w110": 129
+  },
+  "romania_10": {
+   "hair_top": 11225,
+   "rough": 0.35,
+   "side_low": 9715,
+   "skin_top": 0.344,
+   "top": 30,
+   "w110": 194
+  },
+  "romania_11": {
+   "hair_top": 10500,
+   "rough": 0.2,
+   "side_low": 8090,
+   "skin_top": 0.19,
+   "top": 45,
+   "w110": 184
+  },
+  "romania_12": {
+   "hair_top": 9125,
+   "rough": 0.2,
+   "side_low": 8265,
+   "skin_top": 0.006,
+   "top": 65,
+   "w110": 149
+  },
+  "romania_13": {
+   "hair_top": 12150,
+   "rough": 0.3,
+   "side_low": 8790,
+   "skin_top": 0.244,
+   "top": 40,
+   "w110": 194
+  },
+  "romania_14": {
+   "hair_top": 6025,
+   "rough": 0.3,
+   "side_low": 6415,
+   "skin_top": 0.482,
+   "top": 55,
+   "w110": 154
+  },
+  "romania_15": {
+   "hair_top": 9400,
+   "rough": 0.35,
+   "side_low": 7565,
+   "skin_top": 0.256,
+   "top": 45,
+   "w110": 169
+  },
+  "romania_16": {
+   "hair_top": 12050,
+   "rough": 0.4,
+   "side_low": 7415,
+   "skin_top": 0.183,
+   "top": 45,
+   "w110": 184
+  },
+  "romania_17": {
+   "hair_top": 12000,
+   "rough": 0.35,
+   "side_low": 7465,
+   "skin_top": 0.143,
+   "top": 45,
+   "w110": 179
+  },
+  "romania_18": {
+   "hair_top": 9775,
+   "rough": 0.3,
+   "side_low": 8115,
+   "skin_top": 0.413,
+   "top": 35,
+   "w110": 154
+  },
+  "romania_19": {
+   "hair_top": 9775,
+   "rough": 0.2,
+   "side_low": 6740,
+   "skin_top": 0.442,
+   "top": 40,
+   "w110": 169
+  },
+  "romania_2": {
+   "hair_top": 6725,
+   "rough": 0.2,
+   "side_low": 8670,
+   "skin_top": 0.231,
+   "top": 70,
+   "w110": 149
+  },
+  "romania_20": {
+   "hair_top": 10925,
+   "rough": 0.3,
+   "side_low": 7865,
+   "skin_top": 0.325,
+   "top": 40,
+   "w110": 189
+  },
+  "romania_21": {
+   "hair_top": 11350,
+   "rough": 0.2,
+   "side_low": 7765,
+   "skin_top": 0.281,
+   "top": 45,
+   "w110": 164
+  },
+  "romania_22": {
+   "hair_top": 10750,
+   "rough": 0.35,
+   "side_low": 8965,
+   "skin_top": 0.042,
+   "top": 50,
+   "w110": 164
+  },
+  "romania_3": {
+   "hair_top": 5025,
+   "rough": 0.3,
+   "side_low": 7190,
+   "skin_top": 0.71,
+   "top": 50,
+   "w110": 164
+  },
+  "romania_4": {
+   "hair_top": 8475,
+   "rough": 0.61,
+   "side_low": 6735,
+   "skin_top": 0.264,
+   "top": 50,
+   "w110": 154
+  },
+  "romania_5": {
+   "hair_top": 6800,
+   "rough": 0.25,
+   "side_low": 6990,
+   "skin_top": 0.448,
+   "top": 55,
+   "w110": 154
+  },
+  "romania_6": {
+   "hair_top": 7950,
+   "rough": 0.25,
+   "side_low": 7540,
+   "skin_top": 0.308,
+   "top": 55,
+   "w110": 164
+  },
+  "romania_7": {
+   "hair_top": 9075,
+   "rough": 0.1,
+   "side_low": 7615,
+   "skin_top": 0.324,
+   "top": 50,
+   "w110": 169
+  },
+  "romania_8": {
+   "hair_top": 7275,
+   "rough": 0.3,
+   "side_low": 6905,
+   "skin_top": 0.241,
+   "top": 60,
+   "w110": 154
+  },
+  "romania_9": {
+   "hair_top": 6975,
+   "rough": 0.3,
+   "side_low": 6840,
+   "skin_top": 0.467,
+   "top": 60,
+   "w110": 149
+  },
+  "saudi-arabia_1": {
+   "hair_top": 13325,
+   "rough": 0.35,
+   "side_low": 8240,
+   "skin_top": 0.098,
+   "top": 45,
+   "w110": 184
+  },
+  "saudi-arabia_10": {
+   "hair_top": 7600,
+   "rough": 0.2,
+   "side_low": 6740,
+   "skin_top": 0.227,
+   "top": 65,
+   "w110": 149
+  },
+  "saudi-arabia_11": {
+   "hair_top": 13600,
+   "rough": 0.2,
+   "side_low": 9615,
+   "skin_top": 0.095,
+   "top": 50,
+   "w110": 184
+  },
+  "saudi-arabia_12": {
+   "hair_top": 8600,
+   "rough": 0.3,
+   "side_low": 6840,
+   "skin_top": 0.036,
+   "top": 65,
+   "w110": 149
+  },
+  "saudi-arabia_13": {
+   "hair_top": 8925,
+   "rough": 0.3,
+   "side_low": 7490,
+   "skin_top": 0.13,
+   "top": 60,
+   "w110": 144
+  },
+  "saudi-arabia_14": {
+   "hair_top": 10900,
+   "rough": 0.3,
+   "side_low": 7140,
+   "skin_top": 0.037,
+   "top": 50,
+   "w110": 154
+  },
+  "saudi-arabia_15": {
+   "hair_top": 6675,
+   "rough": 0.3,
+   "side_low": 6690,
+   "skin_top": 0.255,
+   "top": 65,
+   "w110": 139
+  },
+  "saudi-arabia_16": {
+   "hair_top": 9750,
+   "rough": 0.4,
+   "side_low": 7340,
+   "skin_top": 0.144,
+   "top": 50,
+   "w110": 149
+  },
+  "saudi-arabia_17": {
+   "hair_top": 9425,
+   "rough": 0.3,
+   "side_low": 6860,
+   "skin_top": 0.055,
+   "top": 55,
+   "w110": 144
+  },
+  "saudi-arabia_18": {
+   "hair_top": 8750,
+   "rough": 0.25,
+   "side_low": 7115,
+   "skin_top": 0.107,
+   "top": 60,
+   "w110": 149
+  },
+  "saudi-arabia_19": {
+   "hair_top": 10100,
+   "rough": 0.3,
+   "side_low": 7365,
+   "skin_top": 0.152,
+   "top": 50,
+   "w110": 159
+  },
+  "saudi-arabia_2": {
+   "hair_top": 7250,
+   "rough": 0.3,
+   "side_low": 7455,
+   "skin_top": 0.232,
+   "top": 65,
+   "w110": 149
+  },
+  "saudi-arabia_20": {
+   "hair_top": 8200,
+   "rough": 0.2,
+   "side_low": 7590,
+   "skin_top": 0.093,
+   "top": 65,
+   "w110": 149
+  },
+  "saudi-arabia_21": {
+   "hair_top": 8100,
+   "rough": 0.3,
+   "side_low": 7290,
+   "skin_top": 0.181,
+   "top": 60,
+   "w110": 149
+  },
+  "saudi-arabia_22": {
+   "hair_top": 8150,
+   "rough": 0.35,
+   "side_low": 7965,
+   "skin_top": 0.152,
+   "top": 60,
+   "w110": 154
+  },
+  "saudi-arabia_3": {
+   "hair_top": 5150,
+   "rough": 0.3,
+   "side_low": 7175,
+   "skin_top": 0.342,
+   "top": 70,
+   "w110": 129
+  },
+  "saudi-arabia_4": {
+   "hair_top": 7625,
+   "rough": 0.2,
+   "side_low": 6935,
+   "skin_top": 0.18,
+   "top": 65,
+   "w110": 134
+  },
+  "saudi-arabia_5": {
+   "hair_top": 10225,
+   "rough": 0.25,
+   "side_low": 7790,
+   "skin_top": 0.149,
+   "top": 55,
+   "w110": 149
+  },
+  "saudi-arabia_6": {
+   "hair_top": 13325,
+   "rough": 0.3,
+   "side_low": 7790,
+   "skin_top": 0.1,
+   "top": 50,
+   "w110": 174
+  },
+  "saudi-arabia_7": {
+   "hair_top": 12150,
+   "rough": 0.35,
+   "side_low": 6915,
+   "skin_top": 0.038,
+   "top": 50,
+   "w110": 174
+  },
+  "saudi-arabia_8": {
+   "hair_top": 11650,
+   "rough": 0.3,
+   "side_low": 7315,
+   "skin_top": 0.014,
+   "top": 50,
+   "w110": 164
+  },
+  "saudi-arabia_9": {
+   "hair_top": 10075,
+   "rough": 0.35,
+   "side_low": 7115,
+   "skin_top": 0.056,
+   "top": 55,
+   "w110": 154
+  },
+  "scotland_1": {
+   "hair_top": 7100,
+   "rough": 0.25,
+   "side_low": 8440,
+   "skin_top": 0.48,
+   "top": 55,
+   "w110": 154
+  },
+  "scotland_10": {
+   "hair_top": 9000,
+   "rough": 0.25,
+   "side_low": 8765,
+   "skin_top": 0.053,
+   "top": 65,
+   "w110": 149
+  },
+  "scotland_11": {
+   "hair_top": 9675,
+   "rough": 0.35,
+   "side_low": 8145,
+   "skin_top": 0.169,
+   "top": 50,
+   "w110": 159
+  },
+  "scotland_12": {
+   "hair_top": 8725,
+   "rough": 0.25,
+   "side_low": 8865,
+   "skin_top": 0.12,
+   "top": 60,
+   "w110": 154
+  },
+  "scotland_13": {
+   "hair_top": 16900,
+   "rough": 0.4,
+   "side_low": 9740,
+   "skin_top": 0.008,
+   "top": 30,
+   "w110": 174
+  },
+  "scotland_14": {
+   "hair_top": 6150,
+   "rough": 0.35,
+   "side_low": 9440,
+   "skin_top": 0.192,
+   "top": 65,
+   "w110": 139
+  },
+  "scotland_15": {
+   "hair_top": 12475,
+   "rough": 0.35,
+   "side_low": 8765,
+   "skin_top": 0.025,
+   "top": 40,
+   "w110": 164
+  },
+  "scotland_16": {
+   "hair_top": 9375,
+   "rough": 0.3,
+   "side_low": 8950,
+   "skin_top": 0.216,
+   "top": 50,
+   "w110": 159
+  },
+  "scotland_17": {
+   "hair_top": 12000,
+   "rough": 0.25,
+   "side_low": 9040,
+   "skin_top": 0.12,
+   "top": 40,
+   "w110": 164
+  },
+  "scotland_18": {
+   "hair_top": 17050,
+   "rough": 0.45,
+   "side_low": 9705,
+   "skin_top": 0.047,
+   "top": 30,
+   "w110": 184
+  },
+  "scotland_19": {
+   "hair_top": 13225,
+   "rough": 0.4,
+   "side_low": 9670,
+   "skin_top": 0.076,
+   "top": 45,
+   "w110": 174
+  },
+  "scotland_2": {
+   "hair_top": 11400,
+   "rough": 0.35,
+   "side_low": 12440,
+   "skin_top": 0.212,
+   "top": 45,
+   "w110": 174
+  },
+  "scotland_20": {
+   "hair_top": 6000,
+   "rough": 0.3,
+   "side_low": 8565,
+   "skin_top": 0.331,
+   "top": 65,
+   "w110": 149
+  },
+  "scotland_21": {
+   "hair_top": 11850,
+   "rough": 0.35,
+   "side_low": 9025,
+   "skin_top": 0.053,
+   "top": 50,
+   "w110": 169
+  },
+  "scotland_22": {
+   "hair_top": 12550,
+   "rough": 0.3,
+   "side_low": 10290,
+   "skin_top": 0.106,
+   "top": 40,
+   "w110": 169
+  },
+  "scotland_3": {
+   "hair_top": 7725,
+   "rough": 0.3,
+   "side_low": 8015,
+   "skin_top": 0.126,
+   "top": 65,
+   "w110": 144
+  },
+  "scotland_4": {
+   "hair_top": 9500,
+   "rough": 0.2,
+   "side_low": 7715,
+   "skin_top": 0.113,
+   "top": 55,
+   "w110": 149
+  },
+  "scotland_5": {
+   "hair_top": 14025,
+   "rough": 0.3,
+   "side_low": 9240,
+   "skin_top": 0.047,
+   "top": 45,
+   "w110": 184
+  },
+  "scotland_6": {
+   "hair_top": 7000,
+   "rough": 0.4,
+   "side_low": 7740,
+   "skin_top": 0.152,
+   "top": 65,
+   "w110": 139
+  },
+  "scotland_7": {
+   "hair_top": 12225,
+   "rough": 0.4,
+   "side_low": 8815,
+   "skin_top": 0.071,
+   "top": 40,
+   "w110": 159
+  },
+  "scotland_8": {
+   "hair_top": 11000,
+   "rough": 0.2,
+   "side_low": 9315,
+   "skin_top": 0.223,
+   "top": 45,
+   "w110": 169
+  },
+  "scotland_9": {
+   "hair_top": 15275,
+   "rough": 0.35,
+   "side_low": 10190,
+   "skin_top": 0.089,
+   "top": 40,
+   "w110": 184
+  },
+  "south-africa_1": {
+   "hair_top": 5200,
+   "rough": 0.35,
+   "side_low": 7840,
+   "skin_top": 0.272,
+   "top": 70,
+   "w110": 129
+  },
+  "south-africa_10": {
+   "hair_top": 9400,
+   "rough": 0.25,
+   "side_low": 7965,
+   "skin_top": 0.209,
+   "top": 50,
+   "w110": 149
+  },
+  "south-africa_11": {
+   "hair_top": 9175,
+   "rough": 0.3,
+   "side_low": 7915,
+   "skin_top": 0.195,
+   "top": 55,
+   "w110": 149
+  },
+  "south-africa_12": {
+   "hair_top": 9025,
+   "rough": 0.2,
+   "side_low": 8190,
+   "skin_top": 0.229,
+   "top": 45,
+   "w110": 144
+  },
+  "south-africa_13": {
+   "hair_top": 5725,
+   "rough": 0.35,
+   "side_low": 7390,
+   "skin_top": 0.388,
+   "top": 65,
+   "w110": 134
+  },
+  "south-africa_14": {
+   "hair_top": 13525,
+   "rough": 0.45,
+   "side_low": 8390,
+   "skin_top": 0.048,
+   "top": 45,
+   "w110": 179
+  },
+  "south-africa_15": {
+   "hair_top": 5975,
+   "rough": 0.4,
+   "side_low": 7040,
+   "skin_top": 0.193,
+   "top": 70,
+   "w110": 129
+  },
+  "south-africa_16": {
+   "hair_top": 11650,
+   "rough": 0.25,
+   "side_low": 7465,
+   "skin_top": 0.122,
+   "top": 45,
+   "w110": 169
+  },
+  "south-africa_17": {
+   "hair_top": 6725,
+   "rough": 0.3,
+   "side_low": 6265,
+   "skin_top": 0.197,
+   "top": 70,
+   "w110": 139
+  },
+  "south-africa_18": {
+   "hair_top": 21175,
+   "rough": 0.3,
+   "side_low": 8365,
+   "skin_top": 0.117,
+   "top": 20,
+   "w110": 239
+  },
+  "south-africa_19": {
+   "hair_top": 7975,
+   "rough": 0.3,
+   "side_low": 8090,
+   "skin_top": 0.228,
+   "top": 60,
+   "w110": 144
+  },
+  "south-africa_2": {
+   "hair_top": 12850,
+   "rough": 0.3,
+   "side_low": 7210,
+   "skin_top": 0.137,
+   "top": 55,
+   "w110": 194
+  },
+  "south-africa_20": {
+   "hair_top": 7900,
+   "rough": 0.4,
+   "side_low": 9190,
+   "skin_top": 0.18,
+   "top": 60,
+   "w110": 144
+  },
+  "south-africa_21": {
+   "hair_top": 2650,
+   "rough": 0.3,
+   "side_low": 6465,
+   "skin_top": 0.809,
+   "top": 70,
+   "w110": 129
+  },
+  "south-africa_22": {
+   "hair_top": 7175,
+   "rough": 0.2,
+   "side_low": 8840,
+   "skin_top": 0.28,
+   "top": 60,
+   "w110": 149
+  },
+  "south-africa_3": {
+   "hair_top": 5000,
+   "rough": 0.3,
+   "side_low": 7015,
+   "skin_top": 0.226,
+   "top": 75,
+   "w110": 129
+  },
+  "south-africa_4": {
+   "hair_top": 7850,
+   "rough": 0.3,
+   "side_low": 7990,
+   "skin_top": 0.226,
+   "top": 65,
+   "w110": 139
+  },
+  "south-africa_5": {
+   "hair_top": 3175,
+   "rough": 0.4,
+   "side_low": 8090,
+   "skin_top": 0.891,
+   "top": 65,
+   "w110": 139
+  },
+  "south-africa_6": {
+   "hair_top": 2850,
+   "rough": 0.4,
+   "side_low": 7615,
+   "skin_top": 0.809,
+   "top": 65,
+   "w110": 134
+  },
+  "south-africa_7": {
+   "hair_top": 7050,
+   "rough": 0.35,
+   "side_low": 7215,
+   "skin_top": 0.341,
+   "top": 60,
+   "w110": 149
+  },
+  "south-africa_8": {
+   "hair_top": 4075,
+   "rough": 0.3,
+   "side_low": 6140,
+   "skin_top": 0.442,
+   "top": 80,
+   "w110": 124
+  },
+  "south-africa_9": {
+   "hair_top": 11500,
+   "rough": 0.35,
+   "side_low": 7840,
+   "skin_top": 0.045,
+   "top": 55,
+   "w110": 169
+  },
+  "south-korea_1": {
+   "hair_top": 11450,
+   "rough": 0.56,
+   "side_low": 10515,
+   "skin_top": 0.073,
+   "top": 45,
+   "w110": 159
+  },
+  "south-korea_10": {
+   "hair_top": 14075,
+   "rough": 0.3,
+   "side_low": 7205,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 169
+  },
+  "south-korea_11": {
+   "hair_top": 13175,
+   "rough": 0.3,
+   "side_low": 6615,
+   "skin_top": 0.01,
+   "top": 55,
+   "w110": 179
+  },
+  "south-korea_12": {
+   "hair_top": 10075,
+   "rough": 0.2,
+   "side_low": 8240,
+   "skin_top": 0.0,
+   "top": 60,
+   "w110": 149
+  },
+  "south-korea_13": {
+   "hair_top": 10525,
+   "rough": 0.3,
+   "side_low": 7350,
+   "skin_top": 0.027,
+   "top": 60,
+   "w110": 164
+  },
+  "south-korea_14": {
+   "hair_top": 10775,
+   "rough": 0.3,
+   "side_low": 6975,
+   "skin_top": 0.0,
+   "top": 60,
+   "w110": 159
+  },
+  "south-korea_15": {
+   "hair_top": 11525,
+   "rough": 0.61,
+   "side_low": 7700,
+   "skin_top": 0.075,
+   "top": 40,
+   "w110": 159
+  },
+  "south-korea_16": {
+   "hair_top": 11350,
+   "rough": 0.4,
+   "side_low": 7150,
+   "skin_top": 0.026,
+   "top": 55,
+   "w110": 159
+  },
+  "south-korea_17": {
+   "hair_top": 9725,
+   "rough": 0.3,
+   "side_low": 8565,
+   "skin_top": 0.028,
+   "top": 60,
+   "w110": 159
+  },
+  "south-korea_18": {
+   "hair_top": 9975,
+   "rough": 0.2,
+   "side_low": 8430,
+   "skin_top": 0.011,
+   "top": 60,
+   "w110": 159
+  },
+  "south-korea_19": {
+   "hair_top": 10050,
+   "rough": 0.2,
+   "side_low": 7075,
+   "skin_top": 0.011,
+   "top": 60,
+   "w110": 159
+  },
+  "south-korea_2": {
+   "hair_top": 13725,
+   "rough": 0.3,
+   "side_low": 7865,
+   "skin_top": 0.028,
+   "top": 50,
+   "w110": 174
+  },
+  "south-korea_20": {
+   "hair_top": 10175,
+   "rough": 0.25,
+   "side_low": 6605,
+   "skin_top": 0.01,
+   "top": 55,
+   "w110": 159
+  },
+  "south-korea_21": {
+   "hair_top": 12450,
+   "rough": 0.61,
+   "side_low": 7940,
+   "skin_top": 0.079,
+   "top": 35,
+   "w110": 169
+  },
+  "south-korea_22": {
+   "hair_top": 10125,
+   "rough": 0.4,
+   "side_low": 8100,
+   "skin_top": 0.0,
+   "top": 55,
+   "w110": 159
+  },
+  "south-korea_3": {
+   "hair_top": 11350,
+   "rough": 0.4,
+   "side_low": 7040,
+   "skin_top": 0.026,
+   "top": 55,
+   "w110": 159
+  },
+  "south-korea_4": {
+   "hair_top": 10375,
+   "rough": 0.25,
+   "side_low": 7060,
+   "skin_top": 0.0,
+   "top": 60,
+   "w110": 149
+  },
+  "south-korea_5": {
+   "hair_top": 9350,
+   "rough": 0.2,
+   "side_low": 7425,
+   "skin_top": 0.0,
+   "top": 65,
+   "w110": 154
+  },
+  "south-korea_6": {
+   "hair_top": 13500,
+   "rough": 0.3,
+   "side_low": 8115,
+   "skin_top": 0.049,
+   "top": 45,
+   "w110": 174
+  },
+  "south-korea_7": {
+   "hair_top": 14425,
+   "rough": 0.3,
+   "side_low": 7920,
+   "skin_top": 0.004,
+   "top": 45,
+   "w110": 174
+  },
+  "south-korea_8": {
+   "hair_top": 9625,
+   "rough": 0.3,
+   "side_low": 6975,
+   "skin_top": 0.0,
+   "top": 60,
+   "w110": 154
+  },
+  "south-korea_9": {
+   "hair_top": 9625,
+   "rough": 0.3,
+   "side_low": 7100,
+   "skin_top": 0.028,
+   "top": 60,
+   "w110": 159
+  },
+  "spain_1": {
+   "hair_top": 9050,
+   "rough": 0.3,
+   "side_low": 9085,
+   "skin_top": 0.291,
+   "top": 45,
+   "w110": 164
+  },
+  "spain_10": {
+   "hair_top": 15975,
+   "rough": 0.25,
+   "side_low": 9315,
+   "skin_top": 0.063,
+   "top": 40,
+   "w110": 204
+  },
+  "spain_11": {
+   "hair_top": 7325,
+   "rough": 0.3,
+   "side_low": 7965,
+   "skin_top": 0.19,
+   "top": 65,
+   "w110": 144
+  },
+  "spain_12": {
+   "hair_top": 10075,
+   "rough": 0.2,
+   "side_low": 9060,
+   "skin_top": 0.127,
+   "top": 55,
+   "w110": 164
+  },
+  "spain_13": {
+   "hair_top": 11225,
+   "rough": 0.3,
+   "side_low": 8320,
+   "skin_top": 0.2,
+   "top": 40,
+   "w110": 169
+  },
+  "spain_14": {
+   "hair_top": 3050,
+   "rough": 0.3,
+   "side_low": 7815,
+   "skin_top": 0.851,
+   "top": 65,
+   "w110": 139
+  },
+  "spain_15": {
+   "hair_top": 7375,
+   "rough": 0.3,
+   "side_low": 8015,
+   "skin_top": 0.228,
+   "top": 60,
+   "w110": 149
+  },
+  "spain_16": {
+   "hair_top": 11575,
+   "rough": 0.25,
+   "side_low": 7765,
+   "skin_top": 0.132,
+   "top": 45,
+   "w110": 169
+  },
+  "spain_17": {
+   "hair_top": 12625,
+   "rough": 0.2,
+   "side_low": 7760,
+   "skin_top": 0.071,
+   "top": 45,
+   "w110": 174
+  },
+  "spain_18": {
+   "hair_top": 12400,
+   "rough": 0.2,
+   "side_low": 13540,
+   "skin_top": 0.0,
+   "top": 50,
+   "w110": 159
+  },
+  "spain_19": {
+   "hair_top": 10850,
+   "rough": 0.3,
+   "side_low": 12940,
+   "skin_top": 0.014,
+   "top": 50,
+   "w110": 154
+  },
+  "spain_2": {
+   "hair_top": 12625,
+   "rough": 0.4,
+   "side_low": 14390,
+   "skin_top": 0.222,
+   "top": 45,
+   "w110": 209
+  },
+  "spain_20": {
+   "hair_top": 10625,
+   "rough": 0.2,
+   "side_low": 12590,
+   "skin_top": 0.025,
+   "top": 55,
+   "w110": 154
+  },
+  "spain_21": {
+   "hair_top": 12725,
+   "rough": 0.3,
+   "side_low": 10265,
+   "skin_top": 0.127,
+   "top": 50,
+   "w110": 174
+  },
+  "spain_22": {
+   "hair_top": 12950,
+   "rough": 0.71,
+   "side_low": 9265,
+   "skin_top": 0.052,
+   "top": 30,
+   "w110": 164
+  },
+  "spain_3": {
+   "hair_top": 2375,
+   "rough": 0.3,
+   "side_low": 8340,
+   "skin_top": 0.873,
+   "top": 70,
+   "w110": 134
+  },
+  "spain_4": {
+   "hair_top": 7025,
+   "rough": 0.3,
+   "side_low": 8265,
+   "skin_top": 0.159,
+   "top": 60,
+   "w110": 139
+  },
+  "spain_5": {
+   "hair_top": 13425,
+   "rough": 0.25,
+   "side_low": 9465,
+   "skin_top": 0.099,
+   "top": 45,
+   "w110": 189
+  },
+  "spain_6": {
+   "hair_top": 16300,
+   "rough": 0.4,
+   "side_low": 8515,
+   "skin_top": 0.0,
+   "top": 40,
+   "w110": 179
+  },
+  "spain_7": {
+   "hair_top": 10950,
+   "rough": 0.4,
+   "side_low": 9190,
+   "skin_top": 0.272,
+   "top": 40,
+   "w110": 179
+  },
+  "spain_8": {
+   "hair_top": 11450,
+   "rough": 0.3,
+   "side_low": 8115,
+   "skin_top": 0.146,
+   "top": 45,
+   "w110": 169
+  },
+  "spain_9": {
+   "hair_top": 12075,
+   "rough": 0.3,
+   "side_low": 7865,
+   "skin_top": 0.0,
+   "top": 45,
+   "w110": 159
+  },
+  "tunisia_1": {
+   "hair_top": 13500,
+   "rough": 0.2,
+   "side_low": 8975,
+   "skin_top": 0.065,
+   "top": 40,
+   "w110": 184
+  },
+  "tunisia_10": {
+   "hair_top": 10300,
+   "rough": 0.25,
+   "side_low": 6505,
+   "skin_top": 0.13,
+   "top": 50,
+   "w110": 149
+  },
+  "tunisia_11": {
+   "hair_top": 8325,
+   "rough": 0.35,
+   "side_low": 7765,
+   "skin_top": 0.127,
+   "top": 55,
+   "w110": 144
+  },
+  "tunisia_12": {
+   "hair_top": 5200,
+   "rough": 0.4,
+   "side_low": 7605,
+   "skin_top": 0.4,
+   "top": 70,
+   "w110": 134
+  },
+  "tunisia_13": {
+   "hair_top": 7025,
+   "rough": 0.3,
+   "side_low": 7825,
+   "skin_top": 0.167,
+   "top": 65,
+   "w110": 139
+  },
+  "tunisia_14": {
+   "hair_top": 7825,
+   "rough": 0.35,
+   "side_low": 7220,
+   "skin_top": 0.06,
+   "top": 65,
+   "w110": 139
+  },
+  "tunisia_15": {
+   "hair_top": 5950,
+   "rough": 0.4,
+   "side_low": 7115,
+   "skin_top": 0.16,
+   "top": 70,
+   "w110": 129
+  },
+  "tunisia_16": {
+   "hair_top": 7200,
+   "rough": 0.35,
+   "side_low": 7150,
+   "skin_top": 0.242,
+   "top": 60,
+   "w110": 139
+  },
+  "tunisia_17": {
+   "hair_top": 8075,
+   "rough": 0.45,
+   "side_low": 7290,
+   "skin_top": 0.097,
+   "top": 55,
+   "w110": 149
+  },
+  "tunisia_18": {
+   "hair_top": 5575,
+   "rough": 0.4,
+   "side_low": 7090,
+   "skin_top": 0.256,
+   "top": 65,
+   "w110": 134
+  },
+  "tunisia_19": {
+   "hair_top": 9525,
+   "rough": 0.3,
+   "side_low": 7065,
+   "skin_top": 0.045,
+   "top": 55,
+   "w110": 154
+  },
+  "tunisia_2": {
+   "hair_top": 7425,
+   "rough": 0.35,
+   "side_low": 7500,
+   "skin_top": 0.222,
+   "top": 60,
+   "w110": 139
+  },
+  "tunisia_20": {
+   "hair_top": 6675,
+   "rough": 0.35,
+   "side_low": 7820,
+   "skin_top": 0.133,
+   "top": 65,
+   "w110": 134
+  },
+  "tunisia_21": {
+   "hair_top": 10175,
+   "rough": 0.2,
+   "side_low": 8340,
+   "skin_top": 0.084,
+   "top": 55,
+   "w110": 149
+  },
+  "tunisia_22": {
+   "hair_top": 4825,
+   "rough": 0.4,
+   "side_low": 8240,
+   "skin_top": 0.103,
+   "top": 80,
+   "w110": 119
+  },
+  "tunisia_3": {
+   "hair_top": 10125,
+   "rough": 0.35,
+   "side_low": 7500,
+   "skin_top": 0.047,
+   "top": 50,
+   "w110": 149
+  },
+  "tunisia_4": {
+   "hair_top": 8725,
+   "rough": 0.3,
+   "side_low": 7440,
+   "skin_top": 0.187,
+   "top": 55,
+   "w110": 149
+  },
+  "tunisia_5": {
+   "hair_top": 12625,
+   "rough": 0.35,
+   "side_low": 7965,
+   "skin_top": 0.069,
+   "top": 50,
+   "w110": 174
+  },
+  "tunisia_6": {
+   "hair_top": 12925,
+   "rough": 0.56,
+   "side_low": 7515,
+   "skin_top": 0.061,
+   "top": 45,
+   "w110": 174
+  },
+  "tunisia_7": {
+   "hair_top": 9100,
+   "rough": 0.4,
+   "side_low": 8395,
+   "skin_top": 0.091,
+   "top": 50,
+   "w110": 144
+  },
+  "tunisia_8": {
+   "hair_top": 5725,
+   "rough": 0.35,
+   "side_low": 6800,
+   "skin_top": 0.212,
+   "top": 70,
+   "w110": 129
+  },
+  "tunisia_9": {
+   "hair_top": 10100,
+   "rough": 0.2,
+   "side_low": 7190,
+   "skin_top": 0.053,
+   "top": 60,
+   "w110": 154
+  },
+  "usa_1": {
+   "hair_top": 7075,
+   "rough": 0.4,
+   "side_low": 8940,
+   "skin_top": 0.411,
+   "top": 55,
+   "w110": 154
+  },
+  "usa_10": {
+   "hair_top": 13825,
+   "rough": 0.45,
+   "side_low": 9490,
+   "skin_top": 0.066,
+   "top": 45,
+   "w110": 174
+  },
+  "usa_11": {
+   "hair_top": 14350,
+   "rough": 0.3,
+   "side_low": 9565,
+   "skin_top": 0.04,
+   "top": 45,
+   "w110": 184
+  },
+  "usa_12": {
+   "hair_top": 3675,
+   "rough": 0.56,
+   "side_low": 8215,
+   "skin_top": 0.535,
+   "top": 65,
+   "w110": 129
+  },
+  "usa_13": {
+   "hair_top": 9900,
+   "rough": 0.25,
+   "side_low": 7090,
+   "skin_top": 0.158,
+   "top": 55,
+   "w110": 149
+  },
+  "usa_14": {
+   "hair_top": 12750,
+   "rough": 0.3,
+   "side_low": 7140,
+   "skin_top": 0.046,
+   "top": 50,
+   "w110": 169
+  },
+  "usa_15": {
+   "hair_top": 9025,
+   "rough": 0.2,
+   "side_low": 7115,
+   "skin_top": 0.181,
+   "top": 55,
+   "w110": 149
+  },
+  "usa_16": {
+   "hair_top": 9350,
+   "rough": 0.3,
+   "side_low": 7215,
+   "skin_top": 0.185,
+   "top": 50,
+   "w110": 154
+  },
+  "usa_17": {
+   "hair_top": 6975,
+   "rough": 0.3,
+   "side_low": 6515,
+   "skin_top": 0.149,
+   "top": 65,
+   "w110": 139
+  },
+  "usa_18": {
+   "hair_top": 14100,
+   "rough": 0.51,
+   "side_low": 7465,
+   "skin_top": 0.081,
+   "top": 40,
+   "w110": 194
+  },
+  "usa_19": {
+   "hair_top": 9475,
+   "rough": 0.25,
+   "side_low": 7100,
+   "skin_top": 0.07,
+   "top": 55,
+   "w110": 149
+  },
+  "usa_2": {
+   "hair_top": 17725,
+   "rough": 0.71,
+   "side_low": 13600,
+   "skin_top": 0.012,
+   "top": 30,
+   "w110": 194
+  },
+  "usa_20": {
+   "hair_top": 17300,
+   "rough": 0.51,
+   "side_low": 9365,
+   "skin_top": 0.0,
+   "top": 35,
+   "w110": 199
+  },
+  "usa_21": {
+   "hair_top": 4975,
+   "rough": 0.4,
+   "side_low": 6440,
+   "skin_top": 0.342,
+   "top": 70,
+   "w110": 129
+  },
+  "usa_22": {
+   "hair_top": 7600,
+   "rough": 0.3,
+   "side_low": 9065,
+   "skin_top": 0.199,
+   "top": 60,
+   "w110": 149
+  },
+  "usa_3": {
+   "hair_top": 9300,
+   "rough": 0.3,
+   "side_low": 7100,
+   "skin_top": 0.075,
+   "top": 55,
+   "w110": 149
+  },
+  "usa_4": {
+   "hair_top": 15225,
+   "rough": 0.25,
+   "side_low": 9715,
+   "skin_top": 0.041,
+   "top": 50,
+   "w110": 199
+  },
+  "usa_5": {
+   "hair_top": 8325,
+   "rough": 0.3,
+   "side_low": 7090,
+   "skin_top": 0.254,
+   "top": 55,
+   "w110": 159
+  },
+  "usa_6": {
+   "hair_top": 13175,
+   "rough": 0.25,
+   "side_low": 10015,
+   "skin_top": 0.22,
+   "top": 35,
+   "w110": 194
+  },
+  "usa_7": {
+   "hair_top": 18400,
+   "rough": 0.45,
+   "side_low": 16140,
+   "skin_top": 0.208,
+   "top": 30,
+   "w110": 229
+  },
+  "usa_8": {
+   "hair_top": 13000,
+   "rough": 0.45,
+   "side_low": 7590,
+   "skin_top": 0.056,
+   "top": 40,
+   "w110": 179
+  },
+  "usa_9": {
+   "hair_top": 14725,
+   "rough": 0.4,
+   "side_low": 9115,
+   "skin_top": 0.0,
+   "top": 45,
+   "w110": 179
+  },
+  "yugoslavia_1": {
+   "hair_top": 8225,
+   "rough": 0.2,
+   "side_low": 6260,
+   "skin_top": 0.153,
+   "top": 60,
+   "w110": 144
+  },
+  "yugoslavia_10": {
+   "hair_top": 9050,
+   "rough": 0.3,
+   "side_low": 7790,
+   "skin_top": 0.224,
+   "top": 50,
+   "w110": 154
+  },
+  "yugoslavia_11": {
+   "hair_top": 10975,
+   "rough": 0.3,
+   "side_low": 8365,
+   "skin_top": 0.0,
+   "top": 55,
+   "w110": 154
+  },
+  "yugoslavia_12": {
+   "hair_top": 7050,
+   "rough": 0.3,
+   "side_low": 7715,
+   "skin_top": 0.171,
+   "top": 65,
+   "w110": 139
+  },
+  "yugoslavia_13": {
+   "hair_top": 12575,
+   "rough": 0.35,
+   "side_low": 6915,
+   "skin_top": 0.004,
+   "top": 45,
+   "w110": 169
+  },
+  "yugoslavia_14": {
+   "hair_top": 9900,
+   "rough": 0.2,
+   "side_low": 7065,
+   "skin_top": 0.123,
+   "top": 55,
+   "w110": 154
+  },
+  "yugoslavia_15": {
+   "hair_top": 9825,
+   "rough": 0.2,
+   "side_low": 7665,
+   "skin_top": 0.123,
+   "top": 55,
+   "w110": 159
+  },
+  "yugoslavia_16": {
+   "hair_top": 11350,
+   "rough": 0.3,
+   "side_low": 7465,
+   "skin_top": 0.059,
+   "top": 50,
+   "w110": 159
+  },
+  "yugoslavia_17": {
+   "hair_top": 12575,
+   "rough": 0.2,
+   "side_low": 7290,
+   "skin_top": 0.014,
+   "top": 50,
+   "w110": 169
+  },
+  "yugoslavia_18": {
+   "hair_top": 9275,
+   "rough": 0.2,
+   "side_low": 7165,
+   "skin_top": 0.096,
+   "top": 60,
+   "w110": 154
+  },
+  "yugoslavia_19": {
+   "hair_top": 15850,
+   "rough": 0.25,
+   "side_low": 9940,
+   "skin_top": 0.067,
+   "top": 40,
+   "w110": 199
+  },
+  "yugoslavia_2": {
+   "hair_top": 9950,
+   "rough": 0.3,
+   "side_low": 7665,
+   "skin_top": 0.103,
+   "top": 50,
+   "w110": 159
+  },
+  "yugoslavia_20": {
+   "hair_top": 11350,
+   "rough": 0.15,
+   "side_low": 7840,
+   "skin_top": 0.041,
+   "top": 50,
+   "w110": 164
+  },
+  "yugoslavia_21": {
+   "hair_top": 13400,
+   "rough": 0.25,
+   "side_low": 8765,
+   "skin_top": 0.055,
+   "top": 35,
+   "w110": 169
+  },
+  "yugoslavia_22": {
+   "hair_top": 8875,
+   "rough": 0.2,
+   "side_low": 8190,
+   "skin_top": 0.192,
+   "top": 55,
+   "w110": 159
+  },
+  "yugoslavia_3": {
+   "hair_top": 8100,
+   "rough": 0.2,
+   "side_low": 6215,
+   "skin_top": 0.106,
+   "top": 65,
+   "w110": 154
+  },
+  "yugoslavia_4": {
+   "hair_top": 5625,
+   "rough": 0.3,
+   "side_low": 7750,
+   "skin_top": 0.515,
+   "top": 65,
+   "w110": 149
+  },
+  "yugoslavia_5": {
+   "hair_top": 16325,
+   "rough": 0.56,
+   "side_low": 11640,
+   "skin_top": 0.067,
+   "top": 35,
+   "w110": 199
+  },
+  "yugoslavia_6": {
+   "hair_top": 10750,
+   "rough": 0.2,
+   "side_low": 7765,
+   "skin_top": 0.142,
+   "top": 50,
+   "w110": 169
+  },
+  "yugoslavia_7": {
+   "hair_top": 9425,
+   "rough": 0.45,
+   "side_low": 7590,
+   "skin_top": 0.036,
+   "top": 50,
+   "w110": 149
+  },
+  "yugoslavia_8": {
+   "hair_top": 9000,
+   "rough": 0.35,
+   "side_low": 6950,
+   "skin_top": 0.059,
+   "top": 55,
+   "w110": 154
+  },
+  "yugoslavia_9": {
+   "hair_top": 13275,
+   "rough": 0.35,
+   "side_low": 7415,
+   "skin_top": 0.076,
+   "top": 40,
+   "w110": 179
+  }
+ },
+ "players": {
+  "argentina_1": "mullet",
+  "argentina_10": "long",
+  "argentina_11": "mullet",
+  "argentina_12": "short",
+  "argentina_13": "short",
+  "argentina_14": "mullet",
+  "argentina_15": "short",
+  "argentina_16": "mullet",
+  "argentina_17": "short",
+  "argentina_18": "long_curly",
+  "argentina_19": "mullet",
+  "argentina_2": "mullet",
+  "argentina_20": "short",
+  "argentina_21": "short",
+  "argentina_22": "short",
+  "argentina_3": "short",
+  "argentina_4": "long",
+  "argentina_5": "short",
+  "argentina_6": "short",
+  "argentina_7": "crop",
+  "argentina_8": "mullet",
+  "argentina_9": "mullet",
+  "austria_1": "short",
+  "austria_10": "curly",
+  "austria_11": "short",
+  "austria_12": "short",
+  "austria_13": "long",
+  "austria_14": "short",
+  "austria_15": "mullet",
+  "austria_16": "mullet",
+  "austria_17": "short",
+  "austria_18": "short",
+  "austria_19": "long_curly",
+  "austria_2": "long",
+  "austria_20": "short",
+  "austria_21": "short",
+  "austria_22": "spiky",
+  "austria_3": "short",
+  "austria_4": "short",
+  "austria_5": "crop",
+  "austria_6": "mullet",
+  "austria_7": "curly",
+  "austria_8": "mullet",
+  "austria_9": "mullet",
+  "belgium_1": "short",
+  "belgium_10": "short",
+  "belgium_11": "short",
+  "belgium_12": "short",
+  "belgium_13": "short",
+  "belgium_14": "short",
+  "belgium_15": "mullet",
+  "belgium_16": "short",
+  "belgium_17": "short",
+  "belgium_18": "short",
+  "belgium_19": "short",
+  "belgium_2": "short",
+  "belgium_20": "short",
+  "belgium_21": "long_curly",
+  "belgium_22": "short",
+  "belgium_3": "short",
+  "belgium_4": "mullet",
+  "belgium_5": "short",
+  "belgium_6": "mullet",
+  "belgium_7": "mullet",
+  "belgium_8": "mullet",
+  "belgium_9": "mullet",
+  "brazil_1": "short",
+  "brazil_10": "crop",
+  "brazil_11": "short",
+  "brazil_12": "short",
+  "brazil_13": "bald",
+  "brazil_14": "short",
+  "brazil_15": "short",
+  "brazil_16": "short",
+  "brazil_17": "short",
+  "brazil_18": "short",
+  "brazil_19": "short",
+  "brazil_2": "bald",
+  "brazil_20": "crop",
+  "brazil_21": "short",
+  "brazil_22": "short",
+  "brazil_3": "short",
+  "brazil_4": "crop",
+  "brazil_5": "short",
+  "brazil_6": "short",
+  "brazil_7": "short",
+  "brazil_8": "mullet",
+  "brazil_9": "curly",
+  "bulgaria_1": "bald",
+  "bulgaria_10": "short",
+  "bulgaria_11": "mullet",
+  "bulgaria_12": "short",
+  "bulgaria_13": "short",
+  "bulgaria_14": "short",
+  "bulgaria_15": "short",
+  "bulgaria_16": "long_curly",
+  "bulgaria_17": "mullet",
+  "bulgaria_18": "mullet",
+  "bulgaria_19": "short",
+  "bulgaria_2": "long",
+  "bulgaria_20": "mullet",
+  "bulgaria_21": "short",
+  "bulgaria_22": "spiky",
+  "bulgaria_3": "mullet",
+  "bulgaria_4": "short",
+  "bulgaria_5": "mullet",
+  "bulgaria_6": "curly",
+  "bulgaria_7": "curly",
+  "bulgaria_8": "short",
+  "bulgaria_9": "mullet",
+  "cameroon_1": "crop",
+  "cameroon_10": "cornrows",
+  "cameroon_11": "short",
+  "cameroon_12": "crop",
+  "cameroon_13": "curly",
+  "cameroon_14": "short",
+  "cameroon_15": "curly",
+  "cameroon_16": "afro_medium",
+  "cameroon_17": "short",
+  "cameroon_18": "crop",
+  "cameroon_19": "short",
+  "cameroon_2": "cornrows",
+  "cameroon_20": "cornrows",
+  "cameroon_21": "crop",
+  "cameroon_22": "short",
+  "cameroon_3": "crop",
+  "cameroon_4": "short",
+  "cameroon_5": "crop",
+  "cameroon_6": "twists",
+  "cameroon_7": "crop",
+  "cameroon_8": "crop",
+  "cameroon_9": "cornrows_beads",
+  "chile_1": "short",
+  "chile_10": "long",
+  "chile_11": "long",
+  "chile_12": "short",
+  "chile_13": "short",
+  "chile_14": "short",
+  "chile_15": "short",
+  "chile_16": "long",
+  "chile_17": "short",
+  "chile_18": "short",
+  "chile_19": "short",
+  "chile_2": "red_spiky",
+  "chile_20": "short",
+  "chile_21": "short",
+  "chile_22": "short",
+  "chile_3": "crop",
+  "chile_4": "short",
+  "chile_5": "short",
+  "chile_6": "curly",
+  "chile_7": "curly",
+  "chile_8": "mullet",
+  "chile_9": "short",
+  "colombia_1": "long_curly",
+  "colombia_10": "long_curly",
+  "colombia_11": "long_curly",
+  "colombia_12": "crop",
+  "colombia_13": "short",
+  "colombia_14": "short",
+  "colombia_15": "short",
+  "colombia_16": "short",
+  "colombia_17": "short",
+  "colombia_18": "curly",
+  "colombia_19": "long_curly",
+  "colombia_2": "long",
+  "colombia_20": "short",
+  "colombia_21": "short",
+  "colombia_22": "short",
+  "colombia_3": "short",
+  "colombia_4": "crop",
+  "colombia_5": "short",
+  "colombia_6": "crop",
+  "colombia_7": "curly",
+  "colombia_8": "afro_blond_big",
+  "colombia_9": "high_top",
+  "croatia_1": "short",
+  "croatia_10": "mullet",
+  "croatia_11": "short",
+  "croatia_12": "short",
+  "croatia_13": "short",
+  "croatia_14": "crop",
+  "croatia_15": "short",
+  "croatia_16": "mullet",
+  "croatia_17": "short",
+  "croatia_18": "short",
+  "croatia_19": "curly",
+  "croatia_2": "short",
+  "croatia_20": "short",
+  "croatia_21": "short",
+  "croatia_22": "short",
+  "croatia_3": "short",
+  "croatia_4": "short",
+  "croatia_5": "mullet",
+  "croatia_6": "mullet",
+  "croatia_7": "mullet",
+  "croatia_8": "mullet",
+  "croatia_9": "curly",
+  "denmark_1": "bleached_quiff",
+  "denmark_10": "mullet",
+  "denmark_11": "mullet",
+  "denmark_12": "short",
+  "denmark_13": "short",
+  "denmark_14": "crop",
+  "denmark_15": "short",
+  "denmark_16": "bald",
+  "denmark_17": "short",
+  "denmark_18": "mullet",
+  "denmark_19": "short",
+  "denmark_2": "short",
+  "denmark_20": "short",
+  "denmark_21": "crop",
+  "denmark_22": "short",
+  "denmark_3": "short",
+  "denmark_4": "short",
+  "denmark_5": "short",
+  "denmark_6": "mullet",
+  "denmark_7": "short",
+  "denmark_8": "mullet",
+  "denmark_9": "mullet",
+  "england_1": "ponytail_long",
+  "england_10": "short",
+  "england_11": "short",
+  "england_12": "short",
+  "england_13": "mullet",
+  "england_14": "long_curly",
+  "england_15": "mullet",
+  "england_16": "short",
+  "england_17": "short",
+  "england_18": "short",
+  "england_19": "short",
+  "england_2": "short",
+  "england_20": "crop",
+  "england_21": "crop",
+  "england_22": "short",
+  "england_3": "crop",
+  "england_4": "short",
+  "england_5": "mullet",
+  "england_6": "cornrows",
+  "england_7": "blond_curtains",
+  "england_8": "short",
+  "england_9": "crop",
+  "france_1": "bald",
+  "france_10": "crop",
+  "france_11": "mullet",
+  "france_12": "crop",
+  "france_13": "mullet",
+  "france_14": "short",
+  "france_15": "long",
+  "france_16": "crop",
+  "france_17": "mullet",
+  "france_18": "short",
+  "france_19": "crop",
+  "france_2": "short",
+  "france_20": "mullet",
+  "france_21": "short",
+  "france_22": "short",
+  "france_3": "crop",
+  "france_4": "short",
+  "france_5": "crop",
+  "france_6": "crop",
+  "france_7": "dreads_long",
+  "france_8": "short",
+  "france_9": "short",
+  "germany_1": "short",
+  "germany_10": "mullet",
+  "germany_11": "mullet",
+  "germany_12": "crop",
+  "germany_13": "mullet",
+  "germany_14": "short",
+  "germany_15": "mullet",
+  "germany_16": "mullet",
+  "germany_17": "mullet",
+  "germany_18": "short",
+  "germany_19": "mullet",
+  "germany_2": "spiky",
+  "germany_20": "mullet",
+  "germany_21": "short",
+  "germany_22": "short",
+  "germany_3": "mullet",
+  "germany_4": "short",
+  "germany_5": "crop",
+  "germany_6": "spiky",
+  "germany_7": "short",
+  "germany_8": "mullet",
+  "germany_9": "mullet",
+  "iran_1": "short",
+  "iran_10": "short",
+  "iran_11": "curly",
+  "iran_12": "short",
+  "iran_13": "short",
+  "iran_14": "mullet",
+  "iran_15": "short",
+  "iran_16": "short",
+  "iran_17": "short",
+  "iran_18": "short",
+  "iran_19": "short",
+  "iran_2": "short",
+  "iran_20": "curly",
+  "iran_21": "mullet",
+  "iran_22": "short",
+  "iran_3": "short",
+  "iran_4": "short",
+  "iran_5": "mullet",
+  "iran_6": "short",
+  "iran_7": "short",
+  "iran_8": "short",
+  "iran_9": "short",
+  "italy_1": "short",
+  "italy_10": "mullet",
+  "italy_11": "mullet",
+  "italy_12": "short",
+  "italy_13": "mullet",
+  "italy_14": "mullet",
+  "italy_15": "mullet",
+  "italy_16": "crop",
+  "italy_17": "mullet",
+  "italy_18": "crop",
+  "italy_19": "short",
+  "italy_2": "short",
+  "italy_20": "mullet",
+  "italy_21": "mullet",
+  "italy_22": "short",
+  "italy_3": "short",
+  "italy_4": "mullet",
+  "italy_5": "mullet",
+  "italy_6": "mullet",
+  "italy_7": "short",
+  "italy_8": "mullet",
+  "italy_9": "short",
+  "jamaica_1": "short",
+  "jamaica_10": "crop",
+  "jamaica_11": "cornrows",
+  "jamaica_12": "short",
+  "jamaica_13": "short",
+  "jamaica_14": "short",
+  "jamaica_15": "short",
+  "jamaica_16": "crop",
+  "jamaica_17": "cornrows",
+  "jamaica_18": "short",
+  "jamaica_19": "short",
+  "jamaica_2": "crop",
+  "jamaica_20": "cornrows",
+  "jamaica_21": "cornrows",
+  "jamaica_22": "crop",
+  "jamaica_3": "short",
+  "jamaica_4": "crop",
+  "jamaica_5": "short",
+  "jamaica_6": "cornrows",
+  "jamaica_7": "crop",
+  "jamaica_8": "dreads_shoulder",
+  "jamaica_9": "cornrows",
+  "japan_1": "mullet",
+  "japan_10": "short",
+  "japan_11": "mullet",
+  "japan_12": "short",
+  "japan_13": "mullet",
+  "japan_14": "mullet",
+  "japan_15": "mullet",
+  "japan_16": "mullet",
+  "japan_17": "short",
+  "japan_18": "mullet",
+  "japan_19": "mullet",
+  "japan_2": "short",
+  "japan_20": "spiky",
+  "japan_21": "short",
+  "japan_22": "short",
+  "japan_3": "short",
+  "japan_4": "short",
+  "japan_5": "short",
+  "japan_6": "mullet",
+  "japan_7": "short",
+  "japan_8": "short",
+  "japan_9": "mullet",
+  "mexico_1": "long",
+  "mexico_10": "blond_spike_mane",
+  "mexico_11": "short",
+  "mexico_12": "short",
+  "mexico_13": "long",
+  "mexico_14": "short",
+  "mexico_15": "short",
+  "mexico_16": "long",
+  "mexico_17": "short",
+  "mexico_18": "short",
+  "mexico_19": "short",
+  "mexico_2": "long",
+  "mexico_20": "short",
+  "mexico_21": "short",
+  "mexico_22": "short",
+  "mexico_3": "short",
+  "mexico_4": "short",
+  "mexico_5": "long",
+  "mexico_6": "frosted_spiky",
+  "mexico_7": "mullet",
+  "mexico_8": "mullet",
+  "mexico_9": "short",
+  "morocco_1": "short",
+  "morocco_10": "short",
+  "morocco_11": "short",
+  "morocco_12": "curly",
+  "morocco_13": "short",
+  "morocco_14": "mullet",
+  "morocco_15": "mullet",
+  "morocco_16": "spiky",
+  "morocco_17": "short",
+  "morocco_18": "crop",
+  "morocco_19": "crop",
+  "morocco_2": "bald",
+  "morocco_20": "mullet",
+  "morocco_21": "short",
+  "morocco_22": "short",
+  "morocco_3": "crop",
+  "morocco_4": "short",
+  "morocco_5": "short",
+  "morocco_6": "mullet",
+  "morocco_7": "long_curly",
+  "morocco_8": "crop",
+  "morocco_9": "afro_big",
+  "netherlands_1": "short",
+  "netherlands_10": "short",
+  "netherlands_11": "short",
+  "netherlands_12": "crop",
+  "netherlands_13": "short",
+  "netherlands_14": "bald",
+  "netherlands_15": "short",
+  "netherlands_16": "braids_long_c",
+  "netherlands_17": "mullet",
+  "netherlands_18": "short",
+  "netherlands_19": "curly",
+  "netherlands_2": "mullet",
+  "netherlands_20": "mullet",
+  "netherlands_21": "cornrows",
+  "netherlands_22": "short",
+  "netherlands_3": "short",
+  "netherlands_4": "bald",
+  "netherlands_5": "mullet",
+  "netherlands_6": "braids_long_a",
+  "netherlands_7": "curly",
+  "netherlands_8": "mullet",
+  "netherlands_9": "braids_long_b",
+  "nigeria_1": "crop",
+  "nigeria_10": "short",
+  "nigeria_11": "cornrows",
+  "nigeria_12": "crop",
+  "nigeria_13": "short",
+  "nigeria_14": "short",
+  "nigeria_15": "cornrows",
+  "nigeria_16": "short",
+  "nigeria_17": "curly",
+  "nigeria_18": "short",
+  "nigeria_19": "short",
+  "nigeria_2": "green_ponytails",
+  "nigeria_20": "curly",
+  "nigeria_21": "afro_round",
+  "nigeria_22": "plum_twists",
+  "nigeria_3": "cornrows",
+  "nigeria_4": "short",
+  "nigeria_5": "short",
+  "nigeria_6": "bald",
+  "nigeria_7": "crop",
+  "nigeria_8": "cornrows",
+  "nigeria_9": "crop",
+  "norway_1": "mullet",
+  "norway_10": "curly",
+  "norway_11": "mullet",
+  "norway_12": "short",
+  "norway_13": "mullet",
+  "norway_14": "mullet",
+  "norway_15": "crop",
+  "norway_16": "mullet",
+  "norway_17": "mullet",
+  "norway_18": "mullet",
+  "norway_19": "mullet",
+  "norway_2": "long_headband",
+  "norway_20": "mullet",
+  "norway_21": "crop",
+  "norway_22": "short",
+  "norway_3": "short",
+  "norway_4": "short",
+  "norway_5": "mullet",
+  "norway_6": "white_spiky",
+  "norway_7": "long",
+  "norway_8": "crop",
+  "norway_9": "mullet",
+  "paraguay_1": "crop",
+  "paraguay_10": "mullet",
+  "paraguay_11": "mullet",
+  "paraguay_12": "short",
+  "paraguay_13": "mullet",
+  "paraguay_14": "short",
+  "paraguay_15": "short",
+  "paraguay_16": "curly_headband_blue",
+  "paraguay_17": "short",
+  "paraguay_18": "short",
+  "paraguay_19": "short",
+  "paraguay_2": "short",
+  "paraguay_20": "short",
+  "paraguay_21": "mullet",
+  "paraguay_22": "short",
+  "paraguay_3": "long",
+  "paraguay_4": "short",
+  "paraguay_5": "short",
+  "paraguay_6": "short",
+  "paraguay_7": "short",
+  "paraguay_8": "short",
+  "paraguay_9": "curly_headband",
+  "romania_1": "bald",
+  "romania_10": "curly",
+  "romania_11": "mullet",
+  "romania_12": "short",
+  "romania_13": "long_curly",
+  "romania_14": "spiky",
+  "romania_15": "mullet",
+  "romania_16": "mullet",
+  "romania_17": "mullet",
+  "romania_18": "mullet",
+  "romania_19": "mullet",
+  "romania_2": "spiky",
+  "romania_20": "mullet",
+  "romania_21": "short",
+  "romania_22": "short",
+  "romania_3": "crop",
+  "romania_4": "spiky",
+  "romania_5": "short",
+  "romania_6": "spiky",
+  "romania_7": "short",
+  "romania_8": "short",
+  "romania_9": "short",
+  "saudi-arabia_1": "mullet",
+  "saudi-arabia_10": "short",
+  "saudi-arabia_11": "mullet",
+  "saudi-arabia_12": "short",
+  "saudi-arabia_13": "short",
+  "saudi-arabia_14": "short",
+  "saudi-arabia_15": "crop",
+  "saudi-arabia_16": "short",
+  "saudi-arabia_17": "short",
+  "saudi-arabia_18": "short",
+  "saudi-arabia_19": "short",
+  "saudi-arabia_2": "short",
+  "saudi-arabia_20": "short",
+  "saudi-arabia_21": "short",
+  "saudi-arabia_22": "short",
+  "saudi-arabia_3": "crop",
+  "saudi-arabia_4": "short",
+  "saudi-arabia_5": "short",
+  "saudi-arabia_6": "mullet",
+  "saudi-arabia_7": "mullet",
+  "saudi-arabia_8": "short",
+  "saudi-arabia_9": "short",
+  "scotland_1": "short",
+  "scotland_10": "short",
+  "scotland_11": "short",
+  "scotland_12": "short",
+  "scotland_13": "mullet",
+  "scotland_14": "crop",
+  "scotland_15": "mullet",
+  "scotland_16": "short",
+  "scotland_17": "mullet",
+  "scotland_18": "mullet",
+  "scotland_19": "mullet",
+  "scotland_2": "long",
+  "scotland_20": "crop",
+  "scotland_21": "mullet",
+  "scotland_22": "mullet",
+  "scotland_3": "short",
+  "scotland_4": "short",
+  "scotland_5": "mullet",
+  "scotland_6": "short",
+  "scotland_7": "mullet",
+  "scotland_8": "short",
+  "scotland_9": "mullet",
+  "south-africa_1": "crop",
+  "south-africa_10": "short",
+  "south-africa_11": "bleached_top",
+  "south-africa_12": "short",
+  "south-africa_13": "crop",
+  "south-africa_14": "mullet",
+  "south-africa_15": "crop",
+  "south-africa_16": "mullet",
+  "south-africa_17": "crop",
+  "south-africa_18": "afro_long",
+  "south-africa_19": "short",
+  "south-africa_2": "twists_short",
+  "south-africa_20": "cornrows",
+  "south-africa_21": "bleached_crop",
+  "south-africa_22": "short",
+  "south-africa_3": "crop",
+  "south-africa_4": "crop",
+  "south-africa_5": "bald",
+  "south-africa_6": "bald",
+  "south-africa_7": "cornrows",
+  "south-africa_8": "crop",
+  "south-africa_9": "mullet",
+  "south-korea_1": "bleached_mullet",
+  "south-korea_10": "mullet",
+  "south-korea_11": "mullet",
+  "south-korea_12": "short",
+  "south-korea_13": "short",
+  "south-korea_14": "short",
+  "south-korea_15": "spiky",
+  "south-korea_16": "short",
+  "south-korea_17": "short",
+  "south-korea_18": "short",
+  "south-korea_19": "short",
+  "south-korea_2": "mullet",
+  "south-korea_20": "short",
+  "south-korea_21": "spiky",
+  "south-korea_22": "short",
+  "south-korea_3": "short",
+  "south-korea_4": "short",
+  "south-korea_5": "short",
+  "south-korea_6": "mullet",
+  "south-korea_7": "mullet",
+  "south-korea_8": "short",
+  "south-korea_9": "short",
+  "spain_1": "spiky",
+  "spain_10": "mullet",
+  "spain_11": "short",
+  "spain_12": "short",
+  "spain_13": "mullet",
+  "spain_14": "bald",
+  "spain_15": "crop",
+  "spain_16": "mullet",
+  "spain_17": "mullet",
+  "spain_18": "mullet",
+  "spain_19": "mullet",
+  "spain_2": "long_curly",
+  "spain_20": "mullet",
+  "spain_21": "mullet",
+  "spain_22": "spiky",
+  "spain_3": "bald",
+  "spain_4": "crop",
+  "spain_5": "mullet",
+  "spain_6": "mullet",
+  "spain_7": "mullet",
+  "spain_8": "mullet",
+  "spain_9": "short",
+  "tunisia_1": "curly",
+  "tunisia_10": "short",
+  "tunisia_11": "short",
+  "tunisia_12": "crop",
+  "tunisia_13": "short",
+  "tunisia_14": "short",
+  "tunisia_15": "crop",
+  "tunisia_16": "short",
+  "tunisia_17": "short",
+  "tunisia_18": "crop",
+  "tunisia_19": "short",
+  "tunisia_2": "short",
+  "tunisia_20": "crop",
+  "tunisia_21": "short",
+  "tunisia_22": "crop",
+  "tunisia_3": "short",
+  "tunisia_4": "short",
+  "tunisia_5": "mullet",
+  "tunisia_6": "mullet",
+  "tunisia_7": "short",
+  "tunisia_8": "crop",
+  "tunisia_9": "short",
+  "usa_1": "short",
+  "usa_10": "mullet",
+  "usa_11": "mullet",
+  "usa_12": "bald",
+  "usa_13": "short",
+  "usa_14": "mullet",
+  "usa_15": "short",
+  "usa_16": "short",
+  "usa_17": "short",
+  "usa_18": "curly",
+  "usa_19": "short",
+  "usa_2": "ginger_mane",
+  "usa_20": "mullet",
+  "usa_21": "crop",
+  "usa_22": "short",
+  "usa_3": "short",
+  "usa_4": "curly",
+  "usa_5": "short",
+  "usa_6": "long",
+  "usa_7": "dreads_headband",
+  "usa_8": "mullet",
+  "usa_9": "mullet",
+  "yugoslavia_1": "short",
+  "yugoslavia_10": "short",
+  "yugoslavia_11": "short",
+  "yugoslavia_12": "short",
+  "yugoslavia_13": "mullet",
+  "yugoslavia_14": "short",
+  "yugoslavia_15": "short",
+  "yugoslavia_16": "mullet",
+  "yugoslavia_17": "mullet",
+  "yugoslavia_18": "short",
+  "yugoslavia_19": "long_curly",
+  "yugoslavia_2": "short",
+  "yugoslavia_20": "short",
+  "yugoslavia_21": "mullet",
+  "yugoslavia_22": "short",
+  "yugoslavia_3": "short",
+  "yugoslavia_4": "crop",
+  "yugoslavia_5": "curly",
+  "yugoslavia_6": "mullet",
+  "yugoslavia_7": "short",
+  "yugoslavia_8": "short",
+  "yugoslavia_9": "mullet"
+ },
+ "why": {
+  "cameroon_16": "afro",
+  "cameroon_6": "twists",
+  "cameroon_9": "cornrows with beads",
+  "chile_2": "red dyed spikes",
+  "colombia_8": "big blond afro (the playmaker)",
+  "colombia_9": "high-top fade",
+  "denmark_1": "bleached quiff",
+  "england_1": "long ponytail (the first-choice keeper)",
+  "england_7": "blond curtains",
+  "france_7": "long dreadlocks",
+  "jamaica_8": "shoulder dreadlocks",
+  "mexico_10": "huge blond spiked mane",
+  "mexico_6": "frosted tips",
+  "morocco_9": "big afro",
+  "netherlands_16": "long braids",
+  "netherlands_6": "long braids",
+  "netherlands_9": "long braids",
+  "nigeria_2": "green ponytails",
+  "nigeria_21": "afro",
+  "nigeria_22": "plum-dyed twists",
+  "norway_2": "long hair, headband",
+  "norway_6": "bleached white spikes",
+  "paraguay_16": "curls and blue headband",
+  "paraguay_9": "curls and headband",
+  "south-africa_11": "bleached blond top",
+  "south-africa_18": "big long afro",
+  "south-africa_2": "short twists",
+  "south-africa_21": "bleached crop",
+  "south-korea_1": "bleached mullet",
+  "usa_2": "long ginger mane and beard",
+  "usa_7": "dreadlocks and headband"
+ }
+}

@@ -180,7 +180,7 @@ int32 FPFSpriteSet::SlotOf(const FString& Name)
 	return -1;
 }
 
-namespace PFGkHold { void Role(FString& Role, TMap<FName, FVector2D>& Hands, const FString& Nation); }
+namespace PFGkHold { void Role(FString& Role, TMap<FName, FVector2D>& Hands, TMap<FName, bool>& Behind, const FString& Nation); }
 
 bool FPFSpriteSet::Load(const FString& InId)
 {
@@ -191,7 +191,8 @@ bool FPFSpriteSet::Load(const FString& InId)
 	if (InId.StartsWith(TEXT("W98/")) && !FParse::Param(FCommandLine::Get(), TEXT("pfstill")) && InId.Mid(4).Split(TEXT("_"), &TakeNation, &TakeKind, ESearchCase::IgnoreCase, ESearchDir::FromEnd))
 	{
 		TakeRole = TakeKind == TEXT("keeper") ? TEXT("keeper") : TakeKind == TEXT("keeperback") ? TEXT("keeper_back") : TEXT("player");
-		if (TakeRole != TEXT("player")) PFGkHold::Role(TakeRole, Hands, TakeNation);   // v0.17 -pfgkhold candidate (PFGkHold.cpp); nothing without it
+		if (TakeRole != TEXT("player")) PFGkHold::Role(TakeRole, Hands, HandsBehind, TakeNation);   // v0.17 -pfgkhold candidate (PFGkHold.cpp); nothing without it
+		if (TakeRole != TEXT("player")) PFGkDive2::Role(TakeRole);   // v0.17 -pfgkdive2: after gkhold, so keeper_gkhold_<v> becomes keeper_gkhold_<v>_gkdive2 (nothing without it)
 		const FString Rel = FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), *TakeRole);
 		if (TakeKind == TEXT("keeperback")) TakeKind = TEXT("keeper");   // v0.15: the keeper drawn from behind wears the keeper kit map
 		if (FPaths::FileExists(PF::DataPath(Rel))) JsonRel = Rel; else TakeNation.Empty();
@@ -213,6 +214,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 	AtlasPx = FVector2D(Sz[0]->AsNumber(), Sz[1]->AsNumber());
 	// kit-keyed atlases must keep raw 8-bit codes, so they load as linear textures; the material decodes sRGB itself
 	TArray<uint8> Px; int32 PxW = 0, PxH = 0;
+	TArray<uint8> OrigPx; int32 OrigW = 0, OrigH = 0;   // v0.17 heads_keepers: the drawn-head overlay (PFHeads::BuildOrig)
 	if (!TakeNation.IsEmpty())
 	{
 		// the France atlas decoded once, then this nation's copy recoloured
@@ -223,6 +225,12 @@ bool FPFSpriteSet::Load(const FString& InId)
 		Px = R->Px; PxW = R->W; PxH = R->H;
 		const double T0 = FPlatformTime::Seconds();
 		RecolourTakes(Px, TakeNation, TakeKind, TakeRole);
+		if (PFHeads::On())
+		{
+			// v0.17 heads_keepers (H12): the drawn heads as they are, for the men who keep theirs, before the erase
+			if (PFHeads::BuildOrig(TakeRole, J, Px, PxW, PxH, OrigPx, OrigW, OrigH)) UE_LOG(LogPF, Log, TEXT("PF heads: %s drawn-head overlay %d x %d"), *TakeRole, OrigW, OrigH);
+			PFHeads::ApplyOps(TakeRole, Px, PxW, PxH);   // v0.17 heads (-pfheads only): the drawn heads erased
+		}
 		UE_LOG(LogPF, Log, TEXT("PF takes %s %s: recoloured in %.2f s"), *TakeNation, *TakeKind, FPlatformTime::Seconds() - T0);
 	}
 	else if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), Px, PxW, PxH)) return false;
@@ -232,6 +240,8 @@ bool FPFSpriteSet::Load(const FString& InId)
 	J->TryGetBoolField(TEXT("takes"), bTakes); J->TryGetBoolField(TEXT("rects"), bRects);
 	Atlas = PF::MakeTexture(Px, PxW, PxH, !bKitKeyed, Texels > 1.01f, Texels > 1.01f);
 	if (!Atlas) return false;
+	if (!TakeNation.IsEmpty() && PFLooks::On()) Looks = PFLooks::LookTexture(TakeRole, Px, PxW, PxH, Texels > 1.01f);   // v0.17 looks (-pflooks only)
+	if (OrigPx.Num()) { HeadOrig = PF::MakeTexture(OrigPx, OrigW, OrigH, !bKitKeyed, Texels > 1.01f, Texels > 1.01f); if (PFLooks::On()) HeadOrigLook = PFHeads::OrigLook(TakeRole); }
 	const TSharedPtr<FJsonObject>& F = J->GetObjectField(TEXT("frames"));
 	for (const auto& KV : F->Values)
 	{
@@ -288,6 +298,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 		FString Dir, Pose;
 		if (Key.Split(TEXT("/"), &Dir, &Pose)) Poses.Add(FName(*Pose));
 	}
+	if (!TakeNation.IsEmpty() && PFHeads::On()) PFHeads::ReadAnchors(TakeRole, Frames, &HeadScale);   // v0.17 heads (-pfheads only)
 	if (Kind == TEXT("official")) { Raw = MoveTemp(Px); RawW = PxW; RawH = PxH; }
 	// v0.8: hand anchors (Tools/pipeline/hand_anchors.py), so a held ball is drawn in the gloves
 	// v0.9.4: officials and managers never hold the ball and have no anchors: only look when the file is there (no log warning)
@@ -328,6 +339,31 @@ bool FPFSpriteSet::Load(const FString& InId)
 				}
 			}
 			if (A.N > 0) Anims.Add(FName(*KV.Key), A);
+		}
+	// v0.17 -pfgkdive2: each dive's ground path (FPFAnim::D2Path)
+	if (J->HasField(TEXT("gkdive2_path")))
+		for (const auto& KV : J->GetObjectField(TEXT("gkdive2_path"))->Values)
+		{
+			FPFAnim* A = Anims.Find(FName(*KV.Key));
+			const TSharedPtr<FJsonObject> O = KV.Value->AsObject();
+			if (!A || !O) continue;
+			const TArray<TSharedPtr<FJsonValue>>* Pa; const TArray<TSharedPtr<FJsonValue>>* Ex;
+			if (O->TryGetArrayField(TEXT("a"), Pa))
+				for (const TSharedPtr<FJsonValue>& V : *Pa) { const TArray<TSharedPtr<FJsonValue>>& Q = V->AsArray(); if (Q.Num() >= 2) A->D2Path.Add(FVector2D(Q[0]->AsNumber(), Q[1]->AsNumber())); }
+			if (O->TryGetArrayField(TEXT("ext"), Ex) && Ex->Num() >= 4)
+				for (int32 k = 0; k < 4; ++k) { const TArray<TSharedPtr<FJsonValue>>& Q = (*Ex)[k]->AsArray(); if (Q.Num() >= 2) A->D2Ext[k] = FVector2D(Q[0]->AsNumber(), Q[1]->AsNumber()); }
+			const TArray<TSharedPtr<FJsonValue>>* Mr;
+			if (O->TryGetArrayField(TEXT("meet_r"), Mr) && Mr->Num() >= 2) A->D2MeetR = FVector2D((*Mr)[0]->AsNumber(), (*Mr)[1]->AsNumber());
+		}
+	// v0.17 -pfgkdive2: where the stance and take-off frames stand ([bottom, centre x, centre y, standing, foot x ...])
+	if (J->HasField(TEXT("gkdive2_feet")))
+		for (const auto& KV : J->GetObjectField(TEXT("gkdive2_feet"))->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Q = KV.Value->AsArray();
+			if (Q.Num() < 4) continue;
+			FFeet& Ft = D2Feet.Add(FName(*KV.Key));
+			Ft.Bottom = Q[0]->AsNumber(); Ft.Cen = FVector2D(Q[1]->AsNumber(), Q[2]->AsNumber()); Ft.bStand = Q[3]->AsNumber() > 0.5;
+			for (int32 i = 4; i < Q.Num(); ++i) Ft.Cx.Add(Q[i]->AsNumber());
 		}
 	for (const auto& KV : Anims)
 	{
@@ -386,9 +422,27 @@ bool FPFSpriteSet::Load(const FString& InId)
 	UE_LOG(LogPF, Log, TEXT("PF sprite set %s: %d frames, %d poses, %d hand anchors, %d-direction art, %d approved animations"), *Id, Frames.Num(), Poses.Num(), Hands.Num(), DirStep < 40.f ? 12 : 8, Anims.Num());
 	if (!TakeNation.IsEmpty() && Atlas)
 	{
-		Atlas->AddToRoot(); Made.Add(InId, *this); MadeOrder.Add(InId);
-		while (MadeOrder.Num() > 6) { if (FPFSpriteSet* Old = Made.Find(MadeOrder[0])) { if (Old->Atlas) Old->Atlas->RemoveFromRoot(); Made.Remove(MadeOrder[0]); } MadeOrder.RemoveAt(0); }
+		Atlas->AddToRoot(); if (HeadOrig) HeadOrig->AddToRoot(); Made.Add(InId, *this); MadeOrder.Add(InId);
+		while (MadeOrder.Num() > 6) { if (FPFSpriteSet* Old = Made.Find(MadeOrder[0])) { if (Old->Atlas) Old->Atlas->RemoveFromRoot(); if (Old->HeadOrig) Old->HeadOrig->RemoveFromRoot(); Made.Remove(MadeOrder[0]); } MadeOrder.RemoveAt(0); }
 	}
+	return true;
+}
+
+bool FPFSpriteSet::D2Handover(FName From, FName To, FVector2D& OutTex) const
+{
+	const FFeet* A = D2Feet.Find(From); const FFeet* B = D2Feet.Find(To);
+	if (!A || !B) return false;
+	if (A->bStand && B->bStand && A->Cx.Num() && B->Cx.Num())
+	{
+		float Best = 1e9f;
+		for (float Xa : A->Cx) for (float Xb : B->Cx)
+		{
+			const FVector2D D(Xb - Xa, B->Bottom - A->Bottom);
+			if (D.Size() < Best) { Best = D.Size(); OutTex = D; }
+		}
+		return true;
+	}
+	OutTex = B->Cen - A->Cen;
 	return true;
 }
 
@@ -437,6 +491,14 @@ const FVector2D* FPFSpriteSet::HandAt(EPFDir Dir, FName Pose) const
 {
 	const int32 D = ((int32(Dir) % 24) + 24) % 24;
 	if (const TArray<FName>* R = Resolved.Find(Pose)) return Hands.Find((*R)[D]);
+	return nullptr;
+}
+
+const bool* FPFSpriteSet::HandBehindAt(EPFDir Dir, FName Pose) const
+{
+	if (HandsBehind.Num() == 0) return nullptr;
+	const int32 D = ((int32(Dir) % 24) + 24) % 24;
+	if (const TArray<FName>* R = Resolved.Find(Pose)) return HandsBehind.Find((*R)[D]);
 	return nullptr;
 }
 
@@ -594,4 +656,429 @@ bool PFKitParts::KitModel(const FPFKit& K, TArray<uint8>& Out, int32& OutW, int3
 	Out = Img; OutW = W; OutH = H;
 	Recolour(Out.GetData(), Parts.GetData(), W * H, K, true);
 	return true;
+}
+
+// ------------------------------------------------------------------------------------------------ v0.17 looks (-pflooks)
+// Owner (v0.17 round): "more skin tones and hairstyles". Every man in a match is the one France-drawn figure; with -pflooks
+// each is drawn through M_PFSpriteLooks with his own ramps. The look map (Tools/coupe/looks.py, <role>_looks.png) marks his
+// skin (R) and hair (G) and their place in the drawing's own ramps (B, A); the ramps were measured on the owner's 1998
+// models, and which one a man wears is read off his portrait. Kit, boots, gloves, eyes and outlines are never in the map.
+bool PFLooks::On() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("pflooks")); return b; }
+
+namespace
+{
+	struct FLooksData
+	{
+		bool bOk = false;
+		FLinearColor FrSkin[5], FrHair[5];
+		TArray<TArray<FLinearColor>> Skins, Hairs;
+		TMap<FString, FIntVector> Players;   // skin, hair, style (0 as drawn, 1 shaved, 2 bald)
+		TArray<FString> Ids;   // sorted, for the name fallback
+	};
+	const FLooksData& LooksData()
+	{
+		static FLooksData D; static bool bTried = false;
+		if (bTried) return D;
+		bTried = true;
+		TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/Sprites/W98A/looks.json"));
+		if (!J.IsValid()) { UE_LOG(LogPF, Warning, TEXT("PF looks: no GameData/Sprites/W98A/looks.json")); return D; }
+		auto Stops = [](const TArray<TSharedPtr<FJsonValue>>& A, FLinearColor* Out)
+		{
+			for (int32 i = 0; i < 5 && i < A.Num(); ++i)
+			{
+				const TArray<TSharedPtr<FJsonValue>>& C = A[i]->AsArray();
+				Out[i] = FLinearColor::FromSRGBColor(FColor(uint8(C[0]->AsNumber()), uint8(C[1]->AsNumber()), uint8(C[2]->AsNumber())));
+			}
+		};
+		Stops(J->GetArrayField(TEXT("france_skin")), D.FrSkin); Stops(J->GetArrayField(TEXT("france_hair")), D.FrHair);
+		for (const TCHAR* F : { TEXT("skins"), TEXT("hairs") })
+			for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(F))
+			{
+				TArray<FLinearColor> R; R.SetNum(5); Stops(V->AsObject()->GetArrayField(TEXT("stops")), R.GetData());
+				(FCString::Strcmp(F, TEXT("skins")) == 0 ? D.Skins : D.Hairs).Add(R);
+			}
+		for (const auto& KV : J->GetObjectField(TEXT("players"))->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& A = KV.Value->AsArray();
+			if (A.Num() >= 2) { const FString Id(*KV.Key); D.Players.Add(Id, FIntVector(int32(A[0]->AsNumber()), int32(A[1]->AsNumber()), A.Num() > 2 ? int32(A[2]->AsNumber()) : 0)); D.Ids.Add(Id); }
+		}
+		D.Ids.Sort();
+		D.bOk = D.Skins.Num() > 0 && D.Hairs.Num() > 0;
+		UE_LOG(LogPF, Log, TEXT("PF looks: %d skin tones, %d hair colours, %d men"), D.Skins.Num(), D.Hairs.Num(), D.Players.Num());
+		return D;
+	}
+}
+
+bool PFLooks::Ramps(const FString& Portrait, const FString& Nation, const FString& Name, FLinearColor Out[10], int32* OutSkin, int32* OutHair)
+{
+	const FLooksData& D = LooksData();
+	if (!D.bOk) return false;
+	const FIntVector* L = D.Players.Find(Portrait);
+	if (!L)
+	{
+		// an edited picture (or none): a squad mate's look, picked by his name, so it stays his from match to match
+		const uint32 H = FCrc::StrCrc32(*Name);
+		TArray<const FString*> Mates;
+		for (const FString& Id : D.Ids) if (Id.StartsWith(Nation + TEXT("_"))) Mates.Add(&Id);
+		if (Mates.Num()) L = D.Players.Find(*Mates[H % Mates.Num()]);
+		else if (D.Ids.Num()) L = D.Players.Find(D.Ids[H % D.Ids.Num()]);
+	}
+	if (!L) return false;
+	const int32 S = FMath::Clamp(L->X, 0, D.Skins.Num() - 1), Hc = FMath::Clamp(L->Y, 0, D.Hairs.Num() - 1), St = L->Z;
+	// his skin ramp at a level (0..1), piecewise linear in linear light (looks.ramp_at)
+	auto SkinAt = [&D, S](float Lv) { const float X = FMath::Clamp(Lv, 0.f, 1.f) * 4.f; const int32 I = FMath::Min(int32(X), 3); return FMath::Lerp(D.Skins[S][I], D.Skins[S][I + 1], X - I); };
+	for (int32 i = 0; i < 5; ++i)
+	{
+		const float Lv = i * 0.25f;
+		// the hair's target (looks.hair_target): as drawn, or his scalp: shaved = his skin a shade down with a third of
+		// the hair colour for the stubble, bald = his skin alone
+		const FLinearColor Hair = St == 1 ? SkinAt(0.1f + 0.5f * Lv) * (0.65f * 0.85f) + D.Hairs[Hc][i] * 0.35f : St == 2 ? SkinAt(0.2f + 0.6f * Lv) : D.Hairs[Hc][i];
+		Out[i] = D.Skins[S][i]; Out[5 + i] = Hair;
+	}
+	if (OutSkin) *OutSkin = S;
+	if (OutHair) *OutHair = Hc;
+	return true;
+}
+
+namespace
+{
+	// a look map (BGRA, the atlas's size) as a texture whose mips are weighted by the atlas's alpha (PFLooks, PFHeads)
+	UTexture2D* MakeLookTexture(TArray<uint8> L, int32 W, int32 H, const TArray<uint8>& AtlasBGRA, bool bMips)
+	{
+		UTexture2D* T = UTexture2D::CreateTransient(W, H, PF_B8G8R8A8);
+		if (!T) return nullptr;
+		T->Filter = bMips ? TF_Trilinear : TF_Nearest; T->SRGB = false; T->NeverStream = true;
+		T->LODGroup = bMips ? TEXTUREGROUP_UI : TEXTUREGROUP_Pixels2D;   // as the atlas (PF::MakeTexture), so both pick the same mip
+		T->AddressX = TA_Clamp; T->AddressY = TA_Clamp;
+		FMemory::Memcpy(T->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE), L.GetData(), int64(W) * H * 4);
+		T->GetPlatformData()->Mips[0].BulkData.Unlock();
+		if (bMips)
+		{
+			// the atlas's mips are alpha-weighted (PF::MakeTexture); the look map's are weighted by the same alpha, so a filtered
+			// texel's weights and levels are those of the very texels its colour came from
+			TArray<uint8> Al; Al.SetNumUninitialized(int64(W) * H);
+			for (int64 i = 0; i < int64(W) * H; ++i) Al[i] = AtlasBGRA[i * 4 + 3];
+			while (W > 1 && H > 1 && T->GetPlatformData()->Mips.Num() < 7)
+			{
+				const int32 W2 = W / 2, H2 = H / 2;
+				TArray<uint8> O; O.SetNumUninitialized(int64(W2) * H2 * 4); TArray<uint8> A2; A2.SetNumUninitialized(int64(W2) * H2);
+				ParallelFor(H2, [&](int32 y)
+				{
+					for (int32 x = 0; x < W2; ++x)
+					{
+						int32 Sum[4] = { 0, 0, 0, 0 }, A = 0;
+						for (int32 k = 0; k < 4; ++k)
+						{
+							const int64 Si = int64(y * 2 + (k >> 1)) * W + x * 2 + (k & 1);
+							const int32 Aw = Al[Si]; A += Aw;
+							for (int32 c = 0; c < 4; ++c) Sum[c] += L[Si * 4 + c] * Aw;
+						}
+						uint8* D = &O[(int64(y) * W2 + x) * 4];
+						for (int32 c = 0; c < 4; ++c) D[c] = A > 0 ? uint8(Sum[c] / A) : L[(int64(y * 2) * W + x * 2) * 4 + c];
+						A2[int64(y) * W2 + x] = uint8(A / 4);
+					}
+				});
+				FTexture2DMipMap* M = new FTexture2DMipMap(W2, H2, 1);
+				T->GetPlatformData()->Mips.Add(M);
+				M->BulkData.Lock(LOCK_READ_WRITE);
+				FMemory::Memcpy(M->BulkData.Realloc(int64(W2) * H2 * 4), O.GetData(), int64(W2) * H2 * 4);
+				M->BulkData.Unlock();
+				L = MoveTemp(O); Al = MoveTemp(A2); W = W2; H = H2;
+			}
+		}
+		T->UpdateResource();
+		T->AddToRoot();
+		return T;
+	}
+}
+
+UTexture2D* PFLooks::LookTexture(const FString& Role, const TArray<uint8>& AtlasBGRA, int32 Wd, int32 Ht, bool bMips)
+{
+	static TMap<FString, UTexture2D*> Made;
+	if (UTexture2D** Hit = Made.Find(Role)) return *Hit;
+	Made.Add(Role, nullptr);
+	TArray<uint8> L; int32 W = 0, H = 0;
+	if (!PF::LoadPngRaw(FString::Printf(TEXT("GameData/Sprites/W98A/%s_looks.png"), *Role), L, W, H) || W != Wd || H != Ht || AtlasBGRA.Num() < int64(W) * H * 4)
+	{
+		UE_LOG(LogPF, Warning, TEXT("PF looks: no GameData/Sprites/W98A/%s_looks.png of the atlas's size"), *Role);
+		return nullptr;
+	}
+	if (PFHeads::On())
+	{
+		PFHeads::MakeOrigLook(Role, L, W, H, bMips);   // v0.17 heads_keepers (H12): the drawn heads' looks, before the erase
+		PFHeads::ApplyOps(Role, L, W, H);   // v0.17 heads (-pfheads only): a copied pixel keeps its look
+	}
+	UTexture2D* T = MakeLookTexture(MoveTemp(L), W, H, AtlasBGRA, bMips);
+	if (!T) return nullptr;
+	Made[Role] = T;
+	UE_LOG(LogPF, Log, TEXT("PF looks: %s look map %d x %d, %d mips"), *Role, Wd, Ht, T->GetPlatformData()->Mips.Num());
+	return T;
+}
+
+// ------------------------------------------------------------------------------------------------ v0.17 heads (-pfheads)
+// Owner (2026-12-05): "draw a bunch of new heads ... and then you just attach them to the animations, because really all it
+// is just new heads". Tools/coupe/heads.py matched the France head in every drawing (facing, tilt, neck point), wrote the
+// ops that erase it (<role>_hdops.png) and drew each head type once per facing and tilt (heads.png). PFMatch draws his head
+// type at the drawing's neck point: the upper part before the body, the hanging hair after it.
+bool PFHeads::On() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("pfheads")); return b; }
+
+namespace
+{
+	struct FHeadOps { TArray<int32> Dst, Src; int32 W = 0, H = 0; };   // Src -1: cleared
+	const FHeadOps* HeadOps(const FString& Role)
+	{
+		static TMap<FString, FHeadOps> Cache;
+		if (const FHeadOps* Hit = Cache.Find(Role)) return Hit->W ? Hit : nullptr;
+		FHeadOps& O = Cache.Add(Role);
+		TArray<uint8> Raw; int32 W = 0, H = 0;
+		if (!PF::LoadPngRaw(FString::Printf(TEXT("GameData/Sprites/W98A/%s_hdops.png"), *Role), Raw, W, H))
+		{
+			UE_LOG(LogPF, Warning, TEXT("PF heads: no GameData/Sprites/W98A/%s_hdops.png"), *Role); return nullptr;
+		}
+		for (int32 i = 0; i < W * H; ++i)
+		{
+			const uint8 Op = Raw[int64(i) * 4 + 2];
+			if (Op == 0) continue;
+			const int32 Dx = int32(Raw[int64(i) * 4 + 1]) - 128, Dy = int32(Raw[int64(i) * 4]) - 128;
+			const int32 X = i % W + Dx, Y = i / W + Dy;
+			O.Dst.Add(i); O.Src.Add(Op == 2 && X >= 0 && X < W && Y >= 0 && Y < H ? Y * W + X : -1);
+		}
+		O.W = W; O.H = H;
+		UE_LOG(LogPF, Log, TEXT("PF heads: %s erase ops on %d texels"), *Role, O.Dst.Num());
+		return &O;
+	}
+
+	struct FHeadsData
+	{
+		bool bOk = false;
+		TArray<FString> Names; TMap<FString, int32> Index;
+		TArray<int32> Angles; int32 NDir = 8;
+		TArray<TArray<PFHeads::FCell>> Cells;   // [head][(dir * angles + angle) * 2 + lower]
+		TMap<FString, int32> Players; TArray<FString> Ids;
+		TSet<int32> Basic;   // the shared heads (heads_players.json "basic"): the only ones a fallback may hand out
+		FVector2D Size = FVector2D(1, 1);
+	};
+	const FHeadsData& HeadsData()
+	{
+		static FHeadsData D; static bool bTried = false;
+		if (bTried) return D;
+		bTried = true;
+		TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/Sprites/W98A/heads.json"));
+		TSharedPtr<FJsonObject> P = PF::LoadJson(TEXT("GameData/Sprites/W98A/heads_players.json"));
+		if (!J.IsValid() || !P.IsValid()) { UE_LOG(LogPF, Warning, TEXT("PF heads: no GameData/Sprites/W98A/heads.json / heads_players.json")); return D; }
+		const TArray<TSharedPtr<FJsonValue>>& Sz = J->GetArrayField(TEXT("size"));
+		D.Size = FVector2D(Sz[0]->AsNumber(), Sz[1]->AsNumber());
+		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("angles"))) D.Angles.Add(int32(V->AsNumber()));
+		D.NDir = J->GetArrayField(TEXT("dirs")).Num();
+		for (const auto& KV : J->GetObjectField(TEXT("heads"))->Values)
+		{
+			const int32 Hi = D.Names.Add(FString(*KV.Key)); D.Index.Add(D.Names[Hi], Hi);
+			TArray<PFHeads::FCell>& C = D.Cells.AddDefaulted_GetRef();
+			for (const TSharedPtr<FJsonValue>& Slot : KV.Value->AsArray())
+				for (const TSharedPtr<FJsonValue>& Part : Slot->AsArray())
+				{
+					PFHeads::FCell Cl;
+					const TArray<TSharedPtr<FJsonValue>>* R;
+					if (Part->TryGetArray(R) && R->Num() >= 6)
+					{
+						const double X = (*R)[0]->AsNumber(), Y = (*R)[1]->AsNumber(), Wd = (*R)[2]->AsNumber(), Ht = (*R)[3]->AsNumber();
+						Cl.UV0 = FVector2D(X / D.Size.X, Y / D.Size.Y); Cl.UV1 = FVector2D((X + Wd) / D.Size.X, (Y + Ht) / D.Size.Y);
+						Cl.Px = FVector2D(Wd, Ht); Cl.P = FVector2D((*R)[4]->AsNumber(), (*R)[5]->AsNumber()); Cl.bValid = true;
+					}
+					C.Add(Cl);
+				}
+		}
+		for (const auto& KV : P->GetObjectField(TEXT("players"))->Values)
+			if (const int32* Hi = D.Index.Find(KV.Value->AsString())) { D.Players.Add(FString(*KV.Key), *Hi); D.Ids.Add(FString(*KV.Key)); }
+		D.Ids.Sort();
+		const TArray<TSharedPtr<FJsonValue>>* BA = nullptr;
+		if (P->TryGetArrayField(TEXT("basic"), BA)) for (const TSharedPtr<FJsonValue>& V : *BA) if (const int32* Hi = D.Index.Find(V->AsString())) D.Basic.Add(*Hi);
+		D.bOk = D.Names.Num() > 0 && D.Angles.Num() > 0;
+		UE_LOG(LogPF, Log, TEXT("PF heads: %d head types, %d men, atlas %d x %d"), D.Names.Num(), D.Players.Num(), int32(D.Size.X), int32(D.Size.Y));
+		return D;
+	}
+	TArray<uint8>& HeadsRaw() { static TArray<uint8> R; return R; }
+}
+
+void PFHeads::ApplyOps(const FString& Role, TArray<uint8>& BGRA, int32 W, int32 H)
+{
+	const FHeadOps* O = HeadOps(Role);
+	if (!O || O->W != W || O->H != H || BGRA.Num() < int64(W) * H * 4) { if (O) UE_LOG(LogPF, Warning, TEXT("PF heads: %s ops are not the atlas's size"), *Role); return; }
+	uint32* Px = reinterpret_cast<uint32*>(BGRA.GetData());
+	// a copy's source is never itself erased (heads.py takes it from the body), so the ops run in place
+	for (int32 i = 0; i < O->Dst.Num(); ++i) Px[O->Dst[i]] = O->Src[i] >= 0 ? Px[O->Src[i]] : 0u;
+}
+
+namespace
+{
+	TSharedPtr<FJsonObject> HeadsJson(const FString& Role)
+	{
+		static TMap<FString, TSharedPtr<FJsonObject>> Cache;
+		if (const TSharedPtr<FJsonObject>* Hit = Cache.Find(Role)) return *Hit;
+		TSharedPtr<FJsonObject> J = PF::LoadJson(FString::Printf(TEXT("GameData/Sprites/W98A/%s_heads.json"), *Role));
+		Cache.Add(Role, J);
+		if (!J.IsValid()) UE_LOG(LogPF, Warning, TEXT("PF heads: no GameData/Sprites/W98A/%s_heads.json"), *Role);
+		return J;
+	}
+	FIntPoint OrigSize(const TSharedPtr<FJsonObject>& J)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* O = nullptr;
+		if (!J.IsValid() || !J->TryGetArrayField(TEXT("orig"), O) || O->Num() < 2) return FIntPoint(0, 0);
+		return FIntPoint(int32((*O)[0]->AsNumber()), int32((*O)[1]->AsNumber()));
+	}
+	// v0.17 heads_keepers (H12): which atlas texel goes to which overlay texel, per role (the same for every nation), and
+	// whether it is drawn (an erased texel or the ring round it) or only lends its colour to the filter (alpha 0)
+	struct FHeadOrig { TArray<int32> Src, Dst; TArray<bool> In; TArray<uint8> Alpha; int32 OW = 0, OH = 0; bool bTried = false; };
+	TMap<FString, FHeadOrig>& OrigCache() { static TMap<FString, FHeadOrig> C; return C; }
+	TMap<FString, UTexture2D*>& OrigLooks() { static TMap<FString, UTexture2D*> C; return C; }
+}
+
+void PFHeads::ReadAnchors(const FString& Role, TMap<FName, FPFFrame>& Frames, float* OutScale)
+{
+	TSharedPtr<FJsonObject> J = HeadsJson(Role);
+	if (!J.IsValid()) return;
+	double Sc = 1.;
+	if (OutScale && J->TryGetNumberField(TEXT("scale"), Sc)) *OutScale = FMath::Clamp(float(Sc), 0.5f, 2.f);
+	const FIntPoint OS = OrigSize(J);
+	int32 N = 0, NO = 0;
+	for (const auto& KV : J->GetObjectField(TEXT("frames"))->Values)
+	{
+		FPFFrame* F = Frames.Find(FName(*KV.Key));
+		const TArray<TSharedPtr<FJsonValue>>& A = KV.Value->AsArray();
+		if (!F || A.Num() < 4) continue;
+		F->HeadDir = int8(A[0]->AsNumber()); F->HeadAng = int16(A[1]->AsNumber()); F->HeadP = FVector2D(A[2]->AsNumber(), A[3]->AsNumber()); ++N;
+		if (A.Num() >= 5) F->HeadFlags = uint8(A[4]->AsNumber());
+		if (A.Num() >= 11 && OS.X > 0 && OS.Y > 0 && A[7]->AsNumber() > 0)
+		{
+			const double Ox = A[5]->AsNumber(), Oy = A[6]->AsNumber(), Wd = A[7]->AsNumber(), Ht = A[8]->AsNumber(), Rx = A[9]->AsNumber(), Ry = A[10]->AsNumber();
+			F->HeadOrigOff = FVector2D(Ox, Oy); F->HeadOrigPx = FVector2D(Wd, Ht);
+			F->HeadOrigUV0 = FVector2D(Rx / OS.X, Ry / OS.Y); F->HeadOrigUV1 = FVector2D((Rx + Wd) / OS.X, (Ry + Ht) / OS.Y); ++NO;
+		}
+	}
+	UE_LOG(LogPF, Log, TEXT("PF heads: %s %d of %d frames carry a head anchor (%d an overlay box), head scale %.3f"), *Role, N, Frames.Num(), NO, OutScale ? *OutScale : 1.f);
+}
+
+bool PFHeads::BuildOrig(const FString& Role, const TSharedPtr<FJsonObject>& RoleJson, const TArray<uint8>& BGRA, int32 W, int32 H, TArray<uint8>& Out, int32& OW, int32& OH)
+{
+	FHeadOrig& O = OrigCache().FindOrAdd(Role);
+	if (!O.bTried)
+	{
+		O.bTried = true;
+		TSharedPtr<FJsonObject> J = HeadsJson(Role);
+		const FHeadOps* Ops = HeadOps(Role);
+		const FIntPoint OS = OrigSize(J);
+		if (!J.IsValid() || !Ops || Ops->W != W || Ops->H != H || OS.X <= 0 || OS.Y <= 0 || !RoleJson.IsValid()) return false;
+		TBitArray<> Erased(false, W * H);
+		for (const int32 D : Ops->Dst) Erased[D] = true;
+		const TSharedPtr<FJsonObject>& RF = RoleJson->GetObjectField(TEXT("frames"));
+		TSet<int64> Done;
+		for (const auto& KV : J->GetObjectField(TEXT("frames"))->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& A = KV.Value->AsArray();
+			if (A.Num() < 11 || A[7]->AsNumber() <= 0) continue;
+			const int32 Rx = int32(A[9]->AsNumber()), Ry = int32(A[10]->AsNumber());
+			bool bSeen = false; Done.Add(int64(Ry) * OS.X + Rx, &bSeen);
+			if (bSeen) continue;
+			const TArray<TSharedPtr<FJsonValue>>* R = nullptr;
+			if (!RF->TryGetArrayField(KV.Key, R) || R->Num() < 2) continue;
+			const int32 X0 = int32((*R)[0]->AsNumber()) + int32(A[5]->AsNumber()), Y0 = int32((*R)[1]->AsNumber()) + int32(A[6]->AsNumber());
+			const int32 Wd = int32(A[7]->AsNumber()), Ht = int32(A[8]->AsNumber());
+			for (int32 y = 0; y < Ht; ++y)
+				for (int32 x = 0; x < Wd; ++x)
+				{
+					const int32 Sx = X0 + x, Sy = Y0 + y, Dx = Rx + x, Dy = Ry + y;
+					if (Sx < 0 || Sy < 0 || Sx >= W || Sy >= H || Dx >= OS.X || Dy >= OS.Y) continue;
+					// drawn: an erased texel, or an opaque one next to it (over the body's own copy of it nothing changes, and the
+					// filter sees no gap at the seam); a soft edge texel is left to the body (drawn twice it would thicken)
+					bool bIn = Erased[Sy * W + Sx];
+					if (!bIn && BGRA[(int64(Sy) * W + Sx) * 4 + 3] == 255)
+						for (int32 k = 0; k < 9 && !bIn; ++k) { const int32 Qx = Sx + k % 3 - 1, Qy = Sy + k / 3 - 1; bIn = Qx >= 0 && Qy >= 0 && Qx < W && Qy < H && Erased[Qy * W + Qx]; }
+					O.Src.Add(Sy * W + Sx); O.Dst.Add(Dy * OS.X + Dx); O.In.Add(bIn);
+				}
+		}
+		O.OW = OS.X; O.OH = OS.Y;
+	}
+	if (!O.Src.Num() || BGRA.Num() < int64(W) * H * 4) return false;
+	OW = O.OW; OH = O.OH;
+	Out.SetNumZeroed(int64(OW) * OH * 4);
+	uint32* D = reinterpret_cast<uint32*>(Out.GetData()); const uint32* S = reinterpret_cast<const uint32*>(BGRA.GetData());
+	for (int32 i = 0; i < O.Src.Num(); ++i) D[O.Dst[i]] = O.In[i] ? S[O.Src[i]] : (S[O.Src[i]] & 0x00FFFFFFu);
+	if (!O.Alpha.Num()) { O.Alpha.SetNumUninitialized(int64(OW) * OH * 4); FMemory::Memcpy(O.Alpha.GetData(), Out.GetData(), int64(OW) * OH * 4); }
+	return true;
+}
+
+void PFHeads::MakeOrigLook(const FString& Role, const TArray<uint8>& L, int32 W, int32 H, bool bMips)
+{
+	if (OrigLooks().Contains(Role)) return;
+	OrigLooks().Add(Role, nullptr);
+	const FHeadOrig* O = OrigCache().Find(Role);
+	if (!O || !O->Src.Num() || O->Alpha.Num() < int64(O->OW) * O->OH * 4 || L.Num() < int64(W) * H * 4) return;
+	TArray<uint8> Out; Out.SetNumZeroed(int64(O->OW) * O->OH * 4);
+	uint32* D = reinterpret_cast<uint32*>(Out.GetData()); const uint32* S = reinterpret_cast<const uint32*>(L.GetData());
+	for (int32 i = 0; i < O->Src.Num(); ++i) D[O->Dst[i]] = S[O->Src[i]];
+	OrigLooks()[Role] = MakeLookTexture(MoveTemp(Out), O->OW, O->OH, O->Alpha, bMips);
+}
+
+UTexture2D* PFHeads::OrigLook(const FString& Role) { UTexture2D* const* T = OrigLooks().Find(Role); return T ? *T : nullptr; }
+
+bool PFHeads::KeepsDrawn(int32 Head) { return HeadName(Head) == TEXT("mullet"); }
+
+int32 PFHeads::HeadOf(const FString& Portrait, const FString& Nation, const FString& Name)
+{
+	const FHeadsData& D = HeadsData();
+	if (!D.bOk) return -1;
+	if (const int32* H = D.Players.Find(Portrait)) return *H;
+	// an edited picture (or none): a squad mate's head by his name, so it stays his from match to match (as PFLooks). Only a
+	// mate wearing a shared basic head: a distinctive head belongs to its one man (owner, heads board)
+	const uint32 C = FCrc::StrCrc32(*Name);
+	TArray<const FString*> Mates;
+	for (const FString& Id : D.Ids) if (Id.StartsWith(Nation + TEXT("_")) && D.Basic.Contains(D.Players[Id])) Mates.Add(&Id);
+	if (Mates.Num()) return D.Players[*Mates[C % Mates.Num()]];
+	if (const int32* M = D.Index.Find(TEXT("mullet"))) return *M;
+	return -1;
+}
+
+bool PFHeads::IsBasic(int32 Head) { return HeadsData().Basic.Contains(Head); }
+
+FString PFHeads::HeadName(int32 Head) { const FHeadsData& D = HeadsData(); return D.Names.IsValidIndex(Head) ? D.Names[Head] : FString(TEXT("none")); }
+
+bool PFHeads::Cell(int32 Head, int32 Dir, float Ang, bool bLower, FCell& Out)
+{
+	const FHeadsData& D = HeadsData();
+	if (!D.bOk || !D.Cells.IsValidIndex(Head) || Dir < 0 || Dir >= D.NDir) return false;
+	// the nearest drawn tilt (heads.py ANGLES: -180 .. 165 every 15)
+	int32 Best = 0; float Bd = 1e9f;
+	for (int32 i = 0; i < D.Angles.Num(); ++i) { const float Dd = FMath::Abs(FMath::FindDeltaAngleDegrees(Ang, float(D.Angles[i]))); if (Dd < Bd) { Bd = Dd; Best = i; } }
+	const int32 Ix = ((Dir * D.Angles.Num()) + Best) * 2 + (bLower ? 1 : 0);
+	if (!D.Cells[Head].IsValidIndex(Ix) || !D.Cells[Head][Ix].bValid) return false;
+	Out = D.Cells[Head][Ix];
+	return true;
+}
+
+UTexture2D* PFHeads::Atlas()
+{
+	static UTexture2D* T = nullptr; static bool bTried = false;
+	if (bTried) return T;
+	bTried = true;
+	int32 W = 0, H = 0;
+	if (!PF::LoadPngRaw(TEXT("GameData/Sprites/W98A/heads.png"), HeadsRaw(), W, H)) { UE_LOG(LogPF, Warning, TEXT("PF heads: no GameData/Sprites/W98A/heads.png")); return nullptr; }
+	T = PF::MakeTexture(HeadsRaw(), W, H, true, true, true);   // as a W98A atlas (sRGB, smooth, mipped)
+	if (T) T->AddToRoot();
+	return T;
+}
+
+UTexture2D* PFHeads::Look()
+{
+	static UTexture2D* T = nullptr; static bool bTried = false;
+	if (bTried) return T;
+	bTried = true;
+	if (!Atlas()) return nullptr;
+	TArray<uint8> L; int32 W = 0, H = 0;
+	const int32 AW = int32(HeadsData().Size.X), AH = int32(HeadsData().Size.Y);
+	if (!PF::LoadPngRaw(TEXT("GameData/Sprites/W98A/heads_looks.png"), L, W, H) || W != AW || H != AH || HeadsRaw().Num() < int64(W) * H * 4)
+	{
+		UE_LOG(LogPF, Warning, TEXT("PF heads: no GameData/Sprites/W98A/heads_looks.png of heads.png's size")); return nullptr;
+	}
+	T = MakeLookTexture(MoveTemp(L), W, H, HeadsRaw(), true);
+	return T;
 }

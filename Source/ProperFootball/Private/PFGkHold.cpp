@@ -11,8 +11,9 @@
 //                      C both Best, "use both A and C"); his front set and back set always match
 // GameData/Sprites/W98A/<role>_gkhold_<v>.{json,png} is the approved set with the new takes added below it (same frames,
 // same places; Tools/coupe/gk_hold_atlas.py), <role>_gkhold_<v>_head.png its head mask, and <role>_gkhold_<v>_hands.json
-// the glove anchor of every new frame, where HeldBall draws the ball (in front of him, behind him facing away). Without the
-// switch nothing here runs and no file is read.
+// the glove anchor of every new frame, where HeldBall draws the ball (in front of him, behind him facing away). v0.17
+// heads_keepers: an anchor's third value says it per frame (1 = before the body): "c" always, so his forearm and hip cover the
+// tucked ball, and "a" facing away. Without the switch nothing here runs and no file is read.
 //
 // Test only: -pfholdfilm films a catch, the hold, and a walk with the ball through all eight facings, for the keeper of each
 // goal (front set and back set), from the match camera (A) and a close one (B) at 15 frames a second
@@ -49,7 +50,7 @@ namespace PFGkHold
 
 	// PFSprites Load: a keeper role ("keeper", "keeper_back") becomes its -pfgkhold candidate, with the glove anchors. With more
 	// than one letter the nation picks its letter by a fixed hash of its id, so a keeper carries the ball the same way every match.
-	void Role(FString& Role, TMap<FName, FVector2D>& Hands, const FString& Nation)
+	void Role(FString& Role, TMap<FName, FVector2D>& Hands, TMap<FName, bool>& Behind, const FString& Nation)
 	{
 		const TArray<FString> L = Letters();
 		if (L.Num() == 0) return;
@@ -66,6 +67,7 @@ namespace PFGkHold
 			{
 				const TArray<TSharedPtr<FJsonValue>>& A = KV.Value->AsArray();
 				if (A.Num() >= 2) Hands.Add(FName(*KV.Key), FVector2D(A[0]->AsNumber(), A[1]->AsNumber()));
+				if (A.Num() >= 3) Behind.Add(FName(*KV.Key), A[2]->AsNumber() > 0.5);
 			}
 		UE_LOG(LogPF, Log, TEXT("PF gkhold: %s for %s (%d glove anchors)"), *R, *Nation, Hands.Num());
 	}

@@ -148,6 +148,13 @@ struct FPFPlayer
 	// SetT: seconds he has been set for a shot; Skill*: the skill take being drawn
 	bool bOneHand = false;
 	int32 ActN = 0;
+	// v0.17 -pfgkdive2 (FPFMatch::Dive2Begin / Dive2Pos): a dive drawn along its take's ground path. DivePos0: where he took off;
+	// DiveVPos: where the old dive has him (the save is judged there, so the saves are unchanged); DiveZ: the height of the ball
+	// he dives for; DivePush: the offset that keeps his lying body out of the net; DiveP0N: the ActN these belong to.
+	// DiveStance: the stance drawn when the dive was started (for the dive of ActN DiveStanceN); DiveBlend: where the take-off
+	// starts against the take's own place, so it carries on from that stance (eased out over the first half of the flight)
+	FVector2D DivePos0 = FVector2D::ZeroVector, DiveVPos = FVector2D::ZeroVector, DivePush = FVector2D::ZeroVector, DiveBlend = FVector2D::ZeroVector;
+	float DiveZ = 0.f; int32 DiveP0N = -1, DiveStanceN = -1; FName DiveStance;
 	float SetT = 0.f, SkillT = 0.f, SkillLen = 0.6f; FName SkillAnim; bool bSkillTurn = false, bJog = false;
 	float AIThink = 0;
 	float FeintT = 0;          // skill move in progress (s left)
@@ -326,6 +333,11 @@ public:
 	bool InReplay() const { return ReplayIdx >= 0; }
 	void PresentTick(float Dt);      // per drawn frame: brake poses, follow-through clocks, the replay recorder
 	bool AnimDrill(float Dt);        // v0.10.1 -pfanimdrill: a scripted player for sprite A/B footage; true while it runs (no match step)
+	// v0.17 test hooks (PFGkReel.cpp): -pfgkreel stages every keeper take in a match scene and records it from two cameras;
+	// -pfreel the same for the outfield takes. Drawing only: GKReelPose swaps the take drawn for the man being filmed.
+	bool GKReel(float Dt);
+	FName GKReelPose(const FPFPlayer& Pl, FName Pose) const;
+	int32 GKReelWho = -1; FName GKReelTake, GKReelForce; float GKReelForceT = 0.f; bool bGKReelLoop = true;
 	struct FSnap { TArray<FPFPlayer> P; FPFBall Ball; bool bKeeperHands = false; float T = 0; };
 	TArray<FSnap> Replay;            // ring of snapshots (30 Hz, about 4 s), recorded while drawing open play
 	int32 ReplayHead = 0, ReplayN = 0, ReplayIdx = -1; float RecAcc = 0, ReplayClock = 0;
@@ -453,6 +465,13 @@ public:
 	float GoalHoldLogged = -1.f;
 	// ---- v0.16 keeper dives: the take drawn by the shot's height, reach and pace (dramatic at full stretch), never twice running
 	FName PickDiveTake(const FPFPlayer& K, bool bHigh, float Z, float Frac, float Speed, bool bOneHand);
+	// ---- v0.17 -pfgkdive2: the dive's take (PFPresent's choice) when it carries a ground path, its first-tick set-up, where
+	// he is along it (PFMatch.cpp), and sprite texels on screen as metres on the ground
+	const FPFAnim* Dive2Take(const FPFPlayer& Pl, FName* OutTake = nullptr) const;
+	const FPFAnim* Dive2Begin(FPFPlayer& Pl);
+	void Dive2Stance(FPFPlayer& K) const;   // at the dive's start, before StartClip: the stance he is drawn in now
+	FVector2D Dive2Pos(const FPFPlayer& Pl, const FPFAnim& A) const;
+	FVector2D Dive2Ground(const FPFPlayer& Pl, const FVector2D& Tex) const;
 	FName LastDiveTake[2];
 	void RoundTests(const FString& Which);   // v0.16 -pfroundtest (PFBallTest.cpp)
 	// v0.9 turf and dust kicked up by slides and keeper landings (owner: "it's really hard to see how the slide tackles are looking")
@@ -662,6 +681,11 @@ private:
 	void OnDiveTouch(FPFPlayer& K, bool bHeld);         // a diving keeper got to the ball (held or parried): his time down
 	bool DrawReplaySwap(bool bIn);                      // Draw: swap the replay frame in (and back out)
 	UMaterialInstanceDynamic* MidFor(UMaterialInterface* M, int32 Set, const FPFKit* Kit);
+	UMaterialInstanceDynamic* LookMidFor(const FPFPlayer& Pl);   // v0.17 looks (-pflooks): his own skin and hair (null: drawn as drawn)
+	int32 HeadFor(const FPFPlayer& Pl);                          // v0.17 heads (-pfheads): his head type (PFHeads), -1 none
+	UMaterialInstanceDynamic* HeadMidFor(const FPFPlayer& Pl);   // v0.17 heads + looks: his head drawn with his skin and hair ramps
+	UMaterialInstanceDynamic* OrigMidFor(const FPFPlayer& Pl);   // v0.17 heads_keepers + looks: his set's drawn-head overlay with his ramps (H12)
+	TMap<uint32, int32> HeadTypes;                               // v0.17 heads: team * 256 + index -> head type
 	void SetBanner(const FString& S, float T = 1.6f)
 	{
 		// v0.10.3 (fable_iss_advice_v3 P1.4): no dark SAVE! box over the players; small letters by the keeper instead

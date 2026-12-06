@@ -802,6 +802,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	KeeperViews();
 	SetPieceDemo(Dt, Pad);   // v0.10 -pfrestart=<kind>: set-piece captures (PFSetPiece.cpp)
 	if (AnimDrill(Dt)) return;   // v0.10.1 -pfanimdrill: the scripted sprite drill (PFPresent.cpp; it runs PresentTick itself)
+	if (GKReel(Dt)) return;      // v0.17 -pfgkreel / -pfreel: the take reels (PFGkReel.cpp; test only)
 	// v0.10.1 test hook: -pfquitat=S quits after S real seconds (match recordings)
 	{
 		static float QuitAt = -1.f, QT = 0.f;
@@ -3121,6 +3122,109 @@ FName FPFMatch::PickDiveTake(const FPFPlayer& K, bool bHigh, float Z, float Frac
 	return Pick;
 }
 
+// v0.17 -pfgkdive2 (owner, 2026-12-05, on the redrawn dives: a dive to screen-right is "literally" the mirror of the one to
+// screen-left; "show shadows on the ground", he lands on them, "moved out a little bit more so he lands on the actual
+// ground"; "not sliding everywhere or teleporting"). Each take's drawings are anchored on the ground point under his body
+// (Tools/coupe/gkdive2.py anchor_pass), so the game moves him along it: Pos, and with it his shadow, the turf he throws up
+// and the place he gets up, follows his body. The picture is where it was (the anchor moved, and he moved with it). The save
+// is still judged where the old dive had him (DiveVPos), so no save changes. Only in the dive window: he moves from the
+// take-off to the landing and is left where he landed (no slide after it; the get-up starts there).
+const FPFAnim* FPFMatch::Dive2Take(const FPFPlayer& Pl, FName* OutTake) const
+{
+	if (!PFGkDive2::On() || Pl.Act != EPFAct::Dive || Pl.DiveDir.IsNearlyZero() || !Sets.IsValidIndex(Pl.SpriteSet)) return nullptr;
+	const FString Cl = Pl.Clip.ToString();
+	if (!Cl.StartsWith(TEXT("gk_dive_"))) return nullptr;
+	const FPFSpriteSet& S = Sets[Pl.SpriteSet];
+	const bool bHigh = Cl.Contains(TEXT("high"));
+	// = PFPresent's take: one-handed, else the one KeeperAI picked, else by the dive
+	FName Take;
+	const FPFAnim* A = Pl.bOneHand ? S.FindAnim(bHigh ? TEXT("gk_dive_one_high") : TEXT("gk_dive_one_low"), Pl.Index + Pl.ActN, &Take) : nullptr;
+	if (!A && !Pl.KickAnim.IsNone()) { A = S.Anims.Find(Pl.KickAnim); Take = Pl.KickAnim; }
+	if (!A) A = S.FindAnim(bHigh ? TEXT("gk_dive_high") : TEXT("gk_dive_low"), int32(FMath::Abs(Pl.DiveDir.X * 977.f + Pl.DiveDir.Y * 613.f)) + Pl.Index, &Take);
+	if (OutTake) *OutTake = Take;
+	return A && A->Ground[1] > A->Ground[0] && A->D2Path.Num() == A->Ground[1] - A->Ground[0] + 1 ? A : nullptr;
+}
+
+// set -> take-off (coordinator, 2026-12-05: "the hand-over from the set/ready stance into the dive takeoff jumps"): called
+// where a dive starts, before StartClip, so PoseFor still draws the stance he is in (his set stance or the ready one)
+void FPFMatch::Dive2Stance(FPFPlayer& K) const
+{
+	if (!PFGkDive2::On()) return;
+	K.DiveStance = PoseFor(K); K.DiveStanceN = K.ActN + 1;   // StartClip counts the dive in
+}
+
+FVector2D FPFMatch::Dive2Ground(const FPFPlayer& Pl, const FVector2D& Tex) const
+{
+	FPFProjection Pv = Proj; Pv.Az *= HeightScale;
+	const float T = Pv.Az.Size() * PlayerHeightM / 64.f / FMath::Max(0.25f, Sets.IsValidIndex(Pl.SpriteSet) ? Sets[Pl.SpriteSet].Texels : 1.f);   // atlas units per texel
+	return Proj.ScreenDirToWorld(Tex * T);
+}
+
+FVector2D FPFMatch::Dive2Pos(const FPFPlayer& Pl, const FPFAnim& A) const
+{
+	const float Fl = DiveFlightFor(Pl), MoveT = DiveMoveFor(Pl);
+	const float T = FMath::Clamp(Pl.ActT, 0.f, Fl);
+	const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0.f;
+	// the old travel, at its pace, stopped where he lands (it used to slide on for 0.08 s)
+	FVector2D W = Pl.DivePos0 + Pl.DiveDir * Pl.A.KeeperReach * (T / MoveT);
+	// the take's ground point between the frame centres as PFPresent shows them (Spread: frame Ground[0] + k for k/n .. (k+1)/n
+	// of the flight), mirrored for screen-right
+	const int32 N = A.D2Path.Num();
+	const float Q = FMath::Clamp(T / Fl * N - 0.5f, 0.f, float(N - 1));
+	const int32 Q0 = FMath::FloorToInt(Q), Q1 = FMath::Min(Q0 + 1, N - 1);
+	FVector2D Gp = FMath::Lerp(A.D2Path[Q0], A.D2Path[Q1], Q - Q0);
+	if (bRight) Gp.X = -Gp.X;
+	W += Dive2Ground(Pl, Gp);
+	if (bRight)
+	{
+		// the mirror keeps the glove's height on the screen, the goal line does not: toward screen-right the ball he reaches
+		// (half a metre ahead of him times the dive's progress, the save's own lead, DiveZ high) is this much lower and to the
+		// right of where the mirrored glove is, so he goes that much further (mostly along the line, a little out)
+		FPFProjection Pv = Proj; Pv.Az *= HeightScale;
+		const float Pg = T / MoveT;
+		W += Proj.ScreenDirToWorld(FVector2D(2.f * Pl.DiveZ * Pv.Az.X * FMath::Min(1.f, Pg / 0.7f), -2.f * 0.5f * Pg * Proj.Ay.Y));
+		// and where the ball is met (gkdive2.py --meet): on the takes whose mirrored glove would be further from the ball than
+		// today's screen-right, he goes that much nearer it over the flight (the push below still keeps him out of the net)
+		W += Dive2Ground(Pl, A.D2MeetR) * (T / Fl);
+	}
+	// set -> take-off (Dive2Begin): from the stance's place onto the take's own, eased (smoothstep) over the first half of the flight
+	const float Bt = FMath::Clamp(T / (0.5f * Fl), 0.f, 1.f);
+	return W + Pl.DivePush * (T / Fl) + Pl.DiveBlend * (1.f - Bt * Bt * (3.f - 2.f * Bt));
+}
+
+const FPFAnim* FPFMatch::Dive2Begin(FPFPlayer& Pl)
+{
+	const FPFAnim* A = Dive2Take(Pl);
+	if (!A || Pl.DiveP0N == Pl.ActN) return A;
+	Pl.DiveP0N = Pl.ActN; Pl.DivePos0 = Pl.DiveVPos = Pl.Pos; Pl.DivePush = FVector2D::ZeroVector;
+	// where he will lie, and the end of him nearest the net (its ground point, the take's D2Ext): kept 0.1 m out of the goal
+	FPFPlayer Q = Pl; Q.ActT = DiveFlightFor(Pl);
+	const FVector2D Land = Dive2Pos(Q, *A);
+	const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0.f;
+	const float Gx = GoalCentre(Pl.Team, false).X, Sg = Gx >= 0.f ? 1.f : -1.f;
+	const float Xn = Land.X + Dive2Ground(Pl, A->D2Ext[(bRight ? 2 : 0) + (Sg > 0.f ? 0 : 1)]).X;
+	const float Over = Sg * Xn - (FMath::Abs(Gx) - 0.1f);
+	if (Over > 0.f) Pl.DivePush = FVector2D(-Sg * Over, 0.f);
+	// set -> take-off: the take-off frame starts where the stance he was drawn in left him on the screen (his planted foot when
+	// both drawings stand, else his body's centre: the hand-over v017-anim-moves measures), then eases onto the take's own place
+	// over the first half of the flight (Dive2Pos), before the ball is met. At most 1.5 m, never behind his goal line.
+	Pl.DiveBlend = FVector2D::ZeroVector;
+	FName Take; Dive2Take(Pl, &Take);
+	const FName TakeOff(*(FPFSpriteSet::AnimFrame(Take, A->Ground[0]).ToString() + (bRight ? TEXT("_dr") : TEXT("_dl"))));
+	FVector2D Tex;
+	if (Pl.DiveStanceN == Pl.ActN && Sets[Pl.SpriteSet].D2Handover(Pl.DiveStance, TakeOff, Tex))
+	{
+		FVector2D B = Dive2Ground(Pl, -Tex);
+		if (B.Size() > 1.5f) B = B.GetSafeNormal() * 1.5f;
+		const float Lim = FMath::Abs(Gx) - 0.03f;
+		B.X = FMath::Clamp(B.X, -Lim - Pl.DivePos0.X, Lim - Pl.DivePos0.X);
+		Pl.DiveBlend = B;
+	}
+	if (Pl.Index == GKReelWho)
+		UE_LOG(LogPF, Display, TEXT("PFGKD2B stance %s takeoff %s blend %.3f %.3f pos0 %.3f %.3f"), Pl.DiveStanceN == Pl.ActN ? *Pl.DiveStance.ToString() : TEXT("-"), *TakeOff.ToString(), Pl.DiveBlend.X, Pl.DiveBlend.Y, Pl.DivePos0.X, Pl.DivePos0.Y);
+	return A;
+}
+
 void FPFMatch::KeeperAI(FPFPlayer& K, float Dt)
 {
 	if (K.Act == EPFAct::Dive) return;
@@ -3220,10 +3324,12 @@ void FPFMatch::KeeperAI(FPFPlayer& K, float Dt)
 					else
 					{
 						const FName C = bHigh ? (bRight ? TEXT("gk_dive_high_R") : TEXT("gk_dive_high_L")) : (bRight ? TEXT("gk_dive_low_R") : TEXT("gk_dive_low_L"));
+						Dive2Stance(K);   // v0.17 -pfgkdive2: the stance he dives from (the take-off carries on from it)
 						StartClip(K, C); K.Act = EPFAct::Dive; Diag[8]++; UE_LOG(LogPF, Verbose, TEXT("PF dive %s at %.1f"), *C.ToString(), MatchClock);
 						// v0.9.5: he dives to where the ball will be (a little past it), not always his full reach: a full-length
 						// dive at a ball 2.6 m away carried his hands a metre beyond it (ISS: 2.0-2.8 m dives, hands at the ball)
 						K.DiveDir = FVector2D(0, FMath::Sign(Off)) * FMath::Clamp((FMath::Abs(Off) + 0.3f) / FMath::Max(K.A.KeeperReach, 0.5f), 0.25f, 1.f);
+						K.DiveZ = Z;   // v0.17 -pfgkdive2: the height he dives for (Dive2Pos)
 						// v0.11.4: at full stretch, or already beaten, he goes with one hand
 						K.bOneHand = !bOldAtmos && (FMath::Abs(K.DiveDir.Y) >= 0.9f || (Ball.bBeatsKeeper && Ball.LastKind == int32(EPFKick::Shot)));
 						// v0.16: the take drawn, by the shot's height, how far he has to go and its pace (drawing only)
@@ -3400,7 +3506,10 @@ void FPFMatch::MovePlayers(float Dt)
 				// v0.9.4 (save test: balls 0.3-0.5 m from a diving keeper went in): he already travels along the dive (below),
 				// so the hands lead the body by half a metre, not by his whole reach a second time
 				const FVector2D Lead = (Pl.DiveDir.X == 0.f && !Pl.DiveDir.IsZero()) ? SafeN(Pl.DiveDir) : Pl.DiveDir;   // v0.9.5: a side dive's length is in DiveDir; the hands still lead by half a metre
-				const FVector2D Body = Pl.Pos + Lead * 0.5f * Prog;
+				// v0.17 -pfgkdive2: he is drawn (and stands) on his take's ground path (Dive2Pos); the save is judged where the old dive has him
+				const FPFAnim* D2 = Dive2Begin(Pl);
+				FVector2D& VP = D2 ? Pl.DiveVPos : Pl.Pos;
+				const FVector2D Body = VP + Lead * 0.5f * Prog;
 				(void)Prog;
 				const float ReachZ = (Pl.Clip.ToString().Contains(TEXT("high")) || Pl.Clip == TEXT("gk_catch_high")) ? 2.6f : 1.4f;
 				const bool bBeaten = Ball.bBeatsKeeper && Ball.LastKind == int32(EPFKick::Shot) && Ball.LastTeam != Pl.Team;   // v0.9.6: fingertips short
@@ -3441,8 +3550,9 @@ void FPFMatch::MovePlayers(float Dt)
 					Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Pl.NoTouch = 0.4f;
 					if (!Pl.DiveDir.IsNearlyZero()) OnDiveTouch(Pl, bCatch);   // v0.10: his time down depends on the outcome (PFPresent.cpp)
 				}
-				if (Prog < 1.f) Pl.Pos += Pl.DiveDir * Pl.A.KeeperReach / MoveT * Dt;
+				if (Prog < 1.f) VP += Pl.DiveDir * Pl.A.KeeperReach / MoveT * Dt;
 				const float FlT = DiveFlightFor(Pl);
+				if (D2 && Pl.ActT - Dt <= FlT) Pl.Pos = Dive2Pos(Pl, *D2);   // moved to the landing, then left there (the get-up is not touched)
 				if (Pl.ActT - Dt < FlT && Pl.ActT >= FlT && !Pl.DiveDir.IsNearlyZero()) SpawnDust(Pl.Pos, Pl.DiveDir, 10, 2.5f);   // he lands
 				Pl.Vel = FVector2D::ZeroVector;
 			}
@@ -5092,6 +5202,94 @@ UMaterialInstanceDynamic* FPFMatch::MidFor(UMaterialInterface* M, int32 Set, con
 	return D;
 }
 
+// v0.17 looks (-pflooks; owner approval pending): a match player's own skin tone and hair colour, read off his portrait
+// (PFLooks, Tools/coupe/looks.py). The take is sampled from its atlas as the plain texture draw samples it, plus the
+// atlas's look map and his ramps (/Game/PF/M_PFSpriteLooks). One instance per man and set (a keeper has front and back).
+UMaterialInstanceDynamic* FPFMatch::LookMidFor(const FPFPlayer& Pl)
+{
+	if (!PFLooks::On() || !Sets.IsValidIndex(Pl.SpriteSet)) return nullptr;
+	const FPFSpriteSet& S = Sets[Pl.SpriteSet];
+	if (!S.Atlas || !S.Looks) return nullptr;
+	const uint64 Key = (uint64(Pl.SpriteSet) << 32) | uint64(0x10000 + Pl.Team * 0x100 + Pl.Index);   // MidFor's keys are 0..4
+	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	static UMaterialInterface* LooksMat = nullptr; static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		LooksMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFSpriteLooks.M_PFSpriteLooks"));
+		if (LooksMat) LooksMat->AddToRoot(); else UE_LOG(LogPF, Warning, TEXT("PF looks: no /Game/PF/M_PFSpriteLooks (Tools/ue/make_looks_material.py)"));
+	}
+	FLinearColor R[10];
+	FString Nation, Kind; S.Id.Mid(4).Split(TEXT("_"), &Nation, &Kind, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	int32 Sk = -1, Hr = -1;
+	if (!LooksMat || !PFLooks::Ramps(Pl.Setup.Portrait, Nation, Pl.Setup.Name, R, &Sk, &Hr)) { Mids.Add(Key, nullptr); return nullptr; }
+	UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(LooksMat, GetTransientPackage());
+	D->SetTextureParameterValue(TEXT("Atlas"), S.Atlas);
+	D->SetTextureParameterValue(TEXT("Look"), S.Looks);
+	static const TCHAR* Nm[10] = { TEXT("S0"), TEXT("S1"), TEXT("S2"), TEXT("S3"), TEXT("S4"), TEXT("H0"), TEXT("H1"), TEXT("H2"), TEXT("H3"), TEXT("H4") };
+	for (int32 i = 0; i < 10; ++i) D->SetVectorParameterValue(Nm[i], FLinearColor(R[i].R, R[i].G, R[i].B, 0.f));
+	UE_LOG(LogPF, Log, TEXT("PF looks: %s (%s, %s) skin %d hair %d"), *Pl.Setup.Name, *Pl.Setup.Portrait, *S.Id, Sk, Hr);
+	Mids.Add(Key, D);
+	return D;
+}
+
+// v0.17 heads (-pfheads; owner approval pending): the head type of his portrait's hairstyle (PFHeads, Tools/coupe/heads.py)
+int32 FPFMatch::HeadFor(const FPFPlayer& Pl)
+{
+	if (!PFHeads::On() || !Sets.IsValidIndex(Pl.SpriteSet)) return -1;
+	const uint32 Key = uint32(Pl.Team) * 256u + uint32(Pl.Index);
+	if (const int32* H = HeadTypes.Find(Key)) return *H;
+	FString Nation, Kind; Sets[Pl.SpriteSet].Id.Mid(4).Split(TEXT("_"), &Nation, &Kind, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	const int32 H = PFHeads::HeadOf(Pl.Setup.Portrait, Nation, Pl.Setup.Name);
+	HeadTypes.Add(Key, H);
+	UE_LOG(LogPF, Log, TEXT("PF heads: %s (%s) head %s"), *Pl.Setup.Name, *Pl.Setup.Portrait, *PFHeads::HeadName(H));
+	return H;
+}
+
+// v0.17 heads with -pflooks: his head through M_PFSpriteLooks (the heads atlas, its look map, his ramps), so the new head
+// has his skin tone and, on a basic head, his hair colour
+UMaterialInstanceDynamic* FPFMatch::HeadMidFor(const FPFPlayer& Pl)
+{
+	if (!PFLooks::On() || !PFHeads::On()) return nullptr;
+	const uint64 Key = (uint64(0xFFFF) << 32) | uint64(0x20000 + Pl.Team * 0x100 + Pl.Index);
+	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	UTexture2D* HA = PFHeads::Atlas(); UTexture2D* HL = PFHeads::Look();
+	UMaterialInterface* LooksMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFSpriteLooks.M_PFSpriteLooks"));
+	FLinearColor R[10];
+	FString Nation, Kind;
+	if (Sets.IsValidIndex(Pl.SpriteSet)) Sets[Pl.SpriteSet].Id.Mid(4).Split(TEXT("_"), &Nation, &Kind, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	if (!HA || !HL || !LooksMat || !PFLooks::Ramps(Pl.Setup.Portrait, Nation, Pl.Setup.Name, R)) { Mids.Add(Key, nullptr); return nullptr; }
+	UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(LooksMat, GetTransientPackage());
+	D->SetTextureParameterValue(TEXT("Atlas"), HA);
+	D->SetTextureParameterValue(TEXT("Look"), HL);
+	static const TCHAR* Nm[10] = { TEXT("S0"), TEXT("S1"), TEXT("S2"), TEXT("S3"), TEXT("S4"), TEXT("H0"), TEXT("H1"), TEXT("H2"), TEXT("H3"), TEXT("H4") };
+	for (int32 i = 0; i < 10; ++i) D->SetVectorParameterValue(Nm[i], FLinearColor(R[i].R, R[i].G, R[i].B, 0.f));
+	Mids.Add(Key, D);
+	return D;
+}
+
+// v0.17 heads_keepers (H12) with -pflooks: the drawn-head overlay of his set through M_PFSpriteLooks (the overlay, its look
+// map, his ramps), so the France head he keeps has his skin and hair as the rest of his drawing
+UMaterialInstanceDynamic* FPFMatch::OrigMidFor(const FPFPlayer& Pl)
+{
+	if (!PFLooks::On() || !PFHeads::On() || !Sets.IsValidIndex(Pl.SpriteSet)) return nullptr;
+	const FPFSpriteSet& S = Sets[Pl.SpriteSet];
+	if (!S.HeadOrig || !S.HeadOrigLook) return nullptr;
+	const uint64 Key = (uint64(Pl.SpriteSet) << 32) | uint64(0x30000 + Pl.Team * 0x100 + Pl.Index);
+	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	UMaterialInterface* LooksMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFSpriteLooks.M_PFSpriteLooks"));
+	FLinearColor R[10];
+	FString Nation, Kind; S.Id.Mid(4).Split(TEXT("_"), &Nation, &Kind, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	if (!LooksMat || !PFLooks::Ramps(Pl.Setup.Portrait, Nation, Pl.Setup.Name, R)) { Mids.Add(Key, nullptr); return nullptr; }
+	UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(LooksMat, GetTransientPackage());
+	D->SetTextureParameterValue(TEXT("Atlas"), S.HeadOrig);
+	D->SetTextureParameterValue(TEXT("Look"), S.HeadOrigLook);
+	static const TCHAR* Nm[10] = { TEXT("S0"), TEXT("S1"), TEXT("S2"), TEXT("S3"), TEXT("S4"), TEXT("H0"), TEXT("H1"), TEXT("H2"), TEXT("H3"), TEXT("H4") };
+	for (int32 i = 0; i < 10; ++i) D->SetVectorParameterValue(Nm[i], FLinearColor(R[i].R, R[i].G, R[i].B, 0.f));
+	Mids.Add(Key, D);
+	return D;
+}
+
 void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 {
 	if (!C) return;
@@ -5533,6 +5731,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		if (It.Kind == 2 && !Set.Id.StartsWith(TEXT("R"))) continue;   // officials' sprites not built yet
 		if (It.Kind == 3 && !Set.Id.StartsWith(TEXT("C"))) continue;   // managers' sprites not built yet
 		FName Pose = PoseFor(Pl);
+		if (It.Kind == 0 && GKReelWho >= 0) Pose = GKReelPose(Pl, Pose);   // v0.17 -pfgkreel: the take being filmed (test only)
 		// v0.11.4 test hook: -pfanimlog counts the frames each approved take is drawn for (a PFANIM line a minute)
 		{
 			static const bool bAnimLog = FParse::Param(FCommandLine::Get(), TEXT("pfanimlog"));
@@ -5613,8 +5812,58 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		// v0.12: the hi-res art carries its own colours (no kit keys) and its own mips, so it is drawn straight from the texture:
 		// the kit material samples it point by point and darkened it
 		const bool bArt = Set.Texels > 1.01f && Set.Atlas;
+		// v0.17 looks (-pflooks only): a match player's takes go through his own look instance (null without the switch)
+		UMaterialInstanceDynamic* LookMid = (bArt && It.Kind == 0 && PFLooks::On()) ? LookMidFor(Pl) : nullptr;
+		// v0.17 heads (-pfheads only): his head type's sprite for the drawing's facing and tilt at its neck point (the drawn
+		// head is erased from the atlas): the upper part before the body (the drawn neck, collar and raised arms in front of
+		// it), the hanging hair (ponytails, dreads, long hair below the collar line) after it
+		const int32 HeadT = (bArt && It.Kind == 0 && PFHeads::On()) ? HeadFor(Pl) : -1;
+		// v0.17 heads_keepers: bAfter false = before the body is drawn, true = after it. Per frame (Tools/coupe/heads.py flags):
+		// the upper part before the body unless the drawn head lay over his torso or arm (bit 0); the hanging hair after it
+		// unless he faces the camera or his head is hidden (bit 1), its tilt held within 30 degrees of screen-down (H9). A
+		// keeper's head cell is drawn bigger about the neck point (his drawn head is, H3). A man on the France head keeps
+		// his drawn head: no cell, the overlay of the drawn head before the erase over the body (H12)
+		const bool bKeepHead = HeadT >= 0 && PFHeads::KeepsDrawn(HeadT);
+		auto DrawHead = [&](const FPFFrame& Fr, bool bMir, bool bAfter, FVector2D Shift = FVector2D::ZeroVector)
+		{
+			if (HeadT < 0 || !Fr.bRect || Fr.HeadDir < 0) return;
+			const bool bFl = Fr.bFlip != bMir;
+			FVector2D Off = Fr.Off; if (bMir) Off.X = -(Off.X + Fr.Px.X);
+			const FVector2D TL(FMath::RoundToFloat(Feet.X + Off.X * SpS) + Shift.X, FMath::RoundToFloat(Feet.Y + Off.Y * SpS) + Shift.Y);
+			if (bKeepHead)
+			{
+				if (!bAfter || !Set.HeadOrig || Fr.HeadOrigPx.X <= 0.f) return;
+				const float X = bFl ? Fr.Px.X - (Fr.HeadOrigOff.X + Fr.HeadOrigPx.X) : Fr.HeadOrigOff.X;
+				FVector2D A = Fr.HeadOrigUV0, B = Fr.HeadOrigUV1;
+				if (bFl) Swap(A.X, B.X);
+				const FVector2D At = TL + FVector2D(X, Fr.HeadOrigOff.Y) * SpS;   // on the body's own texel grid (no rounding)
+				if (UMaterialInstanceDynamic* OM = OrigMidFor(Pl)) { FCanvasTileItem I(At, OM->GetRenderProxy(), Fr.HeadOrigPx * SpS, A, B); C->DrawItem(I); return; }
+				FCanvasTileItem I(At, Set.HeadOrig->GetResource(), Fr.HeadOrigPx * SpS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I);
+				return;
+			}
+			UTexture2D* HT = PFHeads::Atlas();
+			if (!HT) return;
+			const FVector2D Neck = TL + FVector2D(bFl ? Fr.Px.X - Fr.HeadP.X : Fr.HeadP.X, Fr.HeadP.Y) * SpS;
+			const float HS = SpS * Set.HeadScale;
+			for (int32 Part = 0; Part < 2; ++Part)
+			{
+				const bool bLower = Part == 1;
+				const bool bNow = bLower ? (((Fr.HeadFlags & 2) != 0) != bAfter) : (((Fr.HeadFlags & 1) != 0) == bAfter);
+				if (!bNow) continue;
+				float Ang = float(Fr.HeadAng);
+				if (bLower) { if (FMath::Abs(Ang) > 120.f) continue; Ang = FMath::Clamp(Ang, -30.f, 30.f); }
+				PFHeads::FCell Cl;
+				if (!PFHeads::Cell(HeadT, Fr.HeadDir, Ang, bLower, Cl)) continue;
+				FVector2D A = Cl.UV0, B = Cl.UV1;
+				if (bFl) Swap(A.X, B.X);   // a flipped drawing's head is the same head flipped (its tilt mirrors with it)
+				const FVector2D At(FMath::RoundToFloat(Neck.X - (bFl ? Cl.Px.X - Cl.P.X : Cl.P.X) * HS), FMath::RoundToFloat(Neck.Y - Cl.P.Y * HS));
+				if (UMaterialInstanceDynamic* HM = HeadMidFor(Pl)) { FCanvasTileItem I(At, HM->GetRenderProxy(), Cl.Px * HS, A, B); C->DrawItem(I); continue; }
+				FCanvasTileItem I(At, HT->GetResource(), Cl.Px * HS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I);
+			}
+		};
 		auto Tile = [&](const FVector2D& At, const FVector2D& A, const FVector2D& B)
 		{
+			if (LookMid) return FCanvasTileItem(At, LookMid->GetRenderProxy(), Size, A, B);
 			if (!bArt) return FCanvasTileItem(At, Mid->GetRenderProxy(), Size, A, B);
 			FCanvasTileItem I(At, Set.Atlas->GetResource(), Size, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; return I;
 		};
@@ -5626,6 +5875,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			FVector2D Off = Fr.Off; bool bFl = Fr.bFlip;
 			if (bMir) { Off.X = -(Off.X + Fr.Px.X); bFl = !bFl; }
 			if (bFl) Swap(A.X, B.X);
+			if (LookMid) return FCanvasTileItem(FVector2D(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS)), LookMid->GetRenderProxy(), Fr.Px * SpS, A, B);
 			FCanvasTileItem I(FVector2D(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS)), Set.Atlas->GetResource(), Fr.Px * SpS, A, B, FLinearColor::White);
 			I.BlendMode = SE_BLEND_Translucent; return I;
 		};
@@ -5639,9 +5889,68 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (DF.bValid)
 			{
 				const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0;
+				// test only (the -pfgkreel films): where the ball is against his feet, in sprite texels, frame by frame
+				if (Pl.Index == GKReelWho)
+				{
+					const FVector2D BO = (Pv.ToAtlas(Ball.Pos) - Proj.GroundToAtlas(Pl.Pos)) * Zoom / SpS;
+					UE_LOG(LogPF, Display, TEXT("PFGKD2 pose %s right %d ball %.1f %.1f z %.2f pos %.3f %.3f t %.3f"), *Pose.ToString(), bRight ? 1 : 0, BO.X, BO.Y, Ball.Pos.Z, Pl.Pos.X, Pl.Pos.Y, Pl.ActT);
+				}
+				// v0.17 candidate -pfgkdive2 (PFGkDive2.cpp): the take's frame for this side of the screen, drawn as its entry
+				// says (since the dive mirror the screen-right entry is the screen-left drawing with the flip bit set)
+				if (PFGkDive2::On())
+				{
+					const FName RP(*(Pose.ToString() + (bRight ? TEXT("_dr") : TEXT("_dl"))));
+					if (Set.Has(RP))
+					{
+						const FPFFrame& RF = Set.Get(EPFDir::S, RP);
+						if (RF.bValid)
+						{
+							FCanvasTileItem RT = TileF(RF, false);
+							DrawHead(RF, false, false);   // -pfheads: the redrawn frame carries its own neck point
+							C->DrawItem(RT);
+							DrawHead(RF, false, true);
+							if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos, bRight, false);
+							continue;
+						}
+					}
+				}
 				FCanvasTileItem DT = TileF(DF, bRight);
+				// v0.17 test hook -pfgkside (the owner: north-goal dives "dive and lean back" instead of going sideways): the dive
+				// carries him along his goal line, which this camera sees as a 40-degree slope, so a flight drawn flat to the
+				// side climbs up (or drops down) the screen. Drawing only: the sprite keeps the sideways part of that travel and
+				// loses the up/down part (the game's position, and so every save, is unchanged).
+				FVector2D SideOff = FVector2D::ZeroVector;
+				{
+					// It eases back onto his real place while he gets up. -pfgkside=tilt instead keeps the travel and turns the flying
+					// body onto it (about the feet), so a body lying flat lies along the goal line as the camera sees it.
+					static int32 GKSide = -1;
+					if (GKSide < 0) { FString V; GKSide = FParse::Value(FCommandLine::Get(), TEXT("pfgkside="), V) ? (V == TEXT("tilt") ? 2 : 1) : (FParse::Param(FCommandLine::Get(), TEXT("pfgkside")) ? 1 : 0); }
+					if (GKSide > 0 && Pl.Clip.ToString().StartsWith(TEXT("gk_dive")))
+					{
+						const float MoveT = DiveMoveFor(Pl);
+						const float In = FMath::Min(Pl.ActT / MoveT, 1.f);
+						const float Out = FMath::Clamp(1.f - (Pl.ActT - MoveT - 0.25f) / 0.5f, 0.f, 1.f);
+						if (GKSide == 1)
+						{
+							const FVector2D Trav = Pl.DiveDir * Pl.A.KeeperReach * In;
+							SideOff.Y = -FMath::RoundToFloat(Proj.DirToScreen(Trav).Y * Zoom * Out);
+							DT.Position += SideOff;
+						}
+						else
+						{
+							const FVector2D S = Proj.DirToScreen(Pl.DiveDir).GetSafeNormal();
+							const float Slope = FMath::RadiansToDegrees(FMath::Atan2(S.Y, FMath::Abs(S.X)));   // + = the travel drops down the screen
+							// only a body lying flat is turned the whole way (a rising, upright frame keeps its own angle): by how wide the frame is
+							const float Flat = DF.bRect ? FMath::Clamp((DF.Px.X / FMath::Max(1.f, DF.Px.Y) - 1.f) / 1.2f, 0.f, 1.f) : 1.f;
+							DT.Rotation = FRotator(0.f, (bRight ? Slope : -Slope) * Flat * In * Out, 0.f);
+							DT.PivotPoint = (Feet - DT.Position) / DT.Size;
+						}
+					}
+				}
+				DrawHead(DF, bRight, false, SideOff);
 				C->DrawItem(DT);
-				if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos, bRight, false);
+				DrawHead(DF, bRight, true, SideOff);
+				if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos + SideOff, bRight, false);
 				continue;
 			}
 		}
@@ -5720,10 +6029,13 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		}
 		// v0.16: a throw-in frame says itself whether the ball is behind him (SetPieceHands)
 		bool bBallBack = bAway;
+		if (bHolds) if (const bool* Hb = Set.HandBehindAt(DrawDir, Pose)) bBallBack = *Hb;   // v0.17 -pfgkhold: the frame says (the tucked ball "c" is behind his arm)
 		if (bHolds && ThrowBehind.Num()) if (const TArray<FName>* Rv = Set.Resolved.Find(Pose)) if (const bool* Bb = ThrowBehind.Find((*Rv)[uint8(DrawDir) % 24])) bBallBack = *Bb;
 		if (bHolds && bBallBack) HeldBall(Set, DrawDir, Pose, Pos, false, true);
 		FCanvasTileItem T = F.bRect ? TileF(F, false) : Tile(Pos, UV0, UV1);
+		DrawHead(F, false, false);
 		C->DrawItem(T);
+		DrawHead(F, false, true);
 		if (bHolds && !bBallBack) HeldBall(Set, DrawDir, Pose, Pos, false, false);
 		// the card in the referee's raised hand
 		if (It.Kind == 2 && It.Idx == 0 && Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("ref_card") && Pose == TEXT("ref_card"))

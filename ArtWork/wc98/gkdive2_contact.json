@@ -1,0 +1,1674 @@
+{
+"back/gk_dive_high_00_L": {
+"pose": "gk_dive_high_00_f09",
+"right": 0,
+"ball": [
+-6.0,
+-89.8
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_00_R": {
+"pose": "gk_dive_high_00_f09",
+"right": 1,
+"ball": [
+20.9,
+-66.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_01_L": {
+"pose": "gk_dive_high_01_f10",
+"right": 0,
+"ball": [
+-6.0,
+-89.8
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_01_R": {
+"pose": "gk_dive_high_01_f10",
+"right": 1,
+"ball": [
+20.9,
+-66.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_02_L": {
+"pose": "gk_dive_high_02_f10",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_02_R": {
+"pose": "gk_dive_high_02_f10",
+"right": 1,
+"ball": [
+20.8,
+-66.8
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_03_L": {
+"pose": "gk_dive_high_03_f11",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_03_R": {
+"pose": "gk_dive_high_03_f11",
+"right": 1,
+"ball": [
+20.8,
+-66.8
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_08_L": {
+"pose": "gk_dive_high_08_f10",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_08_R": {
+"pose": "gk_dive_high_08_f10",
+"right": 1,
+"ball": [
+22.9,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_09_L": {
+"pose": "gk_dive_high_09_f11",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_09_R": {
+"pose": "gk_dive_high_09_f11",
+"right": 1,
+"ball": [
+22.9,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_10_L": {
+"pose": "gk_dive_high_10_f10",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_10_R": {
+"pose": "gk_dive_high_10_f10",
+"right": 1,
+"ball": [
+22.9,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_11_L": {
+"pose": "gk_dive_high_11_f10",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_11_R": {
+"pose": "gk_dive_high_11_f10",
+"right": 1,
+"ball": [
+22.9,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_12_L": {
+"pose": "gk_dive_high_12_f10",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_12_R": {
+"pose": "gk_dive_high_12_f10",
+"right": 1,
+"ball": [
+22.9,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_13_L": {
+"pose": "gk_dive_high_13_f10",
+"right": 0,
+"ball": [
+-3.5,
+-113.2
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_13_R": {
+"pose": "gk_dive_high_13_f10",
+"right": 1,
+"ball": [
+22.8,
+-90.6
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_14_L": {
+"pose": "gk_dive_high_14_f10",
+"right": 0,
+"ball": [
+-3.5,
+-113.2
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_14_R": {
+"pose": "gk_dive_high_14_f10",
+"right": 1,
+"ball": [
+22.8,
+-90.6
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_22_L": {
+"pose": "gk_dive_high_22_f12",
+"right": 0,
+"ball": [
+-4.8,
+-97.3
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_22_R": {
+"pose": "gk_dive_high_22_f12",
+"right": 1,
+"ball": [
+21.1,
+-75.1
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_23_L": {
+"pose": "gk_dive_high_23_f12",
+"right": 0,
+"ball": [
+-4.7,
+-97.2
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_23_R": {
+"pose": "gk_dive_high_23_f12",
+"right": 1,
+"ball": [
+21.1,
+-75.1
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_26_L": {
+"pose": "gk_dive_high_26_f11",
+"right": 0,
+"ball": [
+-1.9,
+-126.0
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_26_R": {
+"pose": "gk_dive_high_26_f11",
+"right": 1,
+"ball": [
+23.7,
+-104.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_27_L": {
+"pose": "gk_dive_high_27_f11",
+"right": 0,
+"ball": [
+-1.9,
+-126.0
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_27_R": {
+"pose": "gk_dive_high_27_f11",
+"right": 1,
+"ball": [
+23.7,
+-104.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_28_L": {
+"pose": "gk_dive_high_28_f11",
+"right": 0,
+"ball": [
+-1.9,
+-126.0
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_high_28_R": {
+"pose": "gk_dive_high_28_f11",
+"right": 1,
+"ball": [
+23.7,
+-104.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_low_00_L": {
+"pose": "gk_dive_low_00_f05",
+"right": 0,
+"ball": [
+-11.1,
+-28.9
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_low_00_R": {
+"pose": "gk_dive_low_00_f05",
+"right": 1,
+"ball": [
+14.5,
+-6.9
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_low_01_L": {
+"pose": "gk_dive_low_01_f11",
+"right": 0,
+"ball": [
+-11.1,
+-28.9
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_low_01_R": {
+"pose": "gk_dive_low_01_f11",
+"right": 1,
+"ball": [
+14.5,
+-6.9
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_low_04_L": {
+"pose": "gk_dive_low_04_f09",
+"right": 0,
+"ball": [
+-9.9,
+-30.7
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_low_04_R": {
+"pose": "gk_dive_low_04_f09",
+"right": 1,
+"ball": [
+13.8,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_low_05_L": {
+"pose": "gk_dive_low_05_f08",
+"right": 0,
+"ball": [
+-9.9,
+-30.7
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_low_05_R": {
+"pose": "gk_dive_low_05_f08",
+"right": 1,
+"ball": [
+13.8,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_low_06_L": {
+"pose": "gk_dive_low_06_f08",
+"right": 0,
+"ball": [
+-9.9,
+-30.7
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"back/gk_dive_low_06_R": {
+"pose": "gk_dive_low_06_f08",
+"right": 1,
+"ball": [
+13.8,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_00_L": {
+"pose": "gk_dive_high_00_f11",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_00_R": {
+"pose": "gk_dive_high_00_f11",
+"right": 1,
+"ball": [
+20.7,
+-66.9
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_01_L": {
+"pose": "gk_dive_high_01_f11",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_01_R": {
+"pose": "gk_dive_high_01_f11",
+"right": 1,
+"ball": [
+20.7,
+-66.9
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_02_L": {
+"pose": "gk_dive_high_02_f07",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_02_R": {
+"pose": "gk_dive_high_02_f07",
+"right": 1,
+"ball": [
+20.7,
+-66.9
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_03_L": {
+"pose": "gk_dive_high_03_f10",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_03_R": {
+"pose": "gk_dive_high_03_f10",
+"right": 1,
+"ball": [
+20.7,
+-66.9
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_04_L": {
+"pose": "gk_dive_high_04_f11",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_04_R": {
+"pose": "gk_dive_high_04_f11",
+"right": 1,
+"ball": [
+20.7,
+-66.9
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_05_L": {
+"pose": "gk_dive_high_05_f11",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_05_R": {
+"pose": "gk_dive_high_05_f11",
+"right": 1,
+"ball": [
+20.7,
+-66.9
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_06_L": {
+"pose": "gk_dive_high_06_f07",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_06_R": {
+"pose": "gk_dive_high_06_f07",
+"right": 1,
+"ball": [
+20.7,
+-66.9
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_07_L": {
+"pose": "gk_dive_high_07_f08",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_07_R": {
+"pose": "gk_dive_high_07_f08",
+"right": 1,
+"ball": [
+20.7,
+-66.9
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_08_L": {
+"pose": "gk_dive_high_08_f08",
+"right": 0,
+"ball": [
+-5.9,
+-89.7
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_08_R": {
+"pose": "gk_dive_high_08_f08",
+"right": 1,
+"ball": [
+20.7,
+-66.9
+],
+"z": 1.49,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_18_L": {
+"pose": "gk_dive_high_18_f12",
+"right": 0,
+"ball": [
+-3.5,
+-113.2
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_18_R": {
+"pose": "gk_dive_high_18_f12",
+"right": 1,
+"ball": [
+23.0,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_19_L": {
+"pose": "gk_dive_high_19_f12",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_19_R": {
+"pose": "gk_dive_high_19_f12",
+"right": 1,
+"ball": [
+23.0,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_20_L": {
+"pose": "gk_dive_high_20_f11",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_20_R": {
+"pose": "gk_dive_high_20_f11",
+"right": 1,
+"ball": [
+23.0,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_21_L": {
+"pose": "gk_dive_high_21_f11",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_21_R": {
+"pose": "gk_dive_high_21_f11",
+"right": 1,
+"ball": [
+23.0,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_22_L": {
+"pose": "gk_dive_high_22_f08",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_22_R": {
+"pose": "gk_dive_high_22_f08",
+"right": 1,
+"ball": [
+23.0,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_23_L": {
+"pose": "gk_dive_high_23_f12",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_23_R": {
+"pose": "gk_dive_high_23_f12",
+"right": 1,
+"ball": [
+23.0,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_24_L": {
+"pose": "gk_dive_high_24_f13",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_24_R": {
+"pose": "gk_dive_high_24_f13",
+"right": 1,
+"ball": [
+23.0,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_25_L": {
+"pose": "gk_dive_high_25_f10",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_25_R": {
+"pose": "gk_dive_high_25_f10",
+"right": 1,
+"ball": [
+23.0,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_26_L": {
+"pose": "gk_dive_high_26_f12",
+"right": 0,
+"ball": [
+-3.6,
+-113.3
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_26_R": {
+"pose": "gk_dive_high_26_f12",
+"right": 1,
+"ball": [
+23.0,
+-90.5
+],
+"z": 1.94,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_36_L": {
+"pose": "gk_dive_high_36_f12",
+"right": 0,
+"ball": [
+-4.9,
+-97.4
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_36_R": {
+"pose": "gk_dive_high_36_f12",
+"right": 1,
+"ball": [
+21.3,
+-74.9
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_37_L": {
+"pose": "gk_dive_high_37_f11",
+"right": 0,
+"ball": [
+-5.0,
+-97.4
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_37_R": {
+"pose": "gk_dive_high_37_f11",
+"right": 1,
+"ball": [
+21.3,
+-74.9
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_38_L": {
+"pose": "gk_dive_high_38_f11",
+"right": 0,
+"ball": [
+-5.0,
+-97.4
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_38_R": {
+"pose": "gk_dive_high_38_f11",
+"right": 1,
+"ball": [
+21.3,
+-74.9
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_39_L": {
+"pose": "gk_dive_high_39_f08",
+"right": 0,
+"ball": [
+-5.0,
+-97.4
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_39_R": {
+"pose": "gk_dive_high_39_f08",
+"right": 1,
+"ball": [
+21.3,
+-74.9
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_40_L": {
+"pose": "gk_dive_high_40_f10",
+"right": 0,
+"ball": [
+-5.0,
+-97.4
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_40_R": {
+"pose": "gk_dive_high_40_f10",
+"right": 1,
+"ball": [
+21.3,
+-74.9
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_41_L": {
+"pose": "gk_dive_high_41_f11",
+"right": 0,
+"ball": [
+-5.0,
+-97.4
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_41_R": {
+"pose": "gk_dive_high_41_f11",
+"right": 1,
+"ball": [
+21.3,
+-74.9
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_42_L": {
+"pose": "gk_dive_high_42_f12",
+"right": 0,
+"ball": [
+-5.0,
+-97.4
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_42_R": {
+"pose": "gk_dive_high_42_f12",
+"right": 1,
+"ball": [
+21.3,
+-74.9
+],
+"z": 1.64,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_50_L": {
+"pose": "gk_dive_high_50_f08",
+"right": 0,
+"ball": [
+-2.2,
+-126.2
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_50_R": {
+"pose": "gk_dive_high_50_f08",
+"right": 1,
+"ball": [
+24.0,
+-103.8
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_51_L": {
+"pose": "gk_dive_high_51_f10",
+"right": 0,
+"ball": [
+-2.2,
+-126.2
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_51_R": {
+"pose": "gk_dive_high_51_f10",
+"right": 1,
+"ball": [
+24.0,
+-103.8
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_52_L": {
+"pose": "gk_dive_high_52_f12",
+"right": 0,
+"ball": [
+-2.2,
+-126.2
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_52_R": {
+"pose": "gk_dive_high_52_f12",
+"right": 1,
+"ball": [
+24.0,
+-103.8
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_53_L": {
+"pose": "gk_dive_high_53_f12",
+"right": 0,
+"ball": [
+-2.2,
+-126.2
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_53_R": {
+"pose": "gk_dive_high_53_f12",
+"right": 1,
+"ball": [
+23.8,
+-103.9
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_54_L": {
+"pose": "gk_dive_high_54_f11",
+"right": 0,
+"ball": [
+-2.0,
+-126.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_54_R": {
+"pose": "gk_dive_high_54_f11",
+"right": 1,
+"ball": [
+23.8,
+-103.9
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_55_L": {
+"pose": "gk_dive_high_55_f11",
+"right": 0,
+"ball": [
+-2.0,
+-126.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_55_R": {
+"pose": "gk_dive_high_55_f11",
+"right": 1,
+"ball": [
+23.8,
+-103.9
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_56_L": {
+"pose": "gk_dive_high_56_f09",
+"right": 0,
+"ball": [
+-2.0,
+-126.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_56_R": {
+"pose": "gk_dive_high_56_f09",
+"right": 1,
+"ball": [
+23.8,
+-103.9
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_57_L": {
+"pose": "gk_dive_high_57_f11",
+"right": 0,
+"ball": [
+-2.0,
+-126.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_57_R": {
+"pose": "gk_dive_high_57_f11",
+"right": 1,
+"ball": [
+23.8,
+-103.9
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_58_L": {
+"pose": "gk_dive_high_58_f12",
+"right": 0,
+"ball": [
+-2.0,
+-126.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_58_R": {
+"pose": "gk_dive_high_58_f12",
+"right": 1,
+"ball": [
+23.8,
+-103.9
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_59_L": {
+"pose": "gk_dive_high_59_f10",
+"right": 0,
+"ball": [
+-2.0,
+-126.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_59_R": {
+"pose": "gk_dive_high_59_f10",
+"right": 1,
+"ball": [
+23.8,
+-103.9
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_60_L": {
+"pose": "gk_dive_high_60_f12",
+"right": 0,
+"ball": [
+-2.0,
+-126.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_60_R": {
+"pose": "gk_dive_high_60_f12",
+"right": 1,
+"ball": [
+23.8,
+-103.9
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_61_L": {
+"pose": "gk_dive_high_61_f12",
+"right": 0,
+"ball": [
+-2.0,
+-126.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_61_R": {
+"pose": "gk_dive_high_61_f12",
+"right": 1,
+"ball": [
+23.8,
+-103.9
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_62_L": {
+"pose": "gk_dive_high_62_f12",
+"right": 0,
+"ball": [
+-2.0,
+-126.1
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_62_R": {
+"pose": "gk_dive_high_62_f12",
+"right": 1,
+"ball": [
+23.8,
+-103.9
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_63_L": {
+"pose": "gk_dive_high_63_f11",
+"right": 0,
+"ball": [
+-2.2,
+-126.3
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_high_63_R": {
+"pose": "gk_dive_high_63_f11",
+"right": 1,
+"ball": [
+24.0,
+-103.8
+],
+"z": 2.19,
+"t": 0.375,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_00_L": {
+"pose": "gk_dive_low_00_f06",
+"right": 0,
+"ball": [
+-11.4,
+-29.1
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_00_R": {
+"pose": "gk_dive_low_00_f06",
+"right": 1,
+"ball": [
+14.8,
+-6.6
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_01_L": {
+"pose": "gk_dive_low_01_f13",
+"right": 0,
+"ball": [
+-11.4,
+-29.1
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_01_R": {
+"pose": "gk_dive_low_01_f13",
+"right": 1,
+"ball": [
+14.8,
+-6.6
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_02_L": {
+"pose": "gk_dive_low_02_f08",
+"right": 0,
+"ball": [
+-11.4,
+-29.1
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_02_R": {
+"pose": "gk_dive_low_02_f08",
+"right": 1,
+"ball": [
+14.8,
+-6.6
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_03_L": {
+"pose": "gk_dive_low_03_f06",
+"right": 0,
+"ball": [
+-11.4,
+-29.1
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_03_R": {
+"pose": "gk_dive_low_03_f06",
+"right": 1,
+"ball": [
+14.8,
+-6.6
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_04_L": {
+"pose": "gk_dive_low_04_f08",
+"right": 0,
+"ball": [
+-11.4,
+-29.1
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_04_R": {
+"pose": "gk_dive_low_04_f08",
+"right": 1,
+"ball": [
+14.8,
+-6.6
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_05_L": {
+"pose": "gk_dive_low_05_f08",
+"right": 0,
+"ball": [
+-11.4,
+-29.1
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_05_R": {
+"pose": "gk_dive_low_05_f08",
+"right": 1,
+"ball": [
+14.8,
+-6.6
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_06_L": {
+"pose": "gk_dive_low_06_f08",
+"right": 0,
+"ball": [
+-11.4,
+-29.1
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_06_R": {
+"pose": "gk_dive_low_06_f08",
+"right": 1,
+"ball": [
+14.8,
+-6.6
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_07_L": {
+"pose": "gk_dive_low_07_f06",
+"right": 0,
+"ball": [
+-11.4,
+-29.1
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_07_R": {
+"pose": "gk_dive_low_07_f06",
+"right": 1,
+"ball": [
+14.8,
+-6.6
+],
+"z": 0.34,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_16_L": {
+"pose": "gk_dive_low_16_f09",
+"right": 0,
+"ball": [
+-10.4,
+-31.1
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_16_R": {
+"pose": "gk_dive_low_16_f09",
+"right": 1,
+"ball": [
+13.9,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_17_L": {
+"pose": "gk_dive_low_17_f10",
+"right": 0,
+"ball": [
+-10.0,
+-30.8
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_17_R": {
+"pose": "gk_dive_low_17_f10",
+"right": 1,
+"ball": [
+13.9,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_18_L": {
+"pose": "gk_dive_low_18_f06",
+"right": 0,
+"ball": [
+-10.0,
+-30.8
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_18_R": {
+"pose": "gk_dive_low_18_f06",
+"right": 1,
+"ball": [
+13.9,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_19_L": {
+"pose": "gk_dive_low_19_f09",
+"right": 0,
+"ball": [
+-10.0,
+-30.8
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_19_R": {
+"pose": "gk_dive_low_19_f09",
+"right": 1,
+"ball": [
+13.9,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_20_L": {
+"pose": "gk_dive_low_20_f08",
+"right": 0,
+"ball": [
+-10.0,
+-30.8
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_20_R": {
+"pose": "gk_dive_low_20_f08",
+"right": 1,
+"ball": [
+13.9,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_21_L": {
+"pose": "gk_dive_low_21_f07",
+"right": 0,
+"ball": [
+-10.0,
+-30.8
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_21_R": {
+"pose": "gk_dive_low_21_f07",
+"right": 1,
+"ball": [
+13.9,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_22_L": {
+"pose": "gk_dive_low_22_f10",
+"right": 0,
+"ball": [
+-10.0,
+-30.8
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_22_R": {
+"pose": "gk_dive_low_22_f10",
+"right": 1,
+"ball": [
+13.9,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_23_L": {
+"pose": "gk_dive_low_23_f07",
+"right": 0,
+"ball": [
+-10.0,
+-30.8
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+},
+"front/gk_dive_low_23_R": {
+"pose": "gk_dive_low_23_f07",
+"right": 1,
+"ball": [
+13.9,
+-10.3
+],
+"z": 0.39,
+"t": 0.267,
+"src": "gkdive2 film logs 2026-12-05 (now)"
+}
+}

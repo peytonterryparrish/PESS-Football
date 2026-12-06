@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 
 class UTexture2D;
+class FJsonObject;
 
 // Screen-space facing in 24 slots of 15 degrees, clockwise from "south" (facing the camera). v0.9.8: atlases may be drawn
 // in 8 directions (south, south-east, ... every 45 degrees) or 12 (south, a030, a060, east, a120, ... every 30); a sprite
@@ -24,6 +25,14 @@ struct FPFFrame
 	// from the feet (top-left of the rectangle as shown, flips included)
 	bool bRect = false;
 	FVector2D Off = FVector2D::ZeroVector, Px = FVector2D::ZeroVector;
+	// v0.17 heads (-pfheads only, Tools/coupe/heads.py): the drawn head's facing (0..7 = south, south-east, east, north-east,
+	// north, north-west, west, south-west; -1: no anchor, the drawn head stays), its tilt (degrees clockwise) and its neck
+	// point (texels in the unflipped rectangle)
+	int8 HeadDir = -1; int16 HeadAng = 0; FVector2D HeadP = FVector2D::ZeroVector;
+	// v0.17 heads_keepers: HeadFlags bit 0 the head is drawn after the body (the drawn head lay over his torso or arm), bit 1 the
+	// hanging hair before it; HeadOrig* the box round the erased pixels (texels in the unflipped rectangle) and its UVs in the
+	// set's drawn-head overlay (FPFSpriteSet::HeadOrig): a man on the France head is drawn with it, as drawn (Fable audit H12)
+	uint8 HeadFlags = 0; FVector2D HeadOrigOff = FVector2D::ZeroVector, HeadOrigPx = FVector2D::ZeroVector, HeadOrigUV0 = FVector2D::ZeroVector, HeadOrigUV1 = FVector2D::ZeroVector;
 };
 
 // v0.9.9: an approved animation (Tools/pipeline/build_anim_atlas.py): frames "<anim>_fNN", played at Dt a frame,
@@ -43,6 +52,15 @@ struct FPFAnim
 	TArray<int32> OffAt;
 	int32 Ground[3] = { -1, -1, -1 };   // v0.14.1: a dive's take-off, landing and last frames (W98A: found from the drawings)
 	FName Cat;                          // v0.16: the drawing's own move ("src" without side, view, number: gk_dramatic, gk_long, gk_short ...)
+	// v0.17 -pfgkdive2 (Tools/coupe/gkdive2.py anchor_pass, "gkdive2_path"): the ground point under his body, frame by frame from
+	// the take-off (Ground[0]) to the landing (Ground[1]), in sprite texels from the take-off feet, as drawn to screen-left; the
+	// drawings are anchored on it, so the game moves him (and his shadow) along it. D2Ext: four ground points of the lying body,
+	// texels from the landing's: furthest toward / away from the net (by world x) to screen-left, then to screen-right.
+	// D2MeetR: screen-right only, where the ball is met (gkdive2.py --meet): screen texels he is moved over the flight so his
+	// glove is no more than 4 texels further from the ball at the save than today's screen-right (0 for most takes)
+	TArray<FVector2D> D2Path;
+	FVector2D D2Ext[4] = { FVector2D(0, 0), FVector2D(0, 0), FVector2D(0, 0), FVector2D(0, 0) };
+	FVector2D D2MeetR = FVector2D::ZeroVector;
 };
 
 struct FPFSpriteSet
@@ -59,13 +77,26 @@ struct FPFSpriteSet
 	bool bTakes = false;          // v0.14.1 (W98A): every action's "_NN" takes are its variety, even beside a plain name
 	bool bRects = false;          // v0.14.1 (W98A): frames are rectangles placed from the feet (FPFFrame::bRect)
 	TArray<uint8> Raw; int32 RawW = 0, RawH = 0;   // v0.10.3: officials keep their decoded atlas (the referee's change kit)
+	UTexture2D* Looks = nullptr;  // v0.17 looks (-pflooks only): the atlas's look map, mipped as the atlas (rooted, shared by every set of the role)
+	// v0.17 heads_keepers (-pfheads only): the drawn heads before the erase, box by box (<role>_heads.json "orig"), as the
+	// atlas (this nation's colours) and its look map; and the role's head scale (a keeper's drawn head is bigger)
+	UTexture2D* HeadOrig = nullptr; UTexture2D* HeadOrigLook = nullptr; float HeadScale = 1.f;
 	TMap<FName, FPFFrame> Frames; // "dir/pose"
 	TSet<FName> Poses;
 	TMap<FName, FVector2D> Hands; // v0.8: "dir/pose" -> ball centre in cell pixels for ball-in-hands frames (<id>_hands.json)
+	TMap<FName, bool> HandsBehind; // v0.17 (-pfgkhold): a hands.json entry's third value: the held ball is drawn before the body (behind him)
 	TMap<FName, TArray<FName>> Resolved;   // v0.9.8: pose -> the "dir/pose" key drawn for each of the 24 slots (nearest direction it has)
 	TMap<FName, TArray<uint8>> ResolvedSlot; // pose -> the slot that key's direction sits in
 	float DirStep = 45.f;         // degrees between the directions this set is drawn in (45 or 30)
 	TMap<FName, FPFAnim> Anims;   // v0.9.9: approved animations by name ("run", "header_02", ...)
+	// v0.17 -pfgkdive2 ("gkdive2_feet", Tools/coupe/gkdive2.py --feet): where each set / ready stance frame and each dive
+	// take-off frame stands, in texels from the feet point as drawn: his lowest row, the body's centre, standing (on his feet,
+	// 72+ texels tall), and the planted foot's columns (the runs of columns drawn within 3 rows of the lowest)
+	struct FFeet { float Bottom = 0.f; FVector2D Cen = FVector2D::ZeroVector; bool bStand = false; TArray<float, TInlineAllocator<4>> Cx; };
+	TMap<FName, FFeet> D2Feet;
+	// the hand-over from drawing From to drawing To, both drawn from the same feet point: To's planted foot less From's (the
+	// nearest pair) when both stand, else To's centre less From's (texels, screen x right, y down); false without both entries
+	bool D2Handover(FName From, FName To, FVector2D& OutTex) const;
 	TMap<FName, TArray<FName>> AnimTakes;   // several approved takes of one action: "header" -> header_02, header_16
 
 	bool bLegacy = true;          // v0.10.1: an atlas built before per-direction contact frames (the v0.10.0 copy for the A/B)
@@ -83,6 +114,7 @@ struct FPFSpriteSet
 	bool Has(FName Pose) const { return Poses.Contains(Pose); }
 	// Where the hands are (cell pixels) for the frame Get() would return; null if not measured.
 	const FVector2D* HandAt(EPFDir Dir, FName Pose) const;
+	const bool* HandBehindAt(EPFDir Dir, FName Pose) const;   // v0.17: null when the frame does not say (PFMatch: behind him facing away)
 	static const TCHAR* DirName(EPFDir D);
 	static int32 SlotOf(const FString& DirName);   // -1 if unknown
 };
@@ -114,4 +146,60 @@ namespace PFKitParts
 	void RecolourStrip(uint8* Px, const uint8* Uv, int32 Num, const uint8* Strip);
 	// the Name & Kit picker: the man's kit, front and back side by side, in this kit (BGRA); false when the files are missing
 	bool KitModel(const FPFKit& K, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH);
+}
+
+// v0.17 looks (-pflooks; off until the owner approves it. Owner: "more skin tones and hairstyles"): each match player
+// with his own skin tone and hair colour, read off his own portrait (GameData/Sprites/W98A/looks.json,
+// Tools/coupe/looks.py), drawn by /Game/PF/M_PFSpriteLooks through the atlas's look map. Without the switch nothing of
+// it is read or made.
+namespace PFLooks
+{
+	bool On();
+	// his ramps for the material: Out[0..4] skin S0..S4, Out[5..9] hair H0..H4 (his colours, linear light); false if
+	// there is no look data. Portrait "<nation>_<place>" picks his own; any other (an edited picture) a squad mate's by name.
+	bool Ramps(const FString& Portrait, const FString& Nation, const FString& Name, FLinearColor Out[10], int32* OutSkin = nullptr, int32* OutHair = nullptr);
+	// the look map of a W98A role, made once (mips weighted by the atlas's alpha as PF::MakeTexture weights the atlas's)
+	UTexture2D* LookTexture(const FString& Role, const TArray<uint8>& AtlasBGRA, int32 W, int32 H, bool bMips);
+}
+
+// v0.17 heads (-pfheads; off until the owner approves it. Owner: "draw a bunch of new heads ... and then you just attach
+// them to the animations ... All the arms and the legs and the cleats all stay the same"): each match player wears the
+// head of his portrait's hairstyle (GameData/Sprites/W98A/heads_players.json: a few shared basic heads, recoloured by his
+// looks, and one head per distinctive hairstyle). Every drawing's drawn head is erased from the atlas at load
+// (<role>_hdops.png) and the head type's sprite for the drawing's facing and tilt (heads.png, heads.json) is drawn at the
+// drawing's neck point (<role>_heads.json): its upper part before the body, its hanging hair after it. Without the switch
+// nothing of it is read or made.
+namespace PFHeads
+{
+	bool On();
+	// erase the drawn heads of a W98A role's atlas (or of its look map: the same ops, so a copied pixel keeps its look)
+	void ApplyOps(const FString& Role, TArray<uint8>& BGRA, int32 W, int32 H);
+	// each frame's head anchor (FPFFrame::HeadDir, HeadAng, HeadP, HeadFlags, HeadOrig*) from <role>_heads.json; the role's head scale
+	void ReadAnchors(const FString& Role, TMap<FName, FPFFrame>& Frames, float* OutScale = nullptr);
+	// v0.17 heads_keepers (H12): the drawn-head overlay of a role's atlas (or look map) before its ops: every erased pixel and
+	// the ring round it copied to its box (<role>_heads.json "orig"); false: no overlay data
+	bool BuildOrig(const FString& Role, const TSharedPtr<FJsonObject>& RoleJson, const TArray<uint8>& BGRA, int32 W, int32 H, TArray<uint8>& Out, int32& OW, int32& OH);
+	void MakeOrigLook(const FString& Role, const TArray<uint8>& LookBGRA, int32 W, int32 H, bool bMips);   // PFLooks::LookTexture, before the ops
+	UTexture2D* OrigLook(const FString& Role);   // the overlay of the role's look map (made with PFLooks::LookTexture), or null
+	// the France head ("mullet"): the drawing's own head, kept as drawn (no head cell, the overlay over the erase)
+	bool KeepsDrawn(int32 Head);
+	// his head type: his portrait's, or (an edited picture) a squad mate's by name; -1 none
+	int32 HeadOf(const FString& Portrait, const FString& Nation, const FString& Name);
+	FString HeadName(int32 Head);
+	// a shared basic head (any number of men); false: a distinctive head, which belongs to its one man
+	bool IsBasic(int32 Head);
+	struct FCell { FVector2D UV0 = FVector2D::ZeroVector, UV1 = FVector2D::ZeroVector, Px = FVector2D::ZeroVector, P = FVector2D::ZeroVector; bool bValid = false; };
+	// a head type's sprite for a facing (0..7) and tilt (degrees, nearest 15): upper (before the body) or lower (after)
+	bool Cell(int32 Head, int32 Dir, float Ang, bool bLower, FCell& Out);
+	UTexture2D* Atlas();     // heads.png (made once, rooted)
+	UTexture2D* Look();      // heads_looks.png, mipped as the heads atlas
+}
+
+namespace PFGkDive2
+{
+	// v0.17 candidate (-pfgkdive2, off until the owner approves): the keeper's dives redrawn lying along the goal line, a
+	// drawing for each side (PFGkDive2.cpp, Tools/coupe/gkdive2.py)
+	bool On();
+	// PFSprites Load: "keeper" / "keeper_back" become their gkdive2 sets (the approved set with the redrawn frames added)
+	void Role(FString& Role);
 }

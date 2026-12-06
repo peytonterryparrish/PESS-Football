@@ -478,6 +478,8 @@ void PFAnimTests()
 	const TArray<FPFClub>& N = PFWorld::Nations();
 	double Slowest = 0.; int32 Sets = 0, Takes = 0, Frames = 0;
 	uint32 FranceShirt = 0;
+	int32 HeadFrames = 0;   // v0.17 heads: resolved frames that carry a head anchor (-pfheads only)
+	int32 NoBox = 0;        // v0.17 heads_keepers: anchored frames without a drawn-head overlay box (H12)
 	for (const FPFClub& Nt : N)
 		for (const TCHAR* Kd : { TEXT("player"), TEXT("away"), TEXT("keeper") })
 		{
@@ -486,6 +488,14 @@ void PFAnimTests()
 			Slowest = FMath::Max(Slowest, FPlatformTime::Seconds() - T0); ++Sets;
 			if (!bOk || !S.bTakes) { Check(false, FString::Printf(TEXT("%s %s loads the approved takes"), *Nt.Id, Kd)); continue; }
 			const bool bK = FCString::Strcmp(Kd, TEXT("keeper")) == 0;
+			// v0.17 looks: with -pflooks every set carries its role's look map (and without it none is made)
+			Check(PFLooks::On() ? S.Looks != nullptr : S.Looks == nullptr, FString::Printf(TEXT("%s %s: look map %s"), *Nt.Id, Kd, PFLooks::On() ? TEXT("made") : TEXT("not made")));
+			// v0.17 heads_keepers: with -pfheads every set has its drawn-head overlay (and its look map with -pflooks), and a
+			// keeper's head cells are drawn bigger (H3); without it none
+			if (PFHeads::On())
+				Check(S.HeadOrig != nullptr && (!PFLooks::On() || S.HeadOrigLook != nullptr) && (bK ? S.HeadScale > 1.01f : FMath::IsNearlyEqual(S.HeadScale, 1.f)),
+					FString::Printf(TEXT("%s %s: drawn-head overlay %s, look %s, head scale %.3f"), *Nt.Id, Kd, S.HeadOrig ? TEXT("made") : TEXT("missing"), S.HeadOrigLook ? TEXT("made") : TEXT("none"), S.HeadScale));
+			else Check(S.HeadOrig == nullptr && S.HeadOrigLook == nullptr, FString::Printf(TEXT("%s %s: no drawn-head overlay with heads off"), *Nt.Id, Kd));
 			int32 Bad = 0;
 			for (const TCHAR* Ac : (bK ? TArrayView<const TCHAR*>(Keeper) : TArrayView<const TCHAR*>(Player)))
 			{
@@ -502,6 +512,7 @@ void PFAnimTests()
 						for (int32 i = 0; i < A.N; ++i)
 						{
 							uint8 Got = 255; const FPFFrame& F = S.Get(EPFDir(Sl), FPFSpriteSet::AnimFrame(T, i), &Got); ++Frames;
+							if (F.HeadDir >= 0) { ++HeadFrames; if (F.HeadOrigPx.X <= 0.f) ++NoBox; }
 							if (!F.bValid || !F.bRect || Got != Sl) { ++Bad; if (Bad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST %s %s: %s frame %d in %s drew %s"), *Nt.Id, Kd, *T.ToString(), i, FPFSpriteSet::DirName(EPFDir(Sl)), Got < 24 ? FPFSpriteSet::DirName(EPFDir(Got)) : TEXT("nothing")); }
 						}
 				}
@@ -520,7 +531,154 @@ void PFAnimTests()
 				UE_LOG(LogPF, Display, TEXT("PFANIMTEST %-12s %-6s shirt texel #%06X (kit %s)"), *Nt.Id, Kd, C, *Nt.Kits.Home.Shirt.ToFColor(false).ToHex().Left(6));
 			}
 		}
+	// v0.17 candidate -pfgkdive2: both keeper sets of every nation carry a redrawn frame for each side of every dive and get-up frame
+	if (PFGkDive2::On())
+	{
+		int32 D2 = 0, D2Bad = 0, Mir = 0, MirBad = 0, Paths = 0, PathBad = 0, Hand = 0, HandBad = 0; float HandRaw = 0.f;
+		for (const FPFClub& Nt : N)
+			for (const TCHAR* Kd : { TEXT("keeper"), TEXT("keeperback") })
+			{
+				FPFSpriteSet S;
+				if (!S.Load(FString::Printf(TEXT("W98/%s_%s"), *Nt.Id, Kd))) { Check(false, FString::Printf(TEXT("gkdive2: %s %s loads"), *Nt.Id, Kd)); continue; }
+				for (const TCHAR* Ac : { TEXT("gk_dive_low"), TEXT("gk_dive_high"), TEXT("gk_getup") })
+					if (const TArray<FName>* Tk = S.AnimTakes.Find(FName(Ac)))
+						for (const FName& T : *Tk)
+						{
+							for (int32 i = 0; i < S.Anims[T].N; ++i)
+							{
+								for (const TCHAR* Sd : { TEXT("_dl"), TEXT("_dr") })
+								{
+									const FName Pz(*(FPFSpriteSet::AnimFrame(T, i).ToString() + Sd)); ++D2;
+									if (!S.Has(Pz) || !S.Get(EPFDir::S, Pz).bValid || !S.Get(EPFDir::S, Pz).bRect) { if (++D2Bad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2 %s %s: no %s"), *Nt.Id, Kd, *Pz.ToString()); }
+								}
+								// the dive mirror (owner, 2026-12-05): screen-right is the screen-left frame mirrored about his feet
+								const FName PL(*(FPFSpriteSet::AnimFrame(T, i).ToString() + TEXT("_dl"))), PR(*(FPFSpriteSet::AnimFrame(T, i).ToString() + TEXT("_dr")));
+								if (!S.Has(PL) || !S.Has(PR)) continue;
+								const FPFFrame& FL = S.Get(EPFDir::S, PL); const FPFFrame& FR = S.Get(EPFDir::S, PR); ++Mir;
+								if (FL.UV0 != FR.UV0 || FL.Px != FR.Px || FL.bFlip == FR.bFlip || !FMath::IsNearlyEqual(FR.Off.X, -(FL.Off.X + FL.Px.X), 0.05) || !FMath::IsNearlyEqual(FR.Off.Y, FL.Off.Y, 0.05))
+									if (++MirBad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2 %s %s: %s is not %s mirrored"), *Nt.Id, Kd, *PR.ToString(), *PL.ToString());
+							}
+							// each dive carries its ground path (the game moves him along it, his shadow under him)
+							const FPFAnim& A = S.Anims[T];
+							if (FCString::Strcmp(Ac, TEXT("gk_getup")) != 0) { if (A.Ground[1] > A.Ground[0] && A.D2Path.Num() == A.Ground[1] - A.Ground[0] + 1) ++Paths; else ++PathBad; }
+							// set -> take-off (FPFMatch::Dive2Begin): from every set / ready stance frame the take-off starts where the stance
+							// left him, so the hand-over is known for each pair (feet data for both) and within the 1.5 m the game moves him
+							if (FCString::Strcmp(Ac, TEXT("gk_getup")) != 0 && A.Ground[0] >= 0)
+								for (const TCHAR* Sd : { TEXT("_dl"), TEXT("_dr") })
+								{
+									const FName TO(*(FPFSpriteSet::AnimFrame(T, A.Ground[0]).ToString() + Sd));
+									TArray<FName> St; if (const TArray<FName>* Sk = S.AnimTakes.Find(TEXT("gk_set"))) St = *Sk; St.Add(TEXT("gk_ready"));
+									for (const FName& Sn : St) if (const FPFAnim* SA = S.Anims.Find(Sn))
+										for (int32 i = 0; i < SA->N; ++i)
+										{
+											FVector2D Tex; ++Hand;
+											if (!S.D2Handover(FPFSpriteSet::AnimFrame(Sn, i), TO, Tex) || Tex.Size() > 120.f) { if (++HandBad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2 %s %s: no hand-over %s_f%02d > %s"), *Nt.Id, Kd, *Sn.ToString(), i, *TO.ToString()); }
+											else HandRaw = FMath::Max(HandRaw, float(Tex.Size()));
+										}
+								}
+						}
+			}
+		Check(Hand > 0 && HandBad == 0, FString::Printf(TEXT("gkdive2: the take-off carries on from every set / ready stance frame (%d hand-overs, %d without; art jump before the blend up to %.1f texels)"), Hand, HandBad, HandRaw));
+		Check(Mir > 0 && MirBad == 0, FString::Printf(TEXT("gkdive2: every screen-right frame is its screen-left frame mirrored (%d, %d not)"), Mir, MirBad));
+		Check(Paths > 0 && PathBad == 0, FString::Printf(TEXT("gkdive2: every dive take carries its ground path (%d, %d without)"), Paths, PathBad));
+		UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2: %d mirrored pairs (%d not), %d dive takes with a ground path (%d without)"), Mir, MirBad, Paths, PathBad);
+		Check(D2 > 0 && D2Bad == 0, FString::Printf(TEXT("gkdive2: %d redrawn dive frames resolve (%d missing)"), D2, D2Bad));
+		UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2: %d redrawn frames checked, %d missing"), D2, D2Bad);
+	}
 	Check(FranceShirt != 0, TEXT("France's shirt texel was read"));
+	if (PFLooks::On())
+	{
+		// v0.17 looks: every nation's 22 men have a look read off their portrait, a side is not one look, and an edited
+		// picture still gets one (a squad mate's, by name)
+		int32 Men = 0, Flat = 0; TMap<int32, int32> SkinUse, HairUse;
+		for (const FPFClub& Nt : N)
+		{
+			TSet<int32> Seen;
+			for (int32 i = 1; i <= 22; ++i)
+			{
+				FLinearColor R[10]; int32 Sk = -1, Hr = -1;
+				const bool bOk = PFLooks::Ramps(FString::Printf(TEXT("%s_%d"), *Nt.Id, i), Nt.Id, TEXT("x"), R, &Sk, &Hr);
+				Check(bOk, FString::Printf(TEXT("%s_%d has a look"), *Nt.Id, i)); ++Men;
+				Seen.Add(Sk * 16 + Hr); ++SkinUse.FindOrAdd(Sk); ++HairUse.FindOrAdd(Hr);
+			}
+			if (Seen.Num() < 2) ++Flat;
+		}
+		FLinearColor R[10];
+		Check(PFLooks::Ramps(TEXT("D:/my_picture.png"), TEXT("brazil"), TEXT("Edited Man"), R), TEXT("an edited picture still has a look"));
+		Check(Flat == 0, FString::Printf(TEXT("%d nations with one look for all 22"), Flat));
+		FString U; for (const auto& KV : SkinUse) U += FString::Printf(TEXT("s%d=%d "), KV.Key, KV.Value);
+		for (const auto& KV : HairUse) U += FString::Printf(TEXT("h%d=%d "), KV.Key, KV.Value);
+		UE_LOG(LogPF, Display, TEXT("PFANIMTEST looks: %d men, %s"), Men, *U);
+	}
+	// v0.17 heads: with -pfheads nearly every frame carries a head anchor (the rest keep the drawn head), every man has a
+	// head type, and every head type has its upper cell in every facing and tilt; without it no frame carries one
+	if (PFHeads::On())
+	{
+		Check(HeadFrames >= Frames * 0.97, FString::Printf(TEXT("heads: %d of %d frames carry a head anchor"), HeadFrames, Frames));
+		Check(NoBox <= HeadFrames / 200, FString::Printf(TEXT("heads: %d of %d anchored frames have no drawn-head overlay box"), NoBox, HeadFrames));
+		// v0.17 heads_keepers: the keeper seen from behind carries anchors and its overlay too (four nations: a set is slow to make)
+		for (int32 n = 0; n < FMath::Min(4, N.Num()); ++n)
+		{
+			FPFSpriteSet S;
+			if (!S.Load(FString::Printf(TEXT("W98/%s_keeperback"), *N[n].Id))) { Check(false, FString::Printf(TEXT("heads: %s keeperback loads"), *N[n].Id)); continue; }
+			int32 Fr = 0, An = 0;
+			for (const auto& KV : S.Frames) { ++Fr; if (KV.Value.HeadDir >= 0) ++An; }
+			Check(An >= Fr * 0.85 && S.HeadOrig != nullptr && S.HeadScale > 1.01f, FString::Printf(TEXT("heads: %s keeperback %d of %d frames anchored, overlay %s, head scale %.3f"), *N[n].Id, An, Fr, S.HeadOrig ? TEXT("made") : TEXT("missing"), S.HeadScale));
+		}
+		{
+			int32 Mu = -1;
+			for (int32 h = 0; h < 64 && Mu < 0; ++h) if (PFHeads::HeadName(h) == TEXT("mullet")) Mu = h;
+			Check(Mu >= 0 && PFHeads::KeepsDrawn(Mu), TEXT("heads: the France head (mullet) is kept as drawn"));
+			int32 Fl = -1;
+			for (int32 h = 0; h < 64 && Fl < 0; ++h) if (PFHeads::HeadName(h) == TEXT("flat_top")) Fl = h;
+			Check(Fl < 0, TEXT("heads: no flat_top head (owner)"));
+		}
+		Check(PFHeads::Atlas() != nullptr, TEXT("heads: the heads atlas loads"));
+		if (PFLooks::On()) Check(PFHeads::Look() != nullptr, TEXT("heads: the heads look map loads"));
+		int32 Men = 0, NoHead = 0, Missing = 0; TMap<FString, int32> Use;
+		for (const FPFClub& Nt : N)
+			for (int32 i = 1; i <= 22; ++i)
+			{
+				const int32 H = PFHeads::HeadOf(FString::Printf(TEXT("%s_%d"), *Nt.Id, i), Nt.Id, TEXT("x")); ++Men;
+				if (H < 0) { ++NoHead; continue; }
+				++Use.FindOrAdd(PFHeads::HeadName(H));
+			}
+		for (const auto& KV : Use)
+		{
+			int32 H = -1;
+			for (int32 h = 0; h < 64 && H < 0; ++h) if (PFHeads::HeadName(h) == KV.Key) H = h;
+			for (int32 d = 0; d < 8; ++d) for (int32 a = -180; a < 180; a += 15) { PFHeads::FCell Cl; if (!PFHeads::Cell(H, d, float(a), false, Cl)) ++Missing; }
+		}
+		Check(NoHead == 0, FString::Printf(TEXT("heads: %d of %d men without a head type"), NoHead, Men));
+		Check(Missing == 0, FString::Printf(TEXT("heads: %d head cells missing"), Missing));
+		Check(PFHeads::HeadOf(TEXT("D:/my_picture.png"), TEXT("brazil"), TEXT("Edited Man")) >= 0, TEXT("heads: an edited picture still has a head"));
+		// owner (heads board): a distinctive head is its one man's. Every man of every squad (places 1-30, so a longer edited
+		// squad too) and 40 edited pictures per nation: a distinctive head is worn once, and a fallback is always basic
+		{
+			TMap<int32, int32> Worn; int32 FallDistinct = 0;
+			for (const FPFClub& Nt : N)
+			{
+				for (int32 i = 1; i <= 30; ++i)
+				{
+					const FString Id = FString::Printf(TEXT("%s_%d"), *Nt.Id, i);
+					const int32 H = PFHeads::HeadOf(Id, Nt.Id, Id);
+					if (H >= 0 && !PFHeads::IsBasic(H)) ++Worn.FindOrAdd(H);
+				}
+				for (int32 k = 0; k < 40; ++k)
+				{
+					const int32 H = PFHeads::HeadOf(FString::Printf(TEXT("D:/edited_%d.png"), k), Nt.Id, FString::Printf(TEXT("Edited Man %d"), k * 7919));
+					if (H >= 0 && !PFHeads::IsBasic(H)) ++FallDistinct;
+				}
+			}
+			int32 Shared = 0; FString Dl;
+			for (const auto& KV : Worn) { if (KV.Value != 1) ++Shared; Dl += FString::Printf(TEXT("%s "), *PFHeads::HeadName(KV.Key)); }
+			Check(Worn.Num() > 0 && Shared == 0 && FallDistinct == 0, FString::Printf(TEXT("heads: %d distinctive heads, %d worn by more than one man, %d fallbacks distinctive"), Worn.Num(), Shared, FallDistinct));
+			UE_LOG(LogPF, Display, TEXT("PFANIMTEST heads unique: %d distinctive heads each on one man, %d edited pictures all basic: %s"), Worn.Num(), N.Num() * 40, *Dl);
+		}
+		FString U; for (const auto& KV : Use) U += FString::Printf(TEXT("%s=%d "), *KV.Key, KV.Value);
+		UE_LOG(LogPF, Display, TEXT("PFANIMTEST heads: %d of %d frames anchored, %d men, %d head types used: %s"), HeadFrames, Frames, Men, Use.Num(), *U);
+	}
+	else Check(HeadFrames == 0, FString::Printf(TEXT("heads off: %d frames carry a head anchor"), HeadFrames));
 	UE_LOG(LogPF, Display, TEXT("PFANIMTEST %d sets, %d takes checked, %d frames resolved; slowest set %.2f s"), Sets, Takes, Frames, Slowest);
 	UE_LOG(LogPF, Display, TEXT("PFANIMTEST self test: %d failed"), GBallFail);
 }
