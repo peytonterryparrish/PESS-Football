@@ -348,9 +348,15 @@ namespace PFSquad3D
 		return true;
 	}
 
-	// v0.18: with the closer camera and every sticker the same size, the lines further up the pitch stand a little further
-	// apart (+40 s^2 metres), so a forward's name never sits on a midfielder's sticker
-	FVector SlotWorld(const FVector2D& S) { return FVector(-46.5f + S.X * 90.f + (CardPx() > 0.f ? 40.f * S.X * S.X : 0.f), -S.Y * 27.f, 0.f); }
+	FVector Unproject(const FVector2D& XY)
+	{
+		const FCam& C = Cam(); const float Sx = XY.X * W / 1920.f, Sy = XY.Y * W / 1920.f;
+		const FVector D = C.Fw + C.Rt * ((Sx - C.Cx) / C.Foc) - C.Up * ((Sy - C.Cy) / C.Foc);
+		if (D.Z > -1e-4f) return FVector(HL, 0.f, 0.f);   // at or above the horizon: the far goal line
+		return C.E + D * (-C.E.Z / D.Z);
+	}
+
+	FVector SlotWorld(const FVector2D& S) { return FVector(-46.5f + S.X * 90.f, -S.Y * 27.f, 0.f); }
 
 	float StickerHeight()
 	{

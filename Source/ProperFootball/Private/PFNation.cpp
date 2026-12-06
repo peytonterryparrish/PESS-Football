@@ -383,18 +383,48 @@ void UPFNation::Candidates(int32 Slot)
 	Cand.Sort([this](int32 A, int32 B) { const int32 Oa = Ovr(A), Ob = Ovr(B); return Oa != Ob ? Oa > Ob : A < B; });
 }
 
+// v0.18 (owner: no card or name may cover another card): with the closer camera every sticker is 178 tall, so the formation
+// is laid out on the screen: where each sticker's feet stand (1920x1080 units, FormationSlots order), the rows and the men
+// across far enough apart that no sticker, and no name plate (198 wide at most, PlateW), comes within 8 of another
+// sticker or plate. Their spots on the grass (for the links and the shadows) are found back through the camera.
+// Made with the v18 camera (GameData/UI/Squad3D/v18/camera.json): the rows stay where the formation's lines fall on the
+// pitch, give or take a few metres.
+static const FVector2D* TeamSpots(const FString& Form)
+{
+	static const FVector2D S442[11] = { {1234, 972}, {738, 764}, {1055, 790}, {1413, 790}, {1730, 764}, {840, 520}, {1091, 548}, {1377, 548}, {1628, 520}, {1129, 316}, {1339, 316} };
+	static const FVector2D S433[11] = { {1234, 972}, {738, 764}, {1055, 790}, {1413, 790}, {1730, 764}, {997, 540}, {1234, 566}, {1471, 540}, {944, 318}, {1234, 310}, {1524, 318} };
+	static const FVector2D S532[11] = { {1234, 972}, {704, 712}, {976, 744}, {1234, 754}, {1492, 744}, {1764, 712}, {1001, 524}, {1234, 536}, {1467, 524}, {1127, 304}, {1341, 304} };
+	if (PFSquad3D::CardPx() <= 0.f) return nullptr;   // -pfnoteamcam: the v0.17 spots, in perspective
+	return Form == TEXT("4-3-3") ? S433 : Form == TEXT("5-3-2") ? S532 : S442;
+}
+
+float UPFNation::PlateW(const FString& Name, float* OutTw)
+{
+	// a name plate: the name, then three chemistry diamonds; a name longer than 12 letters is squeezed into 154 (v0.17: 220)
+	const float Tw = FMath::Min(Name.Len() * 11.f + 22.f, 154.f);
+	if (OutTw) *OutTw = Tw;
+	return Tw + 44.f;
+}
+
+FVector UPFNation::SlotGround(int32 Slot) const
+{
+	if (const FVector2D* Sp = TeamSpots(Formation)) return Slot >= 0 && Slot < 11 ? PFSquad3D::Unproject(Sp[Slot]) : FVector::ZeroVector;
+	const TArray<FVector2D> Sl = PFWorld::FormationSlots(Formation);
+	return Sl.IsValidIndex(Slot) ? PFSquad3D::SlotWorld(Sl[Slot]) : FVector::ZeroVector;
+}
+
 bool UPFNation::Slot3D(int32 Slot, float& X, float& Yb, float& Wc, float& Depth) const
 {
 	// v0.14: the formation spot on the 3D pitch; the sticker stands 7.5 m tall there (as in the mock-up). v0.16 (owner: "zoom
 	// in more ... the player stickers will be a little bigger"): the closer camera, and 8.25 m (camera.json sticker_h_m)
-	const TArray<FVector2D> Sl = PFWorld::FormationSlots(Formation);
-	if (!Sl.IsValidIndex(Slot)) return false;
-	const FVector P = PFSquad3D::SlotWorld(Sl[Slot]); FVector2D A, B; float Dt = 0.f;
+	if (Slot < 0 || Slot >= 11 || PFWorld::FormationSlots(Formation).Num() != 11) return false;
+	const FVector P = SlotGround(Slot); FVector2D A, B; float Dt = 0.f;
 	if (!PFSquad3D::Project(P, A, Depth) || !PFSquad3D::Project(P + FVector(0, 0, PFSquad3D::StickerHeight()), B, Dt)) return false;
 	X = A.X; Yb = A.Y; Wc = (A.Y - B.Y) * 0.75f;
 	// v0.18 (owner: "The forwards' cards are smaller than the goalkeeper's. Make them all the same size and 15 to 20% bigger"):
-	// with the closer camera every sticker is the same size on screen (178 tall: the keeper's was 151, a forward's 108)
-	if (PFSquad3D::CardPx() > 0.f) Wc = PFSquad3D::CardPx() * 0.75f;
+	// with the closer camera every sticker is the same size on screen (178 tall: the keeper's was 151, a forward's 108), on
+	// its spot (TeamSpots)
+	if (const FVector2D* Sp = TeamSpots(Formation)) { X = Sp[Slot].X; Yb = Sp[Slot].Y; Wc = PFSquad3D::CardPx() * 0.75f; }
 	return true;
 }
 
@@ -905,13 +935,14 @@ void UPFNation::Draw(UCanvas* C)
 		}
 		int32 Ch[11]; const int32 TeamChem = Chem(Ex, Ch);
 		const TArray<FVector2D> Sl = PFWorld::FormationSlots(Formation);
+		FVector Gp[11]; for (int32 i = 0; i < 11; ++i) Gp[i] = SlotGround(i);   // v0.18: where each sticker stands
 		auto Wa = [](const FLinearColor& K, float A) { return FLinearColor(K.R, K.G, K.B, A); };
 		// soft shadows on the grass: one from each far corner's floodlights, falling toward us either side, and a dark
 		// patch under his feet; in perspective, fading away from the sticker
 		for (int32 i = 0; i < 11 && Sl.Num() == 11; ++i)
 		{
 			if (XI[i] < 0 || i == Held) continue;
-			const FVector F = PFSquad3D::SlotWorld(Sl[i]); const float Hm = PFSquad3D::StickerHeight(), Hw = Hm * 0.34f;
+			const FVector F = Gp[i]; const float Hm = PFSquad3D::StickerHeight(), Hw = Hm * 0.34f;
 			const FLinearColor Sh(0.01f, 0.03f, 0.02f, 0.3f), Sh0(0.01f, 0.03f, 0.02f, 0.f);
 			for (int32 s = -1; s <= 1; s += 2)
 			{
@@ -933,11 +964,11 @@ void UPFNation::Draw(UCanvas* C)
 		const TArray<FIntPoint>& Links = ChemLinks(Formation);
 		// first a dark bed under every link, so a glow reads on the bright grass (green on green above all)
 		for (int32 k = 0; k < Links.Num() && Sl.Num() == 11; ++k)
-			PFSquad3D::GroundRibbon(C, Fl, PFSquad3D::SlotWorld(Sl[Links[k].X]), PFSquad3D::SlotWorld(Sl[Links[k].Y]), 3.2f, FLinearColor(0.f, 0.05f, 0.03f, 0.6f), FLinearColor(0.f, 0.05f, 0.03f, 0.f), false);
+			PFSquad3D::GroundRibbon(C, Fl, Gp[Links[k].X], Gp[Links[k].Y], 3.2f, FLinearColor(0.f, 0.05f, 0.03f, 0.6f), FLinearColor(0.f, 0.05f, 0.03f, 0.f), false);
 		for (int32 i = 0; i < 11 && Sl.Num() == 11; ++i)
 		{
 			if (Ex[i] < 0) continue;
-			const FVector F = PFSquad3D::SlotWorld(Sl[i]); const FLinearColor K = ManC[FMath::Clamp(Ch[i], 0, 3)]; const float Br = 0.75f + 0.25f * FMath::Sin(Tn * 2.4f + i);
+			const FVector F = Gp[i]; const FLinearColor K = ManC[FMath::Clamp(Ch[i], 0, 3)]; const float Br = 0.75f + 0.25f * FMath::Sin(Tn * 2.4f + i);
 			FVector Q[18]; FLinearColor Kq[18]; Q[0] = F; Kq[0] = Wa(K, 0.55f * Br);
 			for (int32 k = 0; k < 17; ++k) { const float An = k / 16.f * 2.f * PI; Q[k + 1] = F + FVector(FMath::Cos(An) * 3.4f, FMath::Sin(An) * 4.2f, 0); Kq[k + 1] = Wa(K, 0.f); }
 			PFSquad3D::GroundPoly(C, Fl, MakeArrayView(Q), MakeArrayView(Kq), true);
@@ -945,7 +976,7 @@ void UPFNation::Draw(UCanvas* C)
 		for (int32 k = 0; k < Links.Num() && Sl.Num() == 11; ++k)
 		{
 			const FIntPoint Lk = Links[k]; const int32 Lc = LinkCol(Ex[Lk.X], Ex[Lk.Y]); const FLinearColor Cc = LinkC[Lc + 1], Hc = Hot(Cc);
-			const FVector A = PFSquad3D::SlotWorld(Sl[Lk.X]), B = PFSquad3D::SlotWorld(Sl[Lk.Y]); const float Len = FVector::Dist2D(A, B);
+			const FVector A = Gp[Lk.X], B = Gp[Lk.Y]; const float Len = FVector::Dist2D(A, B);
 			const float Br = Lc < 0 ? 0.3f : 0.85f + 0.15f * FMath::Sin(Tn * 3.f + k * 1.3f);
 			PFSquad3D::GroundRibbon(C, Fl, A, B, 3.6f, Wa(Cc, 0.22f * Br), Wa(Cc, 0.f), true);    // the wide glow
 			PFSquad3D::GroundRibbon(C, Fl, A, B, 1.3f, Wa(Cc, 0.5f * Br), Wa(Cc, 0.f), true);     // the inner glow
@@ -1016,13 +1047,8 @@ void UPFNation::Draw(UCanvas* C)
 		for (const FPlate& Pl : Plates)   // the names over everything, so a nearer sticker never hides one
 		{
 			// his name, and his chemistry in three diamonds beside it
-			const FString Nm = Surname(XI[Pl.Slot]); const float Tw = FMath::Min(Nm.Len() * 11.f + 22.f, 220.f), Pw = Tw + 44.f, X0 = Pl.X - Pw * 0.5f;
-			// v0.18: a name that would lie across a nearer sticker's face (the keeper behind a 5-3-2's centre back) goes on top
-			// of its own sticker instead
-			float Py = Pl.Yb + 4.f;
-			for (const FPlate& O : Plates)
-				if (O.Yb > Pl.Yb && X0 < O.X + O.Wc * 0.5f && X0 + Pw > O.X - O.Wc * 0.5f && Pl.Yb + 32.f > O.Yb - O.Wc * 4.f / 3.f + 40.f) Py = Pl.Yb - Pl.Wc * 4.f / 3.f - 30.f;
-			Fl->DBox(C, X0, Py, Pw, 28, PFHex(0x0A0E28, 0.82f)); Fl->CTxV(C, Nm, X0 + Tw * 0.5f, Py, 28, 20, FLinearColor::White, EPFAlign::Center, false, 210);
+			const FString Nm = Surname(XI[Pl.Slot]); float Tw = 0.f; const float Pw = PlateW(Nm, &Tw), X0 = Pl.X - Pw * 0.5f, Py = Pl.Yb + 4.f;
+			Fl->DBox(C, X0, Py, Pw, 28, PFHex(0x0A0E28, 0.82f)); Fl->CTxV(C, Nm, X0 + Tw * 0.5f, Py, 28, 20, FLinearColor::White, EPFAlign::Center, false, Nm.Len() > 12 ? Tw - 10.f : 210.f);
 			const int32 Cm = FMath::Clamp(Ch[Pl.Slot], 0, 3);
 			for (int32 d = 0; d < 3; ++d) Diamond(X0 + Tw + 4 + d * 12.f, Py + 14, d < Cm, ManC[Cm]);
 		}
@@ -1520,18 +1546,35 @@ bool UPFNation::TeamTest(float T, FPFPadState& Pad)
 	{
 		ChemTest(); Shot(TEXT("00_start")); FMemory::Memcpy(Before, XI, sizeof(XI));
 		// v0.18: every sticker's size on screen (pixels at this resolution) in each formation, and that it all fits between the
-		// player column, the header and the hint bar (name plates included)
-		const FString F0 = Formation;
+		// player column, the header and the hint bar (name plates included). And (owner: no card or name may cover another
+		// card) that no sticker and no name plate, at the widest a name can make it (PlateW: 198), comes within 8 of another
+		// sticker or plate, the selection frame's 6 included
+		const FString F0 = Formation; const float Pw = PlateW(TEXT("MMMMMMMMMMMMMMMMMMMM")), Gap = 8.f;
+		auto Near = [Gap](const FBox2D& A, const FBox2D& B) { return A.Min.X < B.Max.X + Gap && B.Min.X < A.Max.X + Gap && A.Min.Y < B.Max.Y + Gap && B.Min.Y < A.Max.Y + Gap; };
 		for (const TCHAR* Fm : { TEXT("4-4-2"), TEXT("4-3-3"), TEXT("5-3-2") })
 		{
 			Formation = Fm; float H0 = 1e9f, H1 = 0.f, X0 = 1e9f, X1 = -1e9f, Y0 = 1e9f, Y1 = -1e9f; FString Hs;
+			TArray<FBox2D> Card, Name; TArray<int32> Who;
 			for (int32 i = 0; i < 11; ++i)
 			{
 				float X, Yb, Wc, D; if (!Slot3D(i, X, Yb, Wc, D)) continue;
 				const float Hc = Wc * 4.f / 3.f; H0 = FMath::Min(H0, Hc); H1 = FMath::Max(H1, Hc); Hs += FString::Printf(TEXT("%.0f "), Hc * Fl->MU);
-				X0 = FMath::Min(X0, X - Wc * 0.5f); X1 = FMath::Max(X1, X + Wc * 0.5f); Y0 = FMath::Min(Y0, Yb - Hc); Y1 = FMath::Max(Y1, Yb + 32.f);
+				Card.Add(FBox2D(FVector2D(X - Wc * 0.5f, Yb - Hc), FVector2D(X + Wc * 0.5f, Yb))); Name.Add(FBox2D(FVector2D(X - Pw * 0.5f, Yb + 4.f), FVector2D(X + Pw * 0.5f, Yb + 32.f))); Who.Add(i);
+				X0 = FMath::Min(X0, X - Pw * 0.5f); X1 = FMath::Max(X1, X + Pw * 0.5f); Y0 = FMath::Min(Y0, Yb - Hc); Y1 = FMath::Max(Y1, Yb + 32.f);
 			}
+			int32 Ov = 0; FString Os;
+			for (int32 a = 0; a < Card.Num(); ++a)
+				for (int32 b = 0; b < Card.Num(); ++b)
+				{
+					if (a == b) continue;
+					auto Note = [&](const TCHAR* What) { ++Ov; if (Os.Len() < 160) Os += FString::Printf(TEXT(" %s %d/%d"), What, Who[a], Who[b]); };
+					if (a < b && Near(Card[a], Card[b])) Note(TEXT("card-card"));
+					if (Near(Name[a], Card[b])) Note(TEXT("name-card"));
+					if (a < b && Near(Name[a], Name[b])) Note(TEXT("name-name"));
+				}
 			Check(X0 >= 548.f && X1 <= 1916.f && Y0 >= 104.f && Y1 <= 1012.f, FString::Printf(TEXT("%s: card heights %s px (%.0f..%.0f design units), cards and names x %.0f..%.0f y %.0f..%.0f (inside 548..1916, 104..1012)"), Fm, *Hs, H0, H1, X0, X1, Y0, Y1));
+			const FString Ot = FString::Printf(TEXT("%s: %d overlaps (cards, and names %.0f wide, within %.0f of another card or name)%s"), Fm, Ov, Pw, Gap, *Os);
+			if (PFSquad3D::CardPx() > 0.f) Check(Ov == 0 && Card.Num() == 11, Ot); else UE_LOG(LogPF, Display, TEXT("PFTEAM v0.17 spots (not checked) %s"), *Ot);
 		}
 		Formation = F0;
 		break;

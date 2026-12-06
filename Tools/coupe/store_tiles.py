@@ -160,6 +160,12 @@ def far2():
     print('store_art far + street_life clean matches far.png: %s (%d pixels differ)' % (diff == 0, diff))
     if diff:
         return None
+    # v0.18: the same street with the street clock moved off the BOULANGERIE sign (its pole cut the N; x 345 is right of
+    # the sign and outside street_life's copies, which would duplicate it) and the Morris column's GALA in ink (white did
+    # not read on the yellow poster); no other sign is crossed by the street furniture or far2s's banners
+    c = sa.build_far(clock_x=345, gala_col='ink')
+    b2 = c.render(); n2 = tiled_far(c, b2)
+    clean_like_street_life([b2.copy(), n2])
     Image.fromarray(n2, 'RGBA').save(os.path.join(sa.OUT, 'far2.png'), optimize=True)
     # new art for the board (-pfstreet2 only): tricolour banners hanging from the lampposts, as on the owner's
     # "tricolor boulevard" background

@@ -19,6 +19,8 @@ namespace PFSquad3D
 	// a world point (m: x along the pitch toward the far goal, y across, z up) to design units (1920x1080) and depth;
 	// false when it is behind the camera
 	bool Project(const FVector& P, FVector2D& OutXY, float& OutDepth);
+	// v0.18: the point on the grass (z 0) under a screen point in design units (1920x1080); Project's inverse
+	FVector Unproject(const FVector2D& XY);
 	// a formation spot (x 0 own goal .. 1 their goal, y -1..1 across) on this pitch
 	FVector SlotWorld(const FVector2D& Slot01);
 	// v0.16: a sticker's height on the pitch in metres (camera.json sticker_h_m, else 7.5)
