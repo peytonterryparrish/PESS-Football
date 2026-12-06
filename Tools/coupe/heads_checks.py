@@ -30,6 +30,8 @@ Checks (the audit's section D; run on every unique drawing with the heads short,
                                 under a soft edge)
  D11 data                       every distinctive head on exactly 1 man; nobody on flat_top; japan_1 / japan_12 hair black;
                                 nigeria_2 / nigeria_6 skin 4 or darker
+ DH double heads                (the Fable sign-off) 0 anchored drawings, not flagged hidden, with under 30 texels erased or
+                                none of them under the pasted France head (heads.py drop_doubles; --drop drops their takes)
 """
 import json, math, os, re, sys, collections
 import numpy as np
@@ -169,6 +171,7 @@ def measure(R, rk, heads=HEADS4, pad=30):
     U = d["upper"][..., 3] > 100 if "upper" in d else np.zeros_like(E1)
     cE, cU = cen(E1), cen(U)
     out["e"] = [cU[0] - cE[0], cU[1] - cE[1]] if cE and cU else None
+    out["e1"] = int(E1.sum()); out["ov"] = int((U & E1).sum())   # DH: texels erased, and of them under the pasted France head
     # D8's pasted area as the game draws it: the tile is the cell times the head scale (Cl.Px * HS, PFMatch DrawHead), not
     # rounded to whole texels as cell() must; with the rounding a 16 texel cell at 1.03 stays 16 and D8 jumps in steps
     c1 = cell("mullet", d["anc"][0], d["anc"][1], False, 1.0) if "upper" in d else None
@@ -293,7 +296,7 @@ def check_role(role, only_new=False, heads=HEADS4):
     R = Role(role)
     rks = sorted({H.rk_of(v) for v in R.js["frames"].values()})
     if only_new:
-        src = H.HOLD.get(role) or H.DIVE2.get(role)
+        src = H.HOLD.get(role) or H.DIVE2.get(role) or H.MOVES2.get(role)
         sj = json.load(open(os.path.join(W98A, src + ".json")))
         old = {H.rk_of(v) for v in sj["frames"].values()}
         rks = [rk for rk in rks if rk not in old]
@@ -353,12 +356,20 @@ def check_role(role, only_new=False, heads=HEADS4):
             if m[hd].get("hidden", 0) > .5 and not m["flags"] & 4: hid[hd] += 1
     rep["D6"] = dict(floating=dict(fl), hidden=dict(hid))
     rep["D7"] = dict(mixed=len(d7), takes=d7[:20])
+    dh = sorted(R.byrk[rk] for rk, m in M.items() if is_double(m))
+    rep["DH"] = dict(double=len(dh), drawings=dh[:30])
     ratio = [m["areaE"] / m["areaU"] for m in M.values() if m["areaU"] > 20]
     rep["D8"] = round(float(np.median(ratio)), 3) if ratio else None
     rep["D10"] = dict(diff_drawings=int(sum(1 for m in M.values() if m["mullet_diff"] > 0)), diff_px=int(sum(m["mullet_diff"] for m in M.values())),
                       soft_px=int(sum(m["mullet_soft"] for m in M.values())))
     rep["flags"] = dict(front=int(sum(1 for m in M.values() if m["flags"] & 1)), hidden=int(sum(1 for m in M.values() if m["flags"] & 4)))
     return rep, M, R
+
+
+def is_double(m):
+    """DH (Fable sign-off, must-fix 1): an anchored drawing, not flagged hidden, with under heads.DBL_MIN texels erased or none
+    of them under the pasted France head: the drawn head stays beside the new one (heads.py drop_doubles)"""
+    return not m["flags"] & 4 and (m.get("e1", 0) < H.DBL_MIN or m.get("ov", 0) == 0)
 
 
 def drop_list(R, M):
@@ -368,7 +379,7 @@ def drop_list(R, M):
     for rk, m in M.items():
         e = math.hypot(*m["e"]) if m["e"] else 0
         f6 = any((m[hd].get("gap") or 0) >= 1.5 for hd in m if isinstance(m[hd], dict) and "hole_neck" in m[hd])
-        if e > 3 or f6: bad.add(rk)
+        if e > 3 or f6 or is_double(m): bad.add(rk)
     out = []
     for key, seq in H.takes_v2(R.js).items():
         if any(s[0] in bad for s in seq): out.append(list(key))
@@ -385,7 +396,7 @@ if __name__ == "__main__":
     print("D9 off-area heads: %s; collar-coloured texels: %d" % ([h for h, v in report["D9"].items() if v["off"]], sum(v["collar_px"] for v in report["D9"].values())), flush=True)
     print("D11", report["D11"], flush=True)
     for role in roles:
-        only_new = role in H.HOLD or role in H.DIVE2
+        only_new = role in H.HOLD or role in H.DIVE2 or role in H.MOVES2
         rep, M, R = check_role(role, only_new, heads)
         report["roles"][role] = rep
         print(json.dumps({k: v for k, v in rep.items() if k not in ("D3",)}, separators=(",", ":")), flush=True)

@@ -36,7 +36,7 @@ int32 FPFStats::Overall(bool bKeeper) const
 // layout (GameData/Fans2/<nation>.png, Tools/coupe/fans2.py). The away nation's own fans take the away end's two slots.
 static FString PFFanSheet(const FString& HomeSlug, const FString& AwaySlug, FPFStadium3D& St)
 {
-	static const bool bFans2 = FParse::Param(FCommandLine::Get(), TEXT("pffans2"));
+	static const bool bFans2 = PF::Ship(TEXT("fans2"));   // v0.17 ship state: on (-pfnofans2: the old crowd)
 	const FString Old = FString::Printf(TEXT("GameData/Fans/%s.png"), *HomeSlug);
 	if (!bFans2) return Old;
 	const FString F2 = FString::Printf(TEXT("GameData/Fans2/%s.png"), *HomeSlug), A2 = FString::Printf(TEXT("GameData/Fans2/%s.png"), *AwaySlug);
@@ -3174,36 +3174,51 @@ FVector2D FPFMatch::Dive2Ground(const FPFPlayer& Pl, const FVector2D& Tex) const
 	return Proj.ScreenDirToWorld(Tex * T);
 }
 
-FVector2D FPFMatch::Dive2Pos(const FPFPlayer& Pl, const FPFAnim& A) const
+FVector2D FPFMatch::Dive2Pos(const FPFPlayer& Pl, const FPFAnim& A, bool bRaw) const
 {
 	const float Fl = DiveFlightFor(Pl), MoveT = DiveMoveFor(Pl);
-	const float T = FMath::Clamp(Pl.ActT, 0.f, Fl);
 	const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0.f;
-	// the old travel, at its pace, stopped where he lands (it used to slide on for 0.08 s)
-	FVector2D W = Pl.DivePos0 + Pl.DiveDir * Pl.A.KeeperReach * (T / MoveT);
-	// the take's ground point between the frame centres as PFPresent shows them (Spread: frame Ground[0] + k for k/n .. (k+1)/n
-	// of the flight), mirrored for screen-right
-	const int32 N = A.D2Path.Num();
-	const float Q = FMath::Clamp(T / Fl * N - 0.5f, 0.f, float(N - 1));
-	const int32 Q0 = FMath::FloorToInt(Q), Q1 = FMath::Min(Q0 + 1, N - 1);
-	FVector2D Gp = FMath::Lerp(A.D2Path[Q0], A.D2Path[Q1], Q - Q0);
-	if (bRight) Gp.X = -Gp.X;
-	W += Dive2Ground(Pl, Gp);
-	if (bRight)
+	auto At = [&](float T0) -> FVector2D
 	{
-		// the mirror keeps the glove's height on the screen, the goal line does not: toward screen-right the ball he reaches
-		// (half a metre ahead of him times the dive's progress, the save's own lead, DiveZ high) is this much lower and to the
-		// right of where the mirrored glove is, so he goes that much further (mostly along the line, a little out)
-		FPFProjection Pv = Proj; Pv.Az *= HeightScale;
-		const float Pg = T / MoveT;
-		W += Proj.ScreenDirToWorld(FVector2D(2.f * Pl.DiveZ * Pv.Az.X * FMath::Min(1.f, Pg / 0.7f), -2.f * 0.5f * Pg * Proj.Ay.Y));
-		// and where the ball is met (gkdive2.py --meet): on the takes whose mirrored glove would be further from the ball than
-		// today's screen-right, he goes that much nearer it over the flight (the push below still keeps him out of the net)
-		W += Dive2Ground(Pl, A.D2MeetR) * (T / Fl);
-	}
-	// set -> take-off (Dive2Begin): from the stance's place onto the take's own, eased (smoothstep) over the first half of the flight
-	const float Bt = FMath::Clamp(T / (0.5f * Fl), 0.f, 1.f);
-	return W + Pl.DivePush * (T / Fl) + Pl.DiveBlend * (1.f - Bt * Bt * (3.f - 2.f * Bt));
+		const float T = FMath::Clamp(T0, 0.f, Fl);
+		// the old travel, at its pace, stopped where he lands (it used to slide on for 0.08 s)
+		FVector2D W = Pl.DivePos0 + Pl.DiveDir * Pl.A.KeeperReach * (T / MoveT);
+		// the take's ground point between the frame centres as PFPresent shows them (Spread: frame Ground[0] + k for k/n .. (k+1)/n
+		// of the flight), mirrored for screen-right
+		const int32 N = A.D2Path.Num();
+		const float Q = FMath::Clamp(T / Fl * N - 0.5f, 0.f, float(N - 1));
+		const int32 Q0 = FMath::FloorToInt(Q), Q1 = FMath::Min(Q0 + 1, N - 1);
+		FVector2D Gp = FMath::Lerp(A.D2Path[Q0], A.D2Path[Q1], Q - Q0);
+		if (bRight) Gp.X = -Gp.X;
+		W += Dive2Ground(Pl, Gp);
+		if (bRight)
+		{
+			// the mirror keeps the glove's height on the screen, the goal line does not: toward screen-right the ball he reaches
+			// (half a metre ahead of him times the dive's progress, the save's own lead, DiveZ high) is this much lower and to the
+			// right of where the mirrored glove is, so he goes that much further (mostly along the line, a little out)
+			FPFProjection Pv = Proj; Pv.Az *= HeightScale;
+			const float Pg = T / MoveT;
+			W += Proj.ScreenDirToWorld(FVector2D(2.f * Pl.DiveZ * Pv.Az.X * FMath::Min(1.f, Pg / 0.7f), -2.f * 0.5f * Pg * Proj.Ay.Y));
+			// and where the ball is met (gkdive2.py --meet): on the takes whose mirrored glove would be further from the ball than
+			// today's screen-right, he goes that much nearer it over the flight (the push below still keeps him out of the net)
+			W += Dive2Ground(Pl, A.D2MeetR) * (T / Fl);
+		}
+		// set -> take-off (Dive2Begin): from the stance's place onto the take's own, eased (smoothstep) over the first half of the flight
+		const float Bt = FMath::Clamp(T / (0.5f * Fl), 0.f, 1.f);
+		return W + Pl.DivePush * (T / Fl) + Pl.DiveBlend * (1.f - Bt * Bt * (3.f - 2.f * Bt));
+	};
+	const FVector2D W = At(Pl.ActT);
+	if (bRaw || !Pl.bKeeper) return W;
+	// v0.17 integration (v017-anim-moves' keeper test dives every take from 0.5 m off his line): some takes' ground point (his
+	// shadow, where he stands) swings toward the net in the flight (back gk_dive_low_09: 0.86 m, to 0.33 m behind the line),
+	// which DivePush (his lying body at the landing) does not see. He is held 3 cm short of the line (GkSettle's clamp): what
+	// the path has gone past it by so far in the flight is taken off, so he goes along the line instead, and lands that much
+	// further out. A path that never reaches it (every approved film: 0.9 m off his line) is not touched.
+	const float Gx = GoalCentre(Pl.Team, false).X, Sg = Gx >= 0.f ? 1.f : -1.f, Lim = FMath::Abs(Gx) - 0.03f;
+	const float Te = FMath::Clamp(Pl.ActT, 0.f, Fl);
+	float Ov = Sg * float(W.X) - Lim;
+	for (int32 k = 0; k < 24; ++k) Ov = FMath::Max(Ov, Sg * float(At(Te * k / 24.f).X) - Lim);
+	return Ov > 0.f ? W - FVector2D(Sg * Ov, 0.f) : W;
 }
 
 const FPFAnim* FPFMatch::Dive2Begin(FPFPlayer& Pl)
@@ -3213,7 +3228,7 @@ const FPFAnim* FPFMatch::Dive2Begin(FPFPlayer& Pl)
 	Pl.DiveP0N = Pl.ActN; Pl.DivePos0 = Pl.DiveVPos = Pl.Pos; Pl.DivePush = FVector2D::ZeroVector;
 	// where he will lie, and the end of him nearest the net (its ground point, the take's D2Ext): kept 0.1 m out of the goal
 	FPFPlayer Q = Pl; Q.ActT = DiveFlightFor(Pl);
-	const FVector2D Land = Dive2Pos(Q, *A);
+	const FVector2D Land = Dive2Pos(Q, *A, true);   // (the line's hold, Dive2Pos, only moves him further out)
 	const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0.f;
 	const float Gx = GoalCentre(Pl.Team, false).X, Sg = Gx >= 0.f ? 1.f : -1.f;
 	const float Xn = Land.X + Dive2Ground(Pl, A->D2Ext[(bRight ? 2 : 0) + (Sg > 0.f ? 0 : 1)]).X;
@@ -3222,20 +3237,30 @@ const FPFAnim* FPFMatch::Dive2Begin(FPFPlayer& Pl)
 	// set -> take-off: the take-off frame starts where the stance he was drawn in left him on the screen (his planted foot when
 	// both drawings stand, else his body's centre: the hand-over v017-anim-moves measures), then eases onto the take's own place
 	// over the first half of the flight (Dive2Pos), before the ball is met. At most 1.5 m, never behind his goal line.
+	// v0.17 merge (with v017-anim-moves): the stance was drawn off his position by that branch's pins (GkPin: his planted foot
+	// held; GkLinePin and GkLineHold: his drawing kept short of his goal line, GkDrawPos), so the take-off starts where the stance
+	// was drawn, pins included (Tex less the pin), and the pins are spent: in the dive window nothing pins him (GkSettle leaves a
+	// dive with a ground path to Dive2Pos)
 	Pl.DiveBlend = FVector2D::ZeroVector;
 	FName Take; Dive2Take(Pl, &Take);
 	const FName TakeOff(*(FPFSpriteSet::AnimFrame(Take, A->Ground[0]).ToString() + (bRight ? TEXT("_dr") : TEXT("_dl"))));
-	FVector2D Tex;
-	if (Pl.DiveStanceN == Pl.ActN && Sets[Pl.SpriteSet].D2Handover(Pl.DiveStance, TakeOff, Tex))
+	FVector2D Tex = FVector2D::ZeroVector;
+	if (!(Pl.DiveStanceN == Pl.ActN && Sets[Pl.SpriteSet].D2Handover(Pl.DiveStance, TakeOff, Tex))) Tex = FVector2D::ZeroVector;
+	Tex -= Pl.GkPin + Pl.GkLinePin;
+	FVector2D B = Dive2Ground(Pl, -Tex);
+	if (Pl.bKeeper && FMath::Abs(Pl.Pos.X) <= HalfLen) B.X -= (Pl.Pos.X >= 0.f ? 1.f : -1.f) * Pl.GkLineHold;
+	FVector2D Draw0 = Pl.DivePos0 + Dive2Ground(Pl, Pl.GkPin + Pl.GkLinePin);   // (the reel's test line: where the stance was drawn)
+	if (Pl.bKeeper && FMath::Abs(Pl.Pos.X) <= HalfLen) Draw0.X -= (Pl.Pos.X >= 0.f ? 1.f : -1.f) * Pl.GkLineHold;
+	Pl.GkPin = Pl.GkLinePin = FVector2D::ZeroVector; Pl.GkLineHold = 0.f;
+	if (!B.IsNearlyZero(1e-4f))
 	{
-		FVector2D B = Dive2Ground(Pl, -Tex);
 		if (B.Size() > 1.5f) B = B.GetSafeNormal() * 1.5f;
 		const float Lim = FMath::Abs(Gx) - 0.03f;
 		B.X = FMath::Clamp(B.X, -Lim - Pl.DivePos0.X, Lim - Pl.DivePos0.X);
 		Pl.DiveBlend = B;
 	}
 	if (Pl.Index == GKReelWho)
-		UE_LOG(LogPF, Display, TEXT("PFGKD2B stance %s takeoff %s blend %.3f %.3f pos0 %.3f %.3f"), Pl.DiveStanceN == Pl.ActN ? *Pl.DiveStance.ToString() : TEXT("-"), *TakeOff.ToString(), Pl.DiveBlend.X, Pl.DiveBlend.Y, Pl.DivePos0.X, Pl.DivePos0.Y);
+		UE_LOG(LogPF, Display, TEXT("PFGKD2B stance %s takeoff %s blend %.3f %.3f pos0 %.3f %.3f draw0 %.3f %.3f"), Pl.DiveStanceN == Pl.ActN ? *Pl.DiveStance.ToString() : TEXT("-"), *TakeOff.ToString(), Pl.DiveBlend.X, Pl.DiveBlend.Y, Pl.DivePos0.X, Pl.DivePos0.Y, Draw0.X, Draw0.Y);
 	return A;
 }
 
@@ -5982,7 +6007,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 				if (Pl.Index == GKReelWho)
 				{
 					const FVector2D BO = (Pv.ToAtlas(Ball.Pos) - Proj.GroundToAtlas(Pl.Pos)) * Zoom / SpS;
-					UE_LOG(LogPF, Display, TEXT("PFGKD2 pose %s right %d ball %.1f %.1f z %.2f pos %.3f %.3f t %.3f"), *Pose.ToString(), bRight ? 1 : 0, BO.X, BO.Y, Ball.Pos.Z, Pl.Pos.X, Pl.Pos.Y, Pl.ActT);
+					{ const FVector2D Dp = GkDrawPos(Pl); UE_LOG(LogPF, Display, TEXT("PFGKD2 pose %s right %d ball %.1f %.1f z %.2f pos %.3f %.3f t %.3f draw %.3f %.3f"), *Pose.ToString(), bRight ? 1 : 0, BO.X, BO.Y, Ball.Pos.Z, Pl.Pos.X, Pl.Pos.Y, Pl.ActT, Dp.X, Dp.Y); }   // (draw: where he is drawn, the pins included)
 				}
 				// v0.17 candidate -pfgkdive2 (PFGkDive2.cpp): the take's frame for this side of the screen, drawn as its entry
 				// says (since the dive mirror the screen-right entry is the screen-left drawing with the flip bit set)
@@ -5998,7 +6023,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 							DrawHead(RF, false, false);   // -pfheads: the redrawn frame carries its own neck point
 							C->DrawItem(RT);
 							DrawHead(RF, false, true);
-							if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos, bRight, false);
+							if (bHolds) HeldBall(Set, EPFDir::S, RP, Pos, false, false);   // v0.17 merge: on the frame drawn (its entry is this side's already)
 							continue;
 						}
 					}

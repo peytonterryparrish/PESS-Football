@@ -96,6 +96,7 @@ namespace PFGkMotion
 	FString TakeOf(FName Pose)
 	{
 		FString S = Pose.ToString(), L, Rt;
+		if (S.EndsWith(TEXT("_dl")) || S.EndsWith(TEXT("_dr"))) S.LeftChopInline(3);   // v0.17 merge: a -pfgkdive2 side entry is its take's frame
 		if (S.Split(TEXT("_f"), &L, &Rt, ESearchCase::CaseSensitive, ESearchDir::FromEnd) && Rt.Len() == 2 && FChar::IsDigit(Rt[0])) S = L;
 		return S;
 	}
@@ -162,7 +163,7 @@ namespace PFGkMotion
 // the measures of one run (per category: the family drawn, or "A>B" for a hand-over between two)
 struct FGkProbe
 {
-	struct FS { double T = 0; FVector2D FeetT = FVector2D::ZeroVector, Pos = FVector2D::ZeroVector, BallT = FVector2D::ZeroVector; const FPFFrame* F = nullptr; bool bMir = false, bHeld = false; uint8 Slot = 0; int32 Fr = -1; FString Fam, Take; };
+	struct FS { double T = 0; FVector2D FeetT = FVector2D::ZeroVector, Pos = FVector2D::ZeroVector, BallT = FVector2D::ZeroVector; const FPFFrame* F = nullptr; bool bMir = false, bHeld = false, bD2 = false; uint8 Slot = 0; int32 Fr = -1; FString Fam, Take; };
 	bool bHave = false; FS Last, Seg;
 	TMap<FString, TArray<float>> Slide;
 	TMap<FString, float> Jump; TMap<FString, FString> JumpAt;
@@ -218,8 +219,9 @@ namespace PFGkMotion
 	}
 	static int32 FrameNo(FName Pose)
 	{
-		FString L, R;
-		return Pose.ToString().Split(TEXT("_f"), &L, &R, ESearchCase::CaseSensitive, ESearchDir::FromEnd) && R.Len() == 2 && R.IsNumeric() ? FCString::Atoi(*R) : -1;
+		FString L, R, S = Pose.ToString();
+		if (S.EndsWith(TEXT("_dl")) || S.EndsWith(TEXT("_dr"))) S.LeftChopInline(3);   // v0.17 merge: a -pfgkdive2 side entry
+		return S.Split(TEXT("_f"), &L, &R, ESearchCase::CaseSensitive, ESearchDir::FromEnd) && R.Len() == 2 && R.IsNumeric() ? FCString::Atoi(*R) : -1;
 	}
 	static bool Loco(const FString& Fam) { return Fam == TEXT("walk") || Fam == TEXT("run"); }
 	// how far a point (texels from the feet point, as the frame is drawn before a mirror) is from the frame's drawn body
@@ -259,7 +261,19 @@ const FPFFrame* FPFMatch::GkDrawnFrame(const FPFPlayer& Pl, bool& bMir, FName& P
 	if (Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (PS.StartsWith(TEXT("gk_dive_")) || PS.StartsWith(TEXT("gk_getup")) || PS.StartsWith(TEXT("gk_smother"))) && PS.Contains(TEXT("_f")))
 	{
 		const FPFFrame& DF = Set.Get(EPFDir::S, Pose);
-		if (DF.bValid) { bMir = Proj.DirToScreen(Pl.DiveDir).X >= 0; return &DF; }
+		if (DF.bValid)
+		{
+			bMir = Proj.DirToScreen(Pl.DiveDir).X >= 0;
+			// v0.17 merge (with heads-keepers): -pfgkdive2 draws the take's frame for this side of the screen, its entry as it is
+			// (PFMatch Draw: Pose + _dl / _dr; screen-right is the screen-left drawing with the flip bit set), so that is the frame
+			// (the pose keeps the side: GkHeldBody / GkHoldAt read that frame; TakeOf and FrameNo leave the side out)
+			if (PFGkDive2::On())
+			{
+				const FName RP(*(PS + (bMir ? TEXT("_dr") : TEXT("_dl"))));
+				if (Set.Has(RP)) { const FPFFrame& RF = Set.Get(EPFDir::S, RP); if (RF.bValid) { bMir = false; Pose = RP; return &RF; } }
+			}
+			return &DF;
+		}
 	}
 	// the view Draw holds (DrawDir, kept until the facing is 12 degrees past the boundary; Draw keeps it up to date)
 	EPFDir D = ScreenDir(Pl.Facing);
@@ -376,6 +390,11 @@ float FPFMatch::GkOverLine(const FPFPlayer& K, const FVector2D& At) const
 	auto Try = [&](float X, float Y) { Over = FMath::Max(Over, Sg * float((At + TexToGround(Proj, At, FVector2D(Mx(bMir, X), Y), Tpp)).X) - GHalfLen); };
 	Try(A->Cen.X, A->Bottom);
 	if (Standing(*F, *A)) for (float X : A->Cx) Try(X, A->Bottom);
+	// v0.17 integration: a -pfgkdive2 dive frame anchored on the grass (_dl/_dr: lying and getting up, on his landing point)
+	// keeps no 3 cm margin, only a drawing past the line is held back; else the margin pulled a rising get-up frame near
+	// the line back for a frame (back gk_dive_low_04 L, 2 texels) and he no longer lay still (Fable sign-off: at most 1 texel)
+	const FString Ps = Pose.ToString();
+	if ((Ps.EndsWith(TEXT("_dl")) || Ps.EndsWith(TEXT("_dr"))) && Dive2Take(K)) return Over - 0.03f;
 	return Over;
 }
 
@@ -723,6 +742,12 @@ void FPFMatch::GkSettle(FPFPlayer& K, float Dt)
 			if (K.GkLinePin.Size() > 60.f) K.GkLinePin = K.GkLinePin.GetSafeNormal() * 60.f;
 		}
 	};
+	// v0.17 merge (with heads-keepers): a -pfgkdive2 dive with a ground path (Dive2Take) is the game's to move from the take-off to
+	// the get-up's last frame (Dive2Pos: from where the stance was drawn, along the take's ground point, left where he lands;
+	// gkdive2_check.py M4-M6 hold it to a texel), so nothing here moves him or pins his drawing in that window (it pinned the
+	// dive into its get-up by up to 14 texels). Only the frame is kept: the hand-over out of the get-up into his stance (the
+	// dive's settle) lines up as any other
+	if (F && (Pose.ToString().EndsWith(TEXT("_dl")) || Pose.ToString().EndsWith(TEXT("_dr"))) && Dive2Take(K)) { Remember(); return; }
 	if (!PhaseD.IsZero() && !Handover(FamilyOf(K.GkLastPose), FamilyOf(Pose))) Move(PhaseD);   // (a hand-over moves him below)
 	if (!F || !K.GkLastF || K.GkLastSet != K.SpriteSet) { if (!K.GkPin.IsZero()) { Move(K.GkPin); K.GkPin = FVector2D::ZeroVector; } Remember(); return; }
 	if (F == K.GkLastF && bMir == K.bGkLastMir) return;
@@ -768,6 +793,7 @@ void FPFMatch::GkProbeSample(const FPFPlayer& K, double T, FGkProbe& Pr) const
 	const FPFSpriteSet& S = Sets[K.SpriteSet];
 	FGkProbe::FS Cur;
 	Cur.T = T; Cur.Pos = K.Pos; Cur.F = F; Cur.bMir = bMir; Cur.Fam = FamilyOf(Pose); Cur.Take = TakeOf(Pose); Cur.Slot = Slot; Cur.Fr = FrameNo(Pose);
+	{ const FString Ps = Pose.ToString(); Cur.bD2 = (Ps.EndsWith(TEXT("_dl")) || Ps.EndsWith(TEXT("_dr"))) && Dive2Take(K) != nullptr; }
 	const FVector2D DrawAt = GkDrawPos(K);
 	Cur.FeetT = Proj.GroundToAtlas(DrawAt) * TexelsPerAtlasPx(Proj, S, HeightScale);   // as Draw places him (the pins and the line included)
 	if (Phase == EPFPhase::Play && FMath::Abs(K.Pos.X) > GHalfLen + 0.02f) { ++Pr.NetN; Pr.NetDepth = FMath::Max(Pr.NetDepth, float(FMath::Abs(K.Pos.X) - GHalfLen)); }
@@ -820,7 +846,14 @@ void FPFMatch::GkProbeSample(const FPFPlayer& K, double T, FGkProbe& Pr) const
 		if (A.bOk && B.bOk)
 		{
 			float J = 1e9f;
-			if (Standing(*Cur.F, A) && Standing(*Pr.Last.F, B))
+			// v0.17 integration: the dive's last frame down into the get-up's first, both -pfgkdive2 ground-anchored entries: each
+			// drawing's ground point (its body's centre across, its lowest row: what a lying hand-over lines up) is on its anchor
+			// (gkdive2.py anchor_pass; gkdive2_check.py M5 holds the pair to 0.01 texels), so the hand-over is how far the game
+			// moved that anchor on the screen. (The atlas the probe reads has the drawn head erased under -pfheads, which moved a
+			// lying body's centre and lowest row by up to 6 texels, and the 72-texel rule read a low kneel as a stance.)
+			if (Cur.bD2 && Pr.Last.bD2 && Pr.Last.Fam.StartsWith(TEXT("gk_dive_")) && Cur.Fam == TEXT("gk_getup"))
+				J = FVector2D::Distance(Cur.FeetT, Pr.Last.FeetT);
+			else if (Standing(*Cur.F, A) && Standing(*Pr.Last.F, B))
 			{
 				for (float Xa : A.Cx) for (float Xb : B.Cx)
 					J = FMath::Min(J, float(FVector2D::Distance(Cur.FeetT + FVector2D(Mx(A, Cur.bMir, Xa), A.Bottom), Pr.Last.FeetT + FVector2D(Mx(B, Pr.Last.bMir, Xb), B.Bottom))));

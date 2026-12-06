@@ -12,6 +12,11 @@ namespace PF
 	// Absolute path of a project-relative data file (works in editor and packaged builds: files are staged NonUFS).
 	FString DataPath(const FString& Rel);
 	TSharedPtr<FJsonObject> LoadJson(const FString& Rel);
+	// v0.17 ship state (coordinator, 2026-12-06): the v0.17 work is on with no switch: ui2, kits2, looks, heads, gkhold (ac),
+	// gkdive2, fans2, gkmoves. Each keeps its old way for tests and A/B: -pfno<name> (-pfnoui2, -pfnokits2, -pfnolooks,
+	// -pfnoheads, -pfnogkhold, -pfnogkdive2, -pfnofans2, -pfnogkmoves), or -pfv016 for all of them at once. The old -pf<name>
+	// switches are still read (they change nothing now; -pfgkhold=<v> still picks the candidates).
+	bool Ship(const TCHAR* Name);
 	bool LoadText(const FString& Rel, FString& Out);
 	// Decodes a PNG into a transient, nearest-filtered, unmipped texture. bSRGB=false keeps raw 8-bit codes (kit key colours).
 	UTexture2D* LoadTexture(const FString& Rel, bool bSRGB = true, bool bSmooth = false, bool bMips = false);   // bSmooth: bilinear (HD art), else nearest (pixel art); bMips (v0.12): a mip chain, for art drawn much smaller than it is

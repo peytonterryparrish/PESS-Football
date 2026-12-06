@@ -155,7 +155,14 @@ def body_shift(fig, kind, d):
     return register(mf, mb, 6)
 
 
-def split_head(fig, kind="blue", P=None, base=None):
+# v0.17 sign-off (Fable must-fix 3: England keeper 1's long ponytail was a short knot at the collar from behind): from
+# behind, the hair just over the collar line of these heads was taken as the collar's shadow (kit), so nothing joined the
+# hanging part to the head and it was left out (N, NE, NW). With bridge the hair-coloured texels in the 4 rows over the
+# line may join them: the hanging part then starts over the collar and hangs down his back as drawn
+BRIDGE = {"ponytail_long"}
+
+
+def split_head(fig, kind="blue", P=None, base=None, bridge=False):
     """a standing figure on the 256 canvas -> (upper, lower, P): upper = the head and neck above the collar line, lower =
     hair hanging below it (ponytails, dreads, long hair), P = the neck point (x, y) on the collar line (given, or from
     geometry). v0.17 heads_keepers (H7): white is collar only within 3 rows of the collar line (it took white_spiky's hair
@@ -217,6 +224,10 @@ def split_head(fig, kind="blue", P=None, base=None):
             step = max(1, len(cols) // 400); cs = cols[::step]
             dmin = np.abs(sub[:, None, :] - cs[None, :, :]).sum(-1).min(1)
             ok = np.zeros_like(op); ok[cand] = dmin <= 60
+            if bridge:
+                br = op & ~skin & ~red & ~upper; br[:max(0, yc - 4)] = False; br[yc:] = False
+                sb = a[br][:, :3].astype(int)
+                if len(sb): okb = np.zeros_like(op); okb[br] = np.abs(sb[:, None, :] - cs[None, :, :]).sum(-1).min(1) <= 60; ok |= okb
             grow = upper.copy()
             for _ in range(40):
                 nxt = (binary_dilation(grow, np.ones((3, 3), bool)) & (ok | upper))
@@ -421,7 +432,7 @@ def head_parts256(head, seed, d, kind="blue"):
         bu, bl, _ = split_head(bf, "blue", P=base_neck("player", d))
         sh = lambda m: np.roll(np.roll(m, dy, 0), dx, 1)
         base = (sh(bf), sh(bu | bl))
-    up, lo, P = split_head(fig, kind, P=P, base=base)
+    up, lo, P = split_head(fig, kind, P=P, base=base, bridge=head in BRIDGE)
     if head.startswith("base_"): lo[:] = False
     U = np.zeros_like(fig); U[up] = fig[up]; L = np.zeros_like(fig); L[lo] = fig[lo]
     if not head.startswith("base_"):
@@ -462,6 +473,12 @@ def head_cells(head, seed, angles=None):
 HOLD = {"keeper_gkhold_a": "keeper", "keeper_back_gkhold_a": "keeper_back", "keeper_gkhold_c": "keeper", "keeper_back_gkhold_c": "keeper_back"}
 DIVE2 = {r + "_gkdive2": r for r in ["keeper", "keeper_back"] + list(HOLD)}
 ROLES = ["player", "keeper", "keeper_back"] + list(HOLD) + list(DIVE2)
+# v0.17 integration: the -pfgkmoves sets (Tools/coupe/gk_moves_atlas.py: <role>_moves2 is its role's atlas as it is, every
+# drawing at its rectangle, with the seven new moves' drawings in rows below; the game takes it after gkhold and gkdive2, so
+# the ship state's keeper is keeper_gkhold_<v>_gkdive2_moves2). Its role's drawings keep that role's anchors; the new drawings
+# are matched and finalized on their own (their takes are all new), at the role's head scale
+MOVES2 = {r + "_moves2": r for r in ["keeper", "keeper_back"] + list(HOLD) + list(DIVE2)}
+ROLES = ROLES + list(MOVES2)
 # H3 (1): a keeper's drawn head is bigger than the outfield head the cells are drawn from (erased / pasted area 1.29 on
 # the keeper, 1.18 from behind, 1.10 on the player, with the candidate's erase): his head cells are drawn this much bigger
 # about the neck point. Chosen so that D8 (median erased / pasted area, heads_checks.py) is in 0.95 .. 1.15 on every
@@ -473,7 +490,7 @@ SMAX = {"player": .20, "keeper": .23, "keeper_back": .20}
 
 
 def base_role(role):
-    while role in DIVE2 or role in HOLD: role = DIVE2.get(role) or HOLD[role]
+    while role in DIVE2 or role in HOLD or role in MOVES2: role = MOVES2.get(role) or DIVE2.get(role) or HOLD[role]
     return role
 
 
@@ -485,6 +502,7 @@ HEAD_SCALE_SET = {r: 1.012 for r in DIVE2 if r.startswith("keeper_back")}
 
 
 def head_scale(role):
+    if role in MOVES2: return head_scale(MOVES2[role])   # one scale per set: the new drawings take their role's
     return HEAD_SCALE_SET.get(role, HEAD_SCALE[base_role(role)])
 
 
@@ -556,10 +574,13 @@ def anchors(role):
     known = {}
     if role in HOLD:
         known = json.load(open(os.path.join(HEADS_ART, "anchors_%s.json" % HOLD[role])))
+    skip = set()
+    if role in MOVES2:   # its role's drawings keep that role's anchors (heads_final_<role>); only the new ones are matched
+        skip = {rk_of(v) for v in json.load(open(os.path.join(W98A, MOVES2[role] + ".json")))["frames"].values()}
     jobs = []
     for (x, y, w, h), ds in rd.items():
         k = "%d,%d,%d,%d" % (x, y, w, h)
-        if k in known: continue
+        if k in known or k in skip: continue
         jobs.append((k, a[y:y + h, x:x + w].copy(), hm[y:y + h, x:x + w].copy(), sorted(ds)[0], br != "player"))
     print(role, len(jobs), "drawings to match", flush=True)
     res = dict(known)
@@ -591,10 +612,20 @@ def finalize(role):
     if role in DIVE2: return finalize_dive2(role)
     br = base_role(role)
     js, a, hm = load_role(role)
+    atlas = a   # (a is a pair of points further down)
+    src_final = None; old = set(); js_full = js
+    if role in MOVES2:
+        # a -pfgkmoves set: its role's drawings take that role's final anchors as they are; the rest of this runs on the new
+        # drawings and their takes only
+        old = {rk_of(v) for v in json.load(open(os.path.join(W98A, MOVES2[role] + ".json")))["frames"].values()}
+        src_final = json.load(open(os.path.join(HEADS_ART, "heads_final_%s.json" % MOVES2[role])))["final"]
+        js = dict(js, frames={k: v for k, v in js["frames"].items() if rk_of(v) not in old})
+        # (integration) but the takes are the whole set's: a new drawing in an old take (a re-packed gk_hold_walk frame)
+        # is filled from its role's anchors either side, and old drawings are never changed here
     anc = json.load(open(os.path.join(HEADS_ART, "anchors_%s.json" % role)))
     T = base_templates(br)
     crops = {}
-    for v in js["frames"].values():
+    for v in js_full["frames"].values():
         k = rk_of(v)
         if k not in crops: x, y, w, h = v[0], v[1], v[3], v[4]; crops[k] = (a[y:y + h, x:x + w], hm[y:y + h, x:x + w])
     met, ok = {}, {}
@@ -603,14 +634,15 @@ def finalize(role):
         pr, cov, hf = metrics(crops[rk][0], crops[rk][1], v, T[v["dir"]])
         met[rk] = (round(pr, 3), round(cov, 3), round(hf, 3))
         ok[rk] = v["s"] <= SMAX[br] and pr >= .6 and cov >= .4 and hf >= .2
-    final = {rk: dict(dir=v["dir"], ang=float(v["ang"]), P=[float(v["P"][0]), float(v["P"][1])], s=v["s"], src="match") for rk, v in anc.items() if v and ok.get(rk)}
+    final = {rk: dict(dir=v["dir"], ang=float(v["ang"]), P=[float(v["P"][0]), float(v["P"][1])], s=v["s"], src="match") for rk, v in anc.items() if v and ok.get(rk) and rk not in old}
+    if src_final is not None: final.update({rk: dict(v) for rk, v in src_final.items() if rk in old})
     cen = {rk: _cen(c[1]) for rk, c in crops.items()}
-    seqs = takes_v2(js)
+    seqs = takes_v2(js_full)
     feet = lambda P, ox, oy: (P[0] + ox, P[1] + oy)
     # a trusted frame whose offset from the drawn head is > 4 px off both trusted neighbours' in its take is not trusted
     for key, seq in seqs.items():
         for i, (rk, ox, oy) in enumerate(seq):
-            if rk not in final or cen[rk] is None: continue
+            if rk not in final or cen[rk] is None or rk in old: continue
             nb = [seq[j] for j in (i - 1, i + 1) if 0 <= j < len(seq) and seq[j][0] in final and seq[j][0] != rk and cen[seq[j][0]] is not None]
             if len(nb) < 2: continue
             r0 = np.subtract(final[rk]["P"], cen[rk])
@@ -634,7 +666,7 @@ def finalize(role):
             have = [i for i, s in enumerate(seq) if s[0] in final]
             if not have or len(have) == len(seq): continue
             for i, (rk, ox, oy) in enumerate(seq):
-                if rk in final or rk in guesses: continue
+                if rk in final or rk in guesses or rk in old: continue
                 lo = max((j for j in have if j < i), default=None); hi = min((j for j in have if j > i), default=None)
                 if lo is None or hi is None:
                     j = lo if lo is not None else hi; A = final[seq[j][0]]
@@ -675,7 +707,7 @@ def finalize(role):
                 changed = True; break
         redo = {}
         for i, rk in enumerate(rks):
-            if rk in locked: continue
+            if rk in locked or rk in old: continue
             if fm[i] != final[rk]["dir"]:
                 g = dict(final[rk]); g["dir"] = fm[i]; g["src"] = final[rk]["src"] + "+facing"; redo[rk] = g
         final.update(rematch(redo, 3, 30, 9.))
@@ -691,7 +723,7 @@ def finalize(role):
         Pf = [feet(final[rk]["P"], ox, oy) for rk, ox, oy in seq]
         for i in range(1, len(seq) - 1):
             rk = rks[i]
-            if rk in seen or rk in (rks[i - 1], rks[i + 1]): continue
+            if rk in seen or rk in old or rk in (rks[i - 1], rks[i + 1]): continue
             a, b = Pf[i - 1], Pf[i + 1]
             mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
             ta, tb, t0 = final[rks[i - 1]]["ang"], final[rks[i + 1]]["ang"], final[rk]["ang"]
@@ -709,6 +741,7 @@ def finalize(role):
         final.update(got)
         print(role, "single-frame pops matched again: %d (%d matched)" % (len(guesses), sum(1 for v in got.values() if v["src"].endswith("+match"))), flush=True)
     pool.close(); pool.join()
+    if src_final is not None: final = {rk: v for rk, v in final.items() if rk not in old}
     for v in final.values():
         v["ang"] = round(v["ang"], 1); v["P"] = [round(v["P"][0], 2), round(v["P"][1], 2)]
     snap(role, final)
@@ -726,11 +759,81 @@ def finalize(role):
             if tuple(key) not in drop: continue
             for rk, _, _ in seq:
                 if rk in final and rk not in keep: final.pop(rk); dropped += 1
-    n = len(crops); src = {}
+    ndbl = drop_doubles(role, final, js, atlas, hm, br)
+    n = len({rk_of(v) for v in js["frames"].values()}); src = {}
     for v in final.values(): src[v["src"]] = src.get(v["src"], 0) + 1
-    print(role, "drawings %d: anchored %d %s, drawn head kept %d (%d dropped by the checks)" % (n, len(final), src, n - len(final), dropped), flush=True)
+    print(role, "drawings %d: anchored %d %s, drawn head kept %d (%d dropped by the checks, %d by the double-heads rule)" % (n, len(final), src, n - len(final), dropped, ndbl), flush=True)
+    if src_final is not None:
+        allf = dict(src_final); allf.update(final); final = allf
+        # no take half anchored (D7): a take with a drawing left without an anchor puts its new drawings on the drawn head
+        nmix, changed = 0, True
+        while changed:
+            changed = False
+            for key, seq in seqs.items():
+                r = [s_[0] for s_ in seq]
+                if any(x in final for x in r) and not all(x in final for x in r):
+                    for x in r:
+                        if x not in old and final.pop(x, None) is not None: nmix += 1; changed = True
+        print(role, "with its role's drawings: anchored %d (%d new drawings of half-anchored takes on the drawn head)" % (len(final), nmix), flush=True)
     json.dump({"final": final, "metrics": met}, open(os.path.join(HEADS_ART, "heads_final_%s.json" % role), "w"))
     return final
+
+
+def _dbl(job):
+    """one drawing for drop_doubles: (rk, erased texels, of them under the pasted France head, hidden flag)"""
+    rk, crop, hmc, v, scale = job
+    t = _T[v["dir"]]
+    o = erase_ops(crop, hmc, v, t)
+    fl = head_flags(crop, hmc, o, v, t)
+    o, _ = plug_holes(crop, o, v, fl, scale)
+    E1 = o[0] == 1
+    import heads_checks as HC
+    c = HC.cell("mullet", DIRS8.index(v["dir"]), int(round(v["ang"])), False, scale)
+    ov = 0
+    if c is not None:
+        im, (px, py) = c
+        x0, y0 = int(round(v["P"][0] + .5 - px)), int(round(v["P"][1] + .5 - py))
+        h, w = E1.shape; U = np.zeros((h, w), bool)
+        a0, b0, a1, b1 = max(0, x0), max(0, y0), min(w, x0 + im.shape[1]), min(h, y0 + im.shape[0])
+        if a1 > a0 and b1 > b0: U[b0:b1, a0:a1] = im[b0 - y0:b1 - y0, a0 - x0:a1 - x0, 3] > 100
+        ov = int((U & E1).sum())
+    return rk, int(E1.sum()), ov, bool(fl & 4)
+
+
+DBL_MIN = 30
+
+
+def drop_doubles(role, final, js, a, hm, br, only=None):
+    """v0.17 sign-off (Fable, must-fix 1: double heads the checks could not see). Where the drawn head is hidden behind his
+    arms or seen from above, an anchor with no hidden flag erases next to nothing and the new head is pasted beside his body,
+    the drawn head still there between his arms. Such a drawing (an anchor, not flagged hidden, under DBL_MIN texels erased or
+    none of them under the pasted France head, as heads_checks.py DH counts it) puts its whole take on the drawn head, and so
+    does any take that shares a drawing with it (no take is left half anchored: D7). only: the drawings to test (a -pfgkdive2
+    set's redrawn ones; the rest were tested in their own set). Returns how many drawings lost their anchor"""
+    import multiprocessing as mp
+    rks = [rk for rk in final if only is None or rk in only]
+    if not rks: return 0
+    sc = head_scale(role); jobs = []
+    for rk in rks:
+        x, y, w, h = map(int, rk.split(","))
+        jobs.append((rk, a[y:y + h, x:x + w], hm[y:y + h, x:x + w], final[rk], sc))
+    with mp.Pool(max(2, os.cpu_count() - 2), initializer=_init, initargs=(br,)) as pool:
+        got = list(pool.imap_unordered(_dbl, jobs, chunksize=16))
+    bad = {rk for rk, e1, ov, hid in got if not hid and (e1 < DBL_MIN or ov == 0)}
+    if not bad: return 0
+    seqs = takes_v2(js)
+    off = set(bad); changed = True
+    while changed:
+        changed = False
+        for key, seq in seqs.items():
+            r = [s_[0] for s_ in seq]
+            if any(x in off for x in r) and not all(x in off for x in r): off.update(r); changed = True
+    n = 0
+    for rk in off:
+        if final.pop(rk, None) is not None: n += 1
+    takes = sorted({"/".join(k) for k, seq in seqs.items() if any(s_[0] in off for s_ in seq)})
+    print(role, "double heads: %d drawings (%s) -> %d takes on the drawn head: %s" % (len(bad), ", ".join(sorted(bad)[:4]), len(takes), takes[:12]), flush=True)
+    return n
 
 
 def snap(role, final):
@@ -786,8 +889,10 @@ def finalize_dive2(role):
             if tuple(key) in drop:
                 for rk, _, _ in seq:
                     if rk not in keep: final.pop(rk, None)
+    a = np.asarray(Image.open(os.path.join(W98A, role + ".png")).convert("RGBA")); hm = head_mask(role, a, js)
+    ndbl = drop_doubles(role, final, js, a, hm, base_role(role), only={rk for rk, v in final.items() if v["src"].startswith("xf")})
     n = len({rk_of(v) for v in js["frames"].values()})
-    print(role, "drawings %d: anchored %d (redrawn: %d), drawn head kept %d" % (n, len(final), sum(1 for v in final.values() if v["src"].startswith("xf")), n - len(final)), flush=True)
+    print(role, "drawings %d: anchored %d (redrawn: %d), drawn head kept %d (%d by the double-heads rule)" % (n, len(final), sum(1 for v in final.values() if v["src"].startswith("xf")), n - len(final), ndbl), flush=True)
     json.dump({"final": final, "metrics": {}}, open(os.path.join(HEADS_ART, "heads_final_%s.json" % role), "w"))
     return final
 

@@ -19,7 +19,7 @@
 
 bool PFGkMoves::On()
 {
-	static const bool b = FParse::Param(FCommandLine::Get(), TEXT("pfgkmoves"));
+	static const bool b = PF::Ship(TEXT("gkmoves"));   // v0.17 ship state: on (-pfnogkmoves: the seven moments stand still again)
 	return b;
 }
 

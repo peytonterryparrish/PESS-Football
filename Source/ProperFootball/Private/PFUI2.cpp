@@ -15,7 +15,7 @@
 
 bool UPFFlow::UI2()
 {
-	static const bool bOn = FParse::Param(FCommandLine::Get(), TEXT("pfui2"));
+	static const bool bOn = PF::Ship(TEXT("ui2"));   // v0.17 ship state: on (-pfnoui2: the old screens)
 	return bOn;
 }
 

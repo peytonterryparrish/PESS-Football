@@ -333,7 +333,11 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 					if (bDive && !bPK && !GkOldMotion() && (!Pl.bRestAdded || (End.bRect && End.Px.Y < 72.f)))
 					{
 						int32 F0 = 0;   // (from the get-up frame that matches: some dives end already up on a knee)
-						GT = GkGetupFor(S, S.Get(EPFDir::S, FPFSpriteSet::AnimFrame(Take, FMath::Max(0, G->GetUp - 1))), &F0);
+						// v0.17 merge: a -pfgkdive2 dive with a ground path gets up from a get-up's first frame (each is drawn on the
+						// landing's ground point, gkdive2_check.py M5; a later frame is not), picked against the frame he lies in
+						const FName LieN = FPFSpriteSet::AnimFrame(Take, FMath::Max(0, G->GetUp - 1)), LieD(*(LieN.ToString() + TEXT("_dl")));
+						const bool bD2 = Dive2Take(Pl) != nullptr && S.Has(LieD);
+						GT = GkGetupFor(S, S.Get(EPFDir::S, bD2 ? LieD : LieN), bD2 ? nullptr : &F0);
 						if (const FPFAnim* GA = GT.IsNone() ? nullptr : S.Anims.Find(GT)) return Frame(GT, Spread(F0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
 					}
 					if (bDive && (!Pl.bRestAdded || bPK)) if (const FPFAnim* GA = S.FindAnim(TEXT("gk_getup"), bPK ? (bHeld || Take == TEXT("gk_dive_low_00") ? 1 : 0) : Pl.Index, &GT))

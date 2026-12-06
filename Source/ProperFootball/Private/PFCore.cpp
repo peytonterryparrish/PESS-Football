@@ -1,6 +1,8 @@
 #include "PFCore.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Engine/Texture2D.h"
@@ -14,6 +16,12 @@ namespace PF
 {
 	// v0.11: an absolute path (a user's Mods file) is used as it is
 	FString DataPath(const FString& Rel) { return FPaths::IsRelative(Rel) ? FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Rel) : Rel; }
+
+	bool Ship(const TCHAR* Name)
+	{
+		const TCHAR* Cmd = FCommandLine::Get();
+		return FParse::Param(Cmd, *FString::Printf(TEXT("pf%s"), Name)) || (!FParse::Param(Cmd, *FString::Printf(TEXT("pfno%s"), Name)) && !FParse::Param(Cmd, TEXT("pfv016")));
+	}
 
 	bool LoadText(const FString& Rel, FString& Out)
 	{

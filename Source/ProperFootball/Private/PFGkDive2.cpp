@@ -24,7 +24,7 @@ namespace PFGkDive2
 {
 	bool On()
 	{
-		static const bool b = FParse::Param(FCommandLine::Get(), TEXT("pfgkdive2"));
+		static const bool b = PF::Ship(TEXT("gkdive2"));   // v0.17 ship state: on (-pfnogkdive2: the approved dives)
 		return b;
 	}
 

@@ -198,8 +198,8 @@ def report(suffix="_gkdive2"):
 CONTACT_M = os.path.join(ROOT, "ArtWork", "wc98", "gkdive2_contact_mirror.json")
 DRAWN = re.compile(r"PFGKD2 pose (\S+) right (\d) ball (\S+) (\S+) z (\S+) pos (\S+) (\S+) t (\S+)")
 SCENE = re.compile(r"PFGKREEL scene (\d+) \| view (\w+) \| cat (\S+) \| take (\S+) \|")
-BEGIN = re.compile(r"PFGKD2B stance (\S+) takeoff (\S+) blend (\S+) (\S+) pos0 (\S+) (\S+)")
-TICK1 = re.compile(r"PFGKD2T pose (\S+) pos (\S+) (\S+) t (\S+)")
+BEGIN = re.compile(r"PFGKD2B stance (\S+) takeoff (\S+) blend (\S+) (\S+) pos0 (\S+) (\S+)(?: draw0 (\S+) (\S+))?")
+TICK1 = re.compile(r"PFGKD2T pose (\S+) pos (\S+) (\S+) t (\S+)(?: draw (\S+) (\S+))?")
 SNAP_MAX = 16.          # M6: a boot (v017-anim-moves' limit for a planted foot: under it, it reads as the step drawn)
 AX, AY, TEX = (21.889, -1.9595), (-10.298, -8.840), 0.2575   # the match camera: atlas units per metre; atlas units per texel
 
@@ -296,7 +296,9 @@ def m6(js, role, sh, take, side, logs=None):
             s = foot(role, es) if es else None; f1 = foot(role, eq) if eq else None
             if s and f1:
                 scr = lambda p: ((AX[0] * p[0] + AY[0] * p[1]) / TEX, (AX[1] * p[0] + AY[1] * p[1]) / TEX)
-                p0, p1 = scr(b["pos0"]), scr(q["pos"])
+                # where each was drawn (v0.17 integration: v017-anim-moves draws the stance off his position by its pins;
+                # draw0 / draw in the logs), else his position
+                p0, p1 = scr(b.get("draw0") or b["pos0"]), scr(q.get("draw") or q["pos"])
                 d = handover(s, f1)
                 r["m6_film"] = round(math.hypot(d[0] + p1[0] - p0[0], d[1] + p1[1] - p0[1]), 1)
                 r["m6_film_raw"] = round(math.hypot(*d), 1)
@@ -334,11 +336,12 @@ def film_logs(pattern):
             m = BEGIN.search(line)
             if m and cur:   # M6: the stance he was drawn in when the dive began (PFMatch Dive2Begin, the reel's keeper)
                 side = "R" if m.group(2).endswith("_dr") else "L"
-                begins[(cur[0], cur[1], side)] = dict(stance=m.group(1), takeoff=m.group(2), blend=(float(m.group(3)), float(m.group(4))), pos0=(float(m.group(5)), float(m.group(6))))
+                begins[(cur[0], cur[1], side)] = dict(stance=m.group(1), takeoff=m.group(2), blend=(float(m.group(3)), float(m.group(4))), pos0=(float(m.group(5)), float(m.group(6))),
+                                                      draw0=(float(m.group(7)), float(m.group(8))) if m.group(7) else None)
                 continue
             m = TICK1.search(line)
             if m and cur and cur[2]:   # M6: his first dive tick (the scene's side: cat dive_*_L / _R is the screen side)
-                ticks[cur] = dict(pose=m.group(1), pos=(float(m.group(2)), float(m.group(3))), t=float(m.group(4)))
+                ticks[cur] = dict(pose=m.group(1), pos=(float(m.group(2)), float(m.group(3))), t=float(m.group(4)), draw=(float(m.group(5)), float(m.group(6))) if m.group(5) else None)
     film_logs.begins = begins; film_logs.ticks = ticks
     return out
 

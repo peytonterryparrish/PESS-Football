@@ -46,7 +46,7 @@ namespace
 	// Tools/coupe/kits2.py: garment, U round the body, V down it). The keepers no longer go through the per-colour maps
 	// (their 560,000 shades against 25 keys left speckle, and the boots' black moved with the kit's): only the pixels of
 	// their part map change, so boots, gloves, skin and hair stay as drawn in every frame (kits2.py check asserts it).
-	bool Kits2() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("pfkits2")); return b; }
+	bool Kits2() { static const bool b = PF::Ship(TEXT("kits2")); return b; }   // v0.17 ship state: on (-pfnokits2: the old kits)
 
 	// <role><Suffix>.png read once: 1 channel (a part map) or 3 (a UV map: U, V, garment * 16 + source)
 	const TArray<uint8>* RoleMap(const FString& Role, const TCHAR* Suffix, int32 Channels)
@@ -667,7 +667,7 @@ bool PFKitParts::KitModel(const FPFKit& K, TArray<uint8>& Out, int32& OutW, int3
 // each is drawn through M_PFSpriteLooks with his own ramps. The look map (Tools/coupe/looks.py, <role>_looks.png) marks his
 // skin (R) and hair (G) and their place in the drawing's own ramps (B, A); the ramps were measured on the owner's 1998
 // models, and which one a man wears is read off his portrait. Kit, boots, gloves, eyes and outlines are never in the map.
-bool PFLooks::On() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("pflooks")); return b; }
+bool PFLooks::On() { static const bool b = PF::Ship(TEXT("looks")); return b; }   // v0.17 ship state: on (-pfnolooks)
 
 namespace
 {
@@ -824,7 +824,7 @@ UTexture2D* PFLooks::LookTexture(const FString& Role, const TArray<uint8>& Atlas
 // is just new heads". Tools/coupe/heads.py matched the France head in every drawing (facing, tilt, neck point), wrote the
 // ops that erase it (<role>_hdops.png) and drew each head type once per facing and tilt (heads.png). PFMatch draws his head
 // type at the drawing's neck point: the upper part before the body, the hanging hair after it.
-bool PFHeads::On() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("pfheads")); return b; }
+bool PFHeads::On() { static const bool b = PF::Ship(TEXT("heads")); return b; }   // v0.17 ship state: on (-pfnoheads)
 
 namespace
 {

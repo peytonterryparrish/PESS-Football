@@ -269,7 +269,7 @@ namespace PFWorld
 		// v0.17 kits2 (-pfkits2, pending the owner's approval): each nation's kit colours are its kit strip's
 		// (GameData/Kits/kits2.json, Tools/coupe/kits2_designs.py), so the kit clash test, the referee's change and the HUD
 		// see the kit that is drawn; the keeper's is his own nation's design. An edit (PFEdit) still goes on top.
-		static const TSharedPtr<FJsonObject> K2 = FParse::Param(FCommandLine::Get(), TEXT("pfkits2")) ? PF::LoadJson(TEXT("GameData/Kits/kits2.json")) : nullptr;
+		static const TSharedPtr<FJsonObject> K2 = PF::Ship(TEXT("kits2")) ? PF::LoadJson(TEXT("GameData/Kits/kits2.json")) : nullptr;
 		const TSharedPtr<FJsonObject>* K2N = nullptr;
 		if (K2.IsValid()) K2->TryGetObjectField(TEXT("nations"), K2N);
 		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("items")))
@@ -483,7 +483,7 @@ namespace PFWorld
 		S.Away.Kit = S.Away.bAwayKit ? A.Away : A.Home;
 		// v0.17 kits2: a striped or chequered home shirt (Paraguay, Croatia) can clash with both of the visitors' kits; then
 		// the home side changes instead (only behind -pfkits2, so the game without it dresses every match as before)
-		static const bool bKits2 = FParse::Param(FCommandLine::Get(), TEXT("pfkits2"));
+		static const bool bKits2 = PF::Ship(TEXT("kits2"));
 		if (bKits2 && b1 && b2 && !KitsClash(H.Away, A.Home)) { S.Home.Kit = H.Away; S.Home.bAwayKit = true; S.Away.Kit = A.Home; S.Away.bAwayKit = false; }
 		S.Home.KeeperKit = H.Keeper1; S.Away.KeeperKit = A.Keeper1;
 	}
@@ -570,7 +570,7 @@ namespace PFWorld
 		if (A.Pattern != 0 && B.Pattern != 0 && D(A.Shirt, B.Trim) < 0.45f && D(A.Trim, B.Shirt) < 0.45f) return true;
 		// v0.17 kits2 (-pfkits2 only): two patterned shirts that share a light colour read alike on the pitch (Argentina's
 		// sky-and-white stripes against Croatia's red-and-white checks)
-		static const bool bKits2 = FParse::Param(FCommandLine::Get(), TEXT("pfkits2"));
+		static const bool bKits2 = PF::Ship(TEXT("kits2"));
 		auto Shared = [&](const FLinearColor& X, const FLinearColor& Y) { return D(X, Y) < 0.45f && Lum(X) > 0.5f; };
 		if (bKits2 && A.Pattern != 0 && B.Pattern != 0 && (Shared(A.Shirt, B.Trim) || Shared(A.Trim, B.Shirt) || Shared(A.Trim, B.Trim))) return true;
 		if (A.Pattern != 0 && D(A.Trim, B.Shirt) < 0.45f && D(A.Shorts, B.Shorts) < 0.45f) return true;

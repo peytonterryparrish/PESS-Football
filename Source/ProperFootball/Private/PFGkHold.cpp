@@ -35,7 +35,8 @@ namespace PFGkHold
 		{
 			FString S;
 			if (FParse::Value(FCommandLine::Get(), TEXT("pfgkhold="), S)) return S.ToLower();
-			return FString(FParse::Param(FCommandLine::Get(), TEXT("pfgkhold")) ? TEXT("a") : TEXT(""));
+			if (FParse::Param(FCommandLine::Get(), TEXT("pfgkhold"))) return FString(TEXT("a"));
+			return FString(PF::Ship(TEXT("gkhold")) ? TEXT("ac") : TEXT(""));   // v0.17 ship state: a and c (-pfnogkhold: the approved walk)
 		}();
 		return V;
 	}

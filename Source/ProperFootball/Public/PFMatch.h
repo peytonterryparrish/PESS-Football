@@ -480,7 +480,7 @@ public:
 	const FPFAnim* Dive2Take(const FPFPlayer& Pl, FName* OutTake = nullptr) const;
 	const FPFAnim* Dive2Begin(FPFPlayer& Pl);
 	void Dive2Stance(FPFPlayer& K) const;   // at the dive's start, before StartClip: the stance he is drawn in now
-	FVector2D Dive2Pos(const FPFPlayer& Pl, const FPFAnim& A) const;
+	FVector2D Dive2Pos(const FPFPlayer& Pl, const FPFAnim& A, bool bRaw = false) const;   // bRaw: without the goal line's hold
 	FVector2D Dive2Ground(const FPFPlayer& Pl, const FVector2D& Tex) const;
 	FName LastDiveTake[2];
 	void RoundTests(const FString& Which);   // v0.16 -pfroundtest (PFBallTest.cpp)

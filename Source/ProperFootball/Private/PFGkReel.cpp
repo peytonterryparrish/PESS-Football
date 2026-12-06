@@ -96,6 +96,7 @@ bool FPFMatch::GKReel(float Dt)
 	static bool bStarted = false, bTouched = false, bLaunched = false, bFlag = false, bReaim = false;
 	static float Td = 0.f, Tc = 0.f, Reach = 2.5f;
 	static FVector Target;
+	static FVector2D AimAt;   // v0.17 integration: where the keeper stood when the shot was aimed (a dive scene)
 
 	// ------------------------------------------------------------ the scene list (once)
 	if (Scenes.Num() == 0)
@@ -301,7 +302,7 @@ bool FPFMatch::GKReel(float Dt)
 			const bool bHigh = Z.Kind == EK::Dive && Z.Take.ToString().StartsWith(TEXT("gk_dive_high"));
 			const float MoveT = (bHigh ? 0.45f : 0.29f) + 0.08f, Frac = Z.Kind == EK::Getup ? 0.85f : Z.Frac;
 			const float Y0 = -Z.Side * 0.9f;
-			K.Pos.Y = Y0;
+			K.Pos.Y = Y0; AimAt = K.Pos;
 			Tc = 0.75f; Td = Tc - 0.7f * MoveT;
 			const float Hy = Y0 + Z.Side * (Rh * Frac * 0.7f + 0.5f * 0.7f);
 			Target = Z.Kind == EK::Getup ? FVector(Gx - In * 0.4f, Z.Side * (RGoalHalf + 0.7f), 0.3f) : FVector(Xk, FMath::Clamp(Hy, -RGoalHalf - 0.6f, RGoalHalf + 0.6f), Z.Z);
@@ -414,7 +415,7 @@ bool FPFMatch::GKReel(float Dt)
 			if (Q.ActT - H < MoveT) VP += Q.DiveDir * Q.A.KeeperReach / MoveT * H;
 			if (DA && Q.ActT - H <= FlT) Q.Pos = Dive2Pos(Q, *DA);
 			// test only (gkdive2_check.py M6): his first dive tick as the game has him (the films are drawn every few ticks)
-			if (DA && Q.Index == GKReelWho && Q.ActT - H < 1e-4f) UE_LOG(LogPF, Display, TEXT("PFGKD2T pose %s pos %.3f %.3f t %.3f"), *PoseFor(Q).ToString(), Q.Pos.X, Q.Pos.Y, Q.ActT);
+			if (DA && Q.Index == GKReelWho && Q.ActT - H < 1e-4f) { const FVector2D Dq = GkDrawPos(Q); UE_LOG(LogPF, Display, TEXT("PFGKD2T pose %s pos %.3f %.3f t %.3f draw %.3f %.3f"), *PoseFor(Q).ToString(), Q.Pos.X, Q.Pos.Y, Q.ActT, Dq.X, Dq.Y); }
 			if (Q.ActT - H < FlT && Q.ActT >= FlT) SpawnDust(Q.Pos, Q.DiveDir, 10, 2.5f);
 			Q.Vel = FVector2D::ZeroVector;
 		}
@@ -446,7 +447,13 @@ bool FPFMatch::GKReel(float Dt)
 			if (Z.Kind == EK::Set && T < -EvT) { const FVector2D To = FVector2D(Gx + In * 17.f, -Z.Side * 3.f); MoveTo(S, To, 4.2f); S.Facing = RSafeN(FVector2D(-In, Z.Side * 0.15f)); Ball.Owner = Sh; Ball.Pos = FVector(S.Pos + S.Facing * 0.55f, 0.11f); }
 			else if (T < -EvT - 0.05f) { const FVector2D Behind = BallG + FVector2D(In * 0.6f, 0.f); MoveTo(S, Behind, 3.f); S.Facing = RSafeN(FVector2D(-In, 0.f)); }
 			if (At(-EvT)) { StartClip(S, TEXT("shot"), EPFKick::None); S.Vel = FVector2D::ZeroVector; S.KickAnim = TEXT("-"); }
-			if (!bLaunched && T >= 0.f) { Launch(FVector(Ball.Pos.X, Ball.Pos.Y, 0.15f), Target, Tc); Ball.LastTouch = Sh; Ball.LastTeam = S.Team; }
+			if (!bLaunched && T >= 0.f)
+			{
+				// v0.17 integration: a dive's shot is aimed by where he stands as it is struck (v017-anim-moves' hand-over into the set
+				// stance moves him a few centimetres off his spot), so the ball flies the approved films' path to him
+				if (Z.Kind == EK::Dive) { Target += FVector(K.Pos - AimAt, 0.f); AimAt = K.Pos; }
+				Launch(FVector(Ball.Pos.X, Ball.Pos.Y, 0.15f), Target, Tc); Ball.LastTouch = Sh; Ball.LastTeam = S.Team;
+			}
 			// the keeper reads it: his set stance, then the save
 			if (T > -0.6f && T < ((Z.Kind == EK::Dive || Z.Kind == EK::Getup) ? Td : Tc) && !bTouched && K.Act == EPFAct::None) K.ReactWait = -1.f;
 			else if (K.Act == EPFAct::None) K.ReactWait = 0.f;
@@ -462,15 +469,24 @@ bool FPFMatch::GKReel(float Dt)
 					K.KickAnim = Z.Kind == EK::Dive ? Z.Take : (Sets[K.SpriteSet].Anims.Contains(TEXT("gk_dive_low_16")) ? FName(TEXT("gk_dive_low_16")) : FName(TEXT("gk_dive_low_04")));
 				}
 				// v0.17 -pfgkdive2: a dive pushed out of the net (DivePush) lands further out; the shot is re-aimed by the same
-				// amount so the glove still meets the ball (once, on his first dive tick)
+				// amount so the glove still meets the ball (once, on his first dive tick). v0.17 integration: and by where he really
+				// began the dive against the spot the shot was aimed at (v017-anim-moves leaves him a little off it; the take's path
+				// is from where he began)
 				if (Z.Kind == EK::Dive && !bReaim && K.Act == EPFAct::Dive && K.DiveP0N == K.ActN)
 				{
 					bReaim = true;
-					if (!K.DivePush.IsNearlyZero() && Tc - T > 0.05f)
+					const float FlR = bHigh ? 0.45f : 0.29f;
+					FVector2D Off = K.DivePos0 - AimAt;   // (what is left after the aim at the strike)
+					if (const FPFAnim* DA = Dive2Take(K))
 					{
-						const float FlR = bHigh ? 0.45f : 0.29f;
-						Launch(Ball.Pos, Target + FVector(K.DivePush * FMath::Min(1.f, (Tc - Td) / FlR), 0.f), Tc - T);
-						UE_LOG(LogPF, Display, TEXT("PFGKREEL push %d %.3f %.3f"), Sc, K.DivePush.X, K.DivePush.Y);
+						// and the goal line's hold on his path (Dive2Pos), at the save
+						FPFPlayer Qc = K; Qc.ActT = FMath::Min(Tc - Td, FlR);
+						Off += Dive2Pos(Qc, *DA) - Dive2Pos(Qc, *DA, true);
+					}
+					if ((!K.DivePush.IsNearlyZero() || !Off.IsNearlyZero(0.005f)) && Tc - T > 0.05f)
+					{
+						Launch(Ball.Pos, Target + FVector(K.DivePush * FMath::Min(1.f, (Tc - Td) / FlR) + Off, 0.f), Tc - T);
+						UE_LOG(LogPF, Display, TEXT("PFGKREEL push %d %.3f %.3f off %.3f %.3f"), Sc, K.DivePush.X, K.DivePush.Y, Off.X, Off.Y);
 					}
 				}
 				if (Z.Kind == EK::Dive && At(Tc) && K.Act == EPFAct::Dive)
@@ -480,7 +496,7 @@ bool FPFMatch::GKReel(float Dt)
 							// where the ball meets him, against his feet in sprite texels (the frame drawn then: the next PFGKD2 line)
 							FPFProjection Pv = Proj; Pv.Az *= HeightScale;
 							const float Tex = Pv.Az.Size() * PlayerHeightM / 64.f / FMath::Max(0.25f, Sets[K.SpriteSet].Texels);
-							const FVector2D BO = (Pv.ToAtlas(Ball.Pos) - Proj.GroundToAtlas(K.Pos)) / Tex;
+							const FVector2D BO = (Pv.ToAtlas(Ball.Pos) - Proj.GroundToAtlas(GkDrawPos(K))) / Tex;   // (where he is drawn: v017-anim-moves' line hold)
 							UE_LOG(LogPF, Display, TEXT("PFGKREEL contact %d ball %.1f %.1f z %.2f actT %.3f"), Sc, BO.X, BO.Y, Ball.Pos.Z, K.ActT);
 						}
 					bTouched = true;

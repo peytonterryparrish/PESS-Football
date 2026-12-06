@@ -54,6 +54,23 @@ Your keeper is yours when he has the ball. In his hands he can carry it anywhere
 
 Options has music, effects, half length, twelve cameras and the game speed.
 
+### v0.17 switches
+
+The v0.17 work is on with no switch: the 1998 screens (ui2), each nation's own kit (kits2), skin and hair per man (looks), the new heads (heads), the keeper walking with the ball, A or C per nation (gkhold), the redrawn dives (gkdive2), the crowd facing the pitch (fans2) and the keeper's seven new moves (gkmoves). For tests and A/B each one has its old way back:
+
+| Switch | Old way |
+|---|---|
+| `-pfnoui2` | the screens before v0.17 |
+| `-pfnokits2` | the recoloured France kit |
+| `-pfnolooks` | every man with the France skin and hair |
+| `-pfnoheads` | the drawn heads |
+| `-pfnogkhold` | the approved keeper walk (`-pfgkhold=<letters>` picks other candidates) |
+| `-pfnogkdive2` | the approved dives |
+| `-pfnofans2` | the old crowd |
+| `-pfnogkmoves` | the keeper stands still for a low catch, a gather, a punt, a roll, a throw, a smother and a goal against |
+| `-pfv016` | all of the above at once |
+| `-pfoldgkmotion` | the keeper's movement before v0.17 (no hand-over fix, no planted foot) |
+
 ## Where things are
 
 | Path | What |

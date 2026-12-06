@@ -469,7 +469,7 @@ namespace PFSquad3D
 		// second colour in a stripe, each fan a shade lighter or darker.
 		void PaintFans2(const FPFClub& N, TArray<uint8>& Px)
 		{
-			static const bool bFans2 = FParse::Param(FCommandLine::Get(), TEXT("pffans2"));
+			static const bool bFans2 = PF::Ship(TEXT("fans2"));
 			if (!bFans2) return;
 			FLiveState& S = L();
 			TArray<uint8> Sh; int32 Sw = 0, Shh = 0;
