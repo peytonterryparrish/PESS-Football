@@ -37,6 +37,9 @@ class FPFStadium3D
 public:
 	// Pv: the drawing projection (heights already scaled by HeightScale). FanSheetRel: the home club's supporter sheet.
 	void Build(const FPFProjection& Pv, const FString& FanSheetRel, const FLinearColor& HomeShirt, const FLinearColor& HomeTrim, const FString& Stage, uint32 Seed);
+	// v0.17 candidate (-pffans2): a second sheet whose fans 5 and 8 (the away end's supporters) replace the home sheet's;
+	// set before the first Build
+	void SetAwaySheet(const FString& Rel) { AwaySheetRel = Rel; }
 	bool IsReady() const { return Sheet != nullptr; }
 	bool BuiltFor(const FPFProjection& Pv) const { return Sheet != nullptr && BuiltAz.Equals(Pv.Az, 1e-4); }
 
@@ -58,11 +61,26 @@ public:
 	static float TourZoom(float GameZoom, float ScreenH);
 	static bool TourCam(FVector2D& Cam, const FPFProjection& Proj);
 
+	// v0.17 (-pffans2, the crowd watches the game): what the last Build did about which way the crowd and the seats face,
+	// read back by the round test (PFBallTest.cpp). A stand is seen from behind when its fans face along the view direction.
+	struct FCrowdAudit
+	{
+		bool bFans2 = false, bBaked = false;     // a Fans2 sheet; its own back views (rows 8-15) used as drawn
+		int32 BakedDiff = 0;                     // texels of the built back rows that are not the sheet's rows 8-15
+		int32 FaceCells = 0, FaceLeft = 0;       // back cells where his face shows in front (bAuditSheet), and those it is still in
+		int32 SeatedCells = 0, BelowSeat = 0;    // seated back cells, and those with anything under the seat (knees, feet)
+		int32 StandFans[4] = {}, WrongView[4] = {};   // fans per stand (0 far, 1 near, 2 west, 3 east); those not drawn the way the camera sees them
+		int32 Seats = 0, SeatWrongSide = 0, SeatHidden = 0, SeatWrongMat = 0;   // backrests on his pitch side, culled, or the wrong face's art
+		bool bSeenFromBehind[4] = {};            // per stand, from the view direction
+	};
+	const FCrowdAudit& Audit() const { return CrowdAudit; }
+	static bool bAuditSheet;                     // the round test sets it: the next BuildSheet also measures every back cell
+
 	// the pixel-art materials (PFStadium3DArt.cpp)
 	static constexpr int32 NBoards = 12, NPhoto = 10;
 	enum EMat : int32 { MWhite, MTread, MRiser, MAisle, MSeatBack, MSeatPan, MBrick, MWallGreen, MRoof, MFascia, MSteel, MLattice, MLamp, MTunnel,
 		MTarmac, MPaving, MRunoff, MPerspex, MGate, MWindow, MBoardBack, MCoping, MSlate, MHouse, MTree, MCar, MScreen, MFlag, MBanner,
-		MPhoto0, MBoard0 = MPhoto0 + NPhoto, MNum = MBoard0 + NBoards };
+		MSeatRear, MPhoto0, MBoard0 = MPhoto0 + NPhoto, MNum = MBoard0 + NBoards };
 	static const TCHAR* BoardWord(int32 I);
 
 private:
@@ -87,6 +105,10 @@ private:
 	int32 SheetW = 1, SheetH = 1, CellH = 80, FrontRows = 8;
 	TArray<FTile> Tiles;                     // the materials' texel rectangles in the sheet (EMat order)
 	float AtlasPerSpritePx = 0.4f;
+	FString AwaySheetRel;
+	bool bRearSeats = false;                 // v0.17 (-pffans2): seats seen from behind show their shell's back (MSeatRear)
+	FCrowdAudit CrowdAudit;
+	void AuditBackCells(const TArray<FColor>& Px);
 
 	bool BuildSheet(const FString& FanSheetRel, const FColor& Seat, const FColor& SeatTrim, bool bNight);
 	void PaintMaterials(TArray<FColor>& Px, const FColor& Seat, const FColor& SeatTrim, bool bNight);

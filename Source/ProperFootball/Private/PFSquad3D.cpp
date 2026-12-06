@@ -346,7 +346,7 @@ namespace PFSquad3D
 	namespace
 	{
 		// a fan's column of pixels in the painted stands (stadium_crowd.png): the unit the crowd moves in
-		struct FRun { uint16 X, Y0; uint8 Len, Hash, U, Bits; };   // Bits: 1 his head on top, 2 upper tier, 4 neutral shirt, 8 flag, 16 scarf
+		struct FRun { uint16 X, Y0; uint8 Len, Hash, U, Bits; uint8 Col = 0, Wd = 1; };   // Bits: 1 his head on top, 2 upper tier, 4 neutral shirt, 8 flag, 16 scarf; Col of Wd: which of his columns (-pffans2)
 		struct FFlash { int32 X, Y; float T0; };
 		struct FLiveState
 		{
@@ -418,6 +418,14 @@ namespace PFSquad3D
 						if ((R.Bits & 1) && (Hx % 7u) == 3u) R.Bits |= 16;
 						S.Runs.Add(R);
 					}
+				// v0.17 candidate (-pffans2): a fan is the neighbouring columns with his random byte; number them left to right
+				{
+					TArray<int32> At; At.Init(-1, Wd * Ht);
+					for (int32 i = 0; i < S.Runs.Num(); ++i) for (int32 y = 0; y < S.Runs[i].Len; ++y) At[(S.Runs[i].Y0 + y) * Wd + S.Runs[i].X] = i;
+					auto Nb = [&](const FRun& R, int32 Dx) { const int32 X = R.X + Dx; if (X < 0 || X >= Wd) return -1; for (int32 y = 0; y < R.Len; ++y) { const int32 j = At[(R.Y0 + y) * Wd + X]; if (j >= 0 && S.Runs[j].Hash == R.Hash) return j; } return -1; };
+					for (FRun& R : S.Runs) { const int32 j = Nb(R, -1); R.Col = j >= 0 ? uint8(FMath::Min(S.Runs[j].Col + 1, 15)) : 0; }
+					for (int32 i = S.Runs.Num() - 1; i >= 0; --i) { FRun& R = S.Runs[i]; const int32 j = Nb(R, 1); R.Wd = j >= 0 ? S.Runs[j].Wd : uint8(R.Col + 1); }
+				}
 				UE_LOG(LogPF, Display, TEXT("PFSQUAD3D living crowd: %d columns of fans, %d flags (%dx%d), light %d, beams %d"), S.Runs.Num(), S.Runs.FilterByPredicate([](const FRun& R) { return (R.Bits & 8) != 0; }).Num(), Wd, Ht, S.bLight ? 1 : 0, S.bBeams ? 1 : 0);
 			}
 		}
@@ -454,10 +462,71 @@ namespace PFSquad3D
 			return P;
 		}
 
+		// v0.17 candidate, behind -pffans2 (off by default): every fan in the painted stands wears the clothes of one of the
+		// nation's France 98 supporters (GameData/Fans2/<nation>.png, Tools/coupe/fans2.py). A fan here is 1-3 columns of 1-12
+		// pixels, so each seated figure gives three colours: his face and hair (the head's middle), and the two colours of his
+		// top (the commonest two on his chest, skin left out). The head column starts with the face; the rest is the top, the
+		// second colour in a stripe, each fan a shade lighter or darker.
+		void PaintFans2(const FPFClub& N, TArray<uint8>& Px)
+		{
+			static const bool bFans2 = FParse::Param(FCommandLine::Get(), TEXT("pffans2"));
+			if (!bFans2) return;
+			FLiveState& S = L();
+			TArray<uint8> Sh; int32 Sw = 0, Shh = 0;
+			if (!PF::LoadPngRaw(FString::Printf(TEXT("GameData/Fans2/%s.png"), *N.Id), Sh, Sw, Shh) || Sw < 64 * 20 || Shh < 80) return;
+			struct FLook { FColor Face, Top1, Top2; bool bOk = false; };
+			TArray<FLook> Looks; Looks.SetNum(20);
+			auto IsSkin = [](const FColor& C) { return C.R > C.G && C.G > C.B && C.R - C.B > 30 && C.R - C.B < 150 && C.R > 70; };
+			for (int32 f = 0; f < 20; ++f)
+			{
+				// the seated figure's box in its 64 x 80 cell (row 0)
+				int32 X0 = 64, X1 = -1, Y0 = 80, Y1 = -1;
+				for (int32 y = 0; y < 80; ++y) for (int32 x = 0; x < 64; ++x) if (Sh[(y * Sw + f * 64 + x) * 4 + 3] >= 128) { X0 = FMath::Min(X0, x); X1 = FMath::Max(X1, x); Y0 = FMath::Min(Y0, y); Y1 = FMath::Max(Y1, y); }
+				if (X1 < X0) continue;
+				const int32 Hh = Y1 + 1 - Y0, Cx = (X0 + X1) / 2;
+				auto Px4 = [&](int32 x, int32 y) { const uint8* Q = &Sh[(y * Sw + f * 64 + x) * 4]; return FColor(Q[2], Q[1], Q[0], Q[3]); };
+				FLook& Lk = Looks[f];
+				{
+					int32 Sr = 0, Sg = 0, Sb = 0, Nn = 0;
+					for (int32 y = Y0 + Hh * 4 / 48; y < Y0 + Hh * 10 / 48; ++y) for (int32 x = Cx - 2; x <= Cx + 2; ++x) { const FColor C = Px4(x, y); if (C.A >= 128) { Sr += C.R; Sg += C.G; Sb += C.B; ++Nn; } }
+					if (!Nn) continue;
+					Lk.Face = FColor(uint8(Sr / Nn), uint8(Sg / Nn), uint8(Sb / Nn));
+				}
+				TMap<uint32, int32> Count; TMap<uint32, FIntVector> Sum;
+				for (int32 y = Y0 + Hh * 13 / 48; y < Y0 + Hh * 26 / 48; ++y)
+					for (int32 x = X0 + (X1 - X0) / 5; x <= X1 - (X1 - X0) / 5; ++x)
+					{
+						const FColor C = Px4(x, y); if (C.A < 128 || IsSkin(C)) continue;
+						const uint32 K = (C.R >> 5) << 6 | (C.G >> 5) << 3 | (C.B >> 5);
+						Count.FindOrAdd(K)++; Sum.FindOrAdd(K) += FIntVector(C.R, C.G, C.B);
+					}
+				uint32 K1 = 0, K2 = 0; int32 N1 = 0, N2 = 0;
+				for (const auto& It : Count) { if (It.Value > N1) { K2 = K1; N2 = N1; K1 = It.Key; N1 = It.Value; } else if (It.Value > N2) { K2 = It.Key; N2 = It.Value; } }
+				if (!N1) continue;
+				auto Avg = [&](uint32 K, int32 Nk) { const FIntVector V = Sum[K]; return FColor(uint8(V.X / Nk), uint8(V.Y / Nk), uint8(V.Z / Nk)); };
+				Lk.Top1 = Avg(K1, N1); Lk.Top2 = N2 * 4 >= N1 ? Avg(K2, N2) : Lk.Top1; Lk.bOk = true;
+			}
+			for (const FRun& R : S.Runs)
+			{
+				const FLook& Lk = Looks[(uint32(R.Hash) * 7u + R.U) % 20u];
+				if (!Lk.bOk) continue;
+				const float Sh8 = 0.86f + 0.2f * ((R.Hash >> 3) & 7) / 7.f;
+				const bool bHead = (R.Bits & 1) && R.Len >= 2;
+				for (int32 y = 0; y < R.Len; ++y)
+				{
+					const FColor& Cc = (bHead && y == 0) ? Lk.Face : ((y + R.Col) % 3 == 2 ? Lk.Top2 : Lk.Top1);
+					uint8* O = &Px[((R.Y0 + y) * S.Iw + R.X) * 4];
+					O[0] = uint8(FMath::Min(255.f, Cc.B * Sh8)); O[1] = uint8(FMath::Min(255.f, Cc.G * Sh8)); O[2] = uint8(FMath::Min(255.f, Cc.R * Sh8));
+				}
+			}
+			UE_LOG(LogPF, Display, TEXT("PFSQUAD3D -pffans2: %d columns of fans in %s's supporters"), S.Runs.Num(), *N.Id);
+		}
+
 		void BuildStatic(UPFFlow* Fl, const FPFClub& N)
 		{
 			FLiveState& S = L();
 			TArray<uint8> Px; int32 Rw = 0, Rh = 0; Render(N, Px, Rw, Rh);
+			if (S.bCrowd && Rw == S.Iw && Rh == S.Ih) PaintFans2(N, Px);
 			const FColor Pc = KitC(N.Kits.Home.Shirt), Tr = KitC(N.Kits.Home.Trim);
 			S.P = Pc; S.S = FMath::Abs(Tr.R - Pc.R) + FMath::Abs(Tr.G - Pc.G) + FMath::Abs(Tr.B - Pc.B) < 90 ? KitC(N.Kits.Home.Shorts) : Tr;
 			// the floodlit grade (stadium_light.png: RGB multipliers, 128 = 1)
