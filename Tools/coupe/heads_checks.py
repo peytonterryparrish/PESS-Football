@@ -172,6 +172,7 @@ def measure(R, rk, heads=HEADS4, pad=30):
     cE, cU = cen(E1), cen(U)
     out["e"] = [cU[0] - cE[0], cU[1] - cE[1]] if cE and cU else None
     out["e1"] = int(E1.sum()); out["ov"] = int((U & E1).sum())   # DH: texels erased, and of them under the pasted France head
+    out["small"] = bool((R.final.get(rk) or {}).get("small"))   # (v0.18 heads.py refit: a drawn head showing only a little, cleared whole)
     # D8's pasted area as the game draws it: the tile is the cell times the head scale (Cl.Px * HS, PFMatch DrawHead), not
     # rounded to whole texels as cell() must; with the rounding a 16 texel cell at 1.03 stays 16 and D8 jumps in steps
     c1 = cell("mullet", d["anc"][0], d["anc"][1], False, 1.0) if "upper" in d else None
@@ -369,7 +370,7 @@ def check_role(role, only_new=False, heads=HEADS4):
 def is_double(m):
     """DH (Fable sign-off, must-fix 1): an anchored drawing, not flagged hidden, with under heads.DBL_MIN texels erased or none
     of them under the pasted France head: the drawn head stays beside the new one (heads.py drop_doubles)"""
-    return not m["flags"] & 4 and (m.get("e1", 0) < H.DBL_MIN or m.get("ov", 0) == 0)
+    return not m["flags"] & 4 and ((m.get("e1", 0) < H.DBL_MIN and not m.get("small")) or m.get("ov", 0) == 0)
 
 
 def drop_list(R, M):

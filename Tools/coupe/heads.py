@@ -18,7 +18,7 @@ System (why: one shared body atlas per role stays as it is; a head is drawn once
   is drawn at the neck point: its upper part before the body (the drawn neck, collar, raised arms and hands stay in front of
   it), its hanging hair (ponytails, dreads, long hair below the collar line) after the body.
 """
-import os, sys, json, math
+import os, sys, json, math, re, collections
 import numpy as np
 from PIL import Image
 
@@ -366,6 +366,13 @@ def rects_with_dirs(js):
 def head_mask(role, a, js):
     p = os.path.join(W98A, role + "_head.png")
     hm = np.asarray(Image.open(p)) > 0
+    # v0.18 anim-fix (audit): a -pfgkmoves set made from a set whose own mask is not its atlas's (keeper_back_head.png: 512
+    # rows for 1024) carries that mask's rows, not its drawings' heads: nothing of the drawn head was erased on its old
+    # drawings (keeper_back_moves2, keeper_back_gkhold_{a,c}_moves2: the drawn head beside the new one with -pfgkdive2 off).
+    # Its mask is made from its atlas, as keeper_back's is (a -pfgkdive2 one is not: its own mask is right)
+    br = base_role(role)
+    if role in MOVES2 and MOVES2[role] not in DIVE2 and Image.open(os.path.join(W98A, br + "_head.png")).size != Image.open(os.path.join(W98A, br + ".png")).size:
+        hm = np.zeros((1, 1), bool)
     if hm.shape != a.shape[:2]:
         sys.path.insert(0, HERE); import kit_parts as kp
         hm = kp.head_of(a, kp.rects_of(js)) & (a[..., 3] > 0)
@@ -595,7 +602,7 @@ def anchors(role):
     print(role, len(jobs), "drawings to match", flush=True)
     res = dict(known)
     if jobs:
-        with mp.Pool(NPROC(), initializer=_init, initargs=(br,)) as pool:
+        with mp.Pool(nproc(), initializer=_init, initargs=(br,)) as pool:
             res.update(dict(pool.imap_unordered(_match, jobs, chunksize=8)))
     json.dump(res, open(os.path.join(HEADS_ART, "anchors_%s.json" % role), "w"))
     s = np.array([v["s"] for v in res.values() if v])
@@ -657,7 +664,7 @@ def finalize(role):
             if len(nb) < 2: continue
             r0 = np.subtract(final[rk]["P"], cen[rk])
             if all(np.hypot(*(r0 - np.subtract(final[n[0]]["P"], cen[n[0]]))) > 4 for n in nb): final.pop(rk)
-    pool = mp.Pool(NPROC(), initializer=_init, initargs=(br,))
+    pool = mp.Pool(nproc(), initializer=_init, initargs=(br,))
     def rematch(guesses, rp, ra, limit):
         jobs = [(rk, crops[rk][0], crops[rk][1], g["dir"], g["ang"], g["P"], rp, ra) for rk, g in guesses.items()]
         got = dict(pool.imap_unordered(_refine, jobs, chunksize=8)) if jobs else {}
@@ -755,6 +762,7 @@ def finalize(role):
     for v in final.values():
         v["ang"] = round(v["ang"], 1); v["P"] = [round(v["P"][0], 2), round(v["P"][1], 2)]
     snap(role, final)
+    refit(role, final, js, atlas, hm, br)
     # takes the checks failed (heads_checks.py writes heads_drop_<role>.json): their drawings keep the drawn head, the
     # whole take, unless another (passing) take uses the drawing too. A -pfgkhold set takes its keeper set's list too (the
     # same drawings at the same keys; its own checks look at the new drawings only)
@@ -827,9 +835,9 @@ def drop_doubles(role, final, js, a, hm, br, only=None):
     for rk in rks:
         x, y, w, h = map(int, rk.split(","))
         jobs.append((rk, a[y:y + h, x:x + w], hm[y:y + h, x:x + w], final[rk], sc))
-    with mp.Pool(NPROC(), initializer=_init, initargs=(br,)) as pool:
+    with mp.Pool(nproc(), initializer=_init, initargs=(br,)) as pool:
         got = list(pool.imap_unordered(_dbl, jobs, chunksize=16))
-    bad = {rk for rk, e1, ov, hid in got if not hid and (e1 < DBL_MIN or ov == 0)}
+    bad = {rk for rk, e1, ov, hid in got if not hid and ((e1 < DBL_MIN and not final[rk].get("small")) or ov == 0)}   # (v0.18: a small one cleared whole, refit)
     if not bad: return 0
     seqs = takes_v2(js)
     off = set(bad); changed = True
@@ -843,6 +851,123 @@ def drop_doubles(role, final, js, a, hm, br, only=None):
         if final.pop(rk, None) is not None: n += 1
     takes = sorted({"/".join(k) for k, seq in seqs.items() if any(s_[0] in off for s_ in seq)})
     print(role, "double heads: %d drawings (%s) -> %d takes on the drawn head: %s" % (len(bad), ", ".join(sorted(bad)[:4]), len(takes), takes[:12]), flush=True)
+    return n
+
+
+def nproc():
+    """worker processes (each holds the atlas: about 1.5 GB for the player set); HEADS_WORKERS caps them (v0.18: other
+    helpers run on this PC too)"""
+    return int(os.environ.get("HEADS_WORKERS") or max(2, os.cpu_count() - 2))
+
+
+REFIT_NEAR = 40   # v0.18: texels a small drawn head's refit neck point may be from each neighbouring frame's (from his feet)
+REFIT_LEFT = 20   # v0.18: texels of the drawn head's hair a drawing may keep after its erase before its anchor is fitted again
+
+
+def look_hair(role):
+    """v0.18 anim-fix: the drawn (France) hair of a set, as the game recolours it: its look map's hair weight (looks.py: G).
+    Any of it left after the erase is drawn in the man's own hair colour in the mullet's shape (the owner's "brown hair")"""
+    return np.asarray(Image.open(os.path.join(W98A, role + "_looks.png")).convert("RGBA"))[..., 1] >= 128
+
+
+def _hair_left(crop, hmc, hairc, v):
+    """(drawn hair texels the game still shows with anchor v (all of them without one), texels the erase clears)"""
+    vis = hairc & (crop[..., 3] >= 96)
+    if v is None: return int(vis.sum()), 0
+    o = erase_ops(crop, hmc, v, _T[v["dir"]])[0]
+    return int((vis & (o == 0)).sum()), int((o == 1).sum())
+
+
+def _refit(job):
+    """one drawing for refit: (rk, new anchor or None, hair left before, after)"""
+    from scipy.ndimage import label, binary_dilation
+    rk, crop, hmc, hairc, cdir, cur = job
+    l0, e0 = _hair_left(crop, hmc, hairc, cur)
+    # (or the drawing shows drawn hair and next to nothing is cleared: the head pasted beside him, the drawn one between his
+    # arms or smeared over with the body copied onto it)
+    if not (l0 >= REFIT_LEFT or (e0 < DBL_MIN and _hair_left(crop, hmc, hairc, None)[0] >= 6)): return rk, None, l0, l0, False, False
+    # the drawn head is the part of the head mask that holds his drawn hair: the atlas's head mask also takes a bent knee or a
+    # thigh (skin next to the dark shorts reads as a face under hair), and the first match sat there on 150 lying keeper
+    # drawings (the new head drawn behind his knee, the drawn head left as it was)
+    lab, n = label(binary_dilation(hmc | hairc, np.ones((3, 3), bool)), np.ones((3, 3)))
+    keep = np.zeros(hmc.shape, bool)
+    for i in range(1, n + 1):
+        c = lab == i
+        if (c & hairc).sum() >= 6: keep |= c
+    hm2 = keep & (hmc | hairc) & (crop[..., 3] > 0)
+    small = bool(hm2.sum() < 2 * DBL_MIN)
+    if hm2.sum() < 12: return rk, None, l0, l0, True, small
+    _, r = _match((rk, crop, hm2, cdir, True))
+    if r is None: return rk, None, l0, l0, True, small
+    v = dict(dir=r["dir"], ang=float(r["ang"]), P=[float(r["P"][0]), float(r["P"][1])], s=r["s"])
+    l1, e1 = _hair_left(crop, hmc, hairc, v)
+    ok = e1 >= DBL_MIN and l1 < REFIT_LEFT and (l1 < l0 or (e0 < DBL_MIN and l1 <= l0))
+    if not ok and hm2.sum() < 2 * DBL_MIN and l1 <= 2:
+        # a drawn head that shows only a little (S volley_01 f11: under his legs, 17 texels of hair): the erase can not clear
+        # DBL_MIN, so it counts as small, and is taken when it clears it all (no drawn head is left beside the new one)
+        o = erase_ops(crop, hmc, v, _T[v["dir"]])[0]
+        if int((hm2 & (o == 0)).sum()) <= 3: v["small"] = True; ok = True
+    return rk, (v if ok else None), l0, l1, True, small
+
+
+def refit(role, final, js, a, hm, br, only=None):
+    """v0.18 anim-fix (owner: "fix the brown hair dives", "make sure all the hairs look good"): a drawing whose erase leaves
+    REFIT_LEFT or more texels of the drawn hair (its anchor is off the drawn head: on a knee, or beside the body) is matched
+    again on the drawn head alone (the head mask's parts holding drawn hair, every facing), and takes that anchor when it
+    leaves less of the drawn hair and under REFIT_LEFT. only: the drawings to look at. Returns how many changed"""
+    import multiprocessing as mp
+    hair = look_hair(role)
+    rks = [rk for rk in final if only is None or rk in only]
+    if not rks: return 0
+    dirs = {}
+    for k, v in js["frames"].items():
+        d = k.split("/")[0]; dirs.setdefault(rk_of(v), MIRROR[d] if v[2] > .5 else d)
+    jobs = []
+    for rk in rks:
+        x, y, w, h = map(int, rk.split(","))
+        jobs.append((rk, a[y:y + h, x:x + w], hm[y:y + h, x:x + w], hair[y:y + h, x:x + w], dirs.get(rk, final[rk]["dir"]), final[rk]))
+    with mp.Pool(nproc(), initializer=_init, initargs=(br,)) as pool:
+        got = list(pool.imap_unordered(_refit, jobs, chunksize=16))
+    # a new neck point of a small drawn head far from either neighbour's in its take (texels from his feet, as drawn) is on
+    # something else that reads as hair (E throwin_03 f05: his head hidden behind his arms, the dark of his boot in the look
+    # map and the head mask; S volley_01 f11: upside down, his head under his body, the fit on his boots at the top)
+    feet = lambda k, P: (js["frames"][k][5] + (js["frames"][k][3] - P[0] if js["frames"][k][2] > .5 else P[0]), js["frames"][k][6] + P[1])
+    seqs = collections.defaultdict(list)
+    for k in js["frames"]:
+        d_, p_ = k.split("/"); m_ = re.match(r"(.+)_f(\d+)(_d[lr])?$", p_)
+        if m_: seqs[(d_, m_.group(1) + (m_.group(3) or ""))].append((int(m_.group(2)), k))
+    near = collections.defaultdict(list)   # rk -> (its key, the neighbour keys)
+    for s_ in seqs.values():
+        s_.sort()
+        for i_, (_, k) in enumerate(s_):
+            near[rk_of(js["frames"][k])].append((k, [s_[j][1] for j in (i_ - 1, i_ + 1) if 0 <= j < len(s_)]))
+    # (against the neighbours' anchors as they are after their own refit: the big drawn heads are fitted first, so a take
+    # whose frames either side were off the head too (front gk_dive_low_00 f07 / f09 round f08) is measured on its new heads)
+    def far(rk, v):
+        ds = []
+        for k, nb in near.get(rk, []):
+            for kn in nb:
+                a_ = final.get(rk_of(js["frames"][kn]))
+                if a_ and rk_of(js["frames"][kn]) != rk:
+                    p, q = feet(k, v["P"]), feet(kn, a_["P"]); ds.append(math.hypot(p[0] - q[0], p[1] - q[1]))
+        return bool(ds) and max(ds) > REFIT_NEAR
+    n = 0; tried = 0; left0 = left1 = 0; nfar = 0
+    nhid = 0
+    for rk, v, l0, l1, tr, small in sorted(got, key=lambda g: g[5]):
+        if not tr: continue
+        tried += 1; left0 += l0
+        # (a small drawn head only: a fit on 2 * DBL_MIN or more texels of drawn head and hair is on his head, and its take's
+        # other frames may be the ones off it, E throwin_01 f05-f06 with the ball behind his head)
+        if v is not None and small and far(rk, v): v = None; nfar += 1
+        if v is None and small and rk in final:
+            # no fit, and the drawn head shows only a little (E throwin_03 f05: behind his arms; S volley_01 f11: under his
+            # legs): the anchor it has (from the take's frames either side) is flagged hidden, so the new head stays behind
+            # him as the drawn one does (head_flags), not pasted beside him as a second head
+            final[rk] = dict(final[rk], hidden=True); nhid += 1
+        if v is not None:
+            final[rk] = dict(v, src="refit", hl=[l0, l1]); n += 1; left1 += l1
+        else: left1 += l0
+    print(role, "refit: %d drawings show the drawn hair, %d fitted again (hair shown %d -> %d texels; %d fits far from the take's heads left out; %d small drawn heads flagged hidden)" % (tried, n, left0, left1, nfar, nhid), flush=True)
     return n
 
 
@@ -889,7 +1014,9 @@ def finalize_dive2(role):
         X, Y = M[0] * px + M[1] * py + M[2], M[3] * px + M[4] * py + M[5]
         ang = ((((-A["ang"]) if mir else A["ang"]) - deg + 180) % 360) - 180
         final[rk] = dict(dir=MIRROR[A["dir"]] if mir else A["dir"], ang=round(ang, 1), P=[round(X - .5, 2), round(Y - .5, 2)], src="xf:" + A["src"].replace("+snap", ""))
-    snap(role, {rk: v for rk, v in final.items() if v["src"].startswith("xf")})
+        if A.get("small"): final[rk]["small"] = True
+    # (v0.18 anim-fix: not a drawing turned from a refit one: its set's snap was measured against the anchor before the refit)
+    snap(role, {rk: v for rk, v in final.items() if v["src"].startswith("xf") and not v["src"].startswith("xf:refit")})
     # takes the checks failed keep the drawn head (as finalize)
     dp = os.path.join(HEADS_ART, "heads_drop_%s.json" % role)
     if os.path.exists(dp):
@@ -900,7 +1027,8 @@ def finalize_dive2(role):
                 for rk, _, _ in seq:
                     if rk not in keep: final.pop(rk, None)
     a = np.asarray(Image.open(os.path.join(W98A, role + ".png")).convert("RGBA")); hm = head_mask(role, a, js)
-    ndbl = drop_doubles(role, final, js, a, hm, base_role(role), only={rk for rk, v in final.items() if v["src"].startswith("xf")})
+    refit(role, final, js, a, hm, base_role(role), only={rk for rk, v in final.items() if v["src"].startswith("xf")})
+    ndbl = drop_doubles(role, final, js, a, hm, base_role(role), only={rk for rk, v in final.items() if v["src"].startswith("xf") or v["src"] == "refit"})
     n = len({rk_of(v) for v in js["frames"].values()})
     print(role, "drawings %d: anchored %d (redrawn: %d), drawn head kept %d (%d by the double-heads rule)" % (n, len(final), sum(1 for v in final.values() if v["src"].startswith("xf")), n - len(final), ndbl), flush=True)
     json.dump({"final": final, "metrics": {}}, open(os.path.join(HEADS_ART, "heads_final_%s.json" % role), "w"))
@@ -1056,6 +1184,7 @@ def head_flags(crop, hm, ops, anc, t):
     from scipy.ndimage import binary_dilation
     op, dx, dy = ops
     flags = 2 if anc["dir"] in ("south", "south-east", "south-west") else 0
+    if anc.get("hidden"): return flags | 4 | 2   # (v0.18 refit: the drawn head shows only a little, behind his arms or legs)
     body = apply_ops(crop, op, dx, dy)
     B = body[..., 3] > 100; E = op > 0
     fp = warp_footprint(t, anc, hm.shape) > .5

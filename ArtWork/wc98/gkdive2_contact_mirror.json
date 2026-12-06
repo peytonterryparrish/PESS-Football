@@ -2,10 +2,10 @@
 "front/gk_dive_high_00_L": {
 "pose": "gk_dive_high_00_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 25.4,
--86.6
+-76.1
 ],
 "z": 1.49,
 "t": 0.375
@@ -13,10 +13,10 @@
 "front/gk_dive_high_00_R": {
 "pose": "gk_dive_high_00_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -3.7,
--82.3
+-71.8
 ],
 "z": 1.44,
 "t": 0.375
@@ -24,10 +24,10 @@
 "front/gk_dive_high_01_L": {
 "pose": "gk_dive_high_01_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 21.8,
--93.6
+-82.3
 ],
 "z": 1.49,
 "t": 0.375
@@ -35,10 +35,10 @@
 "front/gk_dive_high_01_R": {
 "pose": "gk_dive_high_01_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -4.4,
--90.1
+-78.8
 ],
 "z": 1.44,
 "t": 0.375
@@ -46,10 +46,10 @@
 "front/gk_dive_high_02_L": {
 "pose": "gk_dive_high_02_f07",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 20.7,
--73.2
+-60.5
 ],
 "z": 1.49,
 "t": 0.375
@@ -57,10 +57,10 @@
 "front/gk_dive_high_02_R": {
 "pose": "gk_dive_high_02_f07",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -4.3,
--71.9
+-59.2
 ],
 "z": 1.44,
 "t": 0.375
@@ -68,10 +68,10 @@
 "front/gk_dive_high_03_L": {
 "pose": "gk_dive_high_03_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 24.2,
--87.5
+-73.1
 ],
 "z": 1.49,
 "t": 0.375
@@ -79,10 +79,10 @@
 "front/gk_dive_high_03_R": {
 "pose": "gk_dive_high_03_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -7.6,
--86.2
+-71.8
 ],
 "z": 1.44,
 "t": 0.375
@@ -90,10 +90,10 @@
 "front/gk_dive_high_04_L": {
 "pose": "gk_dive_high_04_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 27.7,
--92.7
+-82.2
 ],
 "z": 1.49,
 "t": 0.375
@@ -101,10 +101,10 @@
 "front/gk_dive_high_04_R": {
 "pose": "gk_dive_high_04_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -15.8,
--75.4
+-64.9
 ],
 "z": 1.44,
 "t": 0.375
@@ -112,10 +112,10 @@
 "front/gk_dive_high_05_L": {
 "pose": "gk_dive_high_05_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 30.3,
--92.7
+-76.9
 ],
 "z": 1.49,
 "t": 0.375
@@ -123,10 +123,10 @@
 "front/gk_dive_high_05_R": {
 "pose": "gk_dive_high_05_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -13.5,
--85.6
+-69.8
 ],
 "z": 1.44,
 "t": 0.375
@@ -134,10 +134,10 @@
 "front/gk_dive_high_06_L": {
 "pose": "gk_dive_high_06_f07",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 21.6,
--72.3
+-58.0
 ],
 "z": 1.49,
 "t": 0.375
@@ -145,10 +145,10 @@
 "front/gk_dive_high_06_R": {
 "pose": "gk_dive_high_06_f07",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -8.0,
--64.3
+-50.0
 ],
 "z": 1.44,
 "t": 0.375
@@ -156,10 +156,10 @@
 "front/gk_dive_high_07_L": {
 "pose": "gk_dive_high_07_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 27.6,
--71.6
+-57.6
 ],
 "z": 1.49,
 "t": 0.375
@@ -167,10 +167,10 @@
 "front/gk_dive_high_07_R": {
 "pose": "gk_dive_high_07_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -11.2,
--69.8
+-55.8
 ],
 "z": 1.44,
 "t": 0.375
@@ -178,10 +178,10 @@
 "front/gk_dive_high_08_L": {
 "pose": "gk_dive_high_08_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 23.0,
--74.3
+-61.1
 ],
 "z": 1.49,
 "t": 0.375
@@ -189,10 +189,10 @@
 "front/gk_dive_high_08_R": {
 "pose": "gk_dive_high_08_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -6.7,
--72.9
+-59.7
 ],
 "z": 1.44,
 "t": 0.375
@@ -200,10 +200,10 @@
 "front/gk_dive_high_18_L": {
 "pose": "gk_dive_high_18_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 30.8,
--113.6
+-109.1
 ],
 "z": 1.94,
 "t": 0.375
@@ -211,10 +211,10 @@
 "front/gk_dive_high_18_R": {
 "pose": "gk_dive_high_18_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -10.7,
--102.6
+-98.1
 ],
 "z": 1.9,
 "t": 0.375
@@ -222,10 +222,10 @@
 "front/gk_dive_high_19_L": {
 "pose": "gk_dive_high_19_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 35.4,
--115.4
+-104.9
 ],
 "z": 1.94,
 "t": 0.375
@@ -233,10 +233,10 @@
 "front/gk_dive_high_19_R": {
 "pose": "gk_dive_high_19_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -10.9,
--107.0
+-96.5
 ],
 "z": 1.9,
 "t": 0.375
@@ -244,10 +244,10 @@
 "front/gk_dive_high_20_L": {
 "pose": "gk_dive_high_20_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 35.2,
--116.2
+-102.6
 ],
 "z": 1.94,
 "t": 0.375
@@ -255,10 +255,10 @@
 "front/gk_dive_high_20_R": {
 "pose": "gk_dive_high_20_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -17.3,
--107.1
+-93.5
 ],
 "z": 1.9,
 "t": 0.375
@@ -266,10 +266,10 @@
 "front/gk_dive_high_21_L": {
 "pose": "gk_dive_high_21_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 33.1,
--116.2
+-101.1
 ],
 "z": 1.94,
 "t": 0.375
@@ -277,10 +277,10 @@
 "front/gk_dive_high_21_R": {
 "pose": "gk_dive_high_21_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -14.3,
--112.9
+-97.8
 ],
 "z": 1.9,
 "t": 0.375
@@ -288,10 +288,10 @@
 "front/gk_dive_high_22_L": {
 "pose": "gk_dive_high_22_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 31.7,
--86.3
+-79.3
 ],
 "z": 1.94,
 "t": 0.375
@@ -299,10 +299,10 @@
 "front/gk_dive_high_22_R": {
 "pose": "gk_dive_high_22_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -11.5,
--80.2
+-73.2
 ],
 "z": 1.9,
 "t": 0.375
@@ -310,10 +310,10 @@
 "front/gk_dive_high_23_L": {
 "pose": "gk_dive_high_23_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 31.3,
--114.5
+-104.0
 ],
 "z": 1.94,
 "t": 0.375
@@ -321,10 +321,10 @@
 "front/gk_dive_high_23_R": {
 "pose": "gk_dive_high_23_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -14.0,
--106.4
+-95.9
 ],
 "z": 1.9,
 "t": 0.375
@@ -332,10 +332,10 @@
 "front/gk_dive_high_24_L": {
 "pose": "gk_dive_high_24_f13",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 32.6,
--110.2
+-97.6
 ],
 "z": 1.94,
 "t": 0.375
@@ -343,10 +343,10 @@
 "front/gk_dive_high_24_R": {
 "pose": "gk_dive_high_24_f13",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -15.4,
--108.7
+-96.1
 ],
 "z": 1.9,
 "t": 0.375
@@ -354,10 +354,10 @@
 "front/gk_dive_high_25_L": {
 "pose": "gk_dive_high_25_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 33.6,
--113.6
+-102.2
 ],
 "z": 1.94,
 "t": 0.375
@@ -365,10 +365,10 @@
 "front/gk_dive_high_25_R": {
 "pose": "gk_dive_high_25_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -10.3,
--106.2
+-94.8
 ],
 "z": 1.9,
 "t": 0.375
@@ -376,10 +376,10 @@
 "front/gk_dive_high_26_L": {
 "pose": "gk_dive_high_26_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 40.2,
--115.4
+-104.2
 ],
 "z": 1.94,
 "t": 0.375
@@ -387,10 +387,10 @@
 "front/gk_dive_high_26_R": {
 "pose": "gk_dive_high_26_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -20.8,
--101.4
+-90.2
 ],
 "z": 1.9,
 "t": 0.375
@@ -398,10 +398,10 @@
 "front/gk_dive_high_36_L": {
 "pose": "gk_dive_high_36_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 30.4,
--97.7
+-85.7
 ],
 "z": 1.64,
 "t": 0.375
@@ -409,10 +409,10 @@
 "front/gk_dive_high_36_R": {
 "pose": "gk_dive_high_36_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -13.0,
--87.8
+-75.8
 ],
 "z": 1.59,
 "t": 0.375
@@ -420,10 +420,10 @@
 "front/gk_dive_high_37_L": {
 "pose": "gk_dive_high_37_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 25.6,
--93.3
+-81.2
 ],
 "z": 1.64,
 "t": 0.375
@@ -431,10 +431,10 @@
 "front/gk_dive_high_37_R": {
 "pose": "gk_dive_high_37_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -5.9,
--90.6
+-78.5
 ],
 "z": 1.59,
 "t": 0.375
@@ -442,10 +442,10 @@
 "front/gk_dive_high_38_L": {
 "pose": "gk_dive_high_38_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 23.8,
--95.1
+-83.8
 ],
 "z": 1.64,
 "t": 0.375
@@ -453,10 +453,10 @@
 "front/gk_dive_high_38_R": {
 "pose": "gk_dive_high_38_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -1.6,
--89.1
+-77.8
 ],
 "z": 1.59,
 "t": 0.375
@@ -464,10 +464,10 @@
 "front/gk_dive_high_39_L": {
 "pose": "gk_dive_high_39_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 34.5,
--73.9
+-55.2
 ],
 "z": 1.64,
 "t": 0.375
@@ -475,10 +475,10 @@
 "front/gk_dive_high_39_R": {
 "pose": "gk_dive_high_39_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -17.4,
--72.0
+-53.3
 ],
 "z": 1.59,
 "t": 0.375
@@ -486,10 +486,10 @@
 "front/gk_dive_high_40_L": {
 "pose": "gk_dive_high_40_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 21.9,
--94.2
+-80.5
 ],
 "z": 1.64,
 "t": 0.375
@@ -497,10 +497,10 @@
 "front/gk_dive_high_40_R": {
 "pose": "gk_dive_high_40_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -0.4,
--89.4
+-75.7
 ],
 "z": 1.59,
 "t": 0.375
@@ -508,10 +508,10 @@
 "front/gk_dive_high_41_L": {
 "pose": "gk_dive_high_41_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 22.8,
--96.8
+-83.2
 ],
 "z": 1.64,
 "t": 0.375
@@ -519,10 +519,10 @@
 "front/gk_dive_high_41_R": {
 "pose": "gk_dive_high_41_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -5.9,
--95.9
+-82.3
 ],
 "z": 1.59,
 "t": 0.375
@@ -530,10 +530,10 @@
 "front/gk_dive_high_42_L": {
 "pose": "gk_dive_high_42_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 31.5,
--95.1
+-86.9
 ],
 "z": 1.64,
 "t": 0.375
@@ -541,10 +541,10 @@
 "front/gk_dive_high_42_R": {
 "pose": "gk_dive_high_42_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -14.2,
--84.9
+-76.7
 ],
 "z": 1.59,
 "t": 0.375
@@ -552,10 +552,10 @@
 "front/gk_dive_high_50_L": {
 "pose": "gk_dive_high_50_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 30.8,
--90.3
+-87.2
 ],
 "z": 2.19,
 "t": 0.375
@@ -563,10 +563,10 @@
 "front/gk_dive_high_50_R": {
 "pose": "gk_dive_high_50_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -14.0,
--89.8
+-86.7
 ],
 "z": 2.15,
 "t": 0.375
@@ -574,10 +574,10 @@
 "front/gk_dive_high_51_L": {
 "pose": "gk_dive_high_51_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 26.0,
--126.4
+-116.5
 ],
 "z": 2.19,
 "t": 0.375
@@ -585,10 +585,10 @@
 "front/gk_dive_high_51_R": {
 "pose": "gk_dive_high_51_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -6.2,
--121.6
+-111.7
 ],
 "z": 2.15,
 "t": 0.375
@@ -596,10 +596,10 @@
 "front/gk_dive_high_52_L": {
 "pose": "gk_dive_high_52_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 37.7,
--129.0
+-121.5
 ],
 "z": 2.19,
 "t": 0.375
@@ -607,10 +607,10 @@
 "front/gk_dive_high_52_R": {
 "pose": "gk_dive_high_52_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -17.8,
--111.5
+-104.0
 ],
 "z": 2.15,
 "t": 0.375
@@ -618,10 +618,10 @@
 "front/gk_dive_high_53_L": {
 "pose": "gk_dive_high_53_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 38.9,
--127.3
+-119.8
 ],
 "z": 2.19,
 "t": 0.375
@@ -629,10 +629,10 @@
 "front/gk_dive_high_53_R": {
 "pose": "gk_dive_high_53_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -19.8,
--112.0
+-104.5
 ],
 "z": 2.15,
 "t": 0.375
@@ -640,10 +640,10 @@
 "front/gk_dive_high_54_L": {
 "pose": "gk_dive_high_54_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 43.4,
--129.9
+-114.1
 ],
 "z": 2.19,
 "t": 0.375
@@ -651,10 +651,10 @@
 "front/gk_dive_high_54_R": {
 "pose": "gk_dive_high_54_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -24.2,
--118.7
+-102.9
 ],
 "z": 2.15,
 "t": 0.375
@@ -662,10 +662,10 @@
 "front/gk_dive_high_55_L": {
 "pose": "gk_dive_high_55_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 42.9,
--127.3
+-115.2
 ],
 "z": 2.19,
 "t": 0.375
@@ -673,10 +673,10 @@
 "front/gk_dive_high_55_R": {
 "pose": "gk_dive_high_55_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -24.4,
--120.3
+-108.2
 ],
 "z": 2.15,
 "t": 0.375
@@ -684,10 +684,10 @@
 "front/gk_dive_high_56_L": {
 "pose": "gk_dive_high_56_f09",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 21.9,
--104.6
+-94.6
 ],
 "z": 2.19,
 "t": 0.375
@@ -695,10 +695,10 @@
 "front/gk_dive_high_56_R": {
 "pose": "gk_dive_high_56_f09",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -4.7,
--103.7
+-93.8
 ],
 "z": 2.15,
 "t": 0.375
@@ -706,10 +706,10 @@
 "front/gk_dive_high_57_L": {
 "pose": "gk_dive_high_57_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 32.7,
--129.9
+-117.1
 ],
 "z": 2.19,
 "t": 0.375
@@ -717,10 +717,10 @@
 "front/gk_dive_high_57_R": {
 "pose": "gk_dive_high_57_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -15.0,
--118.7
+-105.9
 ],
 "z": 2.15,
 "t": 0.375
@@ -728,10 +728,10 @@
 "front/gk_dive_high_58_L": {
 "pose": "gk_dive_high_58_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 37.3,
--122.1
+-110.1
 ],
 "z": 2.19,
 "t": 0.375
@@ -739,10 +739,10 @@
 "front/gk_dive_high_58_R": {
 "pose": "gk_dive_high_58_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -20.0,
--121.7
+-109.7
 ],
 "z": 2.15,
 "t": 0.375
@@ -750,10 +750,10 @@
 "front/gk_dive_high_59_L": {
 "pose": "gk_dive_high_59_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 24.8,
--123.8
+-110.1
 ],
 "z": 2.19,
 "t": 0.375
@@ -761,10 +761,10 @@
 "front/gk_dive_high_59_R": {
 "pose": "gk_dive_high_59_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -7.7,
--123.3
+-109.6
 ],
 "z": 2.15,
 "t": 0.375
@@ -772,10 +772,10 @@
 "front/gk_dive_high_60_L": {
 "pose": "gk_dive_high_60_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 44.8,
--127.3
+-117.6
 ],
 "z": 2.19,
 "t": 0.375
@@ -783,10 +783,10 @@
 "front/gk_dive_high_60_R": {
 "pose": "gk_dive_high_60_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -23.7,
--108.8
+-99.1
 ],
 "z": 2.15,
 "t": 0.375
@@ -794,10 +794,10 @@
 "front/gk_dive_high_61_L": {
 "pose": "gk_dive_high_61_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 36.6,
--127.3
+-117.6
 ],
 "z": 2.19,
 "t": 0.375
@@ -805,10 +805,10 @@
 "front/gk_dive_high_61_R": {
 "pose": "gk_dive_high_61_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -14.5,
--117.7
+-108.0
 ],
 "z": 2.15,
 "t": 0.375
@@ -816,10 +816,10 @@
 "front/gk_dive_high_62_L": {
 "pose": "gk_dive_high_62_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 42.5,
--130.8
+-116.6
 ],
 "z": 2.19,
 "t": 0.375
@@ -827,10 +827,10 @@
 "front/gk_dive_high_62_R": {
 "pose": "gk_dive_high_62_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -23.9,
--126.7
+-112.5
 ],
 "z": 2.15,
 "t": 0.375
@@ -838,10 +838,10 @@
 "front/gk_dive_high_63_L": {
 "pose": "gk_dive_high_63_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 35.7,
--126.4
+-113.6
 ],
 "z": 2.19,
 "t": 0.375
@@ -849,10 +849,10 @@
 "front/gk_dive_high_63_R": {
 "pose": "gk_dive_high_63_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -18.3,
--121.7
+-108.9
 ],
 "z": 2.15,
 "t": 0.375
@@ -860,10 +860,10 @@
 "front/gk_dive_low_00_L": {
 "pose": "gk_dive_low_00_f06",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 16.8,
--29.4
+-0.4
 ],
 "z": 0.34,
 "t": 0.267
@@ -871,10 +871,10 @@
 "front/gk_dive_low_00_R": {
 "pose": "gk_dive_low_00_f06",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -0.0,
--28.6
+0.4
 ],
 "z": 0.27,
 "t": 0.267
@@ -882,10 +882,10 @@
 "front/gk_dive_low_01_L": {
 "pose": "gk_dive_low_01_f13",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 23.2,
--28.7
+-8.6
 ],
 "z": 0.34,
 "t": 0.267
@@ -893,10 +893,10 @@
 "front/gk_dive_low_01_R": {
 "pose": "gk_dive_low_01_f13",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -9.9,
--35.0
+-14.9
 ],
 "z": 0.27,
 "t": 0.267
@@ -904,10 +904,10 @@
 "front/gk_dive_low_02_L": {
 "pose": "gk_dive_low_02_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 12.7,
--19.6
+-12.9
 ],
 "z": 0.34,
 "t": 0.267
@@ -915,10 +915,10 @@
 "front/gk_dive_low_02_R": {
 "pose": "gk_dive_low_02_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 3.8,
--21.8
+-15.1
 ],
 "z": 0.27,
 "t": 0.267
@@ -926,10 +926,10 @@
 "front/gk_dive_low_03_L": {
 "pose": "gk_dive_low_03_f06",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 8.3,
--20.4
+-5.4
 ],
 "z": 0.34,
 "t": 0.267
@@ -937,10 +937,10 @@
 "front/gk_dive_low_03_R": {
 "pose": "gk_dive_low_03_f06",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 7.0,
--23.5
+-8.5
 ],
 "z": 0.27,
 "t": 0.267
@@ -948,10 +948,10 @@
 "front/gk_dive_low_04_L": {
 "pose": "gk_dive_low_04_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 8.6,
--14.7
+4.6
 ],
 "z": 0.34,
 "t": 0.267
@@ -959,10 +959,10 @@
 "front/gk_dive_low_04_R": {
 "pose": "gk_dive_low_04_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 4.4,
--14.5
+4.8
 ],
 "z": 0.27,
 "t": 0.267
@@ -970,10 +970,10 @@
 "front/gk_dive_low_05_L": {
 "pose": "gk_dive_low_05_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 23.3,
--35.3
+-15.0
 ],
 "z": 0.34,
 "t": 0.267
@@ -981,10 +981,10 @@
 "front/gk_dive_low_05_R": {
 "pose": "gk_dive_low_05_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -6.6,
--34.4
+-14.1
 ],
 "z": 0.27,
 "t": 0.267
@@ -992,10 +992,10 @@
 "front/gk_dive_low_06_L": {
 "pose": "gk_dive_low_06_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 13.6,
--14.7
+4.6
 ],
 "z": 0.34,
 "t": 0.267
@@ -1003,10 +1003,10 @@
 "front/gk_dive_low_06_R": {
 "pose": "gk_dive_low_06_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 1.1,
--14.2
+5.1
 ],
 "z": 0.27,
 "t": 0.267
@@ -1014,10 +1014,10 @@
 "front/gk_dive_low_07_L": {
 "pose": "gk_dive_low_07_f06",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 11.6,
--6.4
+15.6
 ],
 "z": 0.34,
 "t": 0.267
@@ -1025,10 +1025,10 @@
 "front/gk_dive_low_07_R": {
 "pose": "gk_dive_low_07_f06",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 2.7,
--5.7
+16.3
 ],
 "z": 0.27,
 "t": 0.267
@@ -1036,10 +1036,10 @@
 "front/gk_dive_low_16_L": {
 "pose": "gk_dive_low_16_f09",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 24.7,
--27.3
+-12.1
 ],
 "z": 0.39,
 "t": 0.267
@@ -1047,10 +1047,10 @@
 "front/gk_dive_low_16_R": {
 "pose": "gk_dive_low_16_f09",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -7.6,
--27.8
+-12.6
 ],
 "z": 0.32,
 "t": 0.267
@@ -1058,10 +1058,10 @@
 "front/gk_dive_low_17_L": {
 "pose": "gk_dive_low_17_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 22.6,
--34.1
+-17.2
 ],
 "z": 0.39,
 "t": 0.267
@@ -1069,10 +1069,10 @@
 "front/gk_dive_low_17_R": {
 "pose": "gk_dive_low_17_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -5.6,
--34.6
+-17.7
 ],
 "z": 0.32,
 "t": 0.267
@@ -1080,10 +1080,10 @@
 "front/gk_dive_low_18_L": {
 "pose": "gk_dive_low_18_f06",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 15.2,
--23.2
+-1.2
 ],
 "z": 0.39,
 "t": 0.267
@@ -1091,10 +1091,10 @@
 "front/gk_dive_low_18_R": {
 "pose": "gk_dive_low_18_f06",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 1.8,
--23.8
+-1.8
 ],
 "z": 0.32,
 "t": 0.267
@@ -1102,10 +1102,10 @@
 "front/gk_dive_low_19_L": {
 "pose": "gk_dive_low_19_f09",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 12.6,
--23.4
+-5.4
 ],
 "z": 0.39,
 "t": 0.267
@@ -1113,10 +1113,10 @@
 "front/gk_dive_low_19_R": {
 "pose": "gk_dive_low_19_f09",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 4.4,
--23.9
+-5.9
 ],
 "z": 0.32,
 "t": 0.267
@@ -1124,10 +1124,10 @@
 "front/gk_dive_low_20_L": {
 "pose": "gk_dive_low_20_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 16.7,
--28.2
+-9.9
 ],
 "z": 0.39,
 "t": 0.267
@@ -1135,10 +1135,10 @@
 "front/gk_dive_low_20_R": {
 "pose": "gk_dive_low_20_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 0.3,
--28.8
+-10.5
 ],
 "z": 0.32,
 "t": 0.267
@@ -1146,10 +1146,10 @@
 "front/gk_dive_low_21_L": {
 "pose": "gk_dive_low_21_f07",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 11.2,
--23.3
+-9.5
 ],
 "z": 0.39,
 "t": 0.267
@@ -1157,10 +1157,10 @@
 "front/gk_dive_low_21_R": {
 "pose": "gk_dive_low_21_f07",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 5.8,
--23.8
+-10.0
 ],
 "z": 0.32,
 "t": 0.267
@@ -1168,10 +1168,10 @@
 "front/gk_dive_low_22_L": {
 "pose": "gk_dive_low_22_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 20.3,
--28.3
+-7.7
 ],
 "z": 0.39,
 "t": 0.267
@@ -1179,10 +1179,10 @@
 "front/gk_dive_low_22_R": {
 "pose": "gk_dive_low_22_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -5.5,
--29.2
+-8.6
 ],
 "z": 0.32,
 "t": 0.267
@@ -1190,10 +1190,10 @@
 "front/gk_dive_low_23_L": {
 "pose": "gk_dive_low_23_f07",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 12.5,
--21.3
+6.2
 ],
 "z": 0.39,
 "t": 0.267
@@ -1201,10 +1201,10 @@
 "front/gk_dive_low_23_R": {
 "pose": "gk_dive_low_23_f07",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -6.0,
--22.5
+5.0
 ],
 "z": 0.32,
 "t": 0.267
@@ -1212,10 +1212,10 @@
 "back/gk_dive_high_00_L": {
 "pose": "gk_dive_high_00_f09",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 11.9,
--90.1
+-73.3
 ],
 "z": 1.49,
 "t": 0.375
@@ -1223,10 +1223,10 @@
 "back/gk_dive_high_00_R": {
 "pose": "gk_dive_high_00_f09",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -11.5,
--91.6
+-74.8
 ],
 "z": 1.49,
 "t": 0.375
@@ -1234,10 +1234,10 @@
 "back/gk_dive_high_01_L": {
 "pose": "gk_dive_high_01_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 25.8,
--90.4
+-76.0
 ],
 "z": 1.49,
 "t": 0.375
@@ -1245,10 +1245,10 @@
 "back/gk_dive_high_01_R": {
 "pose": "gk_dive_high_01_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -25.4,
--91.8
+-77.4
 ],
 "z": 1.49,
 "t": 0.375
@@ -1256,10 +1256,10 @@
 "back/gk_dive_high_02_L": {
 "pose": "gk_dive_high_02_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 33.4,
--91.4
+-69.4
 ],
 "z": 1.49,
 "t": 0.375
@@ -1267,10 +1267,10 @@
 "back/gk_dive_high_02_R": {
 "pose": "gk_dive_high_02_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -33.0,
--92.9
+-70.9
 ],
 "z": 1.49,
 "t": 0.375
@@ -1278,10 +1278,10 @@
 "back/gk_dive_high_03_L": {
 "pose": "gk_dive_high_03_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 31.2,
--84.5
+-65.7
 ],
 "z": 1.49,
 "t": 0.375
@@ -1289,10 +1289,10 @@
 "back/gk_dive_high_03_R": {
 "pose": "gk_dive_high_03_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -30.8,
--85.9
+-67.1
 ],
 "z": 1.49,
 "t": 0.375
@@ -1300,10 +1300,10 @@
 "back/gk_dive_high_08_L": {
 "pose": "gk_dive_high_08_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 29.4,
--115.0
+-99.8
 ],
 "z": 1.94,
 "t": 0.375
@@ -1311,10 +1311,10 @@
 "back/gk_dive_high_08_R": {
 "pose": "gk_dive_high_08_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -29.0,
--116.6
+-101.4
 ],
 "z": 1.94,
 "t": 0.375
@@ -1322,10 +1322,10 @@
 "back/gk_dive_high_09_L": {
 "pose": "gk_dive_high_09_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 30.1,
--116.1
+-101.0
 ],
 "z": 1.94,
 "t": 0.375
@@ -1333,10 +1333,10 @@
 "back/gk_dive_high_09_R": {
 "pose": "gk_dive_high_09_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -29.7,
--117.7
+-102.6
 ],
 "z": 1.94,
 "t": 0.375
@@ -1344,10 +1344,10 @@
 "back/gk_dive_high_10_L": {
 "pose": "gk_dive_high_10_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 30.0,
--114.3
+-99.9
 ],
 "z": 1.94,
 "t": 0.375
@@ -1355,10 +1355,10 @@
 "back/gk_dive_high_10_R": {
 "pose": "gk_dive_high_10_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -27.2,
--113.6
+-99.2
 ],
 "z": 1.94,
 "t": 0.375
@@ -1366,10 +1366,10 @@
 "back/gk_dive_high_11_L": {
 "pose": "gk_dive_high_11_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 32.4,
--115.2
+-98.5
 ],
 "z": 1.94,
 "t": 0.375
@@ -1377,10 +1377,10 @@
 "back/gk_dive_high_11_R": {
 "pose": "gk_dive_high_11_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -32.0,
--116.8
+-100.1
 ],
 "z": 1.94,
 "t": 0.375
@@ -1388,10 +1388,10 @@
 "back/gk_dive_high_12_L": {
 "pose": "gk_dive_high_12_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 47.3,
--112.4
+-94.2
 ],
 "z": 1.94,
 "t": 0.375
@@ -1399,10 +1399,10 @@
 "back/gk_dive_high_12_R": {
 "pose": "gk_dive_high_12_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -42.9,
--105.7
+-87.5
 ],
 "z": 1.94,
 "t": 0.375
@@ -1410,10 +1410,10 @@
 "back/gk_dive_high_13_L": {
 "pose": "gk_dive_high_13_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 46.5,
--115.0
+-95.3
 ],
 "z": 1.94,
 "t": 0.375
@@ -1421,10 +1421,10 @@
 "back/gk_dive_high_13_R": {
 "pose": "gk_dive_high_13_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -43.9,
--112.6
+-92.9
 ],
 "z": 1.94,
 "t": 0.375
@@ -1432,10 +1432,10 @@
 "back/gk_dive_high_14_L": {
 "pose": "gk_dive_high_14_f10",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 43.6,
--112.4
+-91.9
 ],
 "z": 1.94,
 "t": 0.375
@@ -1443,10 +1443,10 @@
 "back/gk_dive_high_14_R": {
 "pose": "gk_dive_high_14_f10",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -41.9,
--111.6
+-91.1
 ],
 "z": 1.94,
 "t": 0.375
@@ -1454,10 +1454,10 @@
 "back/gk_dive_high_22_L": {
 "pose": "gk_dive_high_22_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 31.2,
--99.0
+-79.6
 ],
 "z": 1.64,
 "t": 0.375
@@ -1465,10 +1465,10 @@
 "back/gk_dive_high_22_R": {
 "pose": "gk_dive_high_22_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -30.8,
--101.0
+-81.6
 ],
 "z": 1.64,
 "t": 0.375
@@ -1476,10 +1476,10 @@
 "back/gk_dive_high_23_L": {
 "pose": "gk_dive_high_23_f12",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 27.9,
--98.2
+-78.8
 ],
 "z": 1.64,
 "t": 0.375
@@ -1487,10 +1487,10 @@
 "back/gk_dive_high_23_R": {
 "pose": "gk_dive_high_23_f12",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -27.5,
--100.2
+-80.8
 ],
 "z": 1.64,
 "t": 0.375
@@ -1498,10 +1498,10 @@
 "back/gk_dive_high_26_L": {
 "pose": "gk_dive_high_26_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 39.6,
--127.8
+-113.5
 ],
 "z": 2.19,
 "t": 0.375
@@ -1509,10 +1509,10 @@
 "back/gk_dive_high_26_R": {
 "pose": "gk_dive_high_26_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -39.1,
--130.0
+-115.7
 ],
 "z": 2.19,
 "t": 0.375
@@ -1520,10 +1520,10 @@
 "back/gk_dive_high_27_L": {
 "pose": "gk_dive_high_27_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 32.3,
--129.8
+-115.5
 ],
 "z": 2.19,
 "t": 0.375
@@ -1531,10 +1531,10 @@
 "back/gk_dive_high_27_R": {
 "pose": "gk_dive_high_27_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -31.9,
--132.0
+-117.7
 ],
 "z": 2.19,
 "t": 0.375
@@ -1542,10 +1542,10 @@
 "back/gk_dive_high_28_L": {
 "pose": "gk_dive_high_28_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 36.6,
--129.8
+-116.2
 ],
 "z": 2.19,
 "t": 0.375
@@ -1553,10 +1553,10 @@
 "back/gk_dive_high_28_R": {
 "pose": "gk_dive_high_28_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -36.2,
--132.0
+-118.4
 ],
 "z": 2.19,
 "t": 0.375
@@ -1564,10 +1564,10 @@
 "back/gk_dive_low_00_L": {
 "pose": "gk_dive_low_00_f05",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 9.3,
--40.5
+-10.5
 ],
 "z": 0.34,
 "t": 0.267
@@ -1575,10 +1575,10 @@
 "back/gk_dive_low_00_R": {
 "pose": "gk_dive_low_00_f05",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -8.9,
--43.1
+-13.1
 ],
 "z": 0.34,
 "t": 0.267
@@ -1586,10 +1586,10 @@
 "back/gk_dive_low_01_L": {
 "pose": "gk_dive_low_01_f11",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 18.9,
--30.6
+-13.9
 ],
 "z": 0.34,
 "t": 0.267
@@ -1597,10 +1597,10 @@
 "back/gk_dive_low_01_R": {
 "pose": "gk_dive_low_01_f11",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -18.5,
--33.2
+-16.5
 ],
 "z": 0.34,
 "t": 0.267
@@ -1608,10 +1608,10 @@
 "back/gk_dive_low_04_L": {
 "pose": "gk_dive_low_04_f09",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 13.3,
--62.0
+-37.3
 ],
 "z": 0.39,
 "t": 0.267
@@ -1619,10 +1619,10 @@
 "back/gk_dive_low_04_R": {
 "pose": "gk_dive_low_04_f09",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -15.0,
--62.1
+-37.4
 ],
 "z": 0.39,
 "t": 0.267
@@ -1630,10 +1630,10 @@
 "back/gk_dive_low_05_L": {
 "pose": "gk_dive_low_05_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 12.0,
--35.4
+-9.4
 ],
 "z": 0.39,
 "t": 0.267
@@ -1641,10 +1641,10 @@
 "back/gk_dive_low_05_R": {
 "pose": "gk_dive_low_05_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -20.6,
--14.7
+11.3
 ],
 "z": 0.39,
 "t": 0.267
@@ -1652,10 +1652,10 @@
 "back/gk_dive_low_06_L": {
 "pose": "gk_dive_low_06_f08",
 "right": 0,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 31.0,
--26.9
+-1.8
 ],
 "z": 0.39,
 "t": 0.267
@@ -1663,10 +1663,10 @@
 "back/gk_dive_low_06_R": {
 "pose": "gk_dive_low_06_f08",
 "right": 1,
-"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves)",
+"src": "v017-int ship-state film logs 2026-12-06 (no switches: gkhold=ac, gkdive2, gkmoves); v0.18 anim-fix: his feet point moved by the landing fix (gkdive2_land.py), ball y less E(t)",
 "ball": [
 -30.6,
--31.1
+-6.0
 ],
 "z": 0.39,
 "t": 0.267
