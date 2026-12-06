@@ -1,0 +1,7 @@
+{
+  "comment": "Rectangle (960x540 pixels, top-left x/y, width/height) on the far stand where the game paints the nation's flag, 3:2. Multiply by 2 for 1920x1080 units. The tint layer's A is 0 inside it.",
+  "x": 728,
+  "y": 57,
+  "w": 15,
+  "h": 10
+}

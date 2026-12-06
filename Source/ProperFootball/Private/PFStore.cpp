@@ -56,6 +56,19 @@ void UPFNation::StoreLoad()
 			if (O->TryGetNumberField(TEXT("dt"), V)) Am.Dt = V; Am.X = O->GetNumberField(TEXT("x")); Am.Y = O->GetNumberField(TEXT("y")); if (O->TryGetNumberField(TEXT("parallax"), V)) Am.Par = V;
 			if (Am.Frames.Num()) StoreAmb.Add(Am);
 		}
+		// v0.18 (owner: "I also gave you textures for inside of the shop"): the shop and the street outside in the owner's own
+		// material tiles (room2.png, far2.png: Tools/coupe/store_tiles.py); -pfnoshop2 the v0.15 paint
+		if (PF::Ship(TEXT("shop2")))
+			for (FStoreLayer& L : StoreLayers)
+				for (const TCHAR* Nm : { TEXT("room"), TEXT("far") })
+				{
+					const FString Old = FString(PFStoreArt::StoreDir) + Nm + TEXT(".png"), New = FString(PFStoreArt::StoreDir) + Nm + TEXT("2.png");
+					if (L.Tex == Old && FPaths::FileExists(PF::DataPath(New))) L.Tex = New;
+				}
+		// v0.18 -pfstreet2 (new art, off): tricolour banners on the street's lampposts (far2s.png)
+		if (FParse::Param(FCommandLine::Get(), TEXT("pfstreet2")))
+			for (FStoreLayer& L : StoreLayers)
+				if (L.Tex == FString(PFStoreArt::StoreDir) + TEXT("far2.png") && FPaths::FileExists(PF::DataPath(FString(PFStoreArt::StoreDir) + TEXT("far2s.png")))) L.Tex = FString(PFStoreArt::StoreDir) + TEXT("far2s.png");
 		if (J->TryGetArrayField(TEXT("packs"), A)) for (const TSharedPtr<FJsonValue>& B : *A) StorePack.Add(PFStoreArt::Bx(B->AsArray()));
 		if (J->TryGetArrayField(TEXT("nations"), A)) for (const TSharedPtr<FJsonValue>& B : *A) StoreNat.Add(PFStoreArt::Bx(B->AsArray()));
 		if (J->TryGetArrayField(TEXT("promo"), A) && A->Num() == 4) StorePromo = PFStoreArt::Bx(*A);
@@ -78,8 +91,22 @@ void UPFNation::StoreLoad()
 			if (O->TryGetNumberField(TEXT("dir"), V)) Ln.Dir = int32(V); if (O->TryGetNumberField(TEXT("speed"), V)) Ln.Speed = V; Ln.Slots = O->TryGetNumberField(TEXT("slots"), V) ? int32(V) : 7;
 			StreetLanes.Add(Ln);
 		}
+		// v0.18 -pfstreet2 (off: new art for the owner's board): the new 1998 cars, vans, moped, bus and walkers (and a busier street: "slots")
+		// (street/street2.json) join the street's own; "only": true has them alone
+		if (FParse::Param(FCommandLine::Get(), TEXT("pfstreet2")))
+			if (TSharedPtr<FJsonObject> J2 = PF::LoadJson(FString(PFStoreArt::StoreDir) + TEXT("street/street2.json")))
+			{
+				bool bOnly = false; J2->TryGetBoolField(TEXT("only"), bOnly);
+				TArray<FStreetKind> Cars, Bikes, Walk;
+				if (J2->TryGetArrayField(TEXT("vehicles"), A)) for (const TSharedPtr<FJsonValue>& L : *A) { const TSharedPtr<FJsonObject>& O = L->AsObject(); (O->GetStringField(TEXT("kind")) == TEXT("bike") ? Bikes : Cars).Add(Kind(O)); }
+				if (J2->TryGetArrayField(TEXT("walkers"), A)) for (const TSharedPtr<FJsonValue>& L : *A) Walk.Add(Kind(L->AsObject()));
+				if (bOnly) { if (Cars.Num()) StreetCars.Reset(); if (Bikes.Num()) StreetBikes.Reset(); if (Walk.Num()) StreetWalk.Reset(); }
+				StreetCars.Append(Cars); StreetBikes.Append(Bikes); StreetWalk.Append(Walk);
+				const TSharedPtr<FJsonObject>* Sl; if (J2->TryGetObjectField(TEXT("slots"), Sl)) for (FStreetLane& Ln : StreetLanes) { double M = 0; if ((*Sl)->TryGetNumberField(Ln.Kind == 2 ? TEXT("car") : Ln.Kind == 1 ? TEXT("bike") : TEXT("walk"), M)) Ln.Slots = FMath::Max(1, int32(Ln.Slots * M + 0.5)); }
+				UE_LOG(LogPF, Display, TEXT("PFSTORE street2: %d cars, %d bikes, %d walkers (only %d)"), Cars.Num(), Bikes.Num(), Walk.Num(), bOnly ? 1 : 0);
+			}
 		bStreet = StreetLanes.Num() > 0 && (StreetCars.Num() || StreetWalk.Num());
-		if (bStreet) for (FStoreLayer& L : StoreLayers) if (L.Tex.EndsWith(TEXT("far.png"))) { L.Y = StreetFarY; StreetPar = L.Par; }
+		if (bStreet) for (FStoreLayer& L : StoreLayers) if (L.Tex.EndsWith(TEXT("far.png")) || L.Tex.EndsWith(TEXT("far2.png")) || L.Tex.EndsWith(TEXT("far2s.png"))) { L.Y = StreetFarY; StreetPar = L.Par; }
 	}
 	// a plain shop when the art is not there (or is missing spots)
 	if (StorePack.Num() < 5) { StorePack.Reset(); for (int32 i = 0; i < 5; ++i) StorePack.Add(FBox2D(FVector2D(560 + i * 190, 236), FVector2D(560 + i * 190 + 80, 236 + 112))); }

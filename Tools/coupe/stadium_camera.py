@@ -19,7 +19,12 @@ import json, math, os, sys
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-OUT = os.path.join(ROOT, 'GameData', 'UI', 'Squad3D', 'camera.json')
+# v0.18: PF_SQUAD3D_SUB=v18 builds the closer camera's stadium into GameData/UI/Squad3D/v18/ (the game reads it unless
+# -pfnoteamcam); without it everything is the v0.16 stadium in GameData/UI/Squad3D/ as before
+SUB = os.environ.get('PF_SQUAD3D_SUB', '')
+DIR = os.path.join(ROOT, 'GameData', 'UI', 'Squad3D', SUB) if SUB else os.path.join(ROOT, 'GameData', 'UI', 'Squad3D')
+PREVIEW = os.path.join(ROOT, 'ArtWork', 'coupe', 'squad3d_v018' if SUB == 'v18' else 'squad3d_v015')
+OUT = os.path.join(DIR, 'camera.json')
 
 W, H = 1920, 1080
 # v0.16 (owner: "it's a little too far. The camera needs to zoom in more on the field evenly ... and the player stickers
@@ -32,6 +37,13 @@ FOCAL = 2400.0
 ANCHOR, ANCHOR_PX = (-14.0, 0.0), (1234.0, 650.0)
 STICKER_H = 8.25                       # a sticker's height in metres (PFNation::Slot3D reads it from camera.json)
 VIEW = (560.0, 110.0, 1905.0, 1012.0)  # where every sticker (and its name plate) must fit: right of the player column, between the bars
+CARD_H_PX = 0.0                        # v0.18: every sticker the same height on screen (0: the v0.16 perspective size)
+if SUB == 'v18':
+    # v0.18 (owner: "The camera can be positioned maybe 15% closer to make the cards a little bit bigger. The forwards' cards
+    # are smaller than the goalkeeper's. Make them all the same size and 15 to 20% bigger"): 142 m out instead of 160 and
+    # 21 degrees down instead of 24, so the formation's middle is 1.15x as big on screen while the far stand stays in
+    # view; every sticker 178 px tall (the keeper's was 151, a forward's 108: +18% on the biggest)
+    TH, DIST, ANCHOR_PX, CARD_H_PX = 21.0, 142.0, (1234.0, 630.0), 178.0
 # PFWorld::FormationSlots: x 0 own goal .. 1 their goal, y -1..1 across; world = (-46.5 + 90 x, 27 y)
 FORMS = {
     '4-4-2': [(0.0, 0), (0.18, -0.85), (0.15, -0.3), (0.15, 0.3), (0.18, 0.85), (0.44, -0.85), (0.40, -0.3), (0.40, 0.3), (0.44, 0.85), (0.72, -0.25), (0.72, 0.25)],
@@ -101,6 +113,7 @@ def solve():
         'cx': cx,
         'cy': cy,
         'sticker_h_m': STICKER_H,
+        **({'card_h_px': CARD_H_PX} if CARD_H_PX > 0 else {}),
         'pitch': {'length': 105.0, 'width': 68.0},
         'projection': 'd=P-eye; fwd=normalize(target-eye); rt=(0,1,0); up=cross(fwd,rt); '
                       'px=cx+(d.rt)/(d.fwd)*focal_px; py=cy-(d.up)/(d.fwd)*focal_px; focal_px=540/tan(vfov/2)',
@@ -114,7 +127,7 @@ def sticker_boxes(cam, form):
     for sx, sy in FORMS[form]:
         X, Y = -46.5 + sx * 90.0, sy * 27.0
         q, _ = project(cam, [[X, Y, 0.0], [X, Y, STICKER_H]])
-        wc = (q[0, 1] - q[1, 1]) * 0.75
+        wc = (q[0, 1] - q[1, 1]) * 0.75 if CARD_H_PX <= 0 else CARD_H_PX * 0.75
         out.append((q[0, 0] - wc / 2, q[0, 1] - wc * 4 / 3, q[0, 0] + wc / 2, q[0, 1] + 32))
     return out
 

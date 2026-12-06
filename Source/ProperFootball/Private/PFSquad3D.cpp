@@ -10,7 +10,27 @@
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+
+namespace PFSquad3D
+{
+	// v0.18 (owner: "The camera can be positioned maybe 15% closer ... Make them all the same size and 15 to 20% bigger"): the
+	// closer camera's stadium (Tools/coupe/stadium_camera.py with PF_SQUAD3D_SUB=v18) is GameData/UI/Squad3D/v18/;
+	// -pfnoteamcam keeps the v0.16 one
+	const FString& Dir()
+	{
+		static FString D; static bool bInit = false;
+		if (!bInit)
+		{
+			bInit = true;
+			const bool bV18 = PF::Ship(TEXT("teamcam")) && FPaths::FileExists(PF::DataPath(TEXT("GameData/UI/Squad3D/v18/camera.json")));
+			D = bV18 ? TEXT("GameData/UI/Squad3D/v18/") : TEXT("GameData/UI/Squad3D/");
+			UE_LOG(LogPF, Display, TEXT("PFSQUAD3D stadium folder %s"), *D);
+		}
+		return D;
+	}
+}
 
 namespace PFSquad3D { namespace
 {
@@ -26,7 +46,7 @@ namespace PFSquad3D { namespace
 		static const FCam C = []()
 		{
 			FCam c; FVector T(-2, 0, 0); float Fov = 50.f, Cx = 0.638f * W, Cy = 0.465f * H; c.E = FVector(-136, 0, 76);
-			if (TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/UI/Squad3D/camera.json")))
+			if (TSharedPtr<FJsonObject> J = PF::LoadJson(Dir() + TEXT("camera.json")))
 			{
 				auto V3 = [&J](const TCHAR* K, FVector& O) { const TArray<TSharedPtr<FJsonValue>>* A; if (J->TryGetArrayField(K, A) && A->Num() == 3) O = FVector((*A)[0]->AsNumber(), -(*A)[1]->AsNumber(), (*A)[2]->AsNumber()); };
 				V3(TEXT("eye"), c.E); V3(TEXT("target"), T);
@@ -265,8 +285,8 @@ namespace PFSquad3D
 	static bool Painted(const FPFClub& N, TArray<uint8>& Out, int32& OW, int32& OH)
 	{
 		TArray<uint8> Base, Tint; int32 Bw = 0, Bh = 0, Tw = 0, Th = 0;
-		if (!PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_base.png"), Base, Bw, Bh)) return false;
-		if (!PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_tint.png"), Tint, Tw, Th) || Tw != Bw || Th != Bh) Tint.Reset();
+		if (!PF::LoadPngRaw(Dir() + TEXT("stadium_base.png"), Base, Bw, Bh)) return false;
+		if (!PF::LoadPngRaw(Dir() + TEXT("stadium_tint.png"), Tint, Tw, Th) || Tw != Bw || Th != Bh) Tint.Reset();
 		// the shirt, and the trim unless it is nearly the shirt (then the shorts): Tools/coupe/stadium_paint.py composite()
 		const FColor P = KitC(N.Kits.Home.Shirt), Tr = KitC(N.Kits.Home.Trim);
 		const FColor Q = FMath::Abs(Tr.R - P.R) + FMath::Abs(Tr.G - P.G) + FMath::Abs(Tr.B - P.B) < 90 ? KitC(N.Kits.Home.Shorts) : Tr;
@@ -280,7 +300,7 @@ namespace PFSquad3D
 			O[2] = uint8(FMath::Clamp(O[2] + (Cr - O[2]) * A, 0.f, 255.f)); O[1] = uint8(FMath::Clamp(O[1] + (Cg - O[1]) * A, 0.f, 255.f)); O[0] = uint8(FMath::Clamp(O[0] + (Cb - O[0]) * A, 0.f, 255.f)); O[3] = 255;
 		}
 		// the nation's flag on the main stand
-		if (TSharedPtr<FJsonObject> Fr = PF::LoadJson(TEXT("GameData/UI/Squad3D/stadium_flag_rect.json")))
+		if (TSharedPtr<FJsonObject> Fr = PF::LoadJson(Dir() + TEXT("stadium_flag_rect.json")))
 		{
 			TArray<uint8> Fg; int32 Fw = 0, Fh = 0;
 			const int32 X0 = Fr->GetIntegerField(TEXT("x")), Y0 = Fr->GetIntegerField(TEXT("y")), Rw = Fr->GetIntegerField(TEXT("w")), Rh = Fr->GetIntegerField(TEXT("h"));
@@ -328,12 +348,20 @@ namespace PFSquad3D
 		return true;
 	}
 
-	FVector SlotWorld(const FVector2D& S) { return FVector(-46.5f + S.X * 90.f, -S.Y * 27.f, 0.f); }
+	// v0.18: with the closer camera and every sticker the same size, the lines further up the pitch stand a little further
+	// apart (+40 s^2 metres), so a forward's name never sits on a midfielder's sticker
+	FVector SlotWorld(const FVector2D& S) { return FVector(-46.5f + S.X * 90.f + (CardPx() > 0.f ? 40.f * S.X * S.X : 0.f), -S.Y * 27.f, 0.f); }
 
 	float StickerHeight()
 	{
-		static const float Hm = []() { double D = 7.5; if (TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/UI/Squad3D/camera.json"))) J->TryGetNumberField(TEXT("sticker_h_m"), D); return FMath::Clamp(float(D), 3.f, 15.f); }();
+		static const float Hm = []() { double D = 7.5; if (TSharedPtr<FJsonObject> J = PF::LoadJson(Dir() + TEXT("camera.json"))) J->TryGetNumberField(TEXT("sticker_h_m"), D); return FMath::Clamp(float(D), 3.f, 15.f); }();
 		return Hm;
+	}
+
+	float CardPx()
+	{
+		static const float Px = []() { double D = 0.0; if (TSharedPtr<FJsonObject> J = PF::LoadJson(Dir() + TEXT("camera.json"))) J->TryGetNumberField(TEXT("card_h_px"), D); return FMath::Clamp(float(D), 0.f, 400.f); }();
+		return Px;
 	}
 
 	FString KeyOf(const FPFClub& N)
@@ -361,11 +389,28 @@ namespace PFSquad3D
 			FColor P = FColor::White, S = FColor::Black;
 			TWeakObjectPtr<UTexture2D> Tex;
 			float NextT = 0.f, CheerUntil = -1.f, CheerLen = 1.f, LastT = 0.f;
+			// v0.18 the eruption (Erupt): when it began on the game's clock (Now), how long, how strong, when it was skipped
+			float Now = 0.f, ErT0 = -100.f, ErLen = 2.f, ErK0 = 1.f, ErSkip = -1.f; int32 ErGain = 0; uint32 ErSeed = 1;
 			TArray<FFlash> Flashes;
 			uint32 Seed = 12345;
 			uint32 Rand() { Seed ^= Seed << 13; Seed ^= Seed >> 17; Seed ^= Seed << 5; return Seed; }
 		};
 		FLiveState& L() { static FLiveState S; return S; }
+
+		// v0.18 the eruption's clock: seconds since it went off (-1 none, or over, or 0.2 s after a skip), and its strength 0..1
+		// (full at once - the boom - then down over its last 40%; a skip fades it in 0.2 s)
+		float ErAge(const FLiveState& S)
+		{
+			const float A = S.Now - S.ErT0;
+			return A >= 0.f && A < S.ErLen && (S.ErSkip < 0.f || S.Now - S.ErSkip < 0.2f) ? A : -1.f;
+		}
+		float ErK(const FLiveState& S)
+		{
+			const float A = ErAge(S); if (A < 0.f) return 0.f;
+			float K = S.ErK0 * FMath::Clamp((S.ErLen - A) / (0.4f * S.ErLen), 0.f, 1.f);
+			if (S.ErSkip >= 0.f) K *= FMath::Clamp(1.f - (S.Now - S.ErSkip) / 0.2f, 0.f, 1.f);
+			return K;
+		}
 
 		constexpr float LiveDt = 1.f / 12.f;   // the crowd moves 12 times a second (pixel-art timing)
 		const TCHAR* LiveTex = TEXT("squad3d/live");
@@ -383,12 +428,12 @@ namespace PFSquad3D
 		{
 			FLiveState& S = L(); if (S.bLoaded) return; S.bLoaded = true;
 			TArray<uint8> Raw; int32 Wd = 0, Ht = 0;
-			if (PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_light.png"), Raw, Wd, Ht))
+			if (PF::LoadPngRaw(Dir() + TEXT("stadium_light.png"), Raw, Wd, Ht))
 			{
 				S.Iw = Wd; S.Ih = Ht; S.bLight = true; S.Light.SetNumUninitialized(Wd * Ht * 3);
 				for (int32 i = 0; i < Wd * Ht; ++i) { S.Light[i * 3] = Raw[i * 4 + 2]; S.Light[i * 3 + 1] = Raw[i * 4 + 1]; S.Light[i * 3 + 2] = Raw[i * 4]; }
 			}
-			if (PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_beams.png"), Raw, Wd, Ht))
+			if (PF::LoadPngRaw(Dir() + TEXT("stadium_beams.png"), Raw, Wd, Ht))
 			{
 				S.bBeams = true;
 				for (int32 b = 0; b < 3; ++b)
@@ -399,7 +444,7 @@ namespace PFSquad3D
 					if (Fl) Fl->PutTex(BeamTex[b], PF::MakeTexture(Px, Wd, Ht, true, false, false));   // no flow: the CPU test (-pfchemtest)
 				}
 			}
-			if (PF::LoadPngRaw(TEXT("GameData/UI/Squad3D/stadium_crowd.png"), Raw, Wd, Ht) && (!S.bLight || (Wd == S.Iw && Ht == S.Ih)))
+			if (PF::LoadPngRaw(Dir() + TEXT("stadium_crowd.png"), Raw, Wd, Ht) &&(!S.bLight || (Wd == S.Iw && Ht == S.Ih)))
 			{
 				S.Iw = Wd; S.Ih = Ht; S.bCrowd = true; S.Fan.SetNumZeroed(Wd * Ht);
 				// BGRA: R = byte 2 (his random byte), G = byte 1 (part), B = byte 0 (round the bowl), A = byte 3
@@ -459,6 +504,14 @@ namespace PFSquad3D
 				P.Arms = FMath::Frac(T * 3.6f + H1) < 0.55f ? 2 : 1; P.bScarf = true; P.Dy = H1 < 0.3f && FMath::Frac(T * 2.7f + H2) < 0.35f ? 1 : 0;
 			}
 			if (Ck > 0.f && H2 < 0.25f + 0.75f * Ck) { P.Arms = FMath::Frac(T * 4.f + H1) < 0.6f ? 2 : 1; P.Dy = FMath::Frac(T * 2.6f + H1 * 0.45f) < 0.45f ? 1 : 0; P.bScarf = true; }
+			// v0.18 the eruption: the whole bowl is up, jumping higher and quicker, arms up, scarves up
+			const float Ek = ErK(L());
+			if (Ek > 0.f && H2 < 0.4f + 0.6f * Ek)
+			{
+				P.Arms = FMath::Frac(T * 5.f + H1) < 0.75f ? 2 : 1; P.bScarf = true;
+				const float B = FMath::Frac(T * 3.f + H1 * 0.6f);
+				P.Dy = B < 0.5f ? (R.Len >= 3 && B < 0.3f && Ek > 0.5f ? 2 : 1) : 0;
+			}
 			return P;
 		}
 
@@ -560,7 +613,7 @@ namespace PFSquad3D
 			auto Put = [&](int32 X, int32 Y, FColor C) { if (X >= 0 && Y >= 0 && X < Wd && Y < Ht) { uint8* O = &B[(Y * Wd + X) * 4]; O[0] = C.B; O[1] = C.G; O[2] = C.R; } };
 			auto Get = [&](int32 X, int32 Y) { const uint8* Q = &St[(FMath::Clamp(Y, 0, Ht - 1) * Wd + FMath::Clamp(X, 0, Wd - 1)) * 4]; return FColor(Q[2], Q[1], Q[0]); };
 			static const FColor Skin[5] = { FColor(232, 196, 168), FColor(204, 160, 128), FColor(156, 112, 88), FColor(112, 80, 62), FColor(222, 186, 160) };
-			const float Ck = CheerK(T);
+			const float Ck = CheerK(T), Ek = ErK(S);
 			for (const FRun& R : S.Runs)
 			{
 				const FPose P = PoseOf(R, T, Ck);
@@ -584,7 +637,9 @@ namespace PFSquad3D
 					const int32 Y = Top - (P.Arms == 2 ? 2 : 1);
 					for (int32 d = -2; d <= 2; ++d) Put(X + d, Y, Lit(X + d, FMath::Max(0, Y), ((d + 2 + R.Hash) & 1) ? S.P : S.S));
 				}
-				if (R.Bits & 8)
+				// v0.18 in the eruption four times as many flags go up (another set of fans, from their heads' columns)
+				const bool bErFlag = Ek > 0.15f && (R.Bits & 1) && R.Y0 > 6 && (((uint32(R.Hash) * 2654435761u) ^ (uint32(R.X / 3) * 40503u) ^ (uint32(R.Y0 / 2) * 9176u)) % 26u) == 7u;
+				if ((R.Bits & 8) || bErFlag)
 				{
 					// a flag on a pole, flying: three frames of a ripple, his own pace and side
 					const bool bBig = (R.Hash & 3) == 0; const int32 Fw = bBig ? 6 : 4, Fh = bBig ? 4 : 3, Pole = bBig ? 6 : 5, Side = (R.Hash & 4) ? 1 : -1;
@@ -606,7 +661,7 @@ namespace PFSquad3D
 			S.Flashes.RemoveAll([T](const FFlash& F) { return T - F.T0 > 0.16f; });
 			if (S.Runs.Num())
 			{
-				const int32 Nf = 1 + int32(Ck * 7.f) + (FMath::Fmod(T, 20.f) > 11.f && FMath::Fmod(T, 20.f) < 13.5f ? 4 : 0) + (S.Rand() % 3 == 0 ? 1 : 0);
+				const int32 Nf = 1 + int32(Ck * 7.f) + int32(Ek * 40.f) + (FMath::Fmod(T, 20.f) > 11.f && FMath::Fmod(T, 20.f) < 13.5f ? 4 : 0) + (S.Rand() % 3 == 0 ? 1 : 0);
 				for (int32 k = 0; k < Nf; ++k) { const FRun& R = S.Runs[S.Rand() % S.Runs.Num()]; if (R.Y0 * 2 > 104) S.Flashes.Add({ R.X, R.Y0, T }); }
 			}
 			for (const FFlash& F : S.Flashes) if (T - F.T0 < LiveDt * 0.9f) { Put(F.X, F.Y, FColor(255, 255, 248)); for (int32 d = 0; d < 4; ++d) Put(F.X + (d == 0) - (d == 1), F.Y + (d == 2) - (d == 3), FColor(196, 198, 200)); }
@@ -617,7 +672,14 @@ namespace PFSquad3D
 			const FVector2D A = Fl->DP(X, Y), B = Fl->DP(X + Bw, Y + Bh);
 			FCanvasTileItem It(A, GWhiteTexture, B - A, Glow(Col)); It.BlendMode = SE_BLEND_Additive; C->DrawItem(It);
 		}
-		float BankK(int32 b, float T) { return FMath::Clamp(0.62f + 0.22f * FMath::Sin(T * 0.37f + b * 2.3f) + 0.1f * FMath::Sin(T * 1.13f + b * 0.9f) + 0.35f * CheerK(T), 0.f, 1.4f); }
+		// v0.18 the eruption's floodlights: the three banks bang on one after another (a hot flash each, 0.09 s apart), then
+		// throb with the roar
+		float Flare(int32 b)
+		{
+			const FLiveState& S = L(); const float A = ErAge(S), Ab = A - b * 0.09f; if (A < 0.f || Ab < 0.f) return 0.f;
+			return ErK(S) * (1.7f * FMath::Exp(-Ab * 5.5f) + 0.3f * (0.5f + 0.5f * FMath::Sin(A * 10.f + b * 2.1f)));
+		}
+		float BankK(int32 b, float T) { return FMath::Clamp(0.62f + 0.22f * FMath::Sin(T * 0.37f + b * 2.3f) + 0.1f * FMath::Sin(T * 1.13f + b * 0.9f) + 0.35f * CheerK(T), 0.f, 1.4f) + Flare(b); }
 		const FLinearColor BankCol[3] = { FLinearColor(0.80f, 0.90f, 1.00f), FLinearColor(1.00f, 0.88f, 0.70f), FLinearColor(1.00f, 0.92f, 0.78f) };
 	}
 
@@ -627,7 +689,7 @@ namespace PFSquad3D
 		LoadLayers(Fl);
 		const FString Key = KeyOf(N);
 		if (Key != S.Key || !S.Tex.IsValid()) { S.Key = Key; BuildStatic(Fl, N); S.NextT = 0.f; }
-		const float T = Fl->Time;
+		const float T = Fl->Time; S.Now = T;
 		if (S.Runs.Num() && (T >= S.NextT || T < S.LastT))
 		{
 			S.NextT = T + LiveDt; S.LastT = T;
@@ -644,6 +706,121 @@ namespace PFSquad3D
 	}
 
 	void Cheer(float Seconds) { FLiveState& S = L(); const float T = S.LastT; S.CheerLen = Seconds; S.CheerUntil = FMath::Max(S.CheerUntil, T + Seconds); }
+
+	// ------------------------------------------------------------------------------------------------ v0.18 the eruption
+	void Erupt(int32 Gain)
+	{
+		FLiveState& S = L(); if (Gain <= 0) return;
+		const int32 G = FMath::Clamp(Gain, 1, 8);
+		S.ErT0 = S.Now; S.ErGain = Gain; S.ErSkip = -1.f; S.ErSeed = S.Rand() | 1u;
+		S.ErLen = 1.6f + 0.2f * G;                               // 1.8 s for a point .. 3.0 s for six or more
+		S.ErK0 = FMath::Clamp(0.45f + 0.11f * G, 0.45f, 1.f);    // and that much stronger
+		S.CheerLen = S.ErLen; S.CheerUntil = S.LastT + S.ErLen;
+		S.NextT = 0.f;                                           // the crowd's next frame now
+	}
+	void EruptSkip()
+	{
+		FLiveState& S = L(); if (ErAge(S) < 0.f || S.ErSkip >= 0.f) return;
+		S.ErSkip = S.Now; S.CheerUntil = FMath::Min(S.CheerUntil, S.LastT + 0.25f);
+	}
+	float EruptK() { return ErK(L()); }
+	float EruptAge() { return ErAge(L()); }
+	int32 EruptGain() { return L().ErGain; }
+
+	void DrawErupt(UCanvas* C, UPFFlow* Fl, int32 Pass)
+	{
+		FLiveState& S = L(); if (!C || !Fl) return;
+		const float A = ErAge(S), K = ErK(S); if (A < 0.f || K <= 0.f) return;
+		const int32 G = FMath::Clamp(S.ErGain, 1, 8);
+		auto Hs = [](uint32 a) { a ^= a >> 16; a *= 0x7feb352dU; a ^= a >> 15; a *= 0x846ca68bU; a ^= a >> 16; return a; };
+		auto U01 = [&Hs](uint32 a) { return (Hs(a) & 0xFFFFFF) / float(0x1000000); };
+		auto Lin = [](const FColor& Cc, float Al) { FLinearColor L = FLinearColor::FromSRGBColor(Cc); L.A = Al; return L; };
+		if (Pass == 0)
+		{
+			// flares in the stands (French terraces, 1998): a red-hot core, a glow in stadium pixels, pink smoke going up
+			const int32 Nfl = S.Runs.Num() ? 3 + 2 * FMath::Min(G, 5) : 0;
+			for (int32 i = 0; i < Nfl; ++i)
+			{
+				const uint32 Hi = S.ErSeed * 7919u + uint32(i) * 104729u;
+				const FRun* Rp = nullptr;
+				for (int32 Tr = 0; Tr < 12 && !Rp; ++Tr) { const FRun& R = S.Runs[Hs(Hi + Tr * 31u) % uint32(S.Runs.Num())]; if (R.Y0 * 2 > 120 && R.Y0 * 2 < 560 && R.X * 2 > 610 && R.X * 2 < 1880) Rp = &R; }   // in the stands we see (not behind the panels)
+				if (!Rp) continue;
+				const float T0 = 0.04f + 0.45f * U01(Hi + 1u), Ag = A - T0; if (Ag < 0.f) continue;
+				const float Al = K * FMath::Clamp(Ag / 0.12f, 0.f, 1.f), Fk = 0.72f + 0.28f * FMath::Sin(S.Now * 29.f + i * 7.f) * FMath::Sin(S.Now * 13.f + i);
+				const float X0 = Rp->X * 2.f, Y0 = Rp->Y0 * 2.f - 6.f;
+				// smoke first, so the fire shows through it
+				for (int32 j = 0; j < 6; ++j)
+				{
+					const float Pj = FMath::Frac(Ag * 0.55f + j / 6.f), Sz = FMath::RoundToFloat((6.f + Pj * 18.f) * 0.5f) * 2.f;
+					const float Sx = FMath::RoundToFloat((X0 + FMath::Sin(Pj * 3.f + j) * 7.f + Pj * 24.f - Sz * 0.5f) * 0.5f) * 2.f, Sy = FMath::RoundToFloat((Y0 - 4.f - Pj * 80.f - Sz * 0.5f) * 0.5f) * 2.f;
+					Fl->DBox(C, Sx, Sy, Sz, Sz, Lin(FColor(200, 138, 150), 0.38f * (1.f - Pj) * Al * FMath::Clamp(Ag / 0.4f, 0.f, 1.f)));
+				}
+				const float Rr = 22.f + 2.f * G;
+				for (float Dy = -Rr; Dy <= Rr; Dy += 2.f)
+					for (float Dx = -Rr; Dx <= Rr; Dx += 2.f)
+					{
+						const float D = FMath::Sqrt(Dx * Dx + Dy * Dy) / Rr; if (D > 1.f) continue;
+						const float In = FMath::Min(1.f, 1.6f * (1.f - D) * (1.f - D) * Al * Fk);
+						if (In > 0.02f) AddBox(C, Fl, X0 + Dx, Y0 + Dy, 2, 2, FLinearColor(In * 1.f, In * 0.42f, In * 0.26f, 1.f));
+					}
+				Fl->DBox(C, X0 - 4, Y0 - 4, 8, 6, Lin(FColor(255, 120, 70), Al));
+				AddBox(C, Fl, X0 - 2, Y0 - 4, 4, 4, FLinearColor(Al * Fk, Al * Fk * 0.9f, Al * Fk * 0.8f, 1.f));
+			}
+			// the boom: the floodlights bang on, the whole picture flashes white
+			const float Bm = 0.5f * S.ErK0 * FMath::Exp(-A * 9.f) * (S.ErSkip >= 0.f ? K / S.ErK0 : 1.f);
+			if (Bm > 0.01f) AddBox(C, Fl, -40, -40, 2000, 1160, FLinearColor(Bm, Bm, Bm * 0.92f, 1.f));
+			return;
+		}
+		// ticker tape (1998: paper rain from the stands) and paper streamers, in the kit's colours and white; stadium pixels
+		const float Fade = FMath::Clamp(K / FMath::Max(0.01f, S.ErK0) * 1.4f, 0.f, 1.f);
+		const int32 Np = 420 + 170 * G;
+		static const FColor Paper[4] = { FColor(250, 248, 240), FColor(236, 230, 210), FColor(255, 255, 255), FColor(255, 216, 106) };
+		for (int32 i = 0; i < Np; ++i)
+		{
+			const uint32 Hi = S.ErSeed * 2654435761u + uint32(i) * 40503u;
+			float X, Y;
+			if ((i & 3) == 0)
+			{
+				// thrown up out of the stands in handfuls, then fluttering down
+				const float Ts = 0.02f + 0.3f * U01(Hi), T = A - Ts; if (T < 0.f) continue;
+				const float X0 = 560.f + 1340.f * U01(Hi + 1u), Y0 = 130.f + 200.f * U01(Hi + 2u), Vu = 260.f + 260.f * U01(Hi + 3u);
+				const float Tu = Vu / 900.f, Up = T < Tu ? Vu * T - 450.f * T * T : Vu * Tu - 450.f * Tu * Tu - 130.f * (T - Tu);
+				X = X0 + (U01(Hi + 11u) - 0.5f) * 160.f * FMath::Min(T, 0.6f) + FMath::Sin(T * 3.f + 6.28f * U01(Hi + 5u)) * 10.f; Y = Y0 - Up;
+			}
+			else
+			{
+				// raining down over the whole stadium
+				const float Ts = 0.45f * U01(Hi), T = A - Ts; if (T < 0.f) continue;
+				const float V = 150.f + 180.f * U01(Hi + 3u);
+				X = 540.f + 1380.f * U01(Hi + 1u) + FMath::Sin(T * (2.f + 3.f * U01(Hi + 4u)) + 6.28f * U01(Hi + 5u)) * (8.f + 18.f * U01(Hi + 6u)) + 30.f * T;
+				Y = 90.f - 260.f * U01(Hi + 2u) + V * T;
+			}
+			if (Y > 1100.f || Y < -8.f) continue;
+			// a piece of paper turning over as it falls: flat, edge on, its back
+			const float Ph = FMath::Frac(A * (1.5f + 2.5f * U01(Hi + 7u)) + U01(Hi + 8u));
+			const float Wd = Ph < 0.3f ? 8.f : Ph < 0.5f ? 2.f : Ph < 0.8f ? 6.f : 8.f, Ht = Ph < 0.3f ? 4.f : Ph < 0.5f ? 8.f : Ph < 0.8f ? 6.f : 2.f;
+			const float Cpk = U01(Hi + 9u);
+			FColor Cc = Cpk < 0.45f ? Paper[Hs(Hi + 10u) % 3u] : Cpk < 0.75f ? S.P : Cpk < 0.9f ? S.S : Paper[3];
+			if (Ph >= 0.5f && Ph < 0.8f) Cc = FColor(uint8(Cc.R * 0.78f), uint8(Cc.G * 0.78f), uint8(Cc.B * 0.78f));   // its back, turning
+			const float Px = FMath::RoundToFloat(X * 0.5f) * 2.f, Py = FMath::RoundToFloat(Y * 0.5f) * 2.f;
+			Fl->DBox(C, Px + 2.f, Py + 2.f, Wd, Ht, FLinearColor(0.f, 0.f, 0.02f, 0.4f * Fade));   // its shadow: it reads on the crowd
+			Fl->DBox(C, Px, Py, Wd, Ht, Lin(Cc, Fade));
+		}
+		const int32 Ns = G >= 2 ? 2 + G : 0;
+		for (int32 i = 0; i < Ns; ++i)
+		{
+			const uint32 Hi = S.ErSeed * 97u + uint32(i) * 7919u + 5u;
+			const float Ts = 0.1f + 0.4f * U01(Hi), T = A - Ts; if (T < 0.f) continue;
+			const float Hy = -60.f - 120.f * U01(Hi + 1u) + (150.f + 90.f * U01(Hi + 2u)) * T, Hx = 600.f + 1300.f * U01(Hi + 3u) + 26.f * T, Len = 80.f + 90.f * U01(Hi + 4u);
+			const FColor Cc = (i % 3) == 0 ? S.P : (i % 3) == 1 ? S.S : Paper[0];
+			for (float s = 0.f; s < Len; s += 2.f)
+			{
+				const float Yy = Hy - s, Xx = Hx + FMath::Sin(s * 0.06f + T * 5.f + i) * 14.f;
+				if (Yy < -4.f || Yy > 1084.f) continue;
+				Fl->DBox(C, FMath::RoundToFloat(Xx * 0.5f) * 2.f, FMath::RoundToFloat(Yy * 0.5f) * 2.f, 2, 2, Lin(Cc, Fade));
+			}
+		}
+	}
 
 	int32 LiveTest(const FPFClub& N, const FString& Dir)
 	{

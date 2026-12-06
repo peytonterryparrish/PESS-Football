@@ -20,7 +20,8 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = os.path.abspath(argv[0] if argv else '.')
 os.makedirs(OUT, exist_ok=True)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-CAM = json.load(open(os.path.join(ROOT, 'GameData', 'UI', 'Squad3D', 'camera.json')))
+SUB = os.environ.get('PF_SQUAD3D_SUB', '')   # v0.18: v18 = the closer camera (stadium_camera.py)
+CAM = json.load(open(os.path.join(ROOT, 'GameData', 'UI', 'Squad3D', *([SUB] if SUB else []), 'camera.json')))
 
 # kinds (shared with stadium_paint.py)
 K_GRASS, K_LOWER, K_UPPER, K_FRONT, K_BOXES, K_FLAT, K_BACK, K_ROOF, K_FASCIA, K_UNDER, K_BOARD, K_BOARDB, K_MAST, K_LAMP, K_SCREEN, K_SFRAME, K_TUNNEL, K_GROUND = range(1, 19)

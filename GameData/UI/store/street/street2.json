@@ -1,0 +1,142 @@
+{
+ "comment": "v0.18 new street life drawn by PixelLab (Tools/wc98/ui/street_pixellab.py); the game reads it only with -pfstreet2.",
+ "only": true,
+ "slots": {
+  "car": 1.35,
+  "walk": 1.4,
+  "bike": 1.3
+ },
+ "vehicles": [
+  {
+   "tex": "street/v18_hatch_red.png",
+   "n": 4,
+   "w": 90,
+   "h": 37,
+   "kind": "car",
+   "wheel": 0.1,
+   "weight": 1
+  },
+  {
+   "tex": "street/v18_hatch_white.png",
+   "n": 4,
+   "w": 90,
+   "h": 40,
+   "kind": "car",
+   "wheel": 0.1,
+   "weight": 1
+  },
+  {
+   "tex": "street/v18_hatch_green.png",
+   "n": 4,
+   "w": 91,
+   "h": 38,
+   "kind": "car",
+   "wheel": 0.1,
+   "weight": 1
+  },
+  {
+   "tex": "street/v18_saloon_blue.png",
+   "n": 4,
+   "w": 94,
+   "h": 31,
+   "kind": "car",
+   "wheel": 0.1,
+   "weight": 1
+  },
+  {
+   "tex": "street/v18_saloon_wine.png",
+   "n": 4,
+   "w": 94,
+   "h": 30,
+   "kind": "car",
+   "wheel": 0.1,
+   "weight": 1
+  },
+  {
+   "tex": "street/v18_van_white.png",
+   "n": 4,
+   "w": 95,
+   "h": 47,
+   "kind": "car",
+   "wheel": 0.1,
+   "weight": 1
+  },
+  {
+   "tex": "street/v18_van_yellow.png",
+   "n": 4,
+   "w": 94,
+   "h": 43,
+   "kind": "car",
+   "wheel": 0.1,
+   "weight": 1
+  },
+  {
+   "tex": "street/v18_moped.png",
+   "n": 4,
+   "w": 38,
+   "h": 40,
+   "kind": "bike",
+   "wheel": 0.14,
+   "weight": 1
+  },
+  {
+   "tex": "street/v18_bus.png",
+   "n": 4,
+   "w": 190,
+   "h": 48,
+   "kind": "car",
+   "wheel": 0.1,
+   "weight": 0.5
+  }
+ ],
+ "walkers": [
+  {
+   "tex": "street/v18_man_coat.png",
+   "n": 8,
+   "w": 17,
+   "h": 40,
+   "speed": 18,
+   "stride": 4.0
+  },
+  {
+   "tex": "street/v18_woman_bag.png",
+   "n": 8,
+   "w": 19,
+   "h": 40,
+   "speed": 18,
+   "stride": 4.0
+  },
+  {
+   "tex": "street/v18_boy_shirt.png",
+   "n": 8,
+   "w": 17,
+   "h": 30,
+   "speed": 23,
+   "stride": 4.0
+  },
+  {
+   "tex": "street/v18_old_lady.png",
+   "n": 8,
+   "w": 34,
+   "h": 41,
+   "speed": 17,
+   "stride": 4.0
+  },
+  {
+   "tex": "street/v18_suit_case.png",
+   "n": 8,
+   "w": 21,
+   "h": 40,
+   "speed": 18,
+   "stride": 4.0
+  },
+  {
+   "tex": "street/v18_girl_flag.png",
+   "n": 8,
+   "w": 29,
+   "h": 39,
+   "speed": 21,
+   "stride": 4.0
+  }
+ ]
+}
