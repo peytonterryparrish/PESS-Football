@@ -410,7 +410,7 @@ void UPFCup::Draw(UCanvas* C)
 		Fl->CFlag(C, N[Ch].Id, 380, 500, 270, 180, true); Fl->CFlag(C, N[Ch].Id, 1270, 500, 270, 180, true);
 		Fl->CRibbon(C, Nm(Ch).ToUpper(), 0, 960, 900, 900, 1.f, 3.f);
 		if (bIntl) Fl->CTxV(C, FString::Printf(TEXT("PRIZE MONEY %lld F"), Earned), 960, 1000, 40, 30, Gold, EPFAlign::Center);
-		Fl->CHints(C, { TEXT("A:MAIN MENU") });
+		Fl->CHints(C, { bIntl ? TEXT("A:MY NATION") : TEXT("A:MAIN MENU") });   // v0.18: the International Cup goes back to My Nation
 		break;
 	}
 	default: break;
@@ -442,4 +442,34 @@ void UPFCup::SelfTest()
 	New(5); Seed = 77; FinishRound(); FinishRound(); const FString File = FPaths::ProjectSavedDir() / TEXT("pf_cup.txt"); FString Old; const bool bHad = FFileHelper::LoadFileToString(Old, *File); bNoSave = false; Save();
 	const int32 Ga = G[1][3].Ga, Y0 = You, R0 = Round; You = -1; for (TArray<FGame>& R : G) R.Reset(); bLoaded = false; Load(); Bad += You != Y0 || Round != R0 || G[1].Num() != 16 || G[1][3].Ga != Ga; bNoSave = true; if (bHad) FFileHelper::SaveStringToFile(Old, *File); else IFileManager::Get().Delete(*File);
 	UE_LOG(LogPF, Display, TEXT("PFCUP 400 cups: %d faults, %.2f goals a game, %d shoot-outs, winners %s"), Bad, Goals / FMath::Max(1, Games), Pens, *L);
+	KickBackTest();
+}
+
+// v0.18 (owner: "When we go into kickoff, and if we want to back out, allow us to back out"): B (or Esc) on the kick-off
+// screen goes back to where the match was started, with nothing played: a friendly, a Coupe match, a My Nation match
+void UPFCup::KickBackTest()
+{
+	UPFFlow* Fl = F(); UPFNation* Na = UPFNation::Get(this); if (!Fl) return;
+	int32 Fails = 0;
+	auto Check = [&Fails](bool bOk, const FString& What) { if (!bOk) Fails++; UE_LOG(LogPF, Display, TEXT("PFCUP kick-off back %s %s"), bOk ? TEXT("ok  ") : TEXT("FAIL"), *What); };
+	auto Back = [Fl](bool bEsc) { FPFPadState P0; Fl->Tick(0.4f, P0); FPFPadState Pb; if (bEsc) Pb.pEsc = true; else Pb.pB = true; Fl->Tick(0.016f, Pb); };
+	// a friendly: the last Play Now screen
+	Fl->Go(EPFScreen::Friendly); Fl->PNStage = 2; Fl->Sel = 0; Fl->StartFriendly();
+	const bool bPre1 = Fl->Screen == EPFScreen::PreMatch; Back(false);
+	Check(bPre1 && Fl->Screen == EPFScreen::Friendly && Fl->PNStage == 2 && !Fl->MatchDone, FString::Printf(TEXT("friendly: kick-off screen %d, B goes back to the ground and kits (screen %d, stage %d)"), bPre1 ? 1 : 0, int32(Fl->Screen), Fl->PNStage));
+	// a Coupe match from the groups (Esc this time), the cup as it was: same day, your match still to play
+	TestAt(0); Fl->Go(EPFScreen::Cup); const int32 R0 = Round; FGame* Y0 = YourGame();
+	if (Y0) PlayYours();
+	const bool bPre2 = Fl->Screen == EPFScreen::PreMatch; Back(true);
+	Check(Y0 && bPre2 && Fl->Screen == EPFScreen::Cup && Screen == EPFCupScreen::Groups && Round == R0 && YourGame() && !YourGame()->Played(), FString::Printf(TEXT("Coupe: kick-off screen %d, Esc goes back to the groups (screen %d, cup screen %d, day %d, your match still to play %d)"), bPre2 ? 1 : 0, int32(Fl->Screen), int32(Screen), Round, YourGame() ? 1 : 0));
+	// a My Nation match from the opponent screen (a stocked album that is never saved)
+	if (Na)
+	{
+		Fl->Go(EPFScreen::Nation); Na->TestFill(); Na->Screen = EPFNScreen::Opponent; Na->Sel = 4;
+		FPFPadState Pa; Pa.pA = true; Na->Tick(0.016f, Pa);
+		const bool bPre3 = Fl->Screen == EPFScreen::PreMatch; Back(false);
+		Check(bPre3 && Fl->Screen == EPFScreen::Nation && Na->Screen == EPFNScreen::Opponent, FString::Printf(TEXT("My Nation: kick-off screen %d, B goes back to the opponents (screen %d, my nation screen %d)"), bPre3 ? 1 : 0, int32(Fl->Screen), int32(Na->Screen)));
+	}
+	Fl->Go(EPFScreen::Title);
+	UE_LOG(LogPF, Display, TEXT("PFCUP kick-off back self test: %d failed"), Fails);
 }

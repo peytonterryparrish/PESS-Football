@@ -841,6 +841,14 @@ void UPFFlow::RunMatchTest(int32 N)
 		S.Away = PFWorld::NationTeam(C[A]);
 		PFWorld::DressTeams(S, C[H].Kits, C[A].Kits);
 		S.bWatchOnly = true; S.HalfSeconds = 150.f; S.StadiumSlug = C[H].Stadium;
+		{
+			// v0.18 -pfsimcards=<home print>,<away print>: every man as his My Nation card of that print (0 the base WHITE .. 7 the
+			// LEGEND; -1 his own rating), to see base v base and legend v legend matches play (UPFNation::CardStats)
+			FString Sc; int32 Ct[2] = { -1, -1 };
+			if (FParse::Value(FCommandLine::Get(), TEXT("pfsimcards="), Sc, false)) { FString L, R; if (!Sc.Split(TEXT(","), &L, &R)) L = R = Sc; Ct[0] = FCString::Atoi(*L); Ct[1] = FCString::Atoi(*R); }
+			for (int32 t = 0; t < 2; ++t) if (Ct[t] >= 0) for (FPFPlayerSetup& P : (t ? S.Away : S.Home).XI) P.Stats = UPFNation::CardStats(P.Stats, P.Role == EPFRole::GK, Ct[t]);
+			if (m == 0 && (Ct[0] >= 0 || Ct[1] >= 0)) UE_LOG(LogPF, Display, TEXT("PFSIM cards: home print %d, away print %d (-1 own ratings)"), Ct[0], Ct[1]);
+		}
 		M.Init(S);
 		int32 Restarts = 0; float BallStill = 0, MaxStill = 0;
 		EPFPhase Prev = M.Phase;
@@ -854,8 +862,8 @@ void UPFFlow::RunMatchTest(int32 N)
 		if (MaxStill > 6.f) Stuck++;
 		TotGoals += M.Score[0] + M.Score[1]; TotShots += M.Shots[0] + M.Shots[1];
 		GoalHist.FindOrAdd(M.Score[0] + M.Score[1])++;
-		UE_LOG(LogPF, Display, TEXT("PFSIM %2d  %s %d-%d %s  shots %d-%d  fouls %d yel %d red %d  restarts %d  maxstill %.1fs  finished %d  (str %d v %d)"), m, *S.Home.Short, M.Score[0], M.Score[1], *S.Away.Short,
-			M.Shots[0], M.Shots[1], M.Fouls[0] + M.Fouls[1], M.Yellows[0] + M.Yellows[1], M.Reds[0] + M.Reds[1], Restarts, MaxStill, M.bFinished ? 1 : 0, C[H].Tier, C[A].Tier);
+		UE_LOG(LogPF, Display, TEXT("PFSIM %2d  %s %d-%d %s  shots %d-%d  fouls %d yel %d red %d  restarts %d  maxstill %.1fs  finished %d  (str %d v %d, ovr %d v %d)"), m, *S.Home.Short, M.Score[0], M.Score[1], *S.Away.Short,
+			M.Shots[0], M.Shots[1], M.Fouls[0] + M.Fouls[1], M.Yellows[0] + M.Yellows[1], M.Reds[0] + M.Reds[1], Restarts, MaxStill, M.bFinished ? 1 : 0, C[H].Tier, C[A].Tier, M.TeamOverall(0), M.TeamOverall(1));
 	}
 	{
 		const int64* Dg = FPFMatch::Diag; const float Nn = float(FMath::Max(1, N));
@@ -1143,6 +1151,20 @@ void UPFFlow::Go(EPFScreen S)
 UTexture2D* UPFFlow::GetTex(const FString& Path)
 {
 	if (TObjectPtr<UTexture2D>* T = TexCache.Find(Path)) return *T;
+	if (Path.EndsWith(TEXT("#g")))
+	{
+		// v0.18: the picture in grey (a sticker not found yet); "<path>#n#g" keeps hard pixels
+		FString Src = Path.LeftChop(2); const bool bNear = Src.EndsWith(TEXT("#n")); if (bNear) Src.LeftChopInline(2);
+		TArray<uint8> Raw; int32 Wd = 0, Ht = 0; UTexture2D* Gt = nullptr;
+		if (PF::LoadPngRaw(Src, Raw, Wd, Ht))
+		{
+			for (int32 i = 0; i + 3 < Raw.Num(); i += 4) { const uint8 L = uint8(FMath::Clamp(Raw[i] * 0.11f + Raw[i + 1] * 0.59f + Raw[i + 2] * 0.30f, 0.f, 255.f)); Raw[i] = Raw[i + 1] = Raw[i + 2] = L; }   // B G R A
+			Gt = PF::MakeTexture(Raw, Wd, Ht, true, !bNear, !bNear);
+		}
+		TexCache.Add(Path, Gt);
+		if (Path.Contains(TEXT("/Portraits/"))) { static TArray<FString> UsedG; UsedG.Add(Path); if (UsedG.Num() > 120) { for (int32 i = 0; i < 40; ++i) TexCache.Remove(UsedG[i]); UsedG.RemoveAt(0, 40); } }
+		return Gt;
+	}
 	if (Path.EndsWith(TEXT("#n"))) { UTexture2D* Nt = PF::LoadTexture(Path.LeftChop(2), true, false, false); TexCache.Add(Path, Nt); return Nt; }   // v0.13: hard pixels, for pixel art drawn larger than it is
 	const bool bPx = Path.Contains(TEXT("/c98/px/")), bBg = Path.Contains(TEXT("/c98/bg/"));   // v0.13: pixel chrome stays hard; the painted scenes are drawn one to one
 	const bool bFr = !bPx && (Path.Contains(TEXT("/coupe/")) || Path.Contains(TEXT("/Nations/")) || Path.Contains(TEXT("/Portraits/")) || Path.Contains(TEXT("/c98/")) || Path.Contains(TEXT("/Images/")));
@@ -1171,6 +1193,8 @@ void UPFFlow::StartMatch(const FPFMatchSetup& S, TFunction<void(const FPFMatch&)
 	BgUse.Reset();
 	MatchActor->StartMatch(S);
 	MatchDone = OnDone; AfterResult = nullptr;
+	// v0.18: B on the kick-off screen goes back here (the friendly's last screen, the cup, My Nation, the career)
+	PreMatchFrom = Screen == EPFScreen::Match || Screen == EPFScreen::Result || Screen == EPFScreen::PreMatch ? EPFScreen::Main : Screen; PreMatchSel = Sel;
 	Go(EPFScreen::PreMatch);
 	PreMatchT = 0;
 }
@@ -1216,7 +1240,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 	static const TCHAR* Names[] = { TEXT("title"), TEXT("nation_store_street"), TEXT("nation_store_street2"), TEXT("nation_store_tap"), TEXT("nation_store_tap_wall"), TEXT("nation_club_type"), TEXT("main"), TEXT("main_play"), TEXT("main_nation"), TEXT("main_album"), TEXT("main_editor"), TEXT("friendly"), TEXT("friendly_away"), TEXT("friendly_rows"), TEXT("friendly_rain"), TEXT("friendly_snow"), TEXT("friendly_night"), TEXT("options"),
 		TEXT("cup_pick"), TEXT("cup_groups"), TEXT("cup_bracket"), TEXT("cup_pens"), TEXT("cup_trophy"), TEXT("nation_hub"), TEXT("nation_opponent"),
 		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"), TEXT("nation_store"), TEXT("nation_store_wall"), TEXT("nation_store_counter"), TEXT("nation_store_promo"), TEXT("nation_open_promo"), TEXT("intcup_start"), TEXT("intcup_groups"),
-		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("pause"), TEXT("result") };
+		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("pause"), TEXT("result"), TEXT("nation_zoom_grey") };   // v0.18: a man's prints not found yet, in grey
 	const int32 N = UE_ARRAY_COUNT(Names);
 	if (MenuShot >= N) { if (QuitAt < 0) QuitAt = Time + 1.5f; return; }
 	const FString Nm = Names[MenuShot];
@@ -1242,7 +1266,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 		{
 			Go(EPFScreen::Nation); Na->Sel = 0;
 			static const TMap<FString, EPFNScreen> Sc = { { TEXT("nation_hub"), EPFNScreen::Hub }, { TEXT("nation_opponent"), EPFNScreen::Opponent }, { TEXT("nation_team"), EPFNScreen::Team }, { TEXT("nation_pick"), EPFNScreen::Team }, { TEXT("nation_packs"), EPFNScreen::Packs }, { TEXT("nation_open"), EPFNScreen::Packs },
-				{ TEXT("nation_open_done"), EPFNScreen::Open }, { TEXT("nation_album"), EPFNScreen::Album }, { TEXT("nation_page"), EPFNScreen::Page }, { TEXT("nation_zoom"), EPFNScreen::Zoom }, { TEXT("nation_zoom_rubis"), EPFNScreen::Zoom }, { TEXT("nation_club"), EPFNScreen::Club }, { TEXT("nation_message"), EPFNScreen::Packs }, { TEXT("nation_store"), EPFNScreen::Store }, { TEXT("nation_store_wall"), EPFNScreen::Store }, { TEXT("nation_store_counter"), EPFNScreen::Store }, { TEXT("nation_store_promo"), EPFNScreen::Store }, { TEXT("nation_open_promo"), EPFNScreen::Open } };
+				{ TEXT("nation_open_done"), EPFNScreen::Open }, { TEXT("nation_album"), EPFNScreen::Album }, { TEXT("nation_page"), EPFNScreen::Page }, { TEXT("nation_zoom"), EPFNScreen::Zoom }, { TEXT("nation_zoom_rubis"), EPFNScreen::Zoom }, { TEXT("nation_zoom_grey"), EPFNScreen::Zoom }, { TEXT("nation_club"), EPFNScreen::Club }, { TEXT("nation_message"), EPFNScreen::Packs }, { TEXT("nation_store"), EPFNScreen::Store }, { TEXT("nation_store_wall"), EPFNScreen::Store }, { TEXT("nation_store_counter"), EPFNScreen::Store }, { TEXT("nation_store_promo"), EPFNScreen::Store }, { TEXT("nation_open_promo"), EPFNScreen::Open } };
 			Na->Screen = Sc.FindRef(Nm);
 			FPFPadState Pd; Pd.pA = true;
 			if (Nm == TEXT("nation_team")) Na->Sel = 9;
@@ -1262,6 +1286,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 			}
 			if (Nm == TEXT("nation_club_type")) { Na->Screen = EPFNScreen::Club; AskText(TEXT("NAME YOUR TEAM"), TEXT("Les Bleus de Marcel"), 20, nullptr); }
 			if (Nm.StartsWith(TEXT("nation_zoom"))) { Na->ZoomPerson = 8 * 22 + 9; Na->ZoomTier = Nm == TEXT("nation_zoom") ? 7 : 6; }
+			if (Nm == TEXT("nation_zoom_grey")) { for (int32 i = 0; i < 22; ++i) { const int32 Pn = 8 * 22 + i; if (Pn != 8 * 22 + 9 && Na->Best(Pn) >= 0 && Na->Best(Pn) < 6) { Na->ZoomPerson = Pn; break; } } Na->ZoomTier = 7; for (int32 t = 7; t >= 0; --t) if (!Na->Own.Contains(Na->ZoomPerson * 8 + t)) { Na->ZoomTier = t; break; } }
 			if (Nm == TEXT("nation_message")) { Pd = FPFPadState(); Pd.pY = true; Na->Tick(0.f, Pd); }
 			if (Nm.StartsWith(TEXT("nation_store")) && !Nm.StartsWith(TEXT("nation_store_street")) && !Nm.StartsWith(TEXT("nation_store_tap"))) { Na->Screen = EPFNScreen::Store; Na->StoreEnter(); Na->StoreX = Nm == TEXT("nation_store") ? 1150.f : Nm == TEXT("nation_store_wall") ? 1800.f : Nm == TEXT("nation_store_promo") ? Na->StorePromo.GetCenter().X : 2420.f; FPFPadState Pz; Na->Tick(0.016f, Pz); if (Nm == TEXT("nation_store_wall")) { Pz.pA = true; Na->Tick(0.016f, Pz); Na->PackNation = 11; } if (Nm == TEXT("nation_store_counter")) { Pz.pA = true; Na->Tick(0.016f, Pz); } }
 		}
@@ -1454,7 +1479,22 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 	}
 	case EPFScreen::PreMatch:
 		PreMatchT += Dt;
-		if (Pad.pB && PreMatchT > 0.3f && Screen == EPFScreen::PreMatch && !MatchDone && ShotsLeft <= 0) { Go(EPFScreen::Friendly); break; }   // v0.9.4: back out of a friendly before kick-off
+		{
+			// v0.18 (owner: "When we go into kickoff, and if we want to back out, allow us to back out. Right now it just says
+			// kickoff"): B (or Esc, which is B in the menus) goes back to the screen the match was started from, whatever the
+			// match (a friendly, the Coupe, the International Cup, My Nation, the career): nothing was played, nothing is saved.
+			// v0.9.4's back-out only worked with no MatchDone, and every match has one now. -pfnokickback: as v0.17.
+			static const bool bKickBack = PF::Ship(TEXT("kickback"));
+			if (bKickBack && Pad.pB && PreMatchT > 0.3f && ShotsLeft <= 0)
+			{
+				const EPFScreen To = PreMatchFrom; const int32 S0 = PreMatchSel;
+				MatchDone = nullptr; if (To == EPFScreen::Career) bManageView = false;
+				Go(To); Sel = S0; PlaySfx(TEXT("ui_move"), 0.6f);
+				UE_LOG(LogPF, Display, TEXT("PF kick-off screen: backed out to screen %d"), int32(To));
+				break;
+			}
+			if (!bKickBack && Pad.pB && PreMatchT > 0.3f && Screen == EPFScreen::PreMatch && !MatchDone && ShotsLeft <= 0) { Go(EPFScreen::Friendly); break; }   // v0.9.4: back out of a friendly before kick-off
+		}
 		if (Pad.pA || Pad.pStart || (MatchActor && MatchActor->Match.Setup.bWatchOnly && PreMatchT > 2.f) || ShotsLeft > 0 || ((FParse::Param(FCommandLine::Get(), TEXT("pfautopad")) || FCString::Strifind(FCommandLine::Get(), TEXT("pfrestart=")) != nullptr) && PreMatchT > 2.f)) { Go(EPFScreen::Match); PlaySfx(TEXT("whistle_short"), 0.7f); CamToastT = 4.f; }   // v0.15: the camera toast at kick-off says how to change it
 		break;
 	case EPFScreen::Career:
