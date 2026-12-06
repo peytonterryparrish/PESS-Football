@@ -449,6 +449,49 @@ void FPFMatch::RoundTests(const FString& Which)
 	}
 	P[Att].Setup.Stats = Keep0; P[Def].Setup.Stats = KeepD; P[GK1].Setup.Stats = KeepK;
 	for (FPFPlayer& Q : P) Q.bSentOff = false;
+
+	// v0.17 (-pffans2; the owner: make sure they're "watching the actual game"): every nation's crowd faces the pitch in
+	// every stand. For each Fans2 nation (at home, the next nation away) a stadium is built, the lights taking turns: the
+	// stands the camera sees from behind (the near paddock, the west end) draw their fans' back views, the far stand and
+	// the east end their fronts; those back views are the sheet's own, texel for texel, with no face left where the front
+	// shows one and nothing under a seated fan's seat; every backrest is behind its fan, and the face of it the camera
+	// sees is drawn, in that face's art (the shell's back from behind).
+	if (Want(TEXT("crowd")))
+	{
+		const TArray<FPFClub>& Na = PFWorld::Nations();
+		FPFProjection Pv = Proj; Pv.Az *= HeightScale;
+		static const TCHAR* Stages[] = { TEXT("Daylight"), TEXT("Sunset"), TEXT("Floodlit") };
+		auto SheetOf = [](const FPFClub& C)
+		{
+			for (const FString& K : { C.Slug, C.Id })
+			{
+				const FString R = FString::Printf(TEXT("GameData/Fans2/%s.png"), *K);
+				if (!K.IsEmpty() && FPaths::FileExists(PF::DataPath(R))) return R;
+			}
+			return FString();
+		};
+		FPFStadium3D::bAuditSheet = true;
+		int32 Built = 0;
+		for (int32 i = 0; i < Na.Num(); ++i)
+		{
+			const FString Home = SheetOf(Na[i]), Away = SheetOf(Na[(i + 1) % Na.Num()]);
+			if (Home.IsEmpty()) continue;
+			FPFStadium3D St; St.SetAwaySheet(Away);
+			St.Build(Pv, Home, Na[i].Kits.Home.Shirt, Na[i].Kits.Home.Trim, Stages[i % 3], 7000u + uint32(i));
+			const FPFStadium3D::FCrowdAudit& A = St.Audit();
+			const bool bViews = !A.bSeenFromBehind[0] && A.bSeenFromBehind[1] && A.bSeenFromBehind[2] && !A.bSeenFromBehind[3];
+			int32 Wrong = 0, Empty = 0;
+			for (int32 s = 0; s < 4; ++s) { Wrong += A.WrongView[s]; Empty += A.StandFans[s] == 0; }
+			Check(A.bFans2 && A.bBaked && A.BakedDiff == 0 && A.FaceCells >= 80 && A.FaceLeft == 0 && A.SeatedCells == 20 && A.BelowSeat == 0 && bViews && Wrong == 0 && Empty == 0
+				&& A.Seats > 10000 && A.SeatWrongSide == 0 && A.SeatHidden == 0 && A.SeatWrongMat == 0,
+				FString::Printf(TEXT("crowd faces the pitch: %s v %s (%s) - back views %s, %d texels off, a face left in %d of %d, under the seat %d of %d; fans far %d near %d west %d east %d, %d the wrong way round; seats %d: %d on his pitch side, %d hidden, %d in the wrong face's art"),
+					*FPaths::GetBaseFilename(Home), *FPaths::GetBaseFilename(Away), Stages[i % 3], A.bBaked ? TEXT("the sheet's own") : TEXT("DERIVED from the front"), A.BakedDiff, A.FaceLeft, A.FaceCells,
+					A.BelowSeat, A.SeatedCells, A.StandFans[0], A.StandFans[1], A.StandFans[2], A.StandFans[3], Wrong, A.Seats, A.SeatWrongSide, A.SeatHidden, A.SeatWrongMat));
+			++Built;
+		}
+		FPFStadium3D::bAuditSheet = false;
+		Check(Built == 32, FString::Printf(TEXT("crowd faces the pitch: %d of 32 nations have a Fans2 sheet"), Built));
+	}
 }
 
 void PFRoundTests()

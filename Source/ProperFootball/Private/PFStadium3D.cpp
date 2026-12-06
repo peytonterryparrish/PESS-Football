@@ -75,6 +75,94 @@ namespace
 // cheer and three "no!" frames) plus the same 8 rows seen from behind, derived here: the head becomes the back of the
 // head (hair, hat or bald crown), and a seated fan loses what is below the hips (his legs go away from the camera, under
 // the seat). The stadium's materials are painted beside and below them (PaintMaterials).
+//
+// v0.17 (-pffans2, the owner: "make sure they're watching the actual game"): a Fans2 sheet has 16 rows, its own back
+// views painted from behind in rows 8-15 (Tools/coupe/fans2.py backs: the back of the head and of the jacket, no face,
+// hands or knees), and they are used as they are; deriving them from the front art left those fans' faces, scarves and
+// hands on, so the near stand and the west end looked turned round. -pfoldbacks puts the old way back (before / after
+// captures).
+bool FPFStadium3D::bAuditSheet = false;
+
+namespace
+{
+	bool Skinish(const FColor& C)
+	{
+		const int32 Mx = FMath::Max3(C.R, C.G, C.B), Mn = FMath::Min3(C.R, C.G, C.B);
+		const float S = float(Mx - Mn) / FMath::Max(Mx, 1);
+		return C.R > C.G && C.G >= C.B && C.R - C.B > 35 && Mx > 70 && S > 0.18f && S < 0.8f;
+	}
+	int32 Diff3(const FColor& A, const FColor& B) { return FMath::Abs(A.R - B.R) + FMath::Abs(A.G - B.G) + FMath::Abs(A.B - B.B); }
+}
+
+// the back cells against their front cells (the same test as Tools/coupe/fans2.py check): his idle face (the skin in the
+// middle of his head, 5 to 12 rows under its top), found in the frame by matching his idle head, must be at least 3 parts
+// in 4 gone from the back cell where most of it shows in front; a seated fan from behind has nothing under his seat
+void FPFStadium3D::AuditBackCells(const TArray<FColor>& Px)
+{
+	FCrowdAudit& A = CrowdAudit;
+	for (int32 r = 0; r < FrontRows; ++r)
+		for (int32 f = 0; f < 20; ++f)
+		{
+			auto At = [&](int32 Row, int32 x, int32 y) -> const FColor& { return Px[(Row * CellH + y) * SheetW + f * 64 + x]; };
+			const int32 Ir = r == 0 ? 0 : 1, Br = FrontRows + r;
+			auto Op = [&](int32 Row, int32 x, int32 y) { return x >= 0 && x < 64 && y >= 0 && y < CellH && At(Row, x, y).A >= 128; };
+			if (r == 0)
+			{
+				++A.SeatedCells;
+				bool bBelow = false;
+				for (int32 y = 66; y < CellH && !bBelow; ++y) for (int32 x = 0; x < 64; ++x) if (Op(Br, x, y)) { bBelow = true; break; }
+				A.BelowSeat += bBelow;
+			}
+			int32 Top = -1;
+			for (int32 y = 0; y < CellH && Top < 0; ++y) for (int32 x = 0; x < 64; ++x) if (Op(Ir, x, y)) { Top = y; break; }
+			if (Top < 0) continue;
+			int32 X0 = 64, X1 = -1;
+			for (int32 y = Top + 1; y < FMath::Min(Top + 8, CellH); ++y) for (int32 x = 0; x < 64; ++x) if (Op(Ir, x, y)) { X0 = FMath::Min(X0, x); X1 = FMath::Max(X1, x); }
+			if (X1 < X0) continue;
+			TArray<FIntPoint, TInlineAllocator<256>> Box, Face;
+			const float Mid = (X0 + X1) * 0.5f, Hw = FMath::Max(2.f, (X1 - X0) * 0.32f);
+			for (int32 y = Top; y < FMath::Min(Top + 13, CellH); ++y)
+				for (int32 x = FMath::Max(0, X0 - 1); x <= FMath::Min(63, X1 + 1); ++x)
+				{
+					if (!Op(Ir, x, y)) continue;
+					Box.Add(FIntPoint(x, y));
+					const bool bEdge = !Op(Ir, x - 1, y) || !Op(Ir, x + 1, y) || !Op(Ir, x, y - 1) || !Op(Ir, x, y + 1);
+					if (y >= Top + 5 && !bEdge && FMath::Abs(x - Mid) <= Hw && Skinish(At(Ir, x, y))) Face.Add(FIntPoint(x, y));
+				}
+			if (Face.Num() == 0) continue;
+			int32 Dx = 0, Dy = 0;
+			if (r > 1)
+			{
+				double Best = 1e30;
+				for (int32 dy = -8; dy <= 4; ++dy)
+					for (int32 dx = -4; dx <= 4; ++dx)
+					{
+						int32 Ok = 0; double D = 0;
+						for (const FIntPoint& P : Box)
+						{
+							const int32 x = P.X + dx, y = P.Y + dy;
+							if (x < 0 || x >= 64 || y < 0 || y >= CellH) continue;
+							++Ok; D += Op(r, x, y) ? Diff3(At(r, x, y), At(Ir, P.X, P.Y)) : 400;
+						}
+						if (Ok < Box.Num() * 0.8) continue;
+						const double Sc = D / Ok + 1.5 * (FMath::Abs(dx) + FMath::Abs(dy));
+						if (Sc < Best) { Best = Sc; Dx = dx; Dy = dy; }
+					}
+			}
+			int32 N = 0, Changed = 0;
+			for (const FIntPoint& P : Face)
+			{
+				const int32 x = P.X + Dx, y = P.Y + Dy;
+				if (!Op(r, x, y) || Diff3(At(r, x, y), At(Ir, P.X, P.Y)) >= 48) continue;
+				++N;
+				Changed += !Op(Br, x, y) || Diff3(At(Br, x, y), At(r, x, y)) > 24;
+			}
+			if (N < FMath::Max(12.f, 0.4f * Face.Num())) continue;
+			++A.FaceCells;
+			if (Changed < 0.75f * N) ++A.FaceLeft;
+		}
+}
+
 bool FPFStadium3D::BuildSheet(const FString& Rel, const FColor& Seat, const FColor& SeatTrim, bool bNight)
 {
 	TArray<uint8> Bytes;
@@ -86,35 +174,44 @@ bool FPFStadium3D::BuildSheet(const FString& Rel, const FColor& Seat, const FCol
 	if (!Wr.IsValid() || !Wr->SetCompressed(Bytes.GetData(), Bytes.Num()) || !Wr->GetRaw(ERGBFormat::BGRA, 8, Raw)) return false;
 	const int32 SW = Wr->GetWidth(), SH = Wr->GetHeight();
 	const bool bFans2Sheet = Use.Contains(TEXT("GameData/Fans2/"));
+	static const bool bOldBacks = FParse::Param(FCommandLine::Get(), TEXT("pfoldbacks"));
 	const int32 SrcCH = (SH % 80 == 0 && SH / 80 >= 2) ? 80 : 64;
 	FrontRows = FMath::Clamp(SH / SrcCH, 1, 8);
 	CellH = 80;
 	SheetW = 2048;
 	SheetH = 2048;
+	// a Fans2 sheet with its back views: 8 front rows + 8 back rows of 80, copied as they are
+	const bool bBaked = bFans2Sheet && !bOldBacks && SrcCH == 80 && FrontRows == 8 && SH / SrcCH >= 16;
+	const int32 CopyRows = bBaked ? FrontRows * 2 : FrontRows;
+	bRearSeats = bFans2Sheet && !bOldBacks;
+	CrowdAudit = FCrowdAudit();
+	CrowdAudit.bFans2 = bFans2Sheet; CrowdAudit.bBaked = bBaked;
 	TArray<FColor> Px; Px.SetNumZeroed(SheetW * SheetH);
 	const FColor* Src = reinterpret_cast<const FColor*>(Raw.GetData());
-	for (int32 r = 0; r < FrontRows; ++r)
+	for (int32 r = 0; r < CopyRows; ++r)
 		for (int32 y = 0; y < SrcCH; ++y)
 			for (int32 x = 0; x < FMath::Min(SW, 64 * 20); ++x)
 				Px[(r * CellH + (CellH - SrcCH) + y) * SheetW + x] = Src[(r * SrcCH + y) * SW + x];
 	// v0.17 candidate (-pffans2): the away nation's own supporters in the away end's two fan slots (5 and 8)
+	TArray<uint8> AR;
+	const FColor* As = nullptr;
 	if (!AwaySheetRel.IsEmpty())
 	{
-		TArray<uint8> AB, AR;
+		TArray<uint8> AB;
 		TSharedPtr<IImageWrapper> Aw = IWM.CreateImageWrapper(EImageFormat::PNG);
 		if (FFileHelper::LoadFileToArray(AB, *PF::DataPath(AwaySheetRel)) && Aw.IsValid() && Aw->SetCompressed(AB.GetData(), AB.Num()) && Aw->GetRaw(ERGBFormat::BGRA, 8, AR)
 			&& Aw->GetWidth() == SW && Aw->GetHeight() == SH)
 		{
-			const FColor* As = reinterpret_cast<const FColor*>(AR.GetData());
+			As = reinterpret_cast<const FColor*>(AR.GetData());
 			for (const int32 f : { 5, 8 })
-				for (int32 r = 0; r < FrontRows; ++r)
+				for (int32 r = 0; r < CopyRows; ++r)   // their back views too
 					for (int32 y = 0; y < SrcCH; ++y)
 						for (int32 x = f * 64; x < FMath::Min(SW, f * 64 + 64); ++x)
 							Px[(r * CellH + (CellH - SrcCH) + y) * SheetW + x] = As[(r * SrcCH + y) * SW + x];
 			UE_LOG(LogPF, Log, TEXT("PF stadium3d: away end fans from %s"), *AwaySheetRel);
 		}
 	}
-	for (int32 r = 0; r < FrontRows; ++r)
+	for (int32 r = 0; r < FrontRows && !bBaked; ++r)
 		for (int32 f = 0; f < 20; ++f)
 		{
 			const int32 X0 = f * 64, Y0 = (FrontRows + r) * CellH, S0 = r * CellH;
@@ -153,6 +250,20 @@ bool FPFStadium3D::BuildSheet(const FString& Rel, const FColor& Seat, const FCol
 				}
 		}
 	PaintMaterials(Px, Seat, SeatTrim, bNight);
+	if (bAuditSheet)
+	{
+		// the round test: the back views drawn are the sheet's own (home, or the away sheet's in the away end's two slots),
+		// texel for texel, and none of them shows a face
+		if (bBaked)
+			for (int32 r = FrontRows; r < CopyRows; ++r)
+				for (int32 y = 0; y < CellH; ++y)
+					for (int32 x = 0; x < 64 * 20; ++x)
+					{
+						const FColor* S = (As && (x / 64 == 5 || x / 64 == 8)) ? As : Src;
+						CrowdAudit.BakedDiff += Px[(r * CellH + y) * SheetW + x] != S[(r * CellH + y) * SW + x];
+					}
+		AuditBackCells(Px);
+	}
 
 	UTexture2D* T = UTexture2D::CreateTransient(SheetW, SheetH, PF_B8G8R8A8);
 	if (!T) return false;
@@ -172,7 +283,7 @@ bool FPFStadium3D::BuildSheet(const FString& Rel, const FColor& Seat, const FCol
 		G->Filter = TF_Nearest; G->NeverStream = true; G->UpdateResource();
 	}
 	Green = G;
-	UE_LOG(LogPF, Log, TEXT("PF stadium3d sheet %s: %d front rows + back views, %d materials"), *Use, FrontRows, Tiles.Num());
+	UE_LOG(LogPF, Log, TEXT("PF stadium3d sheet %s: %d front rows + back views (%s), %d materials"), *Use, FrontRows, bBaked ? TEXT("the sheet's own") : TEXT("derived"), Tiles.Num());
 	return true;
 }
 
@@ -200,6 +311,11 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	if (!Sheet && !BuildSheet(FanSheetRel, Seat, Trim, bNight)) { UE_LOG(LogPF, Warning, TEXT("PF stadium3d: no fan sheet")); return; }
 	for (TArray<FOp>& L : Ops) L.Reset();
 	Fans.Reset(); Screens.Reset(); Sprites.Reset();
+	{
+		FCrowdAudit& A = CrowdAudit;
+		A.Seats = A.SeatWrongSide = A.SeatHidden = A.SeatWrongMat = 0;
+		for (int32 s = 0; s < 4; ++s) { A.StandFans[s] = A.WrongView[s] = 0; A.bSeenFromBehind[s] = false; }
+	}
 	BuiltAz = Pv.Az;
 	AtlasPerSpritePx = Pv.Az.Size() * 1.82f / 64.f;
 	PF::FRng Rng(Seed ^ 0x5EA75u);
@@ -379,6 +495,11 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 			Segs.Add({ BlockStart, S.U1, false });
 		}
 		const int32 NR = S.Rows.Num();
+		// v0.17: the fans and their seats face the pitch (-w); the camera, looking along V, sees their backs when that
+		// is the way it looks (the near paddock and the west end)
+		const bool bFromBehind = FVector::DotProduct(F.Dir(NToPitch), V) > 0.0;
+		const int32 SI = S.F == &FarF ? 0 : S.F == &NearF ? 1 : S.F == &WestF ? 2 : 3;   // the audit's stand (by frame)
+		const int32 RearMat = bRearSeats ? MSeatRear : MSeatBack;
 		for (int32 i = 0; i < NR; ++i)
 		{
 			const int32 k = S.bBack ? i : NR - 1 - i;
@@ -410,6 +531,17 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 				// empty seats gather at the top corners
 				const float Edge = FMath::Clamp((FMath::Abs(U - (S.U0 + S.U1) * 0.5f) / ((S.U1 - S.U0) * 0.5f) - 0.55f) / 0.45f, 0.f, 1.f);
 				const bool bFan = Rng.Unit() < 0.95f - 0.55f * Rf * Rf * Edge - 0.04f * Rf;
+				{
+					// the round test (FCrowdAudit): his backrest is behind him (further from the pitch than where he sits), the
+					// face of it the camera sees is the one drawn, in the art for that face (the moulded front, or the shell's back)
+					FCrowdAudit& A = CrowdAudit;
+					++A.Seats;
+					const float BackW = S.bBack ? R.W + 0.70f : R.W + 0.66f, HipW = R.W + 0.44f;
+					A.SeatWrongSide += !(BackW > HipW);
+					A.SeatHidden += !(FVector::DotProduct(F.Dir(S.bBack ? NOut : NToPitch), V) < -1e-3);
+					const int32 Drawn = S.bBack ? RearMat : MSeatBack, Want = bFromBehind ? MSeatRear : MSeatBack;
+					A.SeatWrongMat += Drawn != Want;
+				}
 				if (!S.bBack) VT(F, R.W + 0.66f, Sa, Sb, Zp, Zb, NToPitch, MSeatBack, FitS | FitT, One, Lit);
 				HT(F, Zp, Sa, Sb, R.W + 0.28f, R.W + 0.66f, MSeatPan, FitS | FitT, One, Lit);
 				if (bFan)
@@ -428,6 +560,9 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 						Fa.G = FVector2f(Gw.X, Gw.Y); Fa.Row = uint8(FMath::Min(k, 255));
 						Fa.Stand = FMath::Abs(Gw.X) > 54.f && FMath::Abs(Gw.Y) < 36.f ? (Gw.X < 0 ? 2 : 3) : (Gw.Y > 0 ? 0 : 1);
 					}
+					CrowdAudit.StandFans[SI]++;
+					CrowdAudit.WrongView[SI] += (Fa.bBack != 0) != bFromBehind;
+					CrowdAudit.bSeenFromBehind[SI] = bFromBehind;
 					FOp Op; Op.Kind = KFan;
 					Op.Idx = Fans.Add(Fa);
 					const float Sp = AtlasPerSpritePx;
@@ -438,7 +573,8 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 				}
 				if (S.bBack)
 				{
-					VT(F, R.W + 0.70f, Sa, Sb, Zp, Zb, NOut, MSeatBack, FitS | FitT, One * 0.72f, Lit);
+					// v0.17 (-pffans2): the back of the seat's shell, not its moulded front (that read as a seat facing the camera)
+					VT(F, R.W + 0.70f, Sa, Sb, Zp, Zb, NOut, RearMat, FitS | FitT, bRearSeats ? One : One * 0.72f, Lit);
 					HT(F, Zb, Sa, Sb, R.W + 0.66f, R.W + 0.70f, MSeatPan, FitS | FitT, One, Lit);
 				}
 			}
@@ -991,9 +1127,15 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 			if (bPump || bNearUp || bHotRow) { bStand = true; Row = 1; }
 			if (bPump) Row = (int32(Crowd.Time / 0.35f + ((Hh >> 8) & 7) * 0.29f) & 1) ? 2 : 1;
 		}
+		// test hook (v0.17 crowd captures): -pfcrowdpose=N holds every fan on sheet row N (0 seated, 1 standing, 2-4 cheer,
+		// 5-7 "no!"); -pfcrowdpose=mix gives each fan one of the eight by his hash, so one still shows them all; =none
+		// leaves the seats empty (the seats alone)
+		static const int32 GPose = [] { FString P; if (!FParse::Value(FCommandLine::Get(), TEXT("pfcrowdpose="), P)) return -1; return P == TEXT("mix") ? 99 : P == TEXT("none") ? 98 : FMath::Clamp(FCString::Atoi(*P), 0, 7); }();
+		if (GPose == 98) continue;
+		if (GPose >= 0) { Row = GPose == 99 ? int32((Hh >> 5) % 8u) : GPose; bStand = Row > 0; React = 0; }
 		Row = FMath::Min(Row, FanRows - 1);
 		if (F.bBack) Row += FanRows;
-		const float Hop = (bStand && React >= 0) ? FMath::RoundToFloat(FMath::Max(0.f, Bob * ((Hh & 3) == 0 ? 1.f : -1.f)) * 2.f) * FanScale : 0.f;
+		const float Hop = (bStand && React >= 0 && GPose < 0) ? FMath::RoundToFloat(FMath::Max(0.f, Bob * ((Hh & 3) == 0 ? 1.f : -1.f)) * 2.f) * FanScale : 0.f;
 		FVector2D Anchor = FVector2D(((bStand ? F.Feet : F.Hip) - T0) * Zoom);
 		Anchor = FVector2D(FMath::RoundToFloat(Anchor.X), FMath::RoundToFloat(Anchor.Y));
 		const float Ay = bStand ? 79.f : 63.f;

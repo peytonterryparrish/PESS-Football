@@ -2,7 +2,9 @@
 
   python -I Tools/coupe/fans2.py idle              # 640 stills -> ArtWork/fans2/idle/<NAT>/<pose>_<nn>.png (64 x 80 cells)
   python -I Tools/coupe/fans2.py sheets            # + the PixelLab cheer / "no!" frames -> GameData/Fans2/<slug>.png
-  python -I Tools/coupe/fans2.py contact <out.png> # all 32 nations on one sheet
+  python -I Tools/coupe/fans2.py backs             # + rows 8-15: every cell seen from behind (sheets runs it too)
+  python -I Tools/coupe/fans2.py check             # every back cell: no face, nothing under a seated fan's seat
+  python -I Tools/coupe/fans2.py contact <out.png> [back]  # all 32 nations on one sheet (back: their back views)
 
 Source: ArtSource/Owner_1998_2nd/France98_32_Teams_Crowd_Atlases_and_Sprites/source_size/<group>/<NAT>/{seated,standing}
 (10 + 10 front-facing stills per nation, 138 x 300 px or so; every nation is the same 20 base figures in its own colours,
@@ -22,7 +24,17 @@ the away nation's own fans there.
 Movement: rows 2-7 are PixelLab skeleton animations (Tools/pixellab/produce_fans2.py) of the ten standing figures, drawn
 once in one nation's colours and moved to every other nation's colours by the pixel-exact correspondence of the idles
 (same figure, same pixels): each base colour (with its body band) takes the colour the target nation has at the same
-pixels."""
+pixels.
+
+Back views (rows 8-15, `backs`): the near stand and the west end are seen from behind, so a fan there must show the back
+of his head and of his jacket - the game used to make that view on the fly from the front cell (repaint the skin of the
+head, cut the legs) and the faces, hands, scarves and knees stayed: those fans looked turned round, watching the camera.
+`backs` paints each of the 160 cells once from behind: the head becomes hair (each figure's own hair ramp, a bald crown
+for the bald men, caps and bands kept in the nation's colours, long hair down the back), the top becomes the plain back
+of the garment in the nation's colour, hands in front of him go, and a seated fan is cut at his seat (no knees or feet
+under the seat back). The masks are shared: all 32 nations are the same pixels, so a pixel whose colour changes across
+the nations is clothes and one that does not is skin or hair. PFStadium3D.cpp takes rows 8-15 of a 16-row sheet as its
+back views as they are."""
 import glob, json, os, sys
 import numpy as np
 from PIL import Image
@@ -258,9 +270,11 @@ def cmd_sheets(nats):
         cache = {}
         Image.fromarray(sheet(n, picks, cache), "RGBA").save(os.path.join(OUT, slug[n] + ".png"), optimize=True)
         print(n, flush=True)
+    cmd_backs()   # the back views (rows 8-15) come from all 32 nations' fronts: the game needs them (PFStadium3D.cpp)
 
-def cmd_contact(out):
-    """all 32 nations: per nation its 10 seated, 10 standing, the 3 cheer and 3 "no!" frames of one fan, 2 nations a line"""
+def cmd_contact(out, back=False):
+    """all 32 nations: per nation its 10 seated, 10 standing, the 3 cheer and 3 "no!" frames of one fan, 2 nations a line
+    (back: the same cells seen from behind, rows 8-15)"""
     from PIL import ImageDraw
     slug = {v: k for k, v in CODES.items()}
     cw = 36; ncell = 10 + 10 + 6
@@ -274,12 +288,435 @@ def cmd_contact(out):
         d.text((ox, oy), f"{n}  {slug[n]}", fill=(250, 220, 120, 255))
         cells = [(j, 0) for j in range(10)] + [(j, 1) for j in range(10)] + [(2, r) for r in range(2, 8)]
         for c, (f, r) in enumerate(cells):
+            if back: r += 8
             cell = sh.crop((f * CW + (CW - cw) // 2, r * CH, f * CW + (CW - cw) // 2 + cw, (r + 1) * CH))
             im.alpha_composite(cell, (ox + c * cw, oy + 12))
     im.save(out)
+
+# ------------------------------------------------------------------------------------------------ the back views
+from scipy.ndimage import label, binary_dilation
+VAR_T = 90   # a pixel whose colour moves more than this across the nations is clothes (skin moves a little with each palette)
+BACK0 = 8    # rows 8-15 of a sheet: rows 0-7 seen from behind
+
+def load_fronts():
+    """the 32 sheets' front rows (0-7), stacked: names, N x 640 x 1280 x 4"""
+    fs = sorted(glob.glob(os.path.join(OUT, "*.png")))
+    A = np.stack([np.asarray(Image.open(f).convert("RGBA"))[:CH * BACK0] for f in fs]).astype(np.int32)
+    return [os.path.splitext(os.path.basename(f))[0] for f in fs], A
+
+def cells(a, s, r): return a[..., r * CH:(r + 1) * CH, s * CW:(s + 1) * CW, :] if a.ndim == 4 else a[r * CH:(r + 1) * CH, s * CW:(s + 1) * CW]
+
+def lum(c): return c[..., 0] * 0.3 + c[..., 1] * 0.59 + c[..., 2] * 0.11
+
+def skinish(c):
+    c = c.astype(np.float64); r, g, b = c[..., 0], c[..., 1], c[..., 2]
+    mx = c.max(-1); mn = c.min(-1); s = (mx - mn) / np.maximum(mx, 1)
+    return (r > g) & (g >= b) & (r - b > 35) & (mx > 70) & (s > 0.18) & (s < 0.8)
+
+def shift(m, dx, dy):
+    o = np.zeros_like(m)
+    H, W = m.shape[:2]
+    ys, yd = (slice(0, H - dy), slice(dy, H)) if dy >= 0 else (slice(-dy, H), slice(0, H + dy))
+    xs, xd = (slice(0, W - dx), slice(dx, W)) if dx >= 0 else (slice(-dx, W), slice(0, W + dx))
+    o[yd, xd] = m[ys, xs]
+    return o
+
+# the back of each figure's head (hair and skin are the same in every nation): a hair ramp, dark to light, and whether
+# his crown is bald (skin on top, the ramp as the fringe round the back)
+BROWN = [(43, 18, 8), (74, 42, 19), (116, 57, 40), (156, 81, 54)]
+DARK = [(6, 4, 4), (24, 10, 4), (43, 18, 8), (74, 42, 19)]
+GINGER = [(96, 48, 30), (150, 82, 52), (198, 116, 76), (230, 148, 100)]   # the strawberry-blonde curls (standing 5, seated 2)
+GREY = [(87, 75, 85), (130, 118, 122), (172, 158, 160), (209, 196, 198)]
+WHITE = [(130, 122, 126), (178, 168, 172), (214, 204, 208), (240, 232, 234)]
+HAIR = {
+    ("standing", 1): (BROWN, False), ("standing", 2): (BROWN, False), ("standing", 3): (GREY, True), ("standing", 4): (BROWN, False),
+    ("standing", 5): (GINGER, False), ("standing", 6): (DARK, False), ("standing", 7): (DARK, False), ("standing", 8): (WHITE, True),
+    ("standing", 9): (BROWN, False), ("standing", 10): (DARK, False),
+    ("seated", 1): (BROWN, False), ("seated", 2): (GINGER, False), ("seated", 3): (GREY, True), ("seated", 4): (GREY, False),
+    ("seated", 5): (GREY, False), ("seated", 6): (DARK, False), ("seated", 7): (BROWN, False), ("seated", 8): (GREY, False),
+    ("seated", 9): (BROWN, False), ("seated", 10): (DARK, False),
+}
+
+# who wears something on his head (a cap, a band: it shows from behind too, in his nation's colours), and how far long hair
+# falls down his back (rows under the head)
+HEADWEAR = {("standing", 4), ("standing", 7), ("standing", 10), ("seated", 2), ("seated", 8), ("seated", 10)}
+LONG_HAIR = {("standing", 2): 7, ("standing", 5): 2, ("standing", 10): 5, ("seated", 2): 4, ("seated", 7): 4, ("seated", 10): 4}
+
+def figure_of(s, r):
+    return ("seated", (s * 3 + s // 10) % 10 + 1) if r == 0 else ("standing", s % 10 + 1)
+
+class Fig:
+    """the shared (all-nation) layout of one cell: masks for the head, torso and what goes"""
+
+def idle_layout(op, var, seated):
+    ys = np.nonzero(op.any(1))[0]; ytop = int(ys[0])
+    v = var.sum(1)
+    ysh = next((y for y in range(ytop + 5, ytop + 20) if v[y] >= 5), ytop + 11)
+    xs = np.nonzero(op[ytop + 1:ytop + 7].any(0))[0]
+    hx0, hx1 = int(xs[0]), int(xs[-1])
+    return ytop, ysh, hx0, hx1
+
+def waist_row(c, op, ysh, seated):
+    """the first row under the chest where the middle is the trousers' colour"""
+    if seated:
+        ref = c[60, 24:40][op[60, 24:40]]
+    else:
+        ref = c[70, 22:42][op[70, 22:42]]
+    if len(ref) == 0: return 60 if seated else 50
+    tr = np.median(ref, 0)
+    cx = int(round(np.nonzero(op[ysh + 4])[0].mean())) if op[ysh + 4].any() else 32
+    for y in range(ysh + 8, 76):
+        band = c[y, cx - 3:cx + 4]; m = op[y, cx - 3:cx + 4]
+        if m.sum() < 4: continue
+        d = np.abs(band[m] - tr).sum(-1)
+        if (d < 60).mean() >= 0.6: return y
+    return 60 if seated else 50
+
+def match_head(base_idle, frame, hmask, rng=(-4, 4), rngy=(-8, 4)):
+    best = None
+    hy, hx = np.nonzero(hmask)
+    ref = base_idle[hy, hx, :3]
+    for dy in range(rngy[0], rngy[1] + 1):
+        for dx in range(rng[0], rng[1] + 1):
+            y = hy + dy; x = hx + dx
+            ok = (y >= 0) & (y < CH) & (x >= 0) & (x < CW)
+            if ok.sum() < len(hy) * 0.8: continue
+            f = frame[np.clip(y, 0, CH - 1), np.clip(x, 0, CW - 1)]
+            d = np.abs(f[..., :3] - ref).sum(-1) * (f[..., 3] >= 128) + 400 * (f[..., 3] < 128)
+            sc = d[ok].mean() + 3 * (abs(dx) + abs(dy)) * 0.5
+            if best is None or sc < best[0]: best = (sc, dx, dy)
+    return best[1], best[2]
+
+def ramp_from(cols):
+    """a garment / hair ramp: colours sorted by luminance"""
+    cols = np.asarray(cols, np.float64)
+    if len(cols) == 0: return np.array([[80, 80, 80]], np.float64)
+    o = np.argsort(lum(cols)); return cols[o]
+
+def ramp_at(ramp, t):
+    t = np.clip(t, 0, 1)
+    i = np.clip((t * (len(ramp) - 1)).round().astype(int), 0, len(ramp) - 1)
+    return ramp[i]
+
+def edge_of(m):
+    p = np.pad(m, 1)
+    return m & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
+
+def hedge_of(m):
+    p = np.pad(m, ((0, 0), (1, 1)))
+    return m & ~(p[:, :-2] & p[:, 2:])
+
+def grow(mask, allow, box, it=2):
+    y0, y1, x0, x1 = box
+    lim = np.zeros_like(mask); lim[max(0, y0):y1, max(0, x0):x1] = True
+    for _ in range(it):
+        mask = mask | (binary_dilation(mask, np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], bool)) & allow & lim)
+    return mask
+
+def layout(A, base, s, r):
+    """the shared masks of cell (slot s, row r)"""
+    seated = r == 0
+    ir = 0 if seated else 1
+    opI = cells(A[0, ..., 3], s, ir) >= 128
+    medI = np.median(cells(A[..., :3], s, ir), 0)
+    varI = (np.percentile(np.abs(cells(A[..., :3], s, ir) - medI).sum(-1), 80, axis=0) > VAR_T) & opI
+    ytop, ysh, hx0, hx1 = idle_layout(opI, varI, seated)
+    Hidle = np.zeros_like(opI); Hidle[ytop:ysh, max(0, hx0 - 1):hx1 + 2] = True; Hidle &= opI
+    op = cells(A[0, ..., 3], s, r) >= 128
+    med = np.median(cells(A[..., :3], s, r), 0)
+    var = (np.percentile(np.abs(cells(A[..., :3], s, r) - med).sum(-1), 80, axis=0) > VAR_T) & op
+    bI = cells(base, s, ir); bF = cells(base, s, r)
+    dx, dy = (0, 0) if r == ir else match_head(bI, bF, Hidle)
+    H = shift(Hidle, dx, dy) & op
+    hy, hx = np.nonzero(H)
+    if len(hy):
+        H = grow(H, op & ~var, (hy.min() - 1, hy.max() + 1, hx.min() - 1, hx.max() + 2))
+    acc = shift(Hidle & varI, dx, dy) & H
+    acc[ytop + dy + int((ysh - ytop) * 0.55):, :] = False   # caps and bands only at the top of the head
+    if figure_of(s, r) not in HEADWEAR: acc[:] = False
+    lab, n = label(acc, structure=np.ones((3, 3)))
+    for k in range(1, n + 1):
+        if (lab == k).sum() < 5: acc[lab == k] = False          # a speck of colour is not a cap
+    L = Fig()
+    L.seated, L.ir, L.op, L.var, L.med = seated, ir, op, var, med
+    L.H, L.acc, L.dx, L.dy = H, acc, dx, dy
+    L.ytop, L.ysh, L.hx0, L.hx1 = ytop + dy, ysh + dy, hx0 + dx, hx1 + dx
+    L.opI, L.varI, L.HI, L.ytopI, L.yshI = opI, varI, Hidle, ytop, ysh
+    # the torso's middle
+    ch = np.nonzero(op[min(L.ysh + 6, CH - 1)])[0]
+    L.cx = int(round((ch[0] + ch[-1]) / 2)) if len(ch) else 32
+    L.hw = max(4, (ch[-1] - ch[0]) // 2) if len(ch) else 8
+    # the waist: where his top ends (the clothes in the nation's colours stop across the middle of him) or his trousers start
+    wt = waist_row(bF[..., :3], op, L.ysh, seated)
+    bw = max(3, int(L.hw * 0.8)); wv = wt
+    for y in range(L.ysh + 6, min(wt, CH - 2)):
+        f0 = var[y, L.cx - bw:L.cx + bw + 1].mean(); f1 = var[y + 1, L.cx - bw:L.cx + bw + 1].mean()
+        if f0 < 0.4 and f1 < 0.4: wv = y; break
+    L.waist = min(wt, wv)
+    L.skin = skinish(med) & op & ~var
+    # standing figure 10 is bare-chested under his crossed straps: his back looks like his front, only his face goes
+    L.keep_torso = (not seated) and s % 10 == 9
+    L.fig = figure_of(s, r)
+    rows = np.zeros_like(op); rows[L.ysh:L.waist] = True
+    L.T = op & rows & ~H
+    # skin in the torso: arms at his sides stay (they touch the outside), hands in front of him go
+    lab, n = label(L.skin & L.T, structure=np.ones((3, 3)))
+    he = hedge_of(op)
+    outer = np.zeros_like(op)
+    for y in range(CH):
+        xs = np.nonzero(op[y])[0]
+        if len(xs): outer[y, xs[0]] = outer[y, xs[-1]] = True
+    L.hide = np.zeros_like(op)
+    xs_ = np.arange(CW)[None, :].repeat(CH, 0)
+    if not L.keep_torso: L.hide |= L.skin & L.T & (np.abs(xs_ - L.cx) <= 0.62 * L.hw)   # whatever skin is in front of his chest
+    for k in range(1, n + 1):
+        cm = lab == k
+        mx = np.nonzero(cm)[1].mean()
+        if not (cm & he).any() or (abs(mx - L.cx) < 0.6 * L.hw and not (cm & outer).any()): L.hide |= cm
+    # under the waist: hands in front (pockets, knees) for the standing
+    lab, n = label(L.skin & op & ~rows & ~H, structure=np.ones((3, 3)))
+    L.hideLow = np.zeros_like(op)
+    for k in range(1, n + 1):
+        cm = lab == k
+        ys = np.nonzero(cm)[0]
+        mx = np.nonzero(cm)[1].mean()
+        if ys.min() >= L.waist - 3 and (not (cm & he).any() or (abs(mx - L.cx) < 0.75 * L.hw and not (cm & outer).any())): L.hideLow |= cm
+    # under the waist: a scarf's ends hanging down his front (narrow runs of his colours inside his outline)
+    if not seated:
+        for y in range(L.waist, CH):
+            x = 0
+            while x < CW:
+                if var[y, x]:
+                    x0 = x
+                    while x < CW and var[y, x]: x += 1
+                    x1 = x - 1
+                    enclosed = x0 > 0 and x1 < CW - 1 and op[y, x0 - 1] and op[y, x1 + 1] and not outer[y, x0 - 1] and not outer[y, x1 + 1]
+                    if x1 - x0 + 1 <= 6 and enclosed and abs((x0 + x1) / 2 - L.cx) < 0.75 * L.hw and not L.keep_torso: L.hideLow[y, x0:x1 + 1] = True
+                else: x += 1
+    return L
+
+def colours(L, idle):
+    """this nation's hair, skin and garment colours for the figure, from his idle cell"""
+    c = idle[..., :3].astype(np.float64)
+    HI, opI, varI = L.HI, L.opI, L.varI
+    ytop, ysh = L.ytopI, L.yshI
+    hh = max(1, ysh - ytop)
+    inner = HI & ~edge_of(opI)
+    ring = np.zeros_like(HI)
+    for y in range(ytop, ytop + int(hh * 0.6) + 1):
+        xs = np.nonzero(inner[y])[0]
+        if len(xs): ring[y, xs[:2]] = True; ring[y, xs[-2:]] = True
+    for x in range(CW):
+        ys = np.nonzero(inner[:, x])[0]
+        if len(ys): ring[ys[:2], x] = True
+    ring &= ~varI
+    cx = int(round(np.nonzero(HI.any(0))[0].mean()))
+    face = np.zeros_like(HI); face[ytop + int(hh * 0.35):ytop + int(hh * 0.75), cx - 2:cx + 3] = True; face &= inner & ~varI
+    skin = np.median(c[face], 0) if face.any() else np.array([220., 170, 130])
+    ramp, bald = HAIR[L.fig]
+    hair = np.array(ramp, np.float64)
+    if face.any():
+        fcs = c[face]; skin = fcs[np.argsort(lum(fcs))][int(len(fcs) * 0.7)]   # a lit tone of his skin for a bald crown
+    # garment: the clothes on his shoulders and sleeves (the outside of the chest), else all his clothes
+    T = opI.copy(); T[:ysh] = False; T[min(CH, ysh + 10):] = False
+    ch = np.nonzero(opI[min(ysh + 5, CH - 1)])[0]
+    gcx = (ch[0] + ch[-1]) / 2 if len(ch) else 32; ghw = max(4, (ch[-1] - ch[0]) / 2) if len(ch) else 8
+    xs = np.arange(CW)[None, :].repeat(CH, 0)
+    cloth = T & varI & ~edge_of(opI) & ~skinish(c) & (lum(c) > 20)
+    if cloth.sum() < 6: cloth = T & varI & ~edge_of(opI)
+    if cloth.sum() < 4: cloth = T & ~edge_of(opI)
+    outer = cloth & (np.abs(xs - gcx) >= ghw * 0.4)
+    g = c[outer] if outer.sum() >= 8 else c[cloth]
+    # the garment's own colour family: drop pixels far from its main colour (a stripe, a scarf)
+    if len(g) >= 6:
+        q = (g // 32).astype(int); key = q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2]
+        vals, cnt = np.unique(key, return_counts=True); main = vals[cnt.argmax()]
+        mc = g[key == main].mean(0)
+        hue = lambda a: a / np.maximum(a.sum(-1, keepdims=True), 1)
+        keep = np.abs(hue(g) - hue(mc)).sum(-1) < 0.12
+        if keep.sum() >= 4: g = g[keep]
+    return ramp_from(hair), skin, bald, ramp_from(g)
+
+def back_cell(L, cell, idle):
+    c = cell.astype(np.float64)
+    out = c.copy()
+    op = L.op
+    hair, skin, bald, garm = colours(L, idle)
+    edge = edge_of(op)
+    # the back of his head
+    H = L.H & ~L.acc
+    hy, hx = np.nonzero(L.H)
+    if len(hy):
+        y0, y1 = hy.min(), hy.max(); x0, x1 = hx.min(), hx.max()
+        h = max(1, y1 - y0); w = max(1, x1 - x0)
+        ol = lum(c); olm = ol[H].mean() if H.any() else 0; ols = ol[H].std() + 1 if H.any() else 1
+        for y, x in zip(*np.nonzero(H)):
+            fy = (y - y0) / h; fx = (x - x0) / w
+            if bald and fy < 0.42:
+                k = 1.06 - 0.25 * fy - 0.12 * fx
+                col = skin * k
+            else:
+                nz = ((x * 73856093) ^ (y * 19349663) ^ 0x5bd1) % 7 / 6.0 - 0.5   # a fixed grain, nothing of his face
+                t = 0.64 - 0.45 * fy + 0.18 * (0.5 - fx) + 0.10 * nz
+                if y == y1: t -= 0.15
+                col = ramp_at(hair, t)
+            if edge[y, x]: col = col * 0.62
+            out[y, x, :3] = col
+    # the back of his top
+    T = (L.T | L.hide) & ~L.H
+    if T.any():
+        ol = lum(c); vals = ol[T]
+        order = np.argsort(np.argsort(vals)); p = order / max(1, len(vals) - 1)
+        ys, xs = np.nonzero(T)
+        for (y, x, pp) in zip(ys, xs, p):
+            # the back of a jacket is plain: a little of his folds, the light from the upper left, a fixed grain - nothing
+            # of what is on his front (a zip, a scarf, a shirt under the jacket, his hands)
+            nz = ((x * 83492791) ^ (y * 2654435761) ^ 0x1f3d) % 5 / 4.0 - 0.5
+            fy = (y - L.ysh) / max(1, L.waist - L.ysh)
+            t = 0.50 + (pp - 0.5) * 0.16 + 0.10 * np.clip((L.cx - x) / L.hw, -1, 1) + 0.10 * (0.5 - fy) + 0.05 * nz
+            if y <= L.ysh: t -= 0.18          # his collar under the hair
+            if L.skin[y, x] and not L.hide[y, x] and not L.var[y, x] and abs(x - L.cx) > 0.75 * L.hw: continue   # bare arms at his sides
+            if L.keep_torso and not L.hide[y, x]: continue
+            col = ramp_at(garm, t)
+            if edge[y, x]: col = col * 0.6
+            out[y, x, :3] = col
+    # long hair falls down his back
+    K = LONG_HAIR.get(L.fig, 0)
+    if K and len(hy):
+        x0h, x1h = L.hx0, L.hx1
+        yb = hy.max() + 1
+        for y in range(yb, min(CH, yb + K)):
+            fy = (y - yb + 1) / (K + 1)
+            inset = int(round(fy * fy * (x1h - x0h) * 0.35))   # a rounded end
+            for x in range(x0h + inset, x1h - inset + 1):
+                if not op[y, x] or x < 0 or x >= CW: continue
+                nz = ((x * 73856093) ^ (y * 19349663) ^ 0x5bd1) % 7 / 6.0 - 0.5
+                t = 0.42 - 0.25 * fy + 0.18 * (0.5 - (x - x0h) / max(1, x1h - x0h)) + 0.10 * nz
+                col = ramp_at(hair, t)
+                if edge[y, x] or x in (x0h + inset, x1h - inset) or y == yb + K - 1: col = col * 0.7
+                out[y, x, :3] = col
+    # hands in front of his legs: the colour round them
+    if L.hideLow.any():
+        m = L.hideLow.copy()
+        known = op & ~m
+        for _ in range(6):
+            if not m.any(): break
+            acc = np.zeros(c.shape[:2] + (3,)); n = np.zeros(c.shape[:2])
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == 0 and dy == 0: continue
+                    k = np.roll(np.roll(known, dy, 0), dx, 1); cc = np.roll(np.roll(out[..., :3], dy, 0), dx, 1)
+                    acc += cc * k[..., None]; n += k
+            ring = m & (n > 0)
+            out[ring, :3] = acc[ring] / n[ring][:, None]
+            known |= ring; m &= ~ring
+    a = op.copy()
+    if L.seated:
+        # sat down, seen from behind: his back down to the seat, nothing of his knees, hands or feet
+        core = np.zeros_like(op)
+        y0 = L.waist
+        hwc = max(4, int(L.hw * 0.78))
+        for y in range(y0, SEAT_HIP_Y + 3):
+            core[y, L.cx - hwc:L.cx + hwc + 1] = True
+        a[y0:] = False
+        a |= core
+        for y in range(y0, SEAT_HIP_Y + 3):
+            for x in range(L.cx - hwc, L.cx + hwc + 1):
+                fy = (y - y0) / max(1, SEAT_HIP_Y + 2 - y0)
+                t = 0.42 - 0.3 * fy + 0.16 * np.clip((L.cx - x) / L.hw, -1, 1) * 0.6
+                col = ramp_at(garm, t) if y < SEAT_HIP_Y + 1 else np.array([40., 38, 44])
+                if x in (L.cx - hwc, L.cx + hwc): col = col * 0.6
+                out[y, x, :3] = col
+    out[..., 3] = np.where(a, 255, 0)
+    out[~a, :3] = 0
+    return np.clip(out + 0.5, 0, 255).astype(np.uint8)
+
+def back_sheets(names, A):
+    slug = {v: k for k, v in CODES.items()}
+    base = A[names.index(slug[BASE])]
+    Ls = {(s, r): layout(A, base, s, r) for s in range(20) for r in range(8)}
+    for ni, n in enumerate(names):
+        sh = A[ni].astype(np.uint8)
+        back = np.zeros_like(sh)
+        for s in range(20):
+            for r in range(8):
+                L = Ls[(s, r)]
+                back[r * CH:(r + 1) * CH, s * CW:(s + 1) * CW] = back_cell(L, cells(sh, s, r), cells(sh, s, L.ir))
+        yield n, np.concatenate([sh, back], 0)
+
+def cmd_backs():
+    names, A = load_fronts()
+    for n, full in back_sheets(names, A):
+        Image.fromarray(full, "RGBA").save(os.path.join(OUT, n + ".png"), optimize=True)
+        print(n, flush=True)
+
+def face_of(I):
+    """an idle cell's head box (the top 13 rows of the figure, the head's width) and his face in it (the skin-coloured
+    pixels from 5 rows under the top down - under a cap or band - in the middle of the head: not the hair round it)"""
+    o = I[..., 3] >= 128
+    ys = np.nonzero(o.any(1))[0]
+    top = int(ys[0])
+    xs = np.nonzero(o[top + 1:top + 8].any(0))[0]
+    x0, x1 = int(xs[0]), int(xs[-1])
+    box = np.zeros_like(o); box[top:top + 13, max(0, x0 - 1):x1 + 2] = True; box &= o
+    mid = (x0 + x1) / 2.0; hw = max(2.0, (x1 - x0) * 0.32)
+    face = box & ~edge_of(o) & skinish(I[..., :3]) & (np.abs(np.arange(CW)[None, :] - mid) <= hw)
+    face[:top + 5] = False
+    return box, face
+
+def find_head(I, F, box):
+    """where his idle head is in a moving frame F (arms up, head down): the offset that matches it best"""
+    hy, hx = np.nonzero(box); ref = I[hy, hx, :3].astype(np.int32)
+    best = None
+    for dy in range(-8, 5):
+        for dx in range(-4, 5):
+            y = hy + dy; x = hx + dx
+            ok = (y >= 0) & (y < CH) & (x >= 0) & (x < CW)
+            if ok.sum() < len(hy) * 0.8: continue
+            f = F[np.clip(y, 0, CH - 1), np.clip(x, 0, CW - 1)].astype(np.int32)
+            d = np.where(f[..., 3] >= 128, np.abs(f[..., :3] - ref).sum(-1), 400)
+            sc = d[ok].mean() + 1.5 * (abs(dx) + abs(dy))
+            if best is None or sc < best[0]: best = (sc, dx, dy)
+    return best[1], best[2]
+
+def check_sheet(full):
+    """what the game's self test checks too (FPFStadium3D::CrowdFacingAudit): the back rows are there, the face of every
+    front cell is gone from its back cell (his idle face found in the frame, where most of it shows: at least 3 in 4 of
+    its pixels changed), and
+    a seated fan seen from behind has nothing under his seat (no pixel at y >= 66). Returns a list of problems."""
+    bad = []
+    if full.shape[0] < CH * 16: return ["no back rows (%d px tall)" % full.shape[0]]
+    for s in range(20):
+        for r in range(8):
+            I = cells(full, s, 0 if r == 0 else 1).astype(np.int32)
+            F = cells(full, s, r).astype(np.int32); B = cells(full, s, BACK0 + r).astype(np.int32)
+            bo = B[..., 3] >= 128
+            if not bo.any(): bad.append(f"slot {s} row {r}: empty back cell"); continue
+            box, face = face_of(I)
+            dx, dy = (0, 0) if r <= 1 else find_head(I, F, box)
+            n = ch = 0
+            for y, x in zip(*np.nonzero(face)):
+                yy, xx = y + dy, x + dx
+                if not (0 <= yy < CH and 0 <= xx < CW) or F[yy, xx, 3] < 128 or np.abs(F[yy, xx, :3] - I[y, x, :3]).sum() >= 48: continue
+                n += 1
+                ch += (not bo[yy, xx]) or np.abs(B[yy, xx, :3] - F[yy, xx, :3]).sum() > 24
+            if n >= max(12, 0.4 * face.sum()) and ch < 0.75 * n: bad.append(f"slot {s} row {r}: face {ch / n:.0%} changed")
+            if r == 0 and bo[SEAT_HIP_Y + 3:].any(): bad.append(f"slot {s} row 0: below the seat")
+    return bad
+
+def cmd_check():
+    nbad = 0
+    for f in sorted(glob.glob(os.path.join(OUT, "*.png"))):
+        bad = check_sheet(np.asarray(Image.open(f).convert("RGBA")))
+        nbad += len(bad)
+        for b in bad[:6]: print(os.path.basename(f), b)
+    print("fans2 back views:", nbad, "problems")
+    return nbad
 
 if __name__ == "__main__":
     c = sys.argv[1] if len(sys.argv) > 1 else "idle"
     if c == "idle": cmd_idle(sys.argv[2:] or NATS)
     elif c == "sheets": cmd_sheets(sys.argv[2:] or NATS)
-    elif c == "contact": cmd_contact(sys.argv[2])
+    elif c == "backs": cmd_backs()
+    elif c == "check": sys.exit(1 if cmd_check() else 0)
+    elif c == "contact": cmd_contact(sys.argv[2], len(sys.argv) > 3 and sys.argv[3] == "back")

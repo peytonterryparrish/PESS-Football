@@ -228,6 +228,26 @@ void FPFStadium3D::PaintMaterials(TArray<FColor>& Px, const FColor& Seat, const 
 			}
 		P.Pad();
 	}
+	// v0.17 (-pffans2): the same seat from behind - the back of the moulded shell: darker than its front, rounded (lit down
+	// its middle, falling away to the sides), a thin lit lip along the top, and narrowing like a bucket to the foot. None
+	// of the front's look (the bright seat face, the shadow band where the pan meets it): that is on the pitch side.
+	{
+		FPaint P = Alloc(MSeatRear, 16, 14);
+		for (int32 y = 0; y < P.H; ++y)
+			for (int32 x = 0; x < P.W; ++x)
+			{
+				const float Fx = (x - 7.5f) / 7.5f;
+				float V = 0.22f + 0.17f * (1.f - Fx * Fx) - 0.012f * FMath::Max(0, y - 2);
+				if (y == 0) V = 0.58f; else if (y == 1) V = 0.44f;
+				FColor C = Ramp(SeatR, V, x, y);
+				const int32 In = y >= 10 ? (y - 9) : 0;   // the bucket's taper: 1, 2, 3, 4 px in from each side
+				if (x == In || x == 15 - In) C = SeatR[0];
+				if (x < In || x > 15 - In) C = FColor(0, 0, 0, 0);
+				if ((y == 0 && (x <= 1 || x >= 14)) || (y == 1 && (x == 0 || x == 15))) C = FColor(0, 0, 0, 0);
+				P.Set(x, y, C);
+			}
+		P.Pad();
+	}
 	// ---- brick: English bond, four brick tones, soot toward the foot handled by the caller's shade
 	{
 		FPaint P = Alloc(MBrick, 96, 48);
