@@ -20,7 +20,7 @@ namespace PFGkCatchFilmN
 	struct FCatchScene { int32 View = 0; float Side = 1.f; };
 }
 
-// -pfmovefilm (with -pfmatch -pfnopad, off screen): the free movement. The pad's man with the ball, the stick swept round a
+// -pfmovefilm (with -pfmatch -pfwatch -pfnopad, off screen; the film hands the man to the pad): the free movement. The pad's man with the ball, the stick swept round a
 // full circle in 4 s at full tilt, then again at half tilt; everyone else stands still. A fixed camera: free movement runs
 // a round circle, -pfnofreemove (v0.17's 30-degree steps) a twelve-sided one. Frames and log lines as -pfcatchfilm's.
 bool FPFMatch::FreeMoveFilm(float Dt)
@@ -82,7 +82,7 @@ bool FPFMatch::FreeMoveFilm(float Dt)
 		H.Pos = FVector2D(-4.f, -4.f); H.Facing = FVector2D(1, 0);
 		Hold.SetNum(P.Num());
 		for (FPFPlayer& Q : P) { if (Q.Index != Who && FVector2D::Distance(Q.Pos, FVector2D(-4.f, 0.f)) < 14.f) Q.Pos.Y += Q.Pos.Y < 0.f ? -14.f : 14.f; Hold[Q.Index] = Q.Pos; }
-		Human = Who; Ball = FPFBall(); Ball.Owner = Who; Ball.LastTouch = Who; Ball.LastTeam = H.Team; Ball.Pos = FVector(H.Pos + FVector2D(0.4f, 0.f), 0.11f);
+		Setup.bWatchOnly = false; Human = Who; Ball = FPFBall(); Ball.Owner = Who; Ball.LastTouch = Who; Ball.LastTeam = H.Team; Ball.Pos = FVector(H.Pos + FVector2D(0.4f, 0.f), 0.11f);
 		Phase = EPFPhase::Play; PhaseT = 5.f; SetBanner(TEXT(""), 0);
 		CamA = Proj.ToAtlas(FVector(-4.f, 0.f, 0.f)); CamB = CamA;
 		UE_LOG(LogPF, Display, TEXT("PFHOLD 1 scenes, variant %s"), PFFreeMove::On() ? TEXT("free") : TEXT("twelve"));
