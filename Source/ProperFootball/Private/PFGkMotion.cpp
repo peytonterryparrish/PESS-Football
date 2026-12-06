@@ -25,6 +25,7 @@
 namespace PFGkMotion
 {
 	constexpr float GHalfLen = 52.5f, GHalfWid = 34.f;   // as PFMatch.cpp
+	constexpr float LineLetGo = 2.5f;   // v0.17 fix2b: m/s what held his drawing short of his goal line is let go at (GkLineHold)
 
 	struct FFoot
 	{
@@ -168,8 +169,8 @@ struct FGkProbe
 	// v0.17 fix2: his walk and run measured only where the drawing has a foot planted (stance: the foot drawn moving back under
 	// him), by view; the ball in his hands: how far from his drawn body (texels), and how far it jumps on the screen
 	TMap<FString, TArray<float>> Stance;
-	TMap<FString, float> HeldOff, BallJump; TMap<FString, FString> HeldOffAt, BallJumpAt; TMap<FString, int32> HeldN, HeldOffN;
-	float DrawDepth = 0.f; FString DrawDepthAt;   // his drawing's feet behind his goal line (the line pin; his position never is)
+	TMap<FString, float> HeldOff, BallJump; TMap<FString, FString> HeldOffAt, BallJumpAt; TMap<FString, int32> HeldN, HeldOffN; FString BallHand;
+	float DrawDepth = -99.f; FString DrawDepthAt; int32 DrawNetN = 0;   // v0.17 fix2b: his drawn feet past his goal line (m; below zero: the nearest they came) and the frames they were
 	TMap<FString, float> StanceWorst; TMap<FString, FString> StanceAt;
 	int32 NetN = 0; float NetDepth = 0.f, PosJump = 0.f; FString PosJumpAt, Scene, View;
 	void Reset() { bHave = false; }
@@ -343,9 +344,83 @@ float FPFMatch::GkRiseTime(const FPFPlayer& Pl) const
 
 FVector2D FPFMatch::GkDrawPos(const FPFPlayer& K) const
 {
+	using PFGkMotion::GHalfLen;
 	const FVector2D Pin = K.GkPin + K.GkLinePin;
-	if (Pin.IsZero() || !Sets.IsValidIndex(K.SpriteSet)) return K.Pos;
-	return K.Pos + PFGkMotion::TexToGround(Proj, K.Pos, Pin, TexelsPerAtlasPx(Proj, Sets[K.SpriteSet], HeightScale));
+	if (!Sets.IsValidIndex(K.SpriteSet)) return K.Pos;
+	FVector2D At = Pin.IsZero() ? K.Pos : K.Pos + PFGkMotion::TexToGround(Proj, K.Pos, Pin, TexelsPerAtlasPx(Proj, Sets[K.SpriteSet], HeightScale));
+	// v0.17 fix2b (owner: "make sure that he doesn't dive into the net"): his drawing is never past his goal line, each
+	// planted foot and the grass under his body 3 cm short of it at most, whatever the pins hold. Up the line it goes free,
+	// so a pin that would draw him in the net shows only its part along the line, and eases out there. What held him back
+	// is let go at 2.5 m/s (LineLetGo, GkLineHold: a hand-over to a frame that needs less does not jump him off the line). (Where the
+	// game itself puts him in the net, he is drawn there.)
+	if (K.bKeeper && !GkOldMotion() && FMath::Abs(K.Pos.X) <= GHalfLen)
+	{
+		const float Hold = FMath::Max(GkOverLine(K, At) + 0.03f, K.GkLineHold);
+		if (Hold > 0.f) At.X -= (K.Pos.X >= 0.f ? 1.f : -1.f) * Hold;
+	}
+	return At;
+}
+
+float FPFMatch::GkOverLine(const FPFPlayer& K, const FVector2D& At) const
+{
+	using namespace PFGkMotion;
+	// on the grass, the ground under his drawn body (its centre across, its lowest row: where a lying hand-over lines him up,
+	// GkSettle) and on his feet each planted foot too; in the air, his feet point under him
+	const float Sg = K.Pos.X >= 0.f ? 1.f : -1.f;
+	bool bMir = false; FName Pose;
+	const FPFFrame* F = Sets.IsValidIndex(K.SpriteSet) ? GkDrawnFrame(K, bMir, Pose) : nullptr;
+	const FFoot* A = F ? &FootOf(Sets[K.SpriteSet], *F) : nullptr;
+	if (!A || !A->bOk || A->bAir) return Sg * float(At.X) - GHalfLen;
+	const float Tpp = TexelsPerAtlasPx(Proj, Sets[K.SpriteSet], HeightScale);
+	float Over = -1e9f;
+	auto Try = [&](float X, float Y) { Over = FMath::Max(Over, Sg * float((At + TexToGround(Proj, At, FVector2D(Mx(bMir, X), Y), Tpp)).X) - GHalfLen); };
+	Try(A->Cen.X, A->Bottom);
+	if (Standing(*F, *A)) for (float X : A->Cx) Try(X, A->Bottom);
+	return Over;
+}
+
+FVector2D FPFMatch::GkHoldAt(const FPFSpriteSet& S, FName Pose, EPFDir Dir, bool bMir) const
+{
+	FVector2D H;
+	if (const FVector2D* Ha = S.HandAt(Dir, Pose)) H = *Ha - S.Pivot;
+	else if (!GkHeldBody(S, Dir, Pose, H)) H = FVector2D(0.f, -42.f * S.Texels);
+	if (bMir) H.X = GkOldMotion() ? float(S.Cell) - (H.X + S.Pivot.X) - S.Pivot.X : -H.X;   // as Draw's HeldBall mirrors it
+	return H;
+}
+
+// v0.17 fix2b, PresentTick after GkSettle: what holds his drawing short of the goal line is let go at 2.5 m/s, never below
+// what keeps his feet out (GkDrawPos). From one take to the next (a smother into its get-up: from his outstretched gloves on
+// the grass to his chest) the ball goes on from where it was drawn and over to the new hold point at up to 9 texels a
+// frame (60 a second), so 2-3 frames, instead of in one; within a take it stays at the hold point (the gloves carry it)
+void FPFMatch::GkDrawSettle(FPFPlayer& K, float Dt)
+{
+	using namespace PFGkMotion;
+	if (!K.bKeeper || GkOldMotion() || FMath::Abs(K.Pos.X) > GHalfLen || !Sets.IsValidIndex(K.SpriteSet)) K.GkLineHold = 0.f;
+	else
+	{
+		const FVector2D Pin = K.GkPin + K.GkLinePin;
+		const FVector2D Raw = Pin.IsZero() ? K.Pos : K.Pos + TexToGround(Proj, K.Pos, Pin, TexelsPerAtlasPx(Proj, Sets[K.SpriteSet], HeightScale));
+		K.GkLineHold = FMath::Max3(0.f, GkOverLine(K, Raw) + 0.03f, K.GkLineHold - LineLetGo * Dt);
+	}
+	const bool bHeld = K.bKeeper && !GkOldMotion() && Ball.Owner == K.Index && (bKeeperHands || (K.Act == EPFAct::Clip && (K.PendingKick == EPFKick::Throw || K.PendingKick == EPFKick::Punt)));
+	bool bMir = false; FName Pose; uint8 Slot = 0;
+	const FPFFrame* F = bHeld && Sets.IsValidIndex(K.SpriteSet) ? GkDrawnFrame(K, bMir, Pose, &Slot) : nullptr;
+	if (!F) { K.GkBallBlend = FVector2D::ZeroVector; K.bGkBallHad = false; return; }
+	const FPFSpriteSet& S = Sets[K.SpriteSet];
+	const FVector2D Scr = Proj.GroundToAtlas(GkDrawPos(K)) * TexelsPerAtlasPx(Proj, S, HeightScale) + GkHoldAt(S, Pose, EPFDir(Slot), bMir);
+	if (K.bGkBallHad && TakeOf(Pose) != TakeOf(K.GkBallPose))
+	{
+		K.GkBallBlend = K.GkBallScr - Scr;
+		if (K.GkBallBlend.Size() > 60.f) K.GkBallBlend = FVector2D::ZeroVector;   // not a hand-over (a restart placed him)
+	}
+	else if (!K.GkBallBlend.IsZero())
+	{
+		// on toward the hold point at up to Step texels a frame, measured on the screen (the hold point moves too: his roll)
+		const FVector2D Want = Scr - K.GkBallScr;
+		const float L = Want.Size(), Step = 540.f * Dt;
+		K.GkBallBlend = (L <= Step || L > 60.f) ? FVector2D::ZeroVector : K.GkBallScr + Want * (Step / L) - Scr;
+	}
+	K.GkBallScr = Scr + K.GkBallBlend; K.GkBallPose = Pose; K.bGkBallHad = true;
 }
 
 // the shadow: in an in-place take the drawing itself moves him (a punt steps into the kick, a smother stretches him along the
@@ -568,6 +643,14 @@ void FPFMatch::GkSettle(FPFPlayer& K, float Dt)
 		const FFoot& B = FootOf(S, *K.GkLastF);
 		if (An && An->N > 1 && B.bOk && Standing(*K.GkLastF, B))
 		{
+			// v0.17 fix2b: on his goal line, not a frame whose other foot would be drawn past it (GkDrawPos would hold the
+			// drawing back that much at once: a snap). Its feet go where the last frame's planted foot was drawn
+			const float Tpp = TexelsPerAtlasPx(Proj, S, HeightScale), Sg = K.Pos.X >= 0.f ? 1.f : -1.f;
+			const bool bLineNear = FMath::Abs(K.Pos.X) > GHalfLen - 3.f;
+			const FVector2D Pn = K.GkPin + K.GkLinePin;
+			FVector2D Drawn = Pn.IsZero() ? K.Pos : K.Pos + TexToGround(Proj, K.Pos, Pn, Tpp);
+			Drawn.X -= Sg * K.GkLineHold;
+			const float TexPerM = float((Proj.GroundToAtlas(Drawn + FVector2D(1.f, 0.f)) - Proj.GroundToAtlas(Drawn)).Size()) * Tpp;
 			int32 BestK = -1; float BestC = 1e9f;
 			for (int32 k = 0; k < An->N; ++k)
 			{
@@ -575,9 +658,22 @@ void FPFMatch::GkSettle(FPFPlayer& K, float Dt)
 				if (!G.bValid) continue;
 				const FFoot& Gf = FootOf(S, G);
 				if (!Standing(G, Gf)) continue;
-				float J = 1e9f;
-				for (float Xa : Gf.Cx) for (float Xb : B.Cx) J = FMath::Min(J, float(FVector2D(Mx(K.bGkLastMir, Xb) - Xa, B.Bottom - Gf.Bottom).Size()));
-				const float C = J + 0.25f * float(FVector2D(Mx(K.bGkLastMir, B.Cen.X) - Gf.Cen.X, B.Cen.Y - Gf.Cen.Y).Size());
+				float J = 1e9f, Ja = 0.f, Jb = 0.f;
+				for (float Xa : Gf.Cx) for (float Xb : B.Cx)
+				{
+					const float Jd = float(FVector2D(Mx(K.bGkLastMir, Xb) - Xa, B.Bottom - Gf.Bottom).Size());
+					if (Jd < J) { J = Jd; Ja = Xa; Jb = Xb; }
+				}
+				float Rise = 0.f;
+				if (bLineNear)
+				{
+					const FVector2D Foot = Drawn + TexToGround(Proj, Drawn, FVector2D(Mx(K.bGkLastMir, Jb), B.Bottom), Tpp);
+					float Need = -1e9f;
+					auto Over = [&](float X) { Need = FMath::Max(Need, Sg * float((Foot + TexToGround(Proj, Foot, FVector2D(Mx(bMir, X - Ja), 0.f), Tpp)).X) - GHalfLen + 0.03f); };
+					Over(Gf.Cen.X); for (float Xc : Gf.Cx) Over(Xc);
+					Rise = FMath::Max(0.f, Need - FMath::Max(0.f, K.GkLineHold - LineLetGo * Dt)) * TexPerM;
+				}
+				const float C = J + 0.25f * float(FVector2D(Mx(K.bGkLastMir, B.Cen.X) - Gf.Cen.X, B.Cen.Y - Gf.Cen.Y).Size()) + 4.f * Rise;
 				if (C < BestC) { BestC = C; BestK = k; }
 			}
 			if (BestK >= 0)
@@ -650,7 +746,9 @@ void FPFMatch::GkSettle(FPFPlayer& K, float Dt)
 		}
 		else if (Take != LastTake && Handover(LastFam, Fam))
 		{
-			if (!(bSA && bSB)) D = FVector2D(Mx(K.bGkLastMir, B.Cen.X) - Mx(bMir, A.Cen.X), B.Cen.Y - A.Cen.Y);
+			// v0.17 fix2b: lying (or one of them lying), his body's centre across and its lowest row, the grass under him (as
+			// BikeSettle lines up the overhead kick's get-up); in the air, his body's centre
+			if (!(bSA && bSB)) D = FVector2D(Mx(K.bGkLastMir, B.Cen.X) - Mx(bMir, A.Cen.X), (A.bAir || B.bAir) ? B.Cen.Y - A.Cen.Y : B.Bottom - A.Bottom);
 			// the new take's frame sits where the old one was drawn (pin included); the pin is spent
 			const FVector2D Tot = K.GkPin + D;
 			K.GkPin = FVector2D::ZeroVector;
@@ -670,9 +768,16 @@ void FPFMatch::GkProbeSample(const FPFPlayer& K, double T, FGkProbe& Pr) const
 	const FPFSpriteSet& S = Sets[K.SpriteSet];
 	FGkProbe::FS Cur;
 	Cur.T = T; Cur.Pos = K.Pos; Cur.F = F; Cur.bMir = bMir; Cur.Fam = FamilyOf(Pose); Cur.Take = TakeOf(Pose); Cur.Slot = Slot; Cur.Fr = FrameNo(Pose);
-	Cur.FeetT = Proj.GroundToAtlas(K.Pos) * TexelsPerAtlasPx(Proj, S, HeightScale) + K.GkPin + K.GkLinePin;   // as Draw places him (the pins included)
+	const FVector2D DrawAt = GkDrawPos(K);
+	Cur.FeetT = Proj.GroundToAtlas(DrawAt) * TexelsPerAtlasPx(Proj, S, HeightScale);   // as Draw places him (the pins and the line included)
 	if (Phase == EPFPhase::Play && FMath::Abs(K.Pos.X) > GHalfLen + 0.02f) { ++Pr.NetN; Pr.NetDepth = FMath::Max(Pr.NetDepth, float(FMath::Abs(K.Pos.X) - GHalfLen)); }
-	if (K.bKeeper && Phase == EPFPhase::Play) { const float Dd = float(FMath::Abs(GkDrawPos(K).X)) - GHalfLen; if (Dd > Pr.DrawDepth) { Pr.DrawDepth = Dd; Pr.DrawDepthAt = Pr.Scene + TEXT(" ") + Cur.Take; } }
+	// v0.17 fix2b: his drawn feet (each planted foot, the grass under his body; in the air his feet point) past his goal line, in play
+	if (K.bKeeper && Phase == EPFPhase::Play)
+	{
+		const float Dd = GkOverLine(K, DrawAt);
+		if (Dd > 0.f) ++Pr.DrawNetN;
+		if (Dd > Pr.DrawDepth) { Pr.DrawDepth = Dd; Pr.DrawDepthAt = Pr.Scene + TEXT(" ") + Cur.Take; }
+	}
 	// v0.17 fix2: the ball in his hands, where Draw's HeldBall puts it: the frame's glove anchor; else against his body (a
 	// get-up: GkHeldBody); else in front of his chest. Measured: how far from his drawn body, and its jump on the screen
 	if (K.bKeeper && bKeeperHands && Ball.Owner == K.Index)
@@ -680,19 +785,23 @@ void FPFMatch::GkProbeSample(const FPFPlayer& K, double T, FGkProbe& Pr) const
 		const FString PS = Pose.ToString();
 		const bool bDiveF = K.Act == EPFAct::Dive && !K.DiveDir.IsNearlyZero() && (PS.StartsWith(TEXT("gk_dive_")) || PS.StartsWith(TEXT("gk_getup")) || PS.StartsWith(TEXT("gk_smother"))) && PS.Contains(TEXT("_f"));
 		const EPFDir HD = bDiveF ? EPFDir::S : EPFDir(Slot);
-		FVector2D H;
-		if (const FVector2D* Ha = S.HandAt(HD, Pose)) H = *Ha - S.Pivot;
-		else if (!GkHeldBody(S, HD, Pose, H)) H = FVector2D(0.f, -42.f * S.Texels);
-		if (bMir) H.X = GkOldMotion() ? float(S.Cell) - (H.X + S.Pivot.X) - S.Pivot.X : -H.X;   // as HeldBall mirrors it
+		const FVector2D H = GkHoldAt(S, Pose, HD, bMir) + K.GkBallBlend;   // as Draw's HeldBall puts it (fix2b: going over to a new take's hold point)
 		const float Off = BodyDist(S, *F, FVector2D(bMir ? -H.X : H.X, H.Y));
 		const FString HK = Pr.View + Cur.Fam;
 		++Pr.HeldN.FindOrAdd(HK);
-		if (Off > 3.f) ++Pr.HeldOffN.FindOrAdd(HK);
-		if (Off >= Pr.HeldOff.FindRef(HK)) { Pr.HeldOff.Add(HK, Off); Pr.HeldOffAt.Add(HK, Pr.Scene + TEXT(" ") + Pose.ToString()); }
-		Cur.bHeld = true; Cur.BallT = Cur.FeetT + H;
-		if (Pr.bHave && Pr.Last.bHeld && Pr.Last.F != Cur.F)
+		if (K.GkBallBlend.IsZero())   // (the 2-3 frames it goes from one take's hold point to the next's are the ball jump's)
 		{
-			const FString BK = Pr.View + (Pr.Last.Fam == Cur.Fam ? Cur.Fam : Pr.Last.Fam + TEXT(">") + Cur.Fam);
+			if (Off > 3.f) ++Pr.HeldOffN.FindOrAdd(HK);
+			if (Off >= Pr.HeldOff.FindRef(HK)) { Pr.HeldOff.Add(HK, Off); Pr.HeldOffAt.Add(HK, Pr.Scene + TEXT(" ") + Pose.ToString()); }
+		}
+		Cur.bHeld = true; Cur.BallT = Cur.FeetT + H;
+		// every frame (fix2b: the steps of the ball going over to a new take count to that hand-over)
+		if (Pr.bHave && Pr.Last.bHeld)
+		{
+			FString BK;
+			if (Pr.Last.Fam != Cur.Fam) Pr.BallHand = BK = Pr.View + Pr.Last.Fam + TEXT(">") + Cur.Fam;
+			else if (!K.GkBallBlend.IsZero() && !Pr.BallHand.IsEmpty()) BK = Pr.BallHand;
+			else { BK = Pr.View + Cur.Fam; Pr.BallHand.Empty(); }
 			const float Bj = FVector2D::Distance(Cur.BallT, Pr.Last.BallT);
 			if (Bj >= Pr.BallJump.FindRef(BK)) { Pr.BallJump.Add(BK, Bj); Pr.BallJumpAt.Add(BK, Pr.Scene + TEXT(" ") + Pr.Last.Take + TEXT(">") + Cur.Take); }
 		}
@@ -703,8 +812,8 @@ void FPFMatch::GkProbeSample(const FPFPlayer& K, double T, FGkProbe& Pr) const
 	// a jump of his position in one step (faster than any man runs)
 	const float Dp = FVector2D::Distance(K.Pos, Pr.Last.Pos);
 	if (Dp > 0.35f && Dp > Pr.PosJump) { Pr.PosJump = Dp; Pr.PosJumpAt = Pr.Scene + TEXT(" ") + Pr.Last.Take + TEXT(">") + Cur.Take; }
-	// a hand-over between two takes: on his feet in both, his planted foot should not jump on the screen; lying or in the air
-	// in either, his body's centre
+	// a hand-over between two takes: on his feet in both, his planted foot should not jump on the screen; lying in either, his
+	// body's centre across and its lowest row; in the air in either, his body's centre
 	if ((Cur.F != Pr.Last.F || Cur.bMir != Pr.Last.bMir) && Cur.Fam != Pr.Last.Fam)
 	{
 		const FFoot& B = FootOf(S, *Pr.Last.F);
@@ -718,7 +827,8 @@ void FPFMatch::GkProbeSample(const FPFPlayer& K, double T, FGkProbe& Pr) const
 			}
 			else
 			{
-				const FVector2D Ca = Cur.FeetT + FVector2D(Mx(A, Cur.bMir, A.Cen.X), A.Cen.Y), Cb = Pr.Last.FeetT + FVector2D(Mx(B, Pr.Last.bMir, B.Cen.X), B.Cen.Y);
+				const bool bAirAB = A.bAir || B.bAir;   // (fix2b: lying, the body's centre across and its lowest row, as GkSettle lines them up)
+				const FVector2D Ca = Cur.FeetT + FVector2D(Mx(A, Cur.bMir, A.Cen.X), bAirAB ? A.Cen.Y : A.Bottom), Cb = Pr.Last.FeetT + FVector2D(Mx(B, Pr.Last.bMir, B.Cen.X), bAirAB ? B.Cen.Y : B.Bottom);
 				J = FVector2D::Distance(Ca, Cb);
 			}
 			const FString Key = Pr.View + Pr.Last.Fam + TEXT(">") + Cur.Fam;
@@ -813,7 +923,7 @@ int32 FPFMatch::GkMotionTest()
 			Q.bSentOff = !Q.bKeeper;
 			Q.Pos = FVector2D(-40.f + Q.Index * 3.f, -33.f); Q.Vel = FVector2D::ZeroVector; Q.Facing = FVector2D(1, 0); Q.Wish = FVector2D::ZeroVector;
 			Q.Act = EPFAct::None; Q.PendingKick = EPFKick::None; Q.NoTouch = 0.f; Q.ReactWait = 0.f; Q.AIThink = 0.3f; Q.SetT = 0.f; Q.KickTarget = -1;
-			Q.GkPin = Q.GkLinePin = FVector2D::ZeroVector; Q.GkLastF = nullptr; Q.DrawDir = 255; Q.LocoBand = 255;
+			Q.GkPin = Q.GkLinePin = Q.GkBallBlend = FVector2D::ZeroVector; Q.GkLastF = nullptr; Q.bGkBallHad = false; Q.GkLineHold = 0.f; Q.DrawDir = 255; Q.LocoBand = 255;
 		}
 		P[GK0].Pos = FVector2D(-GHalfLen + 0.5f, 0.f); P[GK0].Facing = FVector2D(1, 0);
 		P[GK1].Pos = FVector2D(GHalfLen - 0.5f, 0.f); P[GK1].Facing = FVector2D(-1, 0);
@@ -1038,9 +1148,11 @@ int32 FPFMatch::GkMotionTest()
 	//    and his legs now keep up to 2.2 / 2.6 cycles a second; above that a keeper going at 3-6 m/s slides, as every
 	//    player does (the run is the outfield run: v0.8's cadence). 34 = the run's worst before this round: no worse.
 	//  hand-overs (out of a save, a get-up or an in-place take, and his walk or run into a stance he stops in; not into the
-	//    dive, the takeoff is the heads-keepers branch's): snap <= HandLim (body centre when lying, planted foot when
-	//    standing). v0.17 fix2: 4 texels (was 40). His position goes with the drawing at each (GkSettle), and what the goal
-	//    line keeps from it is drawn (GkLinePin), so what is left is the rounding of two frames' contacts: 3.5 at worst.
+	//    dive, the takeoff is the heads-keepers branch's): snap <= HandLim (lying or in the air in either frame, the body's
+	//    centre across and, lying, its lowest row, in the air its centre; on his feet in both, a planted foot). v0.17 fix2:
+	//    4 texels (was 40). His position goes with the drawing at each (GkSettle), and what the goal line keeps from it is
+	//    drawn (GkLinePin), so what is left is the rounding of two frames' contacts: 3.5 at worst. fix2b: still 4 with his
+	//    feet held out of the net (GkDrawPos), since a lying hand-over lines up the same grass the line holds (3.5).
 	//  position: never more than 1.6 m in one step (a hand-over moves him at most 1.5 m); never behind his goal line.
 	static const TCHAR* const InPlace[] = { TEXT(":gk_getup"), TEXT(":gk_parry"), TEXT(":gk_tip"), TEXT(":gk_high"), TEXT(":gk_punch"), TEXT(":gk_set"), TEXT(":gk_ready"),
 		TEXT(":gk_catch"), TEXT(":gk_smother"), TEXT(":gk_conceded"), TEXT(":gkm_catch"), TEXT(":gkm_conceded"), TEXT(":gkm_pickup"), TEXT(":gkm_punt"), TEXT(":gkm_roll"),
@@ -1072,10 +1184,17 @@ int32 FPFMatch::GkMotionTest()
 	//    play at the pace the drawn stance covers the ground (GkCadence), which takes up his speed along the drawn way; the
 	//    rest is the part of his going across it (a keeper facing the ball while he shuffles sideways or backs off: the run
 	//    and walk are drawn going forward only, there is no side-step take), which no pace of the legs can plant.
+	//    fix2b: OnWayLim 14 (was 13): a lying hand-over now lines up the grass under him (GkSettle), so after a get-up he
+	//    stands up to ~0.1 m from where he did and his walks after it differ; back:walk 15-30 deg (31 steps, so its p95 is
+	//    its second worst) then has two 22-degree steps of 13.1-13.2 (was 11.2). The walk itself is unchanged.
 	//  the ball in his hands in a get-up or a smother: on his drawn body (within 3 texels of it), never floating over his feet
 	//  the overhead kick: landing -> get-up -> on his feet, no hand-over over 16 texels
-	UE_LOG(LogPF, Display, TEXT("PFGKMOTION his drawing's feet at most %.2f m behind his goal line (%s): the line pin; his position never"), Pr.DrawDepth, *Pr.DrawDepthAt);
-	constexpr float StanceLim = 19.f, OnWayLim = 13.f;
+	//  fix2b: his drawn feet (each planted foot, the grass under his body; in the air his feet point) never past his goal line
+	//    in play: 0 frames
+	//  fix2b: the ball from one take's hold point to the next's (into a get-up) at most BallLim texels a frame
+	UE_LOG(LogPF, Display, TEXT("PFGKMOTION his drawn feet past his goal line in %d frames; nearest %.2f m (%s)"), Pr.DrawNetN, Pr.DrawDepth, *Pr.DrawDepthAt);
+	Check(Pr.DrawNetN == 0, FString::Printf(TEXT("his drawn feet past his goal line in %d frames (%.2f m at %s)"), Pr.DrawNetN, Pr.DrawDepth, *Pr.DrawDepthAt));
+	constexpr float StanceLim = 19.f, OnWayLim = 14.f;
 	TArray<FString> SK; Pr.Stance.GetKeys(SK); SK.Sort();
 	for (const FString& Ky : SK)
 	{
@@ -1095,7 +1214,12 @@ int32 FPFMatch::GkMotionTest()
 			Check(Off <= 3.f, FString::Printf(TEXT("the ball %.1f texels off his body in %s (%s)"), Off, *Ky, *Pr.HeldOffAt.FindRef(Ky)));
 	}
 	TArray<FString> BK; Pr.BallJump.GetKeys(BK); BK.Sort();
-	for (const FString& Ky : BK) UE_LOG(LogPF, Display, TEXT("PFGKMOTION ball  %-30s jump %5.1f  (%s)"), *Ky, Pr.BallJump[Ky], *Pr.BallJumpAt.FindRef(Ky));
+	constexpr float BallLim = 10.f;
+	for (const FString& Ky : BK)
+	{
+		UE_LOG(LogPF, Display, TEXT("PFGKMOTION ball  %-30s jump %5.1f  (%s)"), *Ky, Pr.BallJump[Ky], *Pr.BallJumpAt.FindRef(Ky));
+		if (Ky.EndsWith(TEXT(">gk_getup"))) Check(Pr.BallJump[Ky] <= BallLim, FString::Printf(TEXT("the ball steps %.1f texels in a frame at %s (limit %.0f) at %s"), Pr.BallJump[Ky], *Ky, BallLim, *Pr.BallJumpAt.FindRef(Ky)));
+	}
 	for (const FString& Ky : JK)
 	{
 		if (!Ky.StartsWith(TEXT("bike:"))) continue;

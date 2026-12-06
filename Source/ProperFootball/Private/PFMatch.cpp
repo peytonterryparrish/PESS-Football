@@ -5579,6 +5579,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		C->DrawItem(T);
 	};
 	// the ball in the hands of a frame drawn at TopLeft (cell pixels -> screen); facing away, it goes behind him
+	FVector2D HeldBlend = FVector2D::ZeroVector;   // v0.17 fix2b: a keeper's ball going over to a new take's hold point (GkDrawSettle)
 	auto HeldBall = [&](const FPFSpriteSet& Set, EPFDir Dir, FName Pose, FVector2D TopLeft, bool bFlipX, bool bBehind) -> bool
 	{
 		FVector2D Hc;
@@ -5587,6 +5588,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		else if (GkHeldBody(Set, Dir, Pose, Body)) Hc = Set.Pivot + Body;      // v0.17 fix2: a keeper's get-up or dive frame: against his body
 		else Hc = FVector2D(Set.Pivot.X, Set.Pivot.Y - 42.f * Set.Texels);      // no anchor: in front of the chest
 		if (bFlipX) Hc.X = GkOldMotion() ? Set.Cell - Hc.X : 2.f * Set.Pivot.X - Hc.X;   // v0.17 fix2: about his feet (the approved takes' pivot is 0, not half a cell)
+		Hc += HeldBlend;
 		(void)bBehind;
 		DrawBallAt(TopLeft + Hc * (SpriteScale / Set.Texels), true);
 		return true;
@@ -5602,6 +5604,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		}
 		const FPFPlayer& Pl = It.Kind == 2 ? Officials[It.Idx] : It.Kind == 3 ? Managers[It.Idx] : P[It.Idx];
 		if (!Sets.IsValidIndex(Pl.SpriteSet) || !SpriteMat) continue;
+		HeldBlend = It.Kind == 0 && Pl.bKeeper ? Pl.GkBallBlend : FVector2D::ZeroVector;
 		const FPFSpriteSet& Set = Sets[Pl.SpriteSet];
 		const FPFKit* Kit = It.Kind >= 2 ? nullptr : Pl.bKeeper ? (Pl.Team == 0 ? &Setup.Home.KeeperKit : &Setup.Away.KeeperKit) : (Pl.Team == 0 ? &Setup.Home.Kit : &Setup.Away.Kit);
 		if (It.Kind == 2 && !Set.Id.StartsWith(TEXT("R"))) continue;   // officials' sprites not built yet

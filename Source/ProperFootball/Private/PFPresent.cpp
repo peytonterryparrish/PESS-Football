@@ -648,7 +648,7 @@ void FPFMatch::PresentTick(float Dt)
 		}
 	}
 	// v0.17 anim-moves: a keeper's next take starts where the last one left him; an in-place take's planted foot holds
-	for (FPFPlayer& Pl : P) { if (Pl.bKeeper) GkSettle(Pl, Ds); else BikeSettle(Pl, Ds); }   // v0.17 fix2: and the overhead kick's landing and get-up
+	for (FPFPlayer& Pl : P) { if (Pl.bKeeper) { GkSettle(Pl, Ds); GkDrawSettle(Pl, Ds); } else BikeSettle(Pl, Ds); }   // v0.17 fix2: and the overhead kick's landing and get-up; the ball in his hands from take to take
 	// the replay recorder: 40 snapshots a second of open play (and the first moments after the ball goes in)
 	static const float RecHz = 40.f;
 	static const int32 Cap = 250;   // v0.10.3: 6.25 s (the replay shows 5 s of build-up; was 170, 4.25 s)

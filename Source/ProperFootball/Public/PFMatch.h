@@ -173,6 +173,10 @@ struct FPFPlayer
 	FVector2D GkPin = FVector2D::ZeroVector;
 	FVector2D GkRef = FVector2D::ZeroVector;   // his body's centre (x) and lowest row (y) in the first frame of this take (texels: GkShadowPos)
 	FVector2D GkLinePin = FVector2D::ZeroVector;   // v0.17 fix2: the part of a hand-over his goal line kept his position from (texels, drawing only; eases out)
+	// v0.17 fix2b: the ball in his hands, as drawn last tick (texels on the screen) and its take; GkBallBlend, the texels the
+	// ball is drawn off its hold point while it goes over to a new take's (eases out: GkDrawSettle)
+	FVector2D GkBallBlend = FVector2D::ZeroVector, GkBallScr = FVector2D::ZeroVector; FName GkBallPose; bool bGkBallHad = false;
+	float GkLineHold = 0.f;   // v0.17 fix2b: metres his drawing is held short of his goal line (at least what keeps his feet out; let go at 2.5 m/s)
 };
 
 struct FPFBall
@@ -680,6 +684,12 @@ public:
 	bool GkHeldBody(const FPFSpriteSet& S, EPFDir Dir, FName Pose, FVector2D& Out) const;
 	float BikeRise(const FPFPlayer& Pl, FName* Getup = nullptr, int32* From = nullptr) const;
 	void BikeSettle(FPFPlayer& Pl, float Dt = 1.f / 60.f);
+	// v0.17 fix2b: how far (m) the drawn frame's feet at At are past his goal line (each planted foot and the grass under his
+	// body; in the air his feet point; below zero: short of it); the ball's hold point in the frame drawn (texels from his feet
+	// point); PresentTick: his drawing let go from the line, and the ball over from one take's hold point to the next's, over a few frames
+	float GkOverLine(const FPFPlayer& K, const FVector2D& At) const;
+	FVector2D GkHoldAt(const FPFSpriteSet& S, FName Pose, EPFDir Dir, bool bMir) const;
+	void GkDrawSettle(FPFPlayer& K, float Dt = 1.f / 60.f);
 private:
 	void SwitchHuman(int32 NewIdx);
 	EPFDir ScreenDir(FVector2D WorldDir) const;
