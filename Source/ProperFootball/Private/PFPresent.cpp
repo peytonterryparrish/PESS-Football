@@ -314,7 +314,8 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 				const bool bHeld = bDive && Ball.Owner == Pl.Index && bKeeperHands;
 				const FRest& R = !bDive ? FallRest : bHeld ? DiveHeld : Pl.bRestAdded ? DiveParried : DiveMissed;
 				const float T = Pl.ActT, Len = Pl.ActLen, Fl = bDive ? PDiveFlight(Pl) : FallFlight;
-				const float GetUp0 = Len - R.GetUp - R.Stand, Stand0 = Len - R.Stand;
+				const float GU = bHeld ? GkGetUpLen(Pl, R.GetUp) : R.GetUp;   // v0.18 -pfgkgetball: as long as its take needs
+				const float GetUp0 = Len - GU - R.Stand, Stand0 = Len - R.Stand;
 				if (T < Fl) return Frame(Take, Spread(G->Start, G->Land, T / Fl));
 				if (T < GetUp0) return Frame(Take, Spread(G->Land, G->GetUp - 1, (T - Fl) / FMath::Max(0.05f, GetUp0 - Fl)));
 				if (T < Stand0)
@@ -337,12 +338,13 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 						// landing's ground point, gkdive2_check.py M5; a later frame is not), picked against the frame he lies in
 						const FName LieN = FPFSpriteSet::AnimFrame(Take, FMath::Max(0, G->GetUp - 1)), LieD(*(LieN.ToString() + TEXT("_dl")));
 						const bool bD2 = Dive2Take(Pl) != nullptr && S.Has(LieD);
-						GT = GkGetupFor(S, S.Get(EPFDir::S, bD2 ? LieD : LieN), bD2 ? nullptr : &F0);
-						if (const FPFAnim* GA = GT.IsNone() ? nullptr : S.Anims.Find(GT)) return Frame(GT, Spread(F0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
+						const FName GB = bHeld && PFGkGetBall::On() && S.AnimTakes.Contains(TEXT("gk_getball")) ? FName(TEXT("gk_getball")) : NAME_None;   // v0.18 -pfgkgetball: up holding the ball
+						GT = GkGetupFor(S, S.Get(EPFDir::S, bD2 ? LieD : LieN), bD2 || !GB.IsNone() ? nullptr : &F0, GB);
+						if (const FPFAnim* GA = GT.IsNone() ? nullptr : S.Anims.Find(GT)) return Frame(GT, Spread(F0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, GU)));
 					}
 					if (bDive && (!Pl.bRestAdded || bPK)) if (const FPFAnim* GA = S.FindAnim(TEXT("gk_getup"), bPK ? (bHeld || Take == TEXT("gk_dive_low_00") ? 1 : 0) : Pl.Index, &GT))
-						return Frame(GT, Spread(0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
-					return Frame(Take, Spread(G->GetUp, A->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
+						return Frame(GT, Spread(0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, GU)));
+					return Frame(Take, Spread(G->GetUp, A->N - 1, (T - GetUp0) / FMath::Max(0.05f, GU)));
 				}
 				// settle: a keeper with the ball hugs it (the catch take's last frame), else his ready stance; a fallen man stands
 				if (bHeld) if (const FPFAnim* C = S.Anims.Find(TEXT("gk_catch"))) return Frame(TEXT("gk_catch"), C->N - 1);
@@ -479,7 +481,7 @@ void FPFMatch::OnDiveTouch(FPFPlayer& K, bool bHeld)
 	// (missed: the clip's own length, 0.70 down and a 0.55 get-up after the flight)
 	static const FRest DiveHeldOld = { 0.60f, 0.25f, 0.20f };   // -pfoldatmos: v0.10.2's timing (the A/B sim stays exact)
 	const FRest& R = bHeld ? (bOldAtmos ? DiveHeldOld : DiveHeld) : DiveParried;
-	K.ActLen = FMath::Max(K.ActT, PDiveFlight(K)) + R.Lie + R.GetUp + R.Stand;
+	K.ActLen = FMath::Max(K.ActT, PDiveFlight(K)) + R.Lie + (bHeld ? GkGetUpLen(K, R.GetUp) : R.GetUp) + R.Stand;   // v0.18 -pfgkgetball: the get-up its take needs
 	K.bRestAdded = !bHeld;
 	// v0.10.3 (fable_iss_advice_v3 P1.4): a diving save is an event - a beat's freeze; a parry keeps the crowd up while the
 	// rebound is live, a catch gets a round of applause (and the crowd settles as he holds it)
@@ -652,7 +654,7 @@ void FPFMatch::PresentTick(float Dt)
 		}
 	}
 	// v0.17 anim-moves: a keeper's next take starts where the last one left him; an in-place take's planted foot holds
-	for (FPFPlayer& Pl : P) { if (Pl.bKeeper) { GkSettle(Pl, Ds); GkDrawSettle(Pl, Ds); } else BikeSettle(Pl, Ds); }   // v0.17 fix2: and the overhead kick's landing and get-up; the ball in his hands from take to take
+	for (FPFPlayer& Pl : P) { if (Pl.bKeeper) { GkSettle(Pl, Ds); GkGlovePre(Pl); GkDrawSettle(Pl, Ds); GkCatchBlend(Pl); } else BikeSettle(Pl, Ds); }   // v0.17 fix2: and the overhead kick's landing and get-up; the ball in his hands from take to take (v0.18: and into his gloves as he catches it)
 	// the replay recorder: 40 snapshots a second of open play (and the first moments after the ball goes in)
 	static const float RecHz = 40.f;
 	static const int32 Cap = 250;   // v0.10.3: 6.25 s (the replay shows 5 s of build-up; was 170, 4.25 s)
@@ -1065,6 +1067,7 @@ int32 FPFMatch::WantSlot(const FPFPlayer& Pl, const FPFSpriteSet& S) const
 bool FPFMatch::AnimDrill(float Dt)
 {
 	if (GKHoldFilm(Dt)) return true;   // v0.17 test hook -pfholdfilm (PFGkHold.cpp)
+	if (GkCatchFilm(Dt)) return true;  // v0.18 test hook -pfcatchfilm (PFGkCatchFilm.cpp)
 	static int32 On = -1;
 	if (On < 0) On = FParse::Param(FCommandLine::Get(), TEXT("pfanimdrill")) ? 1 : 0;
 	if (!On || P.Num() < 2) return false;

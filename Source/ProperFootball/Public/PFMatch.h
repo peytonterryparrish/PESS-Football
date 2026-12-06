@@ -183,6 +183,9 @@ struct FPFPlayer
 	// v0.17 fix2b: the ball in his hands, as drawn last tick (texels on the screen) and its take; GkBallBlend, the texels the
 	// ball is drawn off its hold point while it goes over to a new take's (eases out: GkDrawSettle)
 	FVector2D GkBallBlend = FVector2D::ZeroVector, GkBallScr = FVector2D::ZeroVector; FName GkBallPose; bool bGkBallHad = false;
+	// v0.18 match-keepers: the drawn glove the ball is in for frame GkHandPose (texels from his feet point, the frame before the
+	// game's mirror; PFGkCatch.cpp GkGlovePre: the hand it was in stays the hand it is in)
+	FVector2D GkHand = FVector2D::ZeroVector; FName GkHandPose; bool bGkHand = false;
 	float GkLineHold = 0.f;   // v0.17 fix2b: metres his drawing is held short of his goal line (at least what keeps his feet out; let go at 2.5 m/s)
 };
 
@@ -441,6 +444,7 @@ public:
 	int32 LastShotZone = 2;           // tests: -1 / +1 a post (world y), 0 the middle, 2 auto
 	static float ShotBeatP(float Sq, float Kq, float Pf, float Pace, float Q, float Dist, float W = 1.10f);   // the shooter-v-keeper contest
 	float KeeperQ(int32 ShooterTeam) const;                                                  // the keeper he faces, 0..1
+	void ShotContest(FPFPlayer& Pl, FVector& V, const FVector2D& From, bool bHeader);          // v0.18 PFGkSave.cpp: any shot but the pad's strike
 	void PadShoot(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir, FVector2D AimDir, bool bFirstTime);
 	// ---- v0.16 anticipation (owner: "on rebounds, allow us to strike the ball before the ball gets to us ... charge up,
 	// because the game knows the ball is going to get to our feet"): the ball's path ahead, who gets to it first, and the
@@ -676,6 +680,8 @@ private:
 	void EnforceRestartDistances();
 	void GiveKeeperHands(FPFPlayer& K);
 	bool GKHoldFilm(float Dt);   // v0.17 test hook -pfholdfilm (PFGkHold.cpp): films the keeper's catch, hold and walk with the ball
+	bool GkCatchFilm(float Dt);  // v0.18 test hook -pfcatchfilm (PFGkCatchFilm.cpp): diving catches, the ball in his gloves
+	bool FreeMoveFilm(float Dt); // v0.18 test hook -pfmovefilm (PFGkCatchFilm.cpp): the stick swept round, free movement
 	// v0.17 anim-moves (PFGkMotion.cpp): the overhead kick's lead (s from going up to meeting the ball), the reel's hook that
 	// lets the overhead kick happen every time it may, and the keeper motion probe (foot slide, teleports, into the net)
 	static constexpr float BikeLead = 0.32f;
@@ -686,7 +692,8 @@ public:
 	void GkProbeSample(const FPFPlayer& K, double T, struct FGkProbe& Pr) const;
 	int32 GkMotionTest();   // -pfanimtest: slides, snaps and the net through the real game; failed checks
 	void GkSettle(FPFPlayer& K, float Dt = 1.f / 60.f);   // PresentTick: a hand-over starts where the last take left him; an in-place take's planted foot holds
-	FName GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From = nullptr) const;   // the get-up take that starts the way this dive lies (From: at its best frame)
+	FName GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From = nullptr, FName Fam = NAME_None) const;   // the get-up take that starts the way this dive lies (From: at its best frame; Fam: v0.18 gk_getball)
+	float GkGetUpLen(const FPFPlayer& K, float Def) const;   // v0.18 -pfgkgetball (PFGkCatch.cpp): a held dive's get-up, as long as its take needs
 	float GkRiseTime(const FPFPlayer& Pl) const;   // a standing tip or parry drawn ending on the grass: the get-up it needs after it (s)
 	FVector2D GkDrawPos(const FPFPlayer& K) const;   // where a keeper is drawn: his position and the pin (sprite and shadow)
 	FVector2D GkShadowPos(const FPFPlayer& K) const;   // his shadow: under his body as an in-place take steps it (a punt's stride)
@@ -702,8 +709,20 @@ public:
 	// body; in the air his feet point; below zero: short of it); the ball's hold point in the frame drawn (texels from his feet
 	// point); PresentTick: his drawing let go from the line, and the ball over from one take's hold point to the next's, over a few frames
 	float GkOverLine(const FPFPlayer& K, const FVector2D& At) const;
-	FVector2D GkHoldAt(const FPFSpriteSet& S, FName Pose, EPFDir Dir, bool bMir) const;
+	FVector2D GkHoldAt(const FPFSpriteSet& S, FName Pose, EPFDir Dir, bool bMir, const FPFPlayer* K = nullptr) const;   // (v0.18: K's glove, GkHand)
 	void GkDrawSettle(FPFPlayer& K, float Dt = 1.f / 60.f);
+	// v0.18 match-keepers (PFGkCatch.cpp): the ball in his drawn gloves. PresentTick after GkDrawSettle: the tick he catches it,
+	// the ball goes on from where it was drawn into his gloves; -pfanimtest: every frame of his catches to the release checked
+	void GkCatchBlend(FPFPlayer& K);
+	void GkGlovePre(FPFPlayer& K);   // PresentTick before GkDrawSettle: which drawn glove holds the ball this tick (GkHand)
+	const FVector2D* GkGloveFor(const FPFSpriteSet& S, EPFDir Dir, FName Pose, const FPFPlayer* K) const;   // the glove point drawn (null: none, or -pfnogkgloves)
+	int32 GkCatchTest();
+	void ShootTests();   // v0.18 match-keepers: -pfroundtest=shooting, the shooting measurement (PFShootTest.cpp)
+	FVector2D GkFreeScr[2] = { FVector2D::ZeroVector, FVector2D::ZeroVector }, GkFreeStep[2] = { FVector2D::ZeroVector, FVector2D::ZeroVector };
+	bool bGkFreeLast[2] = { false, false }, bGkCatchIn[2] = { false, false };
+	float GkCatchFrom[2] = { -1.f, -1.f };   // tests: texels the ball went into his gloves from at his last catch
+	FVector2D GkPrevScr[2] = { FVector2D::ZeroVector, FVector2D::ZeroVector }, GkCarryScr[2] = { FVector2D::ZeroVector, FVector2D::ZeroVector };   // the ball carried over into a get-up
+	FName GkPrevPose[2]; bool bGkPrev[2] = { false, false }, bGkCarry[2] = { false, false };
 private:
 	void SwitchHuman(int32 NewIdx);
 	EPFDir ScreenDir(FVector2D WorldDir) const;

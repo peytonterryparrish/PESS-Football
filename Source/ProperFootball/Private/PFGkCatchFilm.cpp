@@ -1,0 +1,215 @@
+// Proper Football v0.18 match-keepers - test only: -pfcatchfilm films diving catches in the match engine for the owner's
+// board (the ball in his gloves through the dive, the get-up and the hold).
+//
+// For the keeper drawn from the front (the far goal) and the one drawn from behind (the near goal): a soft low shot 1.5 m
+// to each side of him, struck from 14 m; the match engine does the rest (KeeperAI reads it and dives, MovePlayers' save
+// holds it, the get-up, the hold). Everyone else stands still. The keeper is made a 99 handler for the film so he holds it
+// (a 60 spills a third of them). Frames as -pfholdfilm's (ghold_<scene>_<A|B>_<frame>.png, PFHOLD log lines), so
+// Tools/pipeline/gkhold_gifs.py makes the films: run with -pfmatch -pfwatch, off screen (Tools/ue/gkhold_film.sh's line
+// with -pfcatchfilm in place of -pfholdfilm). -pfnogkgloves films v0.17's held ball for the before.
+#include "PFMatch.h"
+#include "PFMoves.h"
+#include "PFSprites.h"
+#include "PFCore.h"
+#include "UnrealClient.h"
+#include "Misc/CommandLine.h"
+
+namespace PFGkCatchFilmN
+{
+	constexpr float FrameDt = 1.f / 15.f, RG = 13.f;
+	struct FCatchScene { int32 View = 0; float Side = 1.f; };
+}
+
+// -pfmovefilm (with -pfmatch -pfnopad, off screen): the free movement. The pad's man with the ball, the stick swept round a
+// full circle in 4 s at full tilt, then again at half tilt; everyone else stands still. A fixed camera: free movement runs
+// a round circle, -pfnofreemove (v0.17's 30-degree steps) a twelve-sided one. Frames and log lines as -pfcatchfilm's.
+bool FPFMatch::FreeMoveFilm(float Dt)
+{
+	using namespace PFGkCatchFilmN;
+	static int32 On = -1;
+	if (On < 0) On = FParse::Param(FCommandLine::Get(), TEXT("pfmovefilm")) ? 1 : FParse::Param(FCommandLine::Get(), TEXT("pfstancefilm")) ? 2 : 0;
+	if (!On || P.Num() < 22) return false;
+	static int32 Fr = 0, Parity = 0, Who = -1;
+	static float T = 0.f, Wait = 5.f, Z0 = 1.f;
+	static bool bStarted = false, bDone = false;
+	static FVector2D CamA, CamB;
+	static TArray<FVector2D> Hold;
+	if (Wait > 0.f) { Wait -= Dt; if (On == 1) Phase = EPFPhase::Play; PresentTick(Dt); return true; }
+	if (bDone) { static float Q = 0.f; Q += Dt; if (Q > 1.5f) FPlatformMisc::RequestExit(false); return true; }
+	// -pfstancefilm: the kick-off wait (everyone in place, nobody moving) for 3 s; -pfnosetstance films v0.17's stances
+	if (On == 2)
+	{
+		if (Parity == 1)
+		{
+			CamZoom = Z0 * 2.f; CamCenter = CamB; CamFocusS = CamB; CamVel = FVector2D::ZeroVector;
+			FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_00_B_%03d.png"), Fr), false, false);
+			Parity = 0; ++Fr;
+			return true;
+		}
+		if (!bStarted)
+		{
+			bStarted = true; Z0 = CamZoom;
+			TestRestart(EPFRestart::Kickoff, 0, FVector2D::ZeroVector);
+			Phase = EPFPhase::PreKick; PhaseT = 0.f; SetBanner(TEXT(""), 0);
+			for (FPFPlayer& Q : P) { Q.Act = EPFAct::None; Q.Vel = FVector2D::ZeroVector; Q.PresClip = NAME_None; Q.DrawDir = 255; }
+			CamA = Proj.ToAtlas(FVector(0.f, 0.f, 0.f)); CamB = Proj.ToAtlas(FVector(-3.f, 0.f, 0.9f));
+			UE_LOG(LogPF, Display, TEXT("PFHOLD 1 scenes, variant %s"), PFStance::On() ? TEXT("planted") : TEXT("own"));
+			UE_LOG(LogPF, Display, TEXT("PFHOLD scene 0 | view top | kind kickoff | variant %s | keeper 0"), PFStance::On() ? TEXT("planted") : TEXT("own"));
+		}
+		T += FrameDt; MatchClock += FrameDt / 60.f;
+		for (FPFPlayer& Q : P) Q.Vel = FVector2D::ZeroVector;
+		Phase = EPFPhase::PreKick;
+		PresentTick(FrameDt);
+		CamZoom = Z0; CamCenter = CamA; CamFocusS = CamA; CamVel = FVector2D::ZeroVector;
+		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_00_A_%03d.png"), Fr), false, false);
+		Parity = 1;
+		if (T >= 3.f) { bDone = true; UE_LOG(LogPF, Display, TEXT("PFHOLD scene 0 frames %d"), Fr + 1); }
+		return true;
+	}
+	if (Parity == 1)
+	{
+		CamZoom = Z0 * 1.6f; CamCenter = CamB; CamFocusS = CamB; CamVel = FVector2D::ZeroVector;
+		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_00_B_%03d.png"), Fr), false, false);
+		Parity = 0; ++Fr;
+		return true;
+	}
+	if (!bStarted)
+	{
+		bStarted = true; Z0 = CamZoom;
+		for (const FPFPlayer& Q : P) if (!Q.bKeeper && Q.Team == 0) { Who = Q.Index; break; }
+		for (FPFPlayer& Q : P) { Q.Act = EPFAct::None; Q.Vel = FVector2D::ZeroVector; Q.PresClip = NAME_None; Q.DrawDir = 255; }
+		FPFPlayer& H = P[Who];
+		H.Pos = FVector2D(-4.f, -4.f); H.Facing = FVector2D(1, 0);
+		Hold.SetNum(P.Num());
+		for (FPFPlayer& Q : P) { if (Q.Index != Who && FVector2D::Distance(Q.Pos, FVector2D(-4.f, 0.f)) < 14.f) Q.Pos.Y += Q.Pos.Y < 0.f ? -14.f : 14.f; Hold[Q.Index] = Q.Pos; }
+		Human = Who; Ball = FPFBall(); Ball.Owner = Who; Ball.LastTouch = Who; Ball.LastTeam = H.Team; Ball.Pos = FVector(H.Pos + FVector2D(0.4f, 0.f), 0.11f);
+		Phase = EPFPhase::Play; PhaseT = 5.f; SetBanner(TEXT(""), 0);
+		CamA = Proj.ToAtlas(FVector(-4.f, 0.f, 0.f)); CamB = CamA;
+		UE_LOG(LogPF, Display, TEXT("PFHOLD 1 scenes, variant %s"), PFFreeMove::On() ? TEXT("free") : TEXT("twelve"));
+		UE_LOG(LogPF, Display, TEXT("PFHOLD scene 0 | view top | kind circle | variant %s | keeper %d"), PFFreeMove::On() ? TEXT("free") : TEXT("twelve"), Who);
+		T = 0.f;
+	}
+	const int32 NS = 8; const float Hs = FrameDt / NS;
+	for (int32 s = 0; s < NS; ++s)
+	{
+		T += Hs;
+		// the stick: from straight up the screen round clockwise, 4 s a circle; full tilt, then half
+		const float A = T / 4.f * 2.f * PI;
+		FPFPadInput In; In.Move = FVector2D(FMath::Sin(A), -FMath::Cos(A)) * (T < 4.f ? 1.f : 0.5f);
+		Step(Hs, In);
+		Phase = EPFPhase::Play;
+		for (FPFPlayer& Q : P) if (Q.Index != Who) { Q.Pos = Hold[Q.Index]; Q.Vel = FVector2D::ZeroVector; Q.Wish = FVector2D::ZeroVector; Q.Act = EPFAct::None; }
+		if (Ball.Owner != Who) UE_LOG(LogPF, Display, TEXT("PFHOLD the ball got away at %.2f s"), T);
+		MatchClock += Hs / 60.f;
+	}
+	PresentTick(FrameDt); SaveTagT = FMath::Max(0.f, SaveTagT - FrameDt);   // the match tick runs it down; the film steps alone
+	CamZoom = Z0; CamCenter = CamA; CamFocusS = CamA; CamVel = FVector2D::ZeroVector;
+	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_00_A_%03d.png"), Fr), false, false);
+	Parity = 1;
+	if (T >= 8.2f) { bDone = true; UE_LOG(LogPF, Display, TEXT("PFHOLD scene 0 frames %d"), Fr + 1); }
+	return true;
+}
+
+bool FPFMatch::GkCatchFilm(float Dt)
+{
+	using namespace PFGkCatchFilmN;
+	if (FreeMoveFilm(Dt)) return true;
+	static int32 On = -1;
+	if (On < 0) On = FParse::Param(FCommandLine::Get(), TEXT("pfcatchfilm")) ? 1 : 0;
+	if (!On || P.Num() < 22) return false;
+	static TArray<FCatchScene> Scenes;
+	static int32 Sc = -1, Fr = 0, Parity = 0, Who = -1, Sh = -1;
+	static float T = 0.f, Wait = 5.f, Z0 = 1.f, TEnd = 6.f, Wide = -1.f;
+	if (Wide < 0.f && !FParse::Value(FCommandLine::Get(), TEXT("pfcatchside="), Wide)) Wide = 1.5f;   // how far to his side the shot goes (m)
+	static bool bStarted = false, bShot = false, bLogged = false;
+	static FVector2D CamA, CamB;
+	static TArray<FVector2D> Hold;
+	if (Scenes.Num() == 0)
+	{
+		for (int32 View = 0; View < 2; ++View) { Scenes.Add({ View, 1.f }); Scenes.Add({ View, -1.f }); }
+		Z0 = CamZoom; Phase = EPFPhase::Play; SetBanner(TEXT(""), 0);
+		UE_LOG(LogPF, Display, TEXT("PFHOLD %d scenes, variant %s"), Scenes.Num(), PFGkCatch::On() ? TEXT("gloves") : TEXT("v017"));
+	}
+	if (Wait > 0.f) { Wait -= Dt; Phase = EPFPhase::Play; PresentTick(Dt); return true; }
+	if (Sc >= Scenes.Num()) { static float Q = 0.f; Q += Dt; if (Q > 1.5f) FPlatformMisc::RequestExit(false); return true; }
+	if (Parity == 1)
+	{
+		CamZoom = Z0 * 2.2f; CamCenter = CamB; CamFocusS = CamB; CamVel = FVector2D::ZeroVector;
+		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_%02d_B_%03d.png"), Sc, Fr), false, false);
+		Parity = 0; ++Fr;
+		return true;
+	}
+	if (!bStarted || T > TEnd)
+	{
+		if (bStarted) UE_LOG(LogPF, Display, TEXT("PFHOLD scene %d frames %d"), Sc, Fr);
+		++Sc; bStarted = true;
+		if (Sc >= Scenes.Num()) return true;
+		const FCatchScene& Z = Scenes[Sc];
+		Who = -1;
+		for (const FPFPlayer& Q : P) if (Q.bKeeper && Q.SetFront >= 0 && Q.SpriteSet == (Z.View ? Q.SetBack : Q.SetFront)) { Who = Q.Index; break; }
+		if (Who < 0) { UE_LOG(LogPF, Warning, TEXT("PFHOLD scene %d: no keeper drawn %s"), Sc, Z.View ? TEXT("from behind") : TEXT("from the front")); T = 99.f; TEnd = 0.f; return true; }
+		Sh = -1;
+		for (const FPFPlayer& Q : P) if (!Q.bKeeper && Q.Team != P[Who].Team) { Sh = Q.Index; break; }
+		for (FPFPlayer& Q : P)
+		{
+			Q.Act = EPFAct::None; Q.Vel = FVector2D::ZeroVector; Q.Wish = FVector2D::ZeroVector; Q.PresClip = NAME_None; Q.bCharging = false; Q.PendingKick = EPFKick::None;
+			Q.SetT = 0.f; Q.ReactWait = 0.f; Q.TurnT = 0.f; Q.SkillT = 0.f; Q.TouchT = 0.f; Q.DrawDir = 255; Q.KickAnim = NAME_None; Q.DiveDir = FVector2D::ZeroVector; Q.bRestAdded = false; Q.NoTouch = 0.f;
+			Q.GkPin = Q.GkLinePin = Q.GkBallBlend = FVector2D::ZeroVector; Q.GkLastF = nullptr; Q.bGkBallHad = false; Q.GkLineHold = 0.f;
+		}
+		bKeeperHands = false; HoldT = 0.f; Ball = FPFBall(); Dust.Reset(); GoalT = -1.f; Highlight = 0.f; SetBanner(TEXT(""), 0); SaveTagT = 0.f; Phase = EPFPhase::Play; PhaseT = 5.f;
+		FPFPlayer& K = P[Who];
+		K.Setup.Stats.Keeping = 99; K.Setup.Stats.Reactions = 99; K.AIThink = 0.f;
+		const float Gx = GoalCentre(K.Team, false).X, In = Gx < 0.f ? 1.f : -1.f;
+		K.Pos = FVector2D(Gx + In * 0.8f, 0.f); K.Facing = FVector2D(In, 0.f);
+		P[Sh].Pos = FVector2D(Gx + In * 14.f, -Z.Side * 2.f); P[Sh].Facing = FVector2D(-In, 0.f);
+		// the others where they stand now, held there (only the two men in the scene move); none in the keeper's way
+		Hold.SetNum(P.Num());
+		for (FPFPlayer& Q : P)
+		{
+			if (Q.Index != Who && Q.Index != Sh && FMath::Abs(Q.Pos.X - Gx) < 22.f) Q.Pos.X = Gx + In * (24.f + (Q.Index % 5) * 3.f);
+			Hold[Q.Index] = Q.Pos;
+		}
+		Ball.Pos = FVector(P[Sh].Pos + FVector2D(-In * 0.6f, 0.f), 0.11f); Ball.Owner = Sh; Ball.LastTouch = Sh; Ball.LastTeam = P[Sh].Team;
+		T = -0.6f; Fr = 0; Parity = 0; bShot = false; bLogged = false; TEnd = 4.6f;
+		// fixed cameras: A the match camera's framing, B 2.2 times closer, on where he dives
+		const FVector2D C(Gx + In * 1.2f, Z.Side * Wide * 0.8f);
+		CamA = Proj.ToAtlas(FVector(C + FVector2D(In * 6.f, 0.f), 0.f));
+		CamB = Proj.ToAtlas(FVector(C.X, C.Y, 0.7f));
+		UE_LOG(LogPF, Display, TEXT("PFHOLD scene %d | view %s | kind dive%s | variant %s | keeper %d"), Sc, Z.View ? TEXT("back") : TEXT("front"),
+			Proj.DirToScreen(FVector2D(0.f, Z.Side)).X >= 0.f ? TEXT("right") : TEXT("left"), PFGkCatch::On() ? TEXT("gloves") : TEXT("v017"), Who);
+	}
+	const FCatchScene& Z = Scenes[Sc];
+	FPFPlayer& K = P[Who];
+	const float Gx = GoalCentre(K.Team, false).X;
+	const int32 NS = 8; const float H = FrameDt / NS;
+	for (int32 s = 0; s < NS; ++s)
+	{
+		const float Tp = T; T += H;
+		if (Tp < 0.f && T >= 0.f && !bShot)
+		{
+			// a soft low one, 1.5 m (-pfcatchside=) to his side, 1.0 s in the air
+			bShot = true;
+			const FVector From = Ball.Pos, To(Gx, Z.Side * Wide, 0.4f);
+			const float Tt = 1.0f;
+			FVector V = (To - From) / Tt; V.Z = (To.Z - From.Z) / Tt + 0.5f * RG * Tt;
+			Ball.Owner = -1; Ball.Vel = V; Ball.LastKind = int32(EPFKick::Shot); Ball.LastTeam = P[Sh].Team; Ball.LastTouch = Sh; Ball.bBeatsKeeper = false; Ball.Spin = 0.f; Ball.Curl = 0.f;
+			P[Sh].NoTouch = 9.f;
+		}
+		if (T < 0.f) { Ball.Pos = FVector(P[Sh].Pos + FVector2D((Gx < 0.f ? -1.f : 1.f) * 0.6f, 0.f), 0.11f); Ball.Vel = FVector::ZeroVector; }
+		Step(H, FPFPadInput());
+		Phase = EPFPhase::Play;
+		for (FPFPlayer& Q : P) if (Q.Index != Who) { Q.Pos = Hold[Q.Index]; Q.Vel = FVector2D::ZeroVector; Q.Wish = FVector2D::ZeroVector; if (Q.Act != EPFAct::Clip) Q.Act = EPFAct::None; }
+		if (K.AIThink < 2.f && bKeeperHands && Ball.Owner == Who) K.AIThink = 2.f;   // he keeps it for the film (no throw out)
+		if (!bLogged && bKeeperHands && Ball.Owner == Who)
+		{
+			bLogged = true;
+			UE_LOG(LogPF, Display, TEXT("PFHOLD scene %d: caught at %.2f s, %s"), Sc, T, K.Act == EPFAct::Dive && !K.DiveDir.IsNearlyZero() ? TEXT("diving") : TEXT("standing"));
+		}
+		MatchClock += H / 60.f;
+	}
+	PresentTick(FrameDt); SaveTagT = FMath::Max(0.f, SaveTagT - FrameDt);   // the match tick runs it down; the film steps alone
+	CamZoom = Z0; CamCenter = CamA; CamFocusS = CamA; CamVel = FVector2D::ZeroVector;
+	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_%02d_A_%03d.png"), Sc, Fr), false, false);
+	Parity = 1;
+	return true;
+}

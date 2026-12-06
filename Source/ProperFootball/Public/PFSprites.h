@@ -87,6 +87,11 @@ struct FPFSpriteSet
 	TSet<FName> Poses;
 	TMap<FName, FVector2D> Hands; // v0.8: "dir/pose" -> ball centre in cell pixels for ball-in-hands frames (<id>_hands.json)
 	TMap<FName, bool> HandsBehind; // v0.17 (-pfgkhold): a hands.json entry's third value: the held ball is drawn before the body (behind him)
+	// v0.18 match-keepers (PFGkCatch.cpp; ship state, -pfnogkgloves: none): a keeper's gloves as drawn in each frame he can hold
+	// the ball in (<role>_gloves.json, Tools/coupe/gk_gloves.py): the glove point (the held ball's centre when the frame has no
+	// hand anchor) and each glove (centre x, y, radius), atlas pixels from the feet point, the frame before the game's mirror
+	TMap<FName, FVector2D> Gloves;
+	TMap<FName, TArray<FVector3f>> GloveBlobs;
 	TMap<FName, TArray<FName>> Resolved;   // v0.9.8: pose -> the "dir/pose" key drawn for each of the 24 slots (nearest direction it has)
 	TMap<FName, TArray<uint8>> ResolvedSlot; // pose -> the slot that key's direction sits in
 	float DirStep = 45.f;         // degrees between the directions this set is drawn in (45 or 30)
@@ -117,6 +122,8 @@ struct FPFSpriteSet
 	// Where the hands are (cell pixels) for the frame Get() would return; null if not measured.
 	const FVector2D* HandAt(EPFDir Dir, FName Pose) const;
 	const bool* HandBehindAt(EPFDir Dir, FName Pose) const;   // v0.17: null when the frame does not say (PFMatch: behind him facing away)
+	const FVector2D* GloveAt(EPFDir Dir, FName Pose) const;   // v0.18: the glove point of the frame Get() would return; null if none drawn
+	const TArray<FVector3f>* GloveBlobsAt(EPFDir Dir, FName Pose) const;
 	static const TCHAR* DirName(EPFDir D);
 	static int32 SlotOf(const FString& DirName);   // -1 if unknown
 };
@@ -204,4 +211,13 @@ namespace PFGkDive2
 	bool On();
 	// PFSprites Load: "keeper" / "keeper_back" become their gkdive2 sets (the approved set with the redrawn frames added)
 	void Role(FString& Role);
+}
+
+namespace PFGkCatch
+{
+	// v0.18 match-keepers (owner: "When the goalkeepers make a catching save, the ball ends up in the actual hands and stays
+	// there"; PFGkCatch.cpp): the held ball drawn in his drawn gloves. Ship state on; -pfnogkgloves: as v0.17
+	bool On();
+	// PFSprites Load: the final keeper role's <role>_gloves.json (read once per role)
+	void Load(const FString& Role, TMap<FName, FVector2D>& Gloves, TMap<FName, TArray<FVector3f>>& Blobs);
 }

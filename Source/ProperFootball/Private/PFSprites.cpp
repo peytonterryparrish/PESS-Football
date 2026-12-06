@@ -311,6 +311,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 			const TArray<TSharedPtr<FJsonValue>>& A = KV.Value->AsArray();
 			if (A.Num() >= 2) Hands.Add(FName(*KV.Key), FVector2D(A[0]->AsNumber(), A[1]->AsNumber()));
 		}
+	if (!TakeNation.IsEmpty() && TakeRole != TEXT("player")) PFGkCatch::Load(TakeRole, Gloves, GloveBlobs);   // v0.18 match-keepers: his drawn gloves
 	// v0.9.9: approved animations
 	if (J->HasField(TEXT("anims")))
 		for (const auto& KV : J->GetObjectField(TEXT("anims"))->Values)
@@ -495,6 +496,22 @@ const FVector2D* FPFSpriteSet::HandAt(EPFDir Dir, FName Pose) const
 {
 	const int32 D = ((int32(Dir) % 24) + 24) % 24;
 	if (const TArray<FName>* R = Resolved.Find(Pose)) return Hands.Find((*R)[D]);
+	return nullptr;
+}
+
+const FVector2D* FPFSpriteSet::GloveAt(EPFDir Dir, FName Pose) const
+{
+	if (Gloves.Num() == 0) return nullptr;
+	const int32 D = ((int32(Dir) % 24) + 24) % 24;
+	if (const TArray<FName>* R = Resolved.Find(Pose)) return Gloves.Find((*R)[D]);
+	return nullptr;
+}
+
+const TArray<FVector3f>* FPFSpriteSet::GloveBlobsAt(EPFDir Dir, FName Pose) const
+{
+	if (GloveBlobs.Num() == 0) return nullptr;
+	const int32 D = ((int32(Dir) % 24) + 24) % 24;
+	if (const TArray<FName>* R = Resolved.Find(Pose)) return GloveBlobs.Find((*R)[D]);
 	return nullptr;
 }
 

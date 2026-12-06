@@ -258,7 +258,7 @@ const FPFFrame* FPFMatch::GkDrawnFrame(const FPFPlayer& Pl, bool& bMir, FName& P
 		Pose = (PS.StartsWith(TEXT("run")) || PS.StartsWith(TEXT("sprint")) || PS.StartsWith(TEXT("dribble"))) ? (Set.Has(TEXT("run_contactR")) ? FName(TEXT("run_contactR")) : FName(TEXT("jog_contactR"))) : FName(TEXT("idle"));
 	}
 	const FString PS = Pose.ToString();
-	if (Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (PS.StartsWith(TEXT("gk_dive_")) || PS.StartsWith(TEXT("gk_getup")) || PS.StartsWith(TEXT("gk_smother"))) && PS.Contains(TEXT("_f")))
+	if (Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (PS.StartsWith(TEXT("gk_dive_")) || PS.StartsWith(TEXT("gk_get")) /* v0.18: gk_getup, gk_getball */ || PS.StartsWith(TEXT("gk_smother"))) && PS.Contains(TEXT("_f")))
 	{
 		const FPFFrame& DF = Set.Get(EPFDir::S, Pose);
 		if (DF.bValid)
@@ -290,14 +290,14 @@ const FPFFrame* FPFMatch::GkDrawnFrame(const FPFPlayer& Pl, bool& bMir, FName& P
 // the get-up take whose first frame lies the way the dive's last lying frame does (the takes are the same man rolling
 // over two ways, and their mirrors): the best overlap of the two silhouettes, centres together. With From, any frame of
 // the get-ups may start it (a save drawn ending on one knee rises from the get-up's kneeling frame): *From = that frame
-FName FPFMatch::GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From) const
+FName FPFMatch::GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From, FName Fam) const   // v0.18 Fam: another family drawn the same way (gk_getball)
 {
 	using namespace PFGkMotion;
 	struct FHit { FName T; int32 F = 0; };
-	static TMap<TTuple<const FPFFrame*, const FPFSpriteSet*, bool>, FHit> Cache;
-	if (const FHit* Hit = Cache.Find(MakeTuple(&Lie, &S, From != nullptr))) { if (From) *From = Hit->F; return Hit->T; }
+	static TMap<TTuple<const FPFFrame*, const FPFSpriteSet*, bool, int32>, FHit> Cache;
+	if (const FHit* Hit = Cache.Find(MakeTuple(&Lie, &S, From != nullptr, int32(GetTypeHash(Fam))))) { if (From) *From = Hit->F; return Hit->T; }
 	FHit Best;
-	const TArray<FName>* Takes = S.AnimTakes.Find(TEXT("gk_getup"));
+	const TArray<FName>* Takes = S.AnimTakes.Find(Fam.IsNone() ? FName(TEXT("gk_getup")) : Fam);
 	const TArray<uint8>* Al = AlphaOf(S);
 	if (Takes && Takes->Num() && Al && Lie.bRect)
 	{
@@ -332,7 +332,7 @@ FName FPFMatch::GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* Fr
 			}
 		}
 	}
-	Cache.Add(MakeTuple(&Lie, &S, From != nullptr), Best);
+	Cache.Add(MakeTuple(&Lie, &S, From != nullptr, int32(GetTypeHash(Fam))), Best);
 	if (From) *From = Best.F;
 	return Best.T;
 }
@@ -398,10 +398,11 @@ float FPFMatch::GkOverLine(const FPFPlayer& K, const FVector2D& At) const
 	return Over;
 }
 
-FVector2D FPFMatch::GkHoldAt(const FPFSpriteSet& S, FName Pose, EPFDir Dir, bool bMir) const
+FVector2D FPFMatch::GkHoldAt(const FPFSpriteSet& S, FName Pose, EPFDir Dir, bool bMir, const FPFPlayer* K) const
 {
 	FVector2D H;
-	if (const FVector2D* Ha = S.HandAt(Dir, Pose)) H = *Ha - S.Pivot;
+	if (const FVector2D* Ha = K && K->bGkHand && K->GkHandPose == Pose ? nullptr : S.HandAt(Dir, Pose)) H = *Ha - S.Pivot;
+	else if (const FVector2D* Gv = GkOldMotion() ? nullptr : GkGloveFor(S, Dir, Pose, K)) H = *Gv;   // v0.18 match-keepers: in his drawn gloves (as Draw's HeldBall)
 	else if (!GkHeldBody(S, Dir, Pose, H)) H = FVector2D(0.f, -42.f * S.Texels);
 	if (bMir) H.X = GkOldMotion() ? float(S.Cell) - (H.X + S.Pivot.X) - S.Pivot.X : -H.X;   // as Draw's HeldBall mirrors it
 	return H;
@@ -426,7 +427,7 @@ void FPFMatch::GkDrawSettle(FPFPlayer& K, float Dt)
 	const FPFFrame* F = bHeld && Sets.IsValidIndex(K.SpriteSet) ? GkDrawnFrame(K, bMir, Pose, &Slot) : nullptr;
 	if (!F) { K.GkBallBlend = FVector2D::ZeroVector; K.bGkBallHad = false; return; }
 	const FPFSpriteSet& S = Sets[K.SpriteSet];
-	const FVector2D Scr = Proj.GroundToAtlas(GkDrawPos(K)) * TexelsPerAtlasPx(Proj, S, HeightScale) + GkHoldAt(S, Pose, EPFDir(Slot), bMir);
+	const FVector2D Scr = Proj.GroundToAtlas(GkDrawPos(K)) * TexelsPerAtlasPx(Proj, S, HeightScale) + GkHoldAt(S, Pose, EPFDir(Slot), bMir, &K);
 	if (K.bGkBallHad && TakeOf(Pose) != TakeOf(K.GkBallPose))
 	{
 		K.GkBallBlend = K.GkBallScr - Scr;
@@ -809,9 +810,9 @@ void FPFMatch::GkProbeSample(const FPFPlayer& K, double T, FGkProbe& Pr) const
 	if (K.bKeeper && bKeeperHands && Ball.Owner == K.Index)
 	{
 		const FString PS = Pose.ToString();
-		const bool bDiveF = K.Act == EPFAct::Dive && !K.DiveDir.IsNearlyZero() && (PS.StartsWith(TEXT("gk_dive_")) || PS.StartsWith(TEXT("gk_getup")) || PS.StartsWith(TEXT("gk_smother"))) && PS.Contains(TEXT("_f"));
+		const bool bDiveF = K.Act == EPFAct::Dive && !K.DiveDir.IsNearlyZero() && (PS.StartsWith(TEXT("gk_dive_")) || PS.StartsWith(TEXT("gk_get")) /* v0.18: gk_getup, gk_getball */ || PS.StartsWith(TEXT("gk_smother"))) && PS.Contains(TEXT("_f"));
 		const EPFDir HD = bDiveF ? EPFDir::S : EPFDir(Slot);
-		const FVector2D H = GkHoldAt(S, Pose, HD, bMir) + K.GkBallBlend;   // as Draw's HeldBall puts it (fix2b: going over to a new take's hold point)
+		const FVector2D H = GkHoldAt(S, Pose, HD, bMir, &K) + K.GkBallBlend;   // as Draw's HeldBall puts it (fix2b: going over to a new take's hold point)
 		const float Off = BodyDist(S, *F, FVector2D(bMir ? -H.X : H.X, H.Y));
 		const FString HK = Pr.View + Cur.Fam;
 		++Pr.HeldN.FindOrAdd(HK);
