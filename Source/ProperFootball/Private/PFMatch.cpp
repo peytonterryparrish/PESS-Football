@@ -1,4 +1,5 @@
 #include "PFMatch.h"
+#include "PFMoves.h"
 #include "UnrealClient.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
@@ -3323,6 +3324,7 @@ void FPFMatch::StartClip(FPFPlayer& Pl, FName Clip, EPFKick Kick)
 	// and his next dive was timed and drawn as a parry (PresentPose: the short get-up) even when he missed it
 	Pl.bRestAdded = false;
 	Pl.bOneHand = false; ++Pl.ActN;
+	Pl.ActLen += GkRiseTime(Pl);   // v0.17 anim-moves: a keeper's tip or parry drawn ending on the grass gets up after it
 	// v0.11.4 sim count (PFSIM acts): how often the newer actions come up
 	Diag[56] += Clip == TEXT("gk_punch"); Diag[57] += Clip == TEXT("gk_smother"); Diag[58] += Clip == TEXT("volley"); Diag[59] += Clip == TEXT("bicycle"); Diag[60] += Clip == TEXT("header_dive");
 }
@@ -3425,7 +3427,7 @@ void FPFMatch::MovePlayers(float Dt)
 								// v0.11.4: tipped over the bar (clears it by half a metre): a corner
 								const float Vx = FMath::Min(7.f, Dg / 0.16f), Tb = Dg / Vx;
 								Ball.Vel = FVector(FMath::Sign(Gx) * Vx, 0.f, (2.95f - Ball.Pos.Z) / Tb + 0.5f * G * Tb);
-								Pl.Clip = TEXT("gk_tip"); Pl.ActT = 0.f; Diag[61]++; Pl.ActLen = PFClips::Get(Pl.Clip).Length();
+								Pl.Clip = TEXT("gk_tip"); Pl.ActT = 0.f; Diag[61]++; Pl.ActLen = PFClips::Get(Pl.Clip).Length() + GkRiseTime(Pl);
 							}
 							else
 							{
@@ -3435,7 +3437,7 @@ void FPFMatch::MovePlayers(float Dt)
 								const float PSide = !Pl.DiveDir.IsNearlyZero() ? FMath::Sign(Pl.DiveDir.Y) : (FMath::Abs(Ball.Pos.Y - GoalCentre(Pl.Team, false).Y) > 0.2f ? FMath::Sign(Ball.Pos.Y - GoalCentre(Pl.Team, false).Y) : 1.f);
 								if (bOldParry) Ball.Vel = FVector(-Ball.Vel.X * 0.35f, Ball.Vel.Y * 0.4f + Pl.DiveDir.Y * 5.f, 3.f);
 								else Ball.Vel = FVector(-Ball.Vel.X * 0.22f, PSide * FMath::Max(6.5f, FMath::Abs(Ball.Vel.Y) * 0.5f + 3.f), 3.f);
-								if (bStand) { Pl.Clip = TEXT("gk_parry"); Pl.ActT = 0.f; Diag[62]++; Pl.ActLen = PFClips::Get(Pl.Clip).Length(); }
+								if (bStand) { Pl.Clip = TEXT("gk_parry"); Pl.ActT = 0.f; Diag[62]++; Pl.ActLen = PFClips::Get(Pl.Clip).Length() + GkRiseTime(Pl); }
 							}
 						SetBanner(TEXT("SAVE!"), 1.0f); Sfx.Add(TEXT("crowd_ooh")); Diag[10]++;
 					}
@@ -3481,6 +3483,20 @@ void FPFMatch::MovePlayers(float Dt)
 		FVector2D Wish = Pl.Wish;
 		if (Wish.SizeSquared() > 1.f) Wish = SafeN(Wish);
 		if (Pl.Act == EPFAct::Clip && (Pl.Clip == TEXT("bicycle") || (Pl.Clip == TEXT("header_dive") && Pl.ActT > 0.25f))) Wish = FVector2D::ZeroVector;   // v0.11.4: he is on the grass
+		// v0.17 anim-moves: a keeper's punch, catch, gather and kick or throw from his hands are drawn in place (their steps are
+		// in the drawing, and the next take starts where it leaves him: GkSettle), so the game holds him still meanwhile
+		if (Pl.bKeeper && Pl.Act == EPFAct::Clip && !GkOldMotion() && (Pl.Clip == TEXT("gk_punch") || Pl.Clip == TEXT("gk_catch") || Pl.Clip == TEXT("gk_catch_high")
+			|| Pl.Clip == TEXT("gk_pickup") || Pl.Clip == TEXT("gk_throw") || Pl.Clip == TEXT("gk_punt"))) { Wish = FVector2D::ZeroVector; Pl.Vel = FVector2D::ZeroVector; }
+		// v0.17: the overhead kick meets the ball BikeLead after he went up for it (his feet over his head: volley_01's contact)
+		if (Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("bicycle") && !Pl.bEventFired && Pl.ActT >= BikeLead && Pl.PendingKick == EPFKick::None)
+		{
+			Pl.bEventFired = true; Pl.NoTouch = 1.f;
+			if (Phase == EPFPhase::Play && Ball.Owner < 0 && Ball.Pos.Z > 0.9f && Ball.Pos.Z < 2.8f && FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) < 1.4f)
+			{
+				Shots[Pl.Team]++; LastShotTeam = Pl.Team;
+				Kick(Pl, EPFKick::Shot, Pl.KickAim, 0.5f, -1);
+			}
+		}
 		// v0.11.4: the punch lands 0.25 s after he went for it: away from goal and out to the side
 		if (Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("gk_punch") && !Pl.bEventFired && Pl.ActT >= 0.25f)
 		{
@@ -3536,7 +3552,19 @@ void FPFMatch::MovePlayers(float Dt)
 		Pl.Stride += Speed * Dt;
 		// keepers shuffle facing the ball (they never turn their back on play), and face up the pitch with it in their hands
 		if (Pl.bKeeper && Pl.Act == EPFAct::None)
-			Pl.Facing = Ball.Owner == Pl.Index ? FVector2D(AttackDir(Pl.Team), 0) : SafeN(V2(Ball.Pos) - Pl.Pos, Pl.Facing);
+		{
+			FVector2D Face = Ball.Owner == Pl.Index ? FVector2D(AttackDir(Pl.Team), 0) : SafeN(V2(Ball.Pos) - Pl.Pos, Pl.Facing);
+			// v0.17 anim-moves (owner: "not sliding everywhere"): his walk and run are drawn going forward, so a keeper walking
+			// with the ball faces the way he walks, and one crossing his area at pace (over 1.2 m/s, 50 to 107 degrees off the
+			// ball) turns and goes; a slower shuffle, or backing off, still faces the ball
+			if (!GkOldMotion() && Speed > 0.35f)
+			{
+				const FVector2D Mv = Pl.Vel / Speed;
+				const float C = FVector2D::DotProduct(Mv, Face);
+				if (Ball.Owner == Pl.Index || (Speed > 1.2f && C < 0.64f && C > -0.3f)) Face = Mv;
+			}
+			Pl.Facing = Face;
+		}
 		// run cycle: cadence from a realistic stride length (longer strides when faster), so feet never blur
 		if (Speed > 0.35f)
 		{
@@ -3545,7 +3573,10 @@ void FPFMatch::MovePlayers(float Dt)
 			// ISS Deluxe (measured, docs/ISS_STUDY.md): speed comes from longer strides, not faster legs. Stride per cycle
 			// = 0.8 m + 0.44 s x speed in full-size metres; our bodies are drawn half size, so a world metre is two real ones.
 			const float Vr = Speed / HeightScale;
-			const float Cad = Speed < 2.2f ? 1.2f : PFCadA * FMath::Clamp(Vr / (0.8f + PFCadB * Vr), 1.3f, 1.95f);
+			float Cad = Speed < 2.2f ? 1.2f : PFCadA * FMath::Clamp(Vr / (0.8f + PFCadB * Vr), 1.3f, 1.95f);
+			// v0.17 anim-moves: a keeper's legs keep up with the ground his drawings cover (the keeper walk steps about 0.45 m a
+			// cycle, the run 0.96 m: measured from the planted foot in the atlas), up to 2.2 and 2.6 cycles a second
+			if (Pl.bKeeper && !GkOldMotion()) Cad = Speed < 2.2f ? FMath::Clamp(Speed / 0.45f, 1.2f, 2.2f) : FMath::Clamp(Speed / 0.96f, Cad, 2.6f);
 			Pl.Gait += Cad * Dt;
 		}
 		Pl.Pos.X = FMath::Clamp(Pl.Pos.X, -HalfLen - 4.f, HalfLen + 4.f);
@@ -4507,6 +4538,26 @@ void FPFMatch::BallPhysics(float Dt)
 void FPFMatch::Possession(float Dt)
 {
 	if (Ball.Owner >= 0) return;
+	// v0.17 (owner, volley_01: "this is a bicycle kick"): the overhead kick, rare - a team-mate's cross dropping to about head
+	// height onto a man near goal with his back to it; he goes up for it a third of a second early (MovePlayers strikes it)
+	static const bool bOldBike = FParse::Param(FCommandLine::Get(), TEXT("pfoldbike"));   // v0.16's overhead kick (a waist-high ball, back to goal)
+	if (!bOldAtmos && !bOldBike && Ball.Pos.Z > 1.f && Ball.Vel.Z < 2.f && (Ball.LastKind == int32(EPFKick::Lob) || Ball.LastKind == int32(EPFKick::Header)))
+	{
+		const FVector B3 = Ball.Pos + Ball.Vel * BikeLead - FVector(0, 0, 0.5f * G * BikeLead * BikeLead);
+		if (B3.Z > 1.45f && B3.Z < 2.4f)
+			for (FPFPlayer& Pl : P)
+			{
+				if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0 || Pl.Act != EPFAct::None || Pl.Team != Ball.LastTeam || Pl.Index == Ball.LastTouch) continue;
+				const FVector2D Goal = GoalCentre(Pl.Team, true);
+				if (FVector2D::Distance(Pl.Pos, V2(B3)) > 0.9f || FVector2D::Distance(Pl.Pos, Goal) > 14.f || FVector2D::DotProduct(Pl.Facing, SafeN(Goal - Pl.Pos)) > -0.55f) continue;
+				const bool bPad = Pl.Index == Human && !Setup.bWatchOnly;
+				if (bPad ? (BufShoot <= 0.f && !bPreShot) : (!bForceBike && Rng.Unit() > 0.12f + 0.25f * T01(Pl.Setup.Stats.Shooting) * T01(Pl.Setup.Stats.Agility))) { Pl.NoTouch = 0.25f; continue; }
+				if (Pl.Team == OffsideTeam && Pl.Index < 32 && (OffsideMask & (1u << Pl.Index))) { Offside(Pl); return; }
+				StartClip(Pl, TEXT("bicycle")); Pl.KickAim = Goal + FVector2D(0, Rng.Range(-3.f, 3.f));
+				if (bPad) { BufShoot = 0.f; bPreShot = bPreShotHeld = false; }
+				return;
+			}
+	}
 	// headers: ball at head height near a player who is not busy
 	if (Ball.Pos.Z > 1.3f && Ball.Pos.Z < 2.7f)
 	{
@@ -4541,12 +4592,16 @@ void FPFMatch::Possession(float Dt)
 			if (bPad && BufShoot <= 0.f && !bPreShot) continue;   // v0.16: or charged before it dropped to him
 			if (Pl.Team == OffsideTeam && Pl.Index < 32 && (OffsideMask & (1u << Pl.Index))) { Offside(Pl); return; }
 			if (!bPad && Rng.Unit() > 0.25f + 0.5f * T01(Pl.Setup.Stats.Shooting)) { Pl.NoTouch = 0.08f; continue; }
-			const bool bBack = FVector2D::DotProduct(Pl.Facing, SafeN(Goal - Pl.Pos)) < -0.2f;
-			StartClip(Pl, bBack ? TEXT("bicycle") : TEXT("volley"));
-			if (!bBack) Pl.Facing = SafeN(Goal - Pl.Pos, Pl.Facing);
+			// v0.17: the overhead kick is only for a ball at head height (above); a waist-high one with his back to goal is not
+			// struck first time by the AI (no about-turn volley), the pad's man turns and volleys it
+			const float ToGoal = FVector2D::DotProduct(Pl.Facing, SafeN(Goal - Pl.Pos));
+			if (!bOldBike && ToGoal < -0.6f && !bPad) continue;
+			const bool bBike = bOldBike && ToGoal < -0.2f;
+			StartClip(Pl, bBike ? TEXT("bicycle") : TEXT("volley"));
+			if (!bBike) Pl.Facing = SafeN(Goal - Pl.Pos, Pl.Facing);
 			if (bPad) { BufShoot = 0.f; if (bPreShot) { ++PT_FirstTime; Diag[55]++; } bPreShot = bPreShotHeld = false; }
-			Kick(Pl, EPFKick::Shot, Goal + FVector2D(0, Rng.Range(-3.f, 3.f)), bBack ? 0.45f : 0.6f, -1);
-			if (bBack) Pl.NoTouch = 1.f;
+			Kick(Pl, EPFKick::Shot, Goal + FVector2D(0, Rng.Range(-3.f, 3.f)), bBike ? 0.45f : 0.6f, -1);
+			if (bBike) Pl.NoTouch = 1.f;
 			return;
 		}
 	// v0.11.4: with an opponent on top of him, a keeper going for a cross punches it instead of catching it
@@ -4911,16 +4966,27 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 				const int32 Seed = Pl.Act == EPFAct::Dive ? int32(FMath::Abs(Pl.DiveDir.X * 977.f + Pl.DiveDir.Y * 613.f)) + Pl.Index + (Pl.DiveDir.IsNearlyZero() ? Pl.ActN : 0) : Pl.bKeeper ? Pl.Index + Pl.ActN : Pl.Index;   // v0.11.4: a keeper's takes rotate
 				FName Take;
 				const FPFAnim* A = nullptr;
-				if (Pl.Clip == TEXT("gk_throw") && FVector2D::Distance(Pl.KickAim, Pl.Pos) < 18.f) A = AS->FindAnim(TEXT("gk_roll"), Seed, &Take);   // v0.11.4: a short one is rolled out
+				bool bGkm = false;   // a gkm_* take: one 3/4 drawing and its mirror, played whichever way he faces
+				// v0.17 -pfgkmoves: the low catch, the gather, the kick from his hands, the throw and the roll out drawn at last
+				// (gkm_*: the picked candidate, facing the side he plays it to or takes it from)
+				if (Pl.bKeeper && PFGkMoves::On() && (Pl.Clip == TEXT("gk_catch") || Pl.Clip == TEXT("gk_pickup") || Pl.Clip == TEXT("gk_punt") || Pl.Clip == TEXT("gk_throw")))
+				{
+					const bool bShort = Pl.Clip == TEXT("gk_throw") && FVector2D::Distance(Pl.KickAim, Pl.Pos) < 18.f;
+					const FVector2D To = (Pl.Clip == TEXT("gk_punt") || Pl.Clip == TEXT("gk_throw")) ? Pl.KickAim - Pl.Pos : V2(Ball.Pos) - Pl.Pos + Pl.Facing * 0.5f;
+					const float Sx = Proj.DirToScreen(To).X;
+					const FName GT = PFGkMoves::Take(*AS, bShort ? FString(TEXT("gk_roll")) : Pl.Clip.ToString(), AS->Id.Contains(TEXT("back")) ? Sx < 0.f : Sx > 0.f);
+					if (!GT.IsNone()) { A = AS->Anims.Find(GT); Take = GT; bGkm = A != nullptr; }
+				}
+				if (!A && Pl.Clip == TEXT("gk_throw") && FVector2D::Distance(Pl.KickAim, Pl.Pos) < 18.f) A = AS->FindAnim(TEXT("gk_roll"), Seed, &Take);   // v0.11.4: a short one is rolled out
 				if (!A) if (const FName* NW = Newer.Find(*AN)) A = AS->FindAnim(*NW, Seed, &Take);
 				if (!A) A = AS->FindAnim(*AN, Seed, &Take);
 				// v0.10.1 (fable P4): a take not drawn within 60 degrees of his facing (dirs_ok) is not used: the clip's own
 				// v0.9.8 8-direction poses are drawn instead (shot_a_*, pass_*, header, tackle_*)
-				if (A && Pl.Act == EPFAct::Clip && AS->DirOff(Take, WantSlot(Pl, *AS)) > 60) A = nullptr;
+				if (A && Pl.Act == EPFAct::Clip && !bGkm && AS->DirOff(Take, WantSlot(Pl, *AS)) > 60) A = nullptr;
 				if (A)
 				{
 					if (Pl.Act == EPFAct::Celebrate && Pl.Clip == TEXT("celebrate"))
-						return FPFSpriteSet::AnimFrame(Take, int32(Pl.ActT / FMath::Max(0.05f, A->Dt)) % A->N);
+						return FPFSpriteSet::AnimFrame(Take, A->bHoldLast ? FMath::Min(int32(Pl.ActT / FMath::Max(0.05f, A->Dt)), A->N - 1) : int32(Pl.ActT / FMath::Max(0.05f, A->Dt)) % A->N);
 					const float L = FMath::Max(0.01f, C.Length());
 					const float T = FMath::Clamp(Pl.ActT * Pl.A.AnimRate / L, 0.f, 1.f);
 					float Ce = -1.f;   // the clip's event as a fraction of it
@@ -4947,6 +5013,10 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 		const float Tm = MatchClock * 60.f + Pl.Index * 0.37f;
 		if (Pl.bKeeper && FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) < 30.f)
 		{
+			// v0.17 anim-moves: gk_ready is the drop into his set stance (gk_set_02): looped, his planted foot stepped about
+			// 18 texels and back every second with the keeper standing still. He stands in its first frame now, breathing
+			// into the second (its foot half a texel away) a little every few seconds
+			if (AS && !bOldAnims && !GkOldMotion()) if (const FPFAnim* A = AS->Anims.Find(TEXT("gk_ready"))) return FPFSpriteSet::AnimFrame(TEXT("gk_ready"), A->N > 1 && FMath::Fmod(Pl.Index * 0.73f + MatchClock * 60.f, 4.5f) >= 3.6f ? 1 : 0);
 			if (AS && !bOldAnims) if (const FPFAnim* A = AS->Anims.Find(TEXT("gk_ready"))) return FPFSpriteSet::AnimFrame(TEXT("gk_ready"), int32(Tm / FMath::Max(0.05f, A->Dt)) % A->N);
 			return TEXT("gk_ready");
 		}
@@ -5358,7 +5428,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		T.BlendMode = SE_BLEND_Translucent;
 		C->DrawItem(T);
 	};
-	for (const FPFPlayer& Pl : P) if (!Pl.bSentOff) DrawShadow(Pl.Pos, 1.f);
+	for (const FPFPlayer& Pl : P) if (!Pl.bSentOff) DrawShadow(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos, 1.f);
 	for (const FPFPlayer& Of : Officials) DrawShadow(Of.Pos, 1.f);
 	for (const FPFPlayer& Mg : Managers) DrawShadow(Mg.Pos, 1.f);
 	// sideline crew (static, behind the far touchline)
@@ -5606,7 +5676,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		const float SpS = SpriteScale / Set.Texels;   // v0.12: screen pixels per atlas texel
 		const bool bHolds = It.Kind == 0 && HeldBy == Pl.Index;
 		const bool bAway = uint8(DrawDir) >= uint8(EPFDir::NE) && uint8(DrawDir) <= uint8(EPFDir::NW);
-		const FVector2D Feet = ToScreen(Proj.GroundToAtlas(Pl.Pos));
+		const FVector2D Feet = ToScreen(Proj.GroundToAtlas(It.Kind == 0 && Pl.bKeeper ? GkDrawPos(Pl) : Pl.Pos));   // v0.17: a keeper's in-place take holds his planted foot (GkPin)
 		if (It.Kind == 0 && HeadScreen.IsValidIndex(It.Idx)) HeadScreen[It.Idx] = FVector2D(Feet.X, Feet.Y - 66.f * SpriteScale);
 		const FVector2D Size(Set.Cell * SpS, Set.Cell * SpS);
 		// v0.10.3 (play test S08): a locomotion frame drawn with its feet above the pivot is lowered onto the ground (shadow)

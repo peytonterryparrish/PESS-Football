@@ -1,0 +1,35 @@
+{
+ "move": "gk_smother",
+ "variant": "b",
+ "view": "back",
+ "facing": "north-east",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  1.9972700619271735,
+  1.0218874360901462,
+  0.7926943638400168,
+  0.8273632525110379,
+  0.7975118235550767,
+  0.838464934564378,
+  0.918417860832343,
+  0.6433728517310673,
+  0.5524813758021869,
+  0.5216356888124558,
+  0.8786576467788567,
+  1.8058521816167232,
+  2.404390521938538,
+  1.0
+ ],
+ "ev": 7,
+ "drop": -1,
+ "hand": "both",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves diving forward low at someone's feet: springs forward with arms reaching out low, lands on his side on the grass and curls round his gloved hands, staying down where he lands, alone on the grass",
+ "offset": [
+  -73,
+  29
+ ],
+ "seed": 6470,
+ "reseed": 0
+}

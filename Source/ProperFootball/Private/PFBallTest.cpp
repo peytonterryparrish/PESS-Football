@@ -4,6 +4,7 @@
 #include "PFWorld.h"
 #include "PFBallPhys.h"
 #include "PFSprites.h"
+#include "PFMoves.h"
 #include "Engine/Texture2D.h"
 
 static int32 GBallFail = 0;
@@ -507,6 +508,11 @@ void PFAnimTests()
 				}
 			}
 			if (Bad) Check(false, FString::Printf(TEXT("%s %s: %d problems"), *Nt.Id, Kd, Bad));
+			{	// v0.17 the owner's picks (picks.json) took in this set
+				FString Why; const int32 PB = PFAnimPicks::Check(S, Why);
+				if (PB) UE_LOG(LogPF, Display, TEXT("PFANIMTEST %s %s picks: %s"), *Nt.Id, Kd, *Why);
+				Check(PB == 0, FString::Printf(TEXT("%s %s: the owner's picks (%d problems)"), *Nt.Id, Kd, PB));
+			}
 			// the shirt: the colour at a fixed shirt texel of the first walk frame facing the camera
 			if (!bK && S.Atlas)
 			{
@@ -521,6 +527,19 @@ void PFAnimTests()
 			}
 		}
 	Check(FranceShirt != 0, TEXT("France's shirt texel was read"));
+	// v0.17 the keeper's motion through the real game: no foot sliding, no snaps between takes, never into the net (PFGkMotion.cpp)
+	{
+		const TArray<FPFClub>& C = PFWorld::Clubs();
+		if (C.Num() >= 2)
+		{
+			FPFMatch* M = new FPFMatch(); FPFMatchSetup Su; Su.Seed = 1717;
+			Su.Home = PFWorld::FriendlyTeam(C[0], false, 11); Su.Away = PFWorld::FriendlyTeam(C[1], true, 13); Su.HalfSeconds = 150.f;
+			M->Init(Su);
+			GBallFail += M->GkMotionTest();
+			delete M;
+		}
+		else Check(false, TEXT("keeper motion: teams"));
+	}
 	UE_LOG(LogPF, Display, TEXT("PFANIMTEST %d sets, %d takes checked, %d frames resolved; slowest set %.2f s"), Sets, Takes, Frames, Slowest);
 	UE_LOG(LogPF, Display, TEXT("PFANIMTEST self test: %d failed"), GBallFail);
 }

@@ -1,0 +1,35 @@
+{
+ "move": "gk_punt",
+ "variant": "c",
+ "view": "front",
+ "facing": "south-west",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  1.318367222912162,
+  1.21099400760543,
+  1.0270671306786174,
+  1.0396473692562438,
+  0.9489382015441805,
+  0.9354865858663235,
+  0.7631546763854873,
+  0.5317742062714128,
+  0.8962365463290682,
+  1.6665078092419314,
+  0.9187893864134669,
+  1.0734031320463586,
+  1.6696337254493177,
+  1.0
+ ],
+ "ev": 8,
+ "drop": 5,
+ "hand": "punt",
+ "words": "seen from the front, chest and face toward the viewer the whole time, his back is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves kicking from his hands: holding something round out in front of his chest, two strides, he lets go low and drives his right leg through flat and hard, leaning over his kicking leg, left arm out, alone on the grass",
+ "offset": [
+  39,
+  14
+ ],
+ "seed": 5032,
+ "reseed": 0
+}

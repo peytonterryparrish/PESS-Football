@@ -9,6 +9,7 @@
 // approved animation called in a table below plays it; one that has not falls back to the frames there are today.
 #include "PFPresent.h"
 #include "PFMatch.h"
+#include "PFMoves.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "CanvasItem.h"
@@ -157,6 +158,8 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		if (Pl.Clip == TEXT("dejected") || Pl.Clip == TEXT("dejected_walk"))
 		{
 			FName Tk;
+			// v0.17 -pfgkmoves: beaten, the drawn gkm_conceded (down on his knees, holding his head; held on its last frame)
+			if (Pl.bKeeper && PFGkMoves::On()) { const FName GT = PFGkMoves::Take(S, TEXT("gk_conceded"), Pl.Index % 2 == 1); if (const FPFAnim* A = GT.IsNone() ? nullptr : S.Anims.Find(GT)) return Frame(GT, FMath::Clamp(int32(Pl.ActT / FMath::Max(0.05f, A->Dt)), 0, A->N - 1)); }
 			if (Pl.bKeeper) { if (const FPFAnim* A = S.FindAnim(TEXT("gk_conceded"), Pl.Index + Pl.ActN, &Tk)) return Frame(Tk, FMath::Clamp(int32(Pl.ActT / FMath::Max(0.05f, A->Dt)), 0, A->N - 1)); }
 			else if (Pl.Index % 3 && Pl.ActT > 0.f) { if (const FPFAnim* A = S.FindAnim(TEXT("tired"), Pl.Index, &Tk)) return Frame(Tk, int32(Pl.ActT / FMath::Max(0.05f, A->Dt)) % A->N); }
 		}
@@ -171,6 +174,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 				// once through, then the last third again and again (the arms stay up; no drop back to a stand mid-party)
 				const int32 I = int32(FMath::Max(0.f, Pl.ActT) / FMath::Max(0.05f, A->Dt));
 				const int32 Loop0 = A->N * 2 / 3;
+				if (A->bHoldLast) return Frame(Take, FMath::Min(I, A->N - 1));   // v0.17 owner: "needs to freeze on last frame"
 				return Frame(Take, I < A->N ? I : Loop0 + (I - A->N) % FMath::Max(1, A->N - Loop0));
 			}
 		}
@@ -203,6 +207,10 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	if (Pl.Act == EPFAct::Clip && (Pl.Clip == TEXT("header_dive") || Pl.Clip == TEXT("bicycle")))
 	{
 		FName Tk;
+		// v0.17: the overhead kick (volley_01, owner: "this is a bysicle kick"): from the crouch up to his feet over his head as
+		// it meets the ball (MovePlayers strikes it BikeLead in), then down onto his back
+		if (Pl.Clip == TEXT("bicycle")) if (const FPFAnim* A = S.FindAnim(Pl.Clip, Pl.Index, &Tk)) if (A->Ev > 3)
+			return Pl.ActT < BikeLead ? Frame(Tk, Spread(3, A->Ev, Pl.ActT / BikeLead)) : Frame(Tk, Spread(A->Ev, A->N - 1, (Pl.ActT - BikeLead) / FMath::Max(0.1f, Pl.ActLen - BikeLead)));
 		if (const FPFAnim* A = S.FindAnim(Pl.Clip, Pl.Index, &Tk)) return Frame(Tk, Spread(Pl.Clip == TEXT("bicycle") ? 1 : 0, A->N - 1, Pl.ActT / FMath::Max(0.1f, Pl.ActLen)));
 	}
 	if (Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("gk_punch"))
@@ -214,7 +222,39 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	if (Pl.Act == EPFAct::Dive && (Pl.Clip == TEXT("gk_tip") || Pl.Clip == TEXT("gk_parry")))
 	{
 		FName Tk;   // these start as his hand meets the ball
-		if (const FPFAnim* A = S.FindAnim(Pl.Clip, Pl.Index + Pl.ActN, &Tk)) return Frame(Tk, Spread(Pl.Clip == TEXT("gk_tip") ? FMath::Max(0, A->Ev) : 0, A->N - 1, Pl.ActT / FMath::Max(0.1f, Pl.ActLen)));
+		// v0.17 anim-moves: a take drawn ending on the grass is followed by the get-up from the frame that matches how it ends
+		// (the clip was made longer by as much: GkRiseTime); he no longer pops up into his ready stance
+		const float Rise = GkRiseTime(Pl);
+		if (const FPFAnim* A = S.FindAnim(Pl.Clip, Pl.Index + Pl.ActN, &Tk))
+		{
+			if (Rise > 0.f && Pl.ActT >= Pl.ActLen - Rise)
+			{
+				int32 F0 = 0;
+				const FName G = GkGetupFor(S, S.Get(EPFDir::S, FPFSpriteSet::AnimFrame(Tk, A->N - 1)), &F0);
+				if (const FPFAnim* GA = G.IsNone() ? nullptr : S.Anims.Find(G)) return Frame(G, Spread(F0, GA->N - 1, (Pl.ActT - (Pl.ActLen - Rise)) / Rise));
+			}
+			return Frame(Tk, Spread(Pl.Clip == TEXT("gk_tip") ? FMath::Max(0, A->Ev) : 0, A->N - 1, Pl.ActT / FMath::Max(0.1f, Pl.ActLen - Rise)));
+		}
+	}
+	// v0.17 -pfgkmoves: the dive at the forward's feet drawn at last (gkm_smother): out toward the ball (the game's dive travel
+	// carries him: the drawing's own travel was taken out of the atlas), down where he lands, then the get-up that starts
+	// the way he lies (from its matching frame), with the ball or without it
+	if (Pl.Act == EPFAct::Dive && Pl.Clip == TEXT("gk_smother") && Pl.bKeeper && PFGkMoves::On())
+	{
+		const float Sx = Proj.DirToScreen(Pl.DiveDir.IsNearlyZero() ? Pl.Facing : Pl.DiveDir).X;
+		const FName Tk = PFGkMoves::Take(S, TEXT("gk_smother"), S.Id.Contains(TEXT("back")) ? Sx < 0.f : Sx > 0.f);
+		if (const FPFAnim* A = Tk.IsNone() ? nullptr : S.Anims.Find(Tk))
+		{
+			const float T = Pl.ActT, Len = FMath::Max(0.5f, Pl.ActLen), Fl = 0.3f;
+			const int32 Ev = FMath::Clamp(A->Ev >= 0 ? A->Ev : A->N / 2, 1, A->N - 1);
+			int32 F0 = 0;
+			const FName G = GkGetupFor(S, S.Get(EPFDir::S, FPFSpriteSet::AnimFrame(Tk, A->N - 1)), &F0);
+			const FPFAnim* GA = G.IsNone() ? nullptr : S.Anims.Find(G);
+			const float Rise = GA ? FMath::Min(0.15f + 0.45f * float(GA->N - 1 - F0) / float(FMath::Max(1, GA->N - 1)), Len - Fl - 0.1f) : 0.f;
+			if (T < Fl) return Frame(Tk, Spread(0, Ev, T / Fl));
+			if (!GA || T < Len - Rise) return Frame(Tk, Spread(Ev, A->N - 1, (T - Fl) / FMath::Max(0.05f, Len - Rise - Fl)));
+			return Frame(G, Spread(F0, GA->N - 1, (T - (Len - Rise)) / FMath::Max(0.05f, Rise)));
+		}
 	}
 	// the smother: with the ball won, down on it and up with it (takes 07 and 09, then the curled get-up); else a spread block
 	// (the takes' run-up is skipped: he is at the man's feet already)
@@ -277,6 +317,17 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 					// v0.11.4, round 5: after a held ball or a collapse he rises from the curled lie, else from the flat one; after a
 					// parried dive too (the character-1 dives end lying down)
 					const bool bPK = S.Id == TEXT("PK1");
+					// v0.17 anim-moves: the get-up that starts lying the way his dive ended (the four takes roll him over two
+					// ways; by the player it was half the time the other way round: a snap of 47-60 texels as it began)
+					// (a parried dive got up with its take's own last frames, which end on one knee in most front takes and
+					// on the grass in others: the ready stance popped up out of them; now those get up with a get-up take too)
+					const FPFFrame& End = S.Get(EPFDir::S, FPFSpriteSet::AnimFrame(Take, A->N - 1));
+					if (bDive && !bPK && !GkOldMotion() && (!Pl.bRestAdded || (End.bRect && End.Px.Y < 72.f)))
+					{
+						int32 F0 = 0;   // (from the get-up frame that matches: some dives end already up on a knee)
+						GT = GkGetupFor(S, S.Get(EPFDir::S, FPFSpriteSet::AnimFrame(Take, FMath::Max(0, G->GetUp - 1))), &F0);
+						if (const FPFAnim* GA = GT.IsNone() ? nullptr : S.Anims.Find(GT)) return Frame(GT, Spread(F0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
+					}
 					if (bDive && (!Pl.bRestAdded || bPK)) if (const FPFAnim* GA = S.FindAnim(TEXT("gk_getup"), bPK ? (bHeld || Take == TEXT("gk_dive_low_00") ? 1 : 0) : Pl.Index, &GT))
 						return Frame(GT, Spread(0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
 					return Frame(Take, Spread(G->GetUp, A->N - 1, (T - GetUp0) / FMath::Max(0.05f, R.GetUp)));
@@ -588,6 +639,8 @@ void FPFMatch::PresentTick(float Dt)
 			}
 		}
 	}
+	// v0.17 anim-moves: a keeper's next take starts where the last one left him; an in-place take's planted foot holds
+	for (FPFPlayer& Pl : P) if (Pl.bKeeper) GkSettle(Pl);
 	// the replay recorder: 40 snapshots a second of open play (and the first moments after the ball goes in)
 	static const float RecHz = 40.f;
 	static const int32 Cap = 250;   // v0.10.3: 6.25 s (the replay shows 5 s of build-up; was 170, 4.25 s)

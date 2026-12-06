@@ -1,0 +1,35 @@
+{
+ "move": "gk_smother",
+ "variant": "a",
+ "view": "front",
+ "facing": "south-west",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  1.6251866489154803,
+  0.9450636234735446,
+  0.7000399667576267,
+  0.6022657201463941,
+  0.6408560091743065,
+  0.6533552571595731,
+  0.6596848175396826,
+  0.668737170644742,
+  0.7454942461864205,
+  1.018887396269756,
+  1.401995949877847,
+  2.0591715533830364,
+  2.2792616404715904,
+  1.0
+ ],
+ "ev": 9,
+ "drop": -1,
+ "hand": "both",
+ "words": "seen from the front, chest and face toward the viewer the whole time, his back is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves diving forward low at someone's feet: from a crouch he springs forward and down, arms stretched out ahead of him, gloved hands reaching low, he lands flat on his front on the grass and smothers whatever is under his gloves, staying down where he lands, alone on the grass",
+ "offset": [
+  63,
+  -12
+ ],
+ "seed": 5963,
+ "reseed": 0
+}

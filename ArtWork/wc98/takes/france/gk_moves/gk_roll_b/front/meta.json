@@ -1,0 +1,35 @@
+{
+ "move": "gk_roll",
+ "variant": "b",
+ "view": "front",
+ "facing": "south-west",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  1.025883643943188,
+  0.9339266646735289,
+  1.1985743492333711,
+  1.131051559431401,
+  1.2870857402893199,
+  1.0560595437191864,
+  0.8447221314165327,
+  0.8319777573743323,
+  1.0138495024614826,
+  1.1968173376374462,
+  1.3281956967165556,
+  1.0754127904532833,
+  1.0764432826503718,
+  1.0
+ ],
+ "ev": 8,
+ "drop": -1,
+ "hand": "right",
+ "words": "seen from the front, chest and face toward the viewer the whole time, his back is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves rolling underarm: holding something round in his right glove, a short step onto the left foot, bends his knees and swings his right arm back and forward low, letting go by his feet, alone on the grass",
+ "offset": [
+  21,
+  25
+ ],
+ "seed": 4983,
+ "reseed": 0
+}

@@ -1,0 +1,35 @@
+{
+ "move": "gk_conceded",
+ "variant": "c",
+ "view": "front",
+ "facing": "south-west",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  1.3882542898536974,
+  1.326036029012009,
+  1.0429995693384093,
+  0.9018602921907526,
+  0.8592077399359352,
+  0.8261292766422859,
+  0.8202395970939556,
+  0.9266041470466604,
+  1.1062188987719725,
+  1.2325016300821972,
+  1.214730725190444,
+  1.185991019874244,
+  1.169226784967437,
+  1.0
+ ],
+ "ev": -1,
+ "drop": -1,
+ "hand": null,
+ "words": "seen from the front, chest and face toward the viewer the whole time, his back is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves dejected and beaten: crouches down low on his heels, elbows resting on his knees, head bowed into his hands, alone on the grass",
+ "offset": [
+  14,
+  27
+ ],
+ "seed": 6130,
+ "reseed": 0
+}

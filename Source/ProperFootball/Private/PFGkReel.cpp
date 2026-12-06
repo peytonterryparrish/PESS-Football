@@ -179,7 +179,7 @@ bool FPFMatch::GKReel(float Dt)
 				const FPFSpriteSet& S = Sets[Ref->SpriteSet];
 				struct FOf { const TCHAR* Fam; EK K; const TCHAR* Clip; const TCHAR* Cat; };
 				static const FOf Of[] = {
-					{ TEXT("shot"), EK::OKick, TEXT("shot"), TEXT("shot") }, { TEXT("shot_hard"), EK::OKick, TEXT("shot"), TEXT("shot") }, { TEXT("volley"), EK::OKick, TEXT("volley"), TEXT("volley") },
+					{ TEXT("shot"), EK::OKick, TEXT("shot"), TEXT("shot") }, { TEXT("shot_hard"), EK::OKick, TEXT("shot"), TEXT("shot") }, { TEXT("volley"), EK::OKick, TEXT("volley"), TEXT("volley") }, { TEXT("bicycle"), EK::OKick, TEXT("bicycle"), TEXT("volley") },
 					{ TEXT("header"), EK::OHeader, TEXT("header"), TEXT("header") }, { TEXT("pass"), EK::OKick, TEXT("pass"), TEXT("pass") }, { TEXT("pass_short"), EK::OKick, TEXT("pass"), TEXT("pass") },
 					{ TEXT("pass_long"), EK::OKick, TEXT("pass"), TEXT("pass") }, { TEXT("through_ball"), EK::OKick, TEXT("pass"), TEXT("pass") }, { TEXT("cross"), EK::OKick, TEXT("lob"), TEXT("cross") },
 					{ TEXT("corner"), EK::OKick, TEXT("lob"), TEXT("cross") }, { TEXT("chest"), EK::OChest, TEXT("chest"), TEXT("control") }, { TEXT("first_touch"), EK::OFirstTouch, TEXT(""), TEXT("control") },
@@ -320,6 +320,7 @@ bool FPFMatch::GKReel(float Dt)
 			K.Pos = FVector2D(Gx + In * 17.f, -3.f); K.Facing = FVector2D(-In, 0.f);
 			Ball.Pos = FVector(K.Pos + K.Facing * 0.55f, 0.11f);
 			if (Z.Clip == TEXT("lob")) { K.Pos = FVector2D(Gx + In * 12.f, -30.f); K.Facing = RSafeN(FVector2D(-In * 0.4f, 1.f)); Ball.Pos = FVector(K.Pos + K.Facing * 0.55f, 0.11f); }
+			if (Z.Clip == TEXT("bicycle")) { K.Pos = FVector2D(Gx + In * 8.f, 1.f); K.Facing = FVector2D(In, 0.f); Ball.Pos = FVector(Gx + In * 12.f, 26.f, 0.11f); }   // v0.17: back to goal, the cross to come from the wing
 			if (Z.Kind == EK::OThrowIn) { K.Pos = FVector2D(Gx + In * 30.f, -34.4f); K.Facing = FVector2D(0.f, 1.f); }
 			for (FPFPlayer& Q : P) if (Q.bKeeper && Q.Team != P[Who].Team) { Q.Pos = FVector2D(Gx + In * 0.9f, 0.f); Q.Facing = FVector2D(In, 0.f); }
 			GKReelTake = Z.Take; TEnd = 3.4f;
@@ -511,7 +512,8 @@ bool FPFMatch::GKReel(float Dt)
 			}
 			else
 			{
-				if (At(0.f)) { Launch(FVector(Gx + In * 16.f, 0.f, 0.11f), Target, Tc); Ball.Vel.Z = 0.f; }
+				// v0.17: rolled hard enough to reach him through the grass's drag (at 1/Tc of the way it stopped 3 m short)
+				if (At(0.f)) { Launch(FVector(Gx + In * 16.f, 0.f, 0.11f), Target, Tc); Ball.Vel.Z = 0.f; Ball.Vel.X *= 1.76f; Ball.Vel.Y *= 1.76f; }
 				if (!bTouched && T > 0.f && FVector2D::Distance(K.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)) < 0.9f) { bTouched = true; K.Vel = FVector2D::ZeroVector; StartClip(K, TEXT("gk_pickup")); GiveKeeperHands(K); }
 			}
 			if (bTouched && K.Act == EPFAct::None && DoneAt < 0.f) DoneAt = T + 0.4f;
@@ -526,8 +528,9 @@ bool FPFMatch::GKReel(float Dt)
 		{
 			HoldT += H; K.Facing = FVector2D(In, 0.f);
 			const FName Cl = Z.Kind == EK::Punt ? FName(TEXT("gk_punt")) : FName(TEXT("gk_throw"));
-			const FVector2D Aim = Z.Kind == EK::Punt ? K0 + FVector2D(In * 50.f, 4.f) : Z.Kind == EK::Roll ? P[D2].Pos : P[D1].Pos;
-			if (At(0.3f)) { StartClip(K, Cl, Z.Kind == EK::Punt ? EPFKick::Punt : EPFKick::Throw); K.KickAim = Aim; K.KickTarget = Z.Kind == EK::Roll ? D2 : Z.Kind == EK::Throw ? D1 : -1; K.KickPower = 0.6f; }
+			// v0.17: the roll goes to the nearer man (17 m: the game rolls anything under 18 m), the throw to the farther (19 m)
+			const FVector2D Aim = Z.Kind == EK::Punt ? K0 + FVector2D(In * 50.f, 4.f) : Z.Kind == EK::Roll ? P[D1].Pos : P[D2].Pos;
+			if (At(0.3f)) { StartClip(K, Cl, Z.Kind == EK::Punt ? EPFKick::Punt : EPFKick::Throw); K.KickAim = Aim; K.KickTarget = Z.Kind == EK::Roll ? D1 : Z.Kind == EK::Throw ? D2 : -1; K.KickPower = 0.6f; }
 			if (Fired(K) || (K.Act == EPFAct::Clip && !bLaunched && K.bEventFired))
 			{
 				const FVector From(K.Pos + K.Facing * 0.5f, Z.Kind == EK::Punt ? 0.6f : Z.Kind == EK::Roll ? 0.15f : 1.8f);
@@ -589,6 +592,17 @@ bool FPFMatch::GKReel(float Dt)
 			{
 			case EK::OKick:
 			{
+				if (Z.Clip == TEXT("bicycle"))
+				{
+					// v0.17 the overhead kick as the match plays it (FPFMatch::Possession / MovePlayers): a cross from the wing drops
+					// to head height onto him with his back to goal; he goes up BikeLead early and strikes it at the goal
+					const float Tc2 = 1.1f;
+					if (At(0.f)) { Launch(FVector(Ball.Pos.X, Ball.Pos.Y, 0.15f), FVector(K.Pos + K.Facing * 0.25f, 1.85f), Tc2); Ball.LastKind = int32(EPFKick::Lob); }
+					if (At(Tc2 - BikeLead)) { StartClip(K, Z.Clip, EPFKick::None); K.KickAnim = Z.Take; }
+					if (At(Tc2)) { K.bEventFired = true; Launch(Ball.Pos, FVector(Gx, 1.2f, 1.6f), 0.55f); }
+					if (T > Tc2 && K.Act == EPFAct::None && DoneAt < 0.f) DoneAt = T + 0.6f;
+					break;
+				}
 				const float Ev = ClipEvT(Z.Clip) / K.A.AnimRate;
 				if (T < -Ev) { Ball.Owner = Who; Ball.Pos = FVector(K.Pos + K.Facing * 0.55f, 0.11f); }
 				if (At(-Ev)) { StartClip(K, Z.Clip, EPFKick::None); K.KickAnim = Z.Take; if (Z.Clip == TEXT("lob")) K.CrossPeak = 3.f; }

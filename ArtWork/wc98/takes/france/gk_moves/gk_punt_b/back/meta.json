@@ -1,0 +1,35 @@
+{
+ "move": "gk_punt",
+ "variant": "b",
+ "view": "back",
+ "facing": "north-east",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  1.2504921449651256,
+  1.3957386421503655,
+  0.9953796798129733,
+  1.1807458177067391,
+  0.8671668348730011,
+  0.6295492359937702,
+  0.5266162071502585,
+  0.8828634971821518,
+  1.593781986722167,
+  0.9973172946523476,
+  0.7947235927633827,
+  1.2217490713112173,
+  1.6638759947165003,
+  1.0
+ ],
+ "ev": 7,
+ "drop": 4,
+ "hand": "punt",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves kicking from his hands: holding something round out in front of his chest in both gloves, one quick stride, he lets go and swings his right leg firmly up through, left arm out, lands balanced, alone on the grass",
+ "offset": [
+  -31,
+  30
+ ],
+ "seed": 5525,
+ "reseed": 0
+}

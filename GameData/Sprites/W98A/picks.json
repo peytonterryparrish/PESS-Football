@@ -1,0 +1,22 @@
+{
+  "about": "v0.17 owner's picks (ArtWork/board_v017_anim, 2026-12-06): Source/ProperFootball/Private/PFAnimPicks.cpp. drop = marked NO (every take drawn from the same drawing goes too); fallback = an action left with no take plays these; hold_last = stops on its last frame; own = leaves its pool for an action of its own; prefer = an action's pool in this order, the rest dropped.",
+  "outfield": {
+    "drop": ["celebrate_03", "chest_00", "chest_01", "corner_00", "idle_00", "jockey_00", "jockey_03", "pass_02", "pass_03", "pass_long_00", "pass_long_01", "jog_01", "shot_00"],
+    "fallback": { "pass_long": "through_ball", "shot": "shot_hard" },
+    "hold_last": ["celebrate_01", "celebrate_02", "celebrate_04"],
+    "own": { "volley_01": "bicycle" }
+  },
+  "keeper": {
+    "about": "v0.17 anim-moves (owner: the keeper 'not sliding everywhere or teleporting'; the takes drawn from the front): high 02/05 jump his planted foot 17-33 texels between frames (more than the 14 the game holds still: PFGkMotion.cpp); high 00/03 end crouched on the grass with the ball (he popped up to hold it); parry 01/03 jump a foot 23 texels. Kept: high 01/04, parry 00/02/04/05 (they end down and the get-up follows), every tip and punch.",
+    "drop": ["gk_high_00", "gk_high_02", "gk_high_03", "gk_high_05", "gk_parry_01", "gk_parry_03"]
+  },
+  "keeper_moves": {
+    "about": "-pfgkmoves (off by default): which PixelLab candidate (a, b, c) of each new keeper move the game plays (Tools/coupe/gk_moves_atlas.py packs all three: gkm_<move>_00/01 = a and its mirror, 02/03 = b, 04/05 = c). -pfgkmv=b overrides every move, -pfgkmv=gk_throw:c one.",
+    "why": "filmed in the match engine (-pfgkreel no_take scenes) and measured (-pfanimtest scene 6, the planted foot p95 in texels front/back): catch a (the deepest scoop, reads as a low ball; all three 0/0); conceded a (down on his knees, head in his hands: the clearest of the three; b only shrugs); pickup c (a squat gather, both feet planted, 0/0; a's planted foot jumps 16.5/15); punt b (0/0; a and c jump the standing foot 21/20 from behind); roll a (all 0/0; b draws a second ball in his glove); smother a (9.6/10.3 against 14.5/15.5: the steadiest slide along the grass); throw b (an overarm throw, 0/0; a has a ball drawn into its release frames, c is a sidearm sling)",
+    "gk_catch": "a", "gk_conceded": "a", "gk_pickup": "c", "gk_punt": "b", "gk_roll": "a", "gk_smother": "a", "gk_throw": "b"
+  },
+  "keeper_back": {
+    "about": "the same for the takes drawn from behind (keeper_back: other drawings under the same names): high 01/03 (a 19-texel foot jump), parry 01/03 (16), tip 04/06 (17) and 05/07 (18, and they end lying). Kept: high 00/02, parry 00/02 (the get-up follows), tip 00-03, both punches.",
+    "drop": ["gk_high_01", "gk_high_03", "gk_parry_01", "gk_parry_03", "gk_tip_04", "gk_tip_05", "gk_tip_06", "gk_tip_07"]
+  }
+}
