@@ -1508,7 +1508,9 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 	}
 	const FVector2D Stick = Pad.Move.SizeSquared() > 0.03f ? Pad.Move : FVector2D::ZeroVector;
 	FVector2D Snapped = Stick;
-	if (!Stick.IsZero())
+	// v0.18 match-keepers (owner: "Let's make the movement free form, so you can move in all and any directions"): the stick's
+	// own angle (PFStance.cpp); the keys still give their 8 ways, as they only make those. -pfnofreemove: 12-way as v0.17
+	if (!Stick.IsZero() && !PFFreeMove::On())
 	{
 		// v0.11.4 (owner: "8 directional movement. I'd like to make it now 12"): every 30 degrees; two arrow keys or a d-pad
 		// corner (exactly 45) keep their true diagonal
@@ -1989,7 +1991,7 @@ void FPFMatch::PadShoot(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir, 
 		Pace = FMath::Clamp((0.75f - Tk) / 0.55f, 0.f, 1.f);
 		if (Type == PS_Chip) Pf = FMath::Clamp((FMath::Abs(Kp->Pos.X - Goal.X) - 2.f) / 5.f, 0.f, 1.2f);   // over a keeper off his line
 	}
-	float Beat = ShotBeatP(Sq, Kq, Pf, Pace, Q, DG) + (Type == PS_Finesse && Pf > 0.8f ? 0.06f : 0.f) + (Type == PS_Power ? 0.05f : 0.f);
+	float Beat = (PFGkSave::On() ? PFGkSave::BeatP(Sq, Kq, Pf, Pace, Q, DG, FMath::Atan2(FMath::Abs(H.Pos.Y - Goal.Y), FMath::Abs(Goal.X - H.Pos.X))) : ShotBeatP(Sq, Kq, Pf, Pace, Q, DG)) + (Type == PS_Finesse && Pf > 0.8f ? 0.06f : 0.f) + (Type == PS_Power ? 0.05f : 0.f);
 	if (Kp && (Kp->Vel.Size() > 1.5f || Kp->Act != EPFAct::None)) Beat += 0.08f;   // caught moving (a cut-back, a rebound)
 	Beat = FMath::Clamp(Beat, 0.03f, 0.88f);   // even a 95 against a 60 is saved now and then
 	LastBeatP = bOn ? Beat : 0.f; LastShotZone = Zone;
@@ -2001,7 +2003,7 @@ void FPFMatch::PadShoot(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir, 
 	// lost the contest: he reads it - the ball goes within his dive (the side the stick picked, nearer him), so the rating
 	// gap decides a clean chance, not a 60's short reach against a well-placed shot
 	float Yf = Y;
-	if (bOn && PadBeats == 0 && Kp) { const float Rch = 0.8f * Kp->A.KeeperReach; if (FMath::Abs(Y - Kp->Pos.Y) > Rch) Yf = Kp->Pos.Y + FMath::Sign(Y - Kp->Pos.Y) * Rch; }
+	if (bOn && PadBeats == 0 && Kp) { const float Rch = (PFGkSave::On() ? PFGkSave::ReadReach() : 0.8f) * Kp->A.KeeperReach;   /* v0.18: nearer him (PFGkSave.cpp) */ if (FMath::Abs(Y - Kp->Pos.Y) > Rch) Yf = Kp->Pos.Y + FMath::Sign(Y - Kp->Pos.Y) * Rch; }
 	FVector2D Aim(Goal.X, Yf);
 	PadShotQ = Q; PadShotType = Type; PadShotZ = Type == PS_Chip ? -1.f : Z;
 	if (Type == PS_Finesse)
@@ -4265,7 +4267,8 @@ void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, 
 		// v0.16 (owner: ratings must matter much more): an AI shot on target is the same contest as the pad's - the finisher
 		// against the keeper, the placement for his reach, the time he has, the distance (the v0.10.3 close-range rolls and the
 		// v0.15 pad rolls: -pfoldshot)
-		if (!bOldShot && (Pl.Index != Human || Setup.bWatchOnly || !bNewPad) && !PFAB(60))
+		if (!bOldShot && (Pl.Index != Human || Setup.bWatchOnly || !bNewPad) && !PFAB(60) && PFGkSave::On()) ShotContest(Pl, V, From, false);   // v0.18: one contest for every shot (PFGkSave.cpp)
+		else if (!bOldShot && (Pl.Index != Human || Setup.bWatchOnly || !bNewPad) && !PFAB(60))
 		{
 			const FVector2D Gc = GoalCentre(Pl.Team, true);
 			const float Dg = FVector2D::Distance(Pl.Pos, Gc);
@@ -4349,6 +4352,7 @@ void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, 
 		Err = 12.f * (1.f - T01(Pl.Setup.Stats.Heading)) + 3.f;
 		Dir = Rot(Dir, Rng.Gauss() * Err * 0.5f);
 		V = FVector(Dir * FMath::Lerp(8.f, 18.f, T01(Pl.Setup.Stats.Heading)), Rng.Range(-1.f, 2.f));
+		if (PFGkSave::On()) ShotContest(Pl, V, From, true);   // v0.18: a header at goal is the same contest (PFGkSave.cpp)
 		break;
 	}
 	default:  // ground pass / through ball
@@ -5168,6 +5172,7 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 			if (AS && !bOldAnims) if (const FPFAnim* A = AS->Anims.Find(TEXT("gk_ready"))) return FPFSpriteSet::AnimFrame(TEXT("gk_ready"), int32(Tm / FMath::Max(0.05f, A->Dt)) % A->N);
 			return TEXT("gk_ready");
 		}
+		if (AS && !bOldAnims && Phase != EPFPhase::Play && PFStance::On()) { const FName Tk = PFStance::Planted(*AS); if (const FPFAnim* A = Tk.IsNone() ? nullptr : AS->Anims.Find(Tk)) return FPFSpriteSet::AnimFrame(Tk, int32(Tm / FMath::Max(0.05f, A->Dt)) % A->N); }   // v0.18: waiting for a restart, both feet planted (PFStance.cpp)
 		if (AS && !bOldAnims) { FName Tk; if (const FPFAnim* A = AS->FindAnim(TEXT("idle"), Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, int32(Tm / FMath::Max(0.05f, A->Dt)) % A->N); }   // v0.14.1: each man his own idle
 		// v0.9.2 (owner: idle players "twerking out ... stuttering ... shaking"): a calm stance - the breathing frame
 		// only briefly every few seconds, not every 0.8 s
@@ -5815,11 +5820,13 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	};
 	// the ball in the hands of a frame drawn at TopLeft (cell pixels -> screen); facing away, it goes behind him
 	FVector2D HeldBlend = FVector2D::ZeroVector;   // v0.17 fix2b: a keeper's ball going over to a new take's hold point (GkDrawSettle)
+	const FPFPlayer* HeldPl = nullptr;   // v0.18 match-keepers: the man drawn (his glove holding the ball: GkHand)
 	auto HeldBall = [&](const FPFSpriteSet& Set, EPFDir Dir, FName Pose, FVector2D TopLeft, bool bFlipX, bool bBehind) -> bool
 	{
 		FVector2D Hc;
 		FVector2D Body;
-		if (const FVector2D* H = Set.HandAt(Dir, Pose)) Hc = *H;
+		if (const FVector2D* H = HeldPl && HeldPl->bGkHand && HeldPl->GkHandPose == Pose ? nullptr : Set.HandAt(Dir, Pose)) Hc = *H;
+		else if (const FVector2D* Gv = GkOldMotion() ? nullptr : GkGloveFor(Set, Dir, Pose, HeldPl)) Hc = Set.Pivot + *Gv;   // v0.18 match-keepers: in his drawn gloves
 		else if (GkHeldBody(Set, Dir, Pose, Body)) Hc = Set.Pivot + Body;      // v0.17 fix2: a keeper's get-up or dive frame: against his body
 		else Hc = FVector2D(Set.Pivot.X, Set.Pivot.Y - 42.f * Set.Texels);      // no anchor: in front of the chest
 		if (bFlipX) Hc.X = GkOldMotion() ? Set.Cell - Hc.X : 2.f * Set.Pivot.X - Hc.X;   // v0.17 fix2: about his feet (the approved takes' pivot is 0, not half a cell)
@@ -5840,6 +5847,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		const FPFPlayer& Pl = It.Kind == 2 ? Officials[It.Idx] : It.Kind == 3 ? Managers[It.Idx] : P[It.Idx];
 		if (!Sets.IsValidIndex(Pl.SpriteSet) || !SpriteMat) continue;
 		HeldBlend = It.Kind == 0 && Pl.bKeeper ? Pl.GkBallBlend : FVector2D::ZeroVector;
+		HeldPl = It.Kind == 0 && Pl.bKeeper ? &Pl : nullptr;
 		const FPFSpriteSet& Set = Sets[Pl.SpriteSet];
 		const FPFKit* Kit = It.Kind >= 2 ? nullptr : Pl.bKeeper ? (Pl.Team == 0 ? &Setup.Home.KeeperKit : &Setup.Away.KeeperKit) : (Pl.Team == 0 ? &Setup.Home.Kit : &Setup.Away.Kit);
 		if (It.Kind == 2 && !Set.Id.StartsWith(TEXT("R"))) continue;   // officials' sprites not built yet
@@ -5995,7 +6003,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		};
 		FVector2D UV0 = F.UV0, UV1 = F.UV1;
 		if (F.bFlip) Swap(UV0.X, UV1.X);
-		if (It.Kind == 0 && !Set.bStatic && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (Pose.ToString().StartsWith(TEXT("gk_dive_")) || Pose.ToString().StartsWith(TEXT("gk_getup")) || Pose.ToString().StartsWith(TEXT("gk_smother"))) && Pose.ToString().Contains(TEXT("_f")))
+		if (It.Kind == 0 && !Set.bStatic && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (Pose.ToString().StartsWith(TEXT("gk_dive_")) || Pose.ToString().StartsWith(TEXT("gk_get")) /* v0.18: gk_getup, gk_getball */ || Pose.ToString().StartsWith(TEXT("gk_smother"))) && Pose.ToString().Contains(TEXT("_f")))
 		{
 			// v0.9.9: the owner's approved dive, drawn as it was approved (front-on, diving to screen-left = his right);
 			// a dive to screen-right is the same take mirrored. The game moves him; the art carries the height.

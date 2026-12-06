@@ -178,6 +178,7 @@ namespace
 
 void FPFMatch::RoundTests(const FString& Which)
 {
+	if (Which.Contains(TEXT("shooting"))) { ShootTests(); return; }   // v0.18 match-keepers: the shooting measurement (PFShootTest.cpp; only when asked for)
 	constexpr float Dt = 1.f / 120.f;
 	const bool bAll = Which.IsEmpty() || Which == TEXT("all");
 	auto Want = [&](const TCHAR* W) { return bAll || Which.Contains(W); };
@@ -316,7 +317,7 @@ void FPFMatch::RoundTests(const FString& Which)
 	{
 		struct FPair { int32 S, K; };
 		const FPair Pairs[] = { { 95, 60 }, { 95, 90 }, { 60, 60 }, { 60, 90 }, { 80, 75 } };
-		float Rate9560 = 0.f, Rate9590 = 0.f;
+		float Rate9560 = 0.f, Rate9590 = 0.f, Rate6090 = 0.f;
 		for (const FPair& Pr : Pairs)
 		{
 			int32 N = 0, Goals = 0, OnT = 0; double SumBeat = 0; int32 ZoneN[4] = {}, ZoneG[4] = {}, ZoneOn[4] = {};
@@ -347,11 +348,17 @@ void FPFMatch::RoundTests(const FString& Which)
 			const float R = float(Goals) / FMath::Max(1, N);
 			if (Pr.S == 95 && Pr.K == 60) Rate9560 = R;
 			if (Pr.S == 95 && Pr.K == 90) Rate9590 = R;
+			if (Pr.S == 60 && Pr.K == 90) Rate6090 = R;
 			UE_LOG(LogPF, Display, TEXT("PFONEVONE shooter %d v keeper %d: %d goals in %d 1v1s from 13-16 m (%.0f%%), on target %d (%.0f%%), mean beat chance %.0f%% | goals (on target) of tries: post up %d (%d)/%d, post down %d (%d)/%d, middle %d (%d)/%d, auto %d (%d)/%d"),
 				Pr.S, Pr.K, Goals, N, 100.f * R, OnT, 100.f * OnT / FMath::Max(1, N), OnT ? 100. * SumBeat / OnT : 0., ZoneG[0], ZoneOn[0], ZoneN[0], ZoneG[1], ZoneOn[1], ZoneN[1], ZoneG[2], ZoneOn[2], ZoneN[2], ZoneG[3], ZoneOn[3], ZoneN[3]);
 			Phase = EPFPhase::Play;
 		}
-		Check(Rate9560 > 0.6f && Rate9560 > Rate9590 + 0.2f, FString::Printf(TEXT("a 95 shooter scores %.0f%% of 1v1s against a 60 keeper, %.0f%% against a 90"), Rate9560 * 100.f, Rate9590 * 100.f));
+		// v0.18 (owner's targets for on-target shots in the box: 90 v 60 about half, 75 v 75 about 30%, 60 v 90 about 15%;
+		// PFGkSave.cpp): v0.16 asked over 60% here; a clean 1v1 for a 95 against a 60 now goes in about 4 in 10 (half of
+		// those aimed at a post, fewer at the keeper), clearly more than against a 90, and a 60 seldom beats a 90
+		static const bool bOldSave = !PFGkSave::On();
+		if (bOldSave) Check(Rate9560 > 0.6f && Rate9560 > Rate9590 + 0.2f, FString::Printf(TEXT("a 95 shooter scores %.0f%% of 1v1s against a 60 keeper, %.0f%% against a 90"), Rate9560 * 100.f, Rate9590 * 100.f));
+		else Check(Rate9560 >= 0.35f && Rate9560 > Rate9590 + 0.1f && Rate6090 < 0.15f, FString::Printf(TEXT("a 95 shooter scores %.0f%% of 1v1s against a 60 keeper, %.0f%% against a 90; a 60 against a 90 %.0f%%"), Rate9560 * 100.f, Rate9590 * 100.f, Rate6090 * 100.f));
 	}
 
 	// ---- dribbles by rating
@@ -448,6 +455,95 @@ void FPFMatch::RoundTests(const FString& Which)
 		UE_LOG(LogPF, Display, TEXT("PFKEEPERDIVES %d dives: %d different takes, %d the same as the one before | %s"), Dives, Takes.Num(), Repeats, *L);
 		Check(Dives > 20 && Takes.Num() > Dives / 3 && Repeats == 0 && Cats.FindRef(TEXT("gk_dramatic")) > 0, FString::Printf(TEXT("keeper dives vary (%d takes in %d dives, %d repeats, %d dramatic)"), Takes.Num(), Dives, Repeats, Cats.FindRef(TEXT("gk_dramatic"))));
 	}
+	// ---- v0.18 match-keepers (owner: "Let's make the movement free form, so you can move in all and any directions"): the
+	// stick held at every 5 degrees round the circle, the ball at his feet and without it: he goes along the stick's own
+	// angle (never rounded to 30), the ball pushed along it; half the tilt runs at about half the pace; the stick swept
+	// round a full circle keeps his pace and the ball
+	if (Want(TEXT("freemove")))
+	{
+		Clear(true); Rate(Att, 80);
+		const bool bOn = PFFreeMove::On();
+		int32 Bins[2] = {}, Ok[2] = {}; float MaxErr[2] = {}, MaxBall = 0.f; TSet<int32> Heads[2];
+		for (int32 Wb = 0; Wb < 2; ++Wb)   // 0 with the ball, 1 without
+			for (int32 k = 0; k < 72; ++k)
+			{
+				Clear(true); Rate(Att, 80); Human = Att;
+				P[Att].Pos = FVector2D(-5.f, 0.f); P[Att].Facing = FVector2D(1, 0);
+				P[Def].Pos = FVector2D(40.f, 30.f); P[Mate].Pos = FVector2D(-40.f, 30.f);
+				if (Wb == 0) { Ball.Owner = Att; Ball.LastTouch = Att; Ball.LastTeam = 0; Ball.Pos = FVector(P[Att].Pos + FVector2D(0.4f, 0.f), 0.11f); }
+				else Ball.Pos = FVector(-40.f, -30.f, 0.11f);
+				const float A = FMath::DegreesToRadians(k * 5.f);
+				const FVector2D Stick(FMath::Cos(A), FMath::Sin(A));
+				const FVector2D WantDir = SafeN(Proj.ScreenDirToWorld(Stick));
+				FVector2D P0 = P[Att].Pos; bool bP0 = false;
+				Run(1.1f, [&](float T) { FPFPadInput In; In.Move = Stick; if (T > 0.7f && !bP0) { P0 = P[Att].Pos; bP0 = true; } return In; }, [&]() { return Wb == 0 && Ball.Owner != Att; });
+				if (Wb == 0 && Ball.Owner != Att) continue;
+				const FVector2D Went = P[Att].Pos - P0;
+				if (Went.Size() < 0.5f) continue;
+				const float Err = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((float)FVector2D::DotProduct(SafeN(Went), WantDir), -1.f, 1.f)));
+				++Bins[Wb]; MaxErr[Wb] = FMath::Max(MaxErr[Wb], Err); if (Err <= 3.f) ++Ok[Wb];
+				Heads[Wb].Add(FMath::RoundToInt(FMath::RadiansToDegrees(FMath::Atan2(Went.Y, Went.X)) / 2.f));
+				if (Wb == 0) { const FVector2D Bo = FVector2D(Ball.Pos.X, Ball.Pos.Y) - P[Att].Pos; if (Bo.Size() > 0.25f) MaxBall = FMath::Max(MaxBall, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((float)FVector2D::DotProduct(SafeN(Bo), WantDir), -1.f, 1.f)))); }
+			}
+		// the tilt: half pushed, then fully, without the ball (no sprint button)
+		auto PaceAt = [&](float Tilt)
+		{
+			Clear(true); Rate(Att, 80); Human = Att; P[Att].Pos = FVector2D(-5.f, 0.f); Ball.Pos = FVector(-40.f, -30.f, 0.11f);
+			P[Def].Pos = FVector2D(40.f, 30.f); P[Mate].Pos = FVector2D(-40.f, 30.f);   // (nobody nearer the loose ball: the pad stays on him)
+			const FVector2D Stick = StickFor(SafeN(FVector2D(1.f, 0.37f))) * Tilt;
+			Run(1.2f, [&](float) { FPFPadInput In; In.Move = Stick; return In; }, [&]() { return false; });
+			return (float)P[Att].Vel.Size();
+		};
+		const float PaceHalf = PaceAt(0.5f), PaceFull = PaceAt(0.8f);
+		// the sweep: the stick turned a full circle in 2 s, the ball at his feet
+		Clear(true); Rate(Att, 80); Human = Att;
+		P[Att].Pos = FVector2D(-5.f, 0.f); Ball.Owner = Att; Ball.LastTouch = Att; Ball.LastTeam = 0; Ball.Pos = FVector(P[Att].Pos + FVector2D(0.4f, 0.f), 0.11f);
+		P[Def].Pos = FVector2D(40.f, 30.f); P[Mate].Pos = FVector2D(-40.f, 30.f);
+		Run(0.8f, [&](float) { FPFPadInput In; In.Move = FVector2D(1, 0); return In; }, [&]() { return false; });
+		const float Straight = (float)P[Att].Vel.Size();
+		double SumV = 0; int32 Nv = 0; bool bKept = true;
+		Run(2.f, [&](float T) { const float A = T * PI; FPFPadInput In; In.Move = FVector2D(FMath::Cos(A), FMath::Sin(A)); return In; }, [&]() { SumV += P[Att].Vel.Size(); ++Nv; if (Ball.Owner != Att) bKept = false; return !bKept; });
+		const float SweepV = float(SumV / FMath::Max(1, Nv));
+		UE_LOG(LogPF, Display, TEXT("PFFREEMOVE %s: the stick at every 5 degrees - with the ball %d of %d along it within 3 degrees (worst %.1f), %d different headings (2-degree bins); without %d of %d (worst %.1f), %d headings; the ball ahead of him at most %.0f degrees off the stick | pace at half tilt %.2f m/s, at 0.8 %.2f (%.2f) | the stick swept round in 2 s with the ball: %.2f m/s against %.2f straight (%.2f), ball %s"),
+			bOn ? TEXT("free") : TEXT("12-way (-pfnofreemove)"), Ok[0], Bins[0], MaxErr[0], Heads[0].Num(), Ok[1], Bins[1], MaxErr[1], Heads[1].Num(), MaxBall, PaceHalf, PaceFull, PaceHalf / FMath::Max(0.01f, PaceFull), SweepV, Straight, SweepV / FMath::Max(0.01f, Straight), bKept ? TEXT("kept") : TEXT("LOST"));
+		if (bOn)
+			Check(Bins[0] >= 68 && Ok[0] >= Bins[0] - 1 && Bins[1] >= 70 && Ok[1] >= Bins[1] - 1 && Heads[1].Num() >= 60 && PaceHalf < PaceFull * 0.8f && SweepV >= Straight * 0.8f && bKept,
+				FString::Printf(TEXT("free movement: along the stick %d/%d with the ball, %d/%d without, %d headings; half tilt %.2f v %.2f; swept %.2f v %.2f, ball %s"), Ok[0], Bins[0], Ok[1], Bins[1], Heads[1].Num(), PaceHalf, PaceFull, SweepV, Straight, bKept ? TEXT("kept") : TEXT("lost")));
+	}
+
+	// ---- v0.18 match-keepers (owner: "On kickoff, a player should never be standing in an idle stance holding his leg"):
+	// every restart, everyone standing waiting for it: the stance he is drawn in has both feet planted (idle_01 / idle_02),
+	// never the stretch (idle_03, one foot held up)
+	if (Want(TEXT("stance")))
+	{
+		static const EPFRestart Kinds[] = { EPFRestart::Kickoff, EPFRestart::ThrowIn, EPFRestart::GoalKick, EPFRestart::Corner, EPFRestart::FreeKick, EPFRestart::Penalty };
+		static const TCHAR* KindName[] = { TEXT("kick-off"), TEXT("throw-in"), TEXT("goal kick"), TEXT("corner"), TEXT("free kick"), TEXT("penalty") };
+		int32 Still = 0, Planted = 0, OneFoot = 0; FString Per;
+		for (int32 i = 0; i < 6; ++i)
+			for (int32 Tm = 0; Tm < 2; ++Tm)
+				for (int32 Fr = 0; Fr < 4; ++Fr)   // a few moments of the wait (the idle takes loop)
+				{
+					Clear(false); TestRestart(Kinds[i], Tm, TestRestartSpot(Kinds[i], Tm, 0));
+					Phase = Kinds[i] == EPFRestart::Kickoff ? EPFPhase::PreKick : EPFPhase::Restart;
+					MatchClock = 10.f + Fr * 0.37f;
+					int32 S = 0, Pl1 = 0, O1 = 0;
+					for (FPFPlayer& Q : P)
+					{
+						if (Q.bKeeper || Q.bSentOff) continue;
+						Q.Vel = FVector2D::ZeroVector; Q.Act = EPFAct::None;
+						const FString Po = PoseFor(Q).ToString();
+						if (!Po.StartsWith(TEXT("idle"))) continue;
+						++S; if (Po.StartsWith(TEXT("idle_01")) || Po.StartsWith(TEXT("idle_02"))) ++Pl1; if (Po.StartsWith(TEXT("idle_03"))) ++O1;
+					}
+					Still += S; Planted += Pl1; OneFoot += O1;
+					if (Tm == 0 && Fr == 0) Per += FString::Printf(TEXT("%s %d/%d (stretch %d), "), KindName[i], Pl1, S, O1);
+				}
+		UE_LOG(LogPF, Display, TEXT("PFSTANCE %s: %d men drawn standing waiting for a restart, %d both feet planted, %d in the stretch (one foot held up) | %s"),
+			PFStance::On() ? TEXT("planted stance") : TEXT("own idle (-pfnosetstance)"), Still, Planted, OneFoot, *Per);
+		if (PFStance::On()) Check(Still > 100 && OneFoot == 0 && Planted == Still, FString::Printf(TEXT("restart stance: %d of %d planted, %d in the stretch"), Planted, Still, OneFoot));
+		Phase = EPFPhase::Play;
+	}
+
 	P[Att].Setup.Stats = Keep0; P[Def].Setup.Stats = KeepD; P[GK1].Setup.Stats = KeepK;
 	for (FPFPlayer& Q : P) Q.bSentOff = false;
 
@@ -738,6 +834,10 @@ void PFAnimTests()
 			M->Init(Su);
 			GBallFail += M->GkMotionTest();
 			delete M;
+			// v0.18 match-keepers: the ball in his drawn gloves through every frame of his catches (PFGkCatch.cpp)
+			FPFMatch* M2 = new FPFMatch(); M2->Init(Su);
+			GBallFail += M2->GkCatchTest();
+			delete M2;
 		}
 		else Check(false, TEXT("keeper motion: teams"));
 	}
