@@ -148,6 +148,13 @@ namespace PFKitParts
 	void RecolourStrip(uint8* Px, const uint8* Uv, int32 Num, const uint8* Strip);
 	// the Name & Kit picker: the man's kit, front and back side by side, in this kit (BGRA); false when the files are missing
 	bool KitModel(const FPFKit& K, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH);
+	// v0.18 kits3: the nation's 64 x 64 kit strip (BGRA) the match draws (kits3's redrawn strip first, then kits2's);
+	// Kind home, away or keeper; From, if given, says which file
+	bool LoadStrip(const FString& Nation, const FString& Kind, TArray<uint8>& OutBGRA, FString* From = nullptr);
+	// v0.18 kitcards: KitModel in the nation's own strip, exactly as the match draws it (kit_model3.png, kit_model3_uv.png,
+	// Tools/kits3/kit_model3.py): front and back (or the front alone, cut close), the kit alone (or the whole man); false
+	// when a file is missing
+	bool KitModelStrip(const FString& Nation, const FString& Kind, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH, bool bFrontOnly = false, bool bKitOnly = true);
 }
 
 // v0.17 looks (-pflooks; off until the owner approves it. Owner: "more skin tones and hairstyles"): each match player

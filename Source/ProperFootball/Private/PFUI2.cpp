@@ -7,6 +7,8 @@
 #include "PFCore.h"
 #include "PFWorld.h"
 #include "PFNation.h"
+#include "PFEdit.h"
+#include "PFSprites.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
 #include "Misc/CommandLine.h"
@@ -72,10 +74,61 @@ static bool SameKit(const FPFKit& A, const FPFKit& B)
 	return Eq(A.Shirt, B.Shirt) && Eq(A.Trim, B.Trim) && Eq(A.Shorts, B.Shorts) && Eq(A.Socks, B.Socks);
 }
 
+// v0.18 kitcards (owner, after v0.17: "Belgium has the old kits ... where's the kits that I gave you for these teams?"):
+// the mock-up was shown only while the kit's colours were the ones its sheet was cut with (ui2.json), and v0.17's match
+// kits (kits2) moved 16 nations' colours (his 12 among them), so their cards fell back to the old drawn kit; Denmark never
+// had one (its sheet's chevrons are hummel's mark). Now a nation's own first kit always shows its sheet (Denmark's with the
+// chevrons painted out, Tools/kits3/denmark_mock.py), and a second kit (no sheet) the match man in its own strip.
+// An edited kit still gets CKitPic, which draws the edit's colours.
+bool UPFFlow::KitCards()
+{
+	static const bool bOn = PF::Ship(TEXT("kitcards"));   // v0.18 ship state: on (-pfnokitcards: v0.17's cards)
+	return bOn;
+}
+
+int32 UPFFlow::OwnKit(const FString& Nation, const FPFKit& K) const
+{
+	const FPFClub* N = PFWorld::FindNation(Nation);
+	if (!N) return 0;
+	if (SameKit(N->Kits.Home, K)) return PFEdit::KitEdited(Nation, false) ? 0 : 1;
+	if (SameKit(N->Kits.Away, K)) return PFEdit::KitEdited(Nation, true) ? 0 : 2;
+	return 0;
+}
+
+bool UPFFlow::CKitStrip(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A, int32 Frame)
+{
+	static const bool bKits2 = PF::Ship(TEXT("kits2"));
+	if (!KitCards() || !bKits2) return false;   // without kits2 the match draws the old kits, and so do the menus
+	const int32 Own = OwnKit(Nation, K); if (!Own) return false;
+	const FString Key = FString::Printf(TEXT("kitstrip/%s/%s"), *Nation, Own == 1 ? TEXT("home") : TEXT("away"));
+	if (!HasTex(Key))
+	{
+		TArray<uint8> Px; int32 W = 0, Hh = 0;
+		// the whole man (head, arms, boots): the kit alone, without them, reads as scraps at card size
+		PutTex(Key, PFKitParts::KitModelStrip(Nation, Own == 1 ? TEXT("home") : TEXT("away"), Px, W, Hh, true, false) ? PF::MakeTexture(Px, W, Hh, true, false, false) : nullptr);
+	}
+	UTexture2D* T = GetTex(Key); if (!T) return false;
+	// the man as large as the box allows (inside the frame when framed), in whole pixels unless that costs more than a
+	// fifth of his size, centred; the frame hugs him
+	const float BoxW = H * 264.f / 314.f, Pad = Frame ? 26.f : 0.f, Ih = FMath::Max(10.f, H - 2.f * Pad);
+	const int32 Tw = T->GetSizeX(), Th = T->GetSizeY();
+	const float Fit = FMath::Min(Ih * 0.96f * MU / Th, (BoxW - 2.f * Pad) * MU / Tw), S = FMath::FloorToFloat(Fit) >= 0.8f * Fit ? FMath::FloorToFloat(Fit) : Fit;
+	const int32 Wp = FMath::Max(1, FMath::RoundToInt(Tw * S)), Hp = FMath::Max(1, FMath::RoundToInt(Th * S));
+	if (Frame)
+	{
+		const float Ww = Wp / MU, Fx = X + BoxW * 0.5f - Ww * 0.5f - Pad, Fw = Ww + 2.f * Pad;
+		DBox(C, Fx + 8, Y + 8, Fw - 16, H - 16, PFHex(0x050A1E, 0.6f * A));
+		CPlate(C, Frame == 2 ? TEXT("portrait_window_focused") : TEXT("portrait_window_default"), Fx, Y, Fw, H, A);
+	}
+	const FVector2D C0 = DP(X + BoxW * 0.5f, Y + H * 0.5f);
+	TexUV(C, T, FMath::RoundToFloat(C0.X - Wp * 0.5f), FMath::RoundToFloat(C0.Y - Hp * 0.5f), Wp, Hp, 0, 0, Tw, Th, FLinearColor(1, 1, 1, A));
+	return true;
+}
+
 bool UPFFlow::CKitMock(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A, int32 Frame)
 {
-	const FPFKit* Own = MockKits().Find(Nation);
-	if (!Own || !SameKit(*Own, K)) return false;
+	if (KitCards()) { if (OwnKit(Nation, K) != 1) return false; }
+	else { const FPFKit* Own = MockKits().Find(Nation); if (!Own || !SameKit(*Own, K)) return false; }
 	const FString P = FString::Printf(TEXT("GameData/UI/c98/ui2/kit/%s.png"), *Nation);
 	UTexture2D* Src = GetTex(P + TEXT("#n")); if (!Src) return false;
 	// the kit fills the box's height (inside the frame when framed), centred across it; the frame hugs the kit
@@ -96,6 +149,7 @@ bool UPFFlow::CKitMock(UCanvas* C, const FString& Nation, const FPFKit& K, float
 void UPFFlow::CKitArt(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A, int32 Frame)
 {
 	if (UI2() && CKitMock(C, Nation, K, X, Y, H, A, Frame)) return;
+	if (CKitStrip(C, Nation, K, X, Y, H, A, Frame)) return;
 	CKitPic(C, K, X, Y, H, A);
 }
 

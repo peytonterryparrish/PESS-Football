@@ -272,6 +272,11 @@ namespace PFWorld
 		static const TSharedPtr<FJsonObject> K2 = PF::Ship(TEXT("kits2")) ? PF::LoadJson(TEXT("GameData/Kits/kits2.json")) : nullptr;
 		const TSharedPtr<FJsonObject>* K2N = nullptr;
 		if (K2.IsValid()) K2->TryGetObjectField(TEXT("nations"), K2N);
+		// v0.18 kits3 (-pfnokits3): the strips drawn again closer to the owner's sheets (GameData/Kits/kits3/kits3.json,
+		// Tools/kits3/kits3_designs.py) bring their own colours, on top of kits2's
+		static const TSharedPtr<FJsonObject> K3 = PF::Ship(TEXT("kits2")) && PF::Ship(TEXT("kits3")) ? PF::LoadJson(TEXT("GameData/Kits/kits3/kits3.json")) : nullptr;
+		const TSharedPtr<FJsonObject>* K3N = nullptr;
+		if (K3.IsValid()) K3->TryGetObjectField(TEXT("nations"), K3N);
 		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("items")))
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
@@ -286,6 +291,12 @@ namespace PFWorld
 				if ((*KN)->TryGetObjectField(TEXT("home"), Kk)) MergeKit(N.Kits.Home, *Kk, N.Id + TEXT(" kits2 home"));
 				if ((*KN)->TryGetObjectField(TEXT("away"), Kk)) MergeKit(N.Kits.Away, *Kk, N.Id + TEXT(" kits2 away"));
 				if ((*KN)->TryGetObjectField(TEXT("keeper"), Kk)) MergeKit(N.Kits.Keeper1, *Kk, N.Id + TEXT(" kits2 keeper"));
+			}
+			if (K3N && (*K3N)->TryGetObjectField(N.Id, KN))
+			{
+				const TSharedPtr<FJsonObject>* Kk = nullptr;
+				if ((*KN)->TryGetObjectField(TEXT("home"), Kk)) MergeKit(N.Kits.Home, *Kk, N.Id + TEXT(" kits3 home"));
+				if ((*KN)->TryGetObjectField(TEXT("away"), Kk)) MergeKit(N.Kits.Away, *Kk, N.Id + TEXT(" kits3 away"));
 			}
 			O->TryGetStringField(TEXT("group"), N.Group); O->TryGetStringField(TEXT("formation"), N.Formation);
 			N.Rating = O->GetIntegerField(TEXT("rating")); N.FirstSticker = O->GetIntegerField(TEXT("first_sticker"));

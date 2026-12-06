@@ -1168,8 +1168,16 @@ void UPFNation::Draw(UCanvas* C)
 		auto KitTex = [Fl](const FPFClub& Nt, bool bAway) -> FString
 		{
 			const FPFKit& Kt = bAway ? Nt.Kits.Away : Nt.Kits.Home;
-			const FString Key = FString::Printf(TEXT("kitcut/%s/%d/%s%s%s%s"), *Nt.Id, bAway ? 1 : 0, *Kt.Shirt.ToFColor(false).ToHex(), *Kt.Trim.ToFColor(false).ToHex(), *Kt.Shorts.ToFColor(false).ToHex(), *Kt.Socks.ToFColor(false).ToHex());
-			if (!Fl->HasTex(Key)) { TArray<uint8> Px; int32 W = 0, H = 0; Fl->PutTex(Key, PFKitParts::KitModel(Kt, Px, W, H) ? PF::MakeTexture(Px, W, H, true, false, false) : nullptr); }
+			// v0.18 kitcards (-pfnokitcards): an unedited kit is the nation's own strip, exactly as the match draws it
+			static const bool bKits2 = PF::Ship(TEXT("kits2"));
+			const bool bStrip = Fl->KitCards() && bKits2 && Fl->OwnKit(Nt.Id, Kt) == (bAway ? 2 : 1);
+			const FString Key = FString::Printf(TEXT("kitcut/%s/%d/%s%s%s%s%s"), *Nt.Id, bAway ? 1 : 0, *Kt.Shirt.ToFColor(false).ToHex(), *Kt.Trim.ToFColor(false).ToHex(), *Kt.Shorts.ToFColor(false).ToHex(), *Kt.Socks.ToFColor(false).ToHex(), bStrip ? TEXT("/strip") : TEXT(""));
+			if (!Fl->HasTex(Key))
+			{
+				TArray<uint8> Px; int32 W = 0, H = 0;
+				const bool bOk = bStrip ? PFKitParts::KitModelStrip(Nt.Id, bAway ? TEXT("away") : TEXT("home"), Px, W, H) || PFKitParts::KitModel(Kt, Px, W, H) : PFKitParts::KitModel(Kt, Px, W, H);
+				Fl->PutTex(Key, bOk ? PF::MakeTexture(Px, W, H, true, false, false) : nullptr);
+			}
 			return Key;
 		};
 		const int32 Ki = FMath::Max(0, N.IndexOfByPredicate([this](const FPFClub& X) { return X.Id == KitNation; }));

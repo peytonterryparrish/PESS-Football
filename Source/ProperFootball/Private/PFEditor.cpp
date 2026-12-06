@@ -193,7 +193,10 @@ void UPFEditor::Draw(UCanvas* C)
 		Fl->CFlag(C, N.Id, 1030, 200, 330, 220, true); if (!N.Crest.IsEmpty()) { const FVector2D P = Fl->DP(1650, 200); Fl->BadgeFit(C, N.Crest, P.X, P.Y, 170 * Fl->MU, 170 * Fl->MU); }
 		FPFSquadFile Sq; PFWorld::LoadNationSquad(N.Id, Sq); const FString Sn = Sq.Players.Num() > 9 ? PFWorld::ShirtName(Sq.Players[9].Name, Sq.Players[9].Shirt) : FString();
 		Fl->CShirtBack(C, N.Kits.Home, Sn, Sq.Players.Num() > 9 ? Sq.Players[9].Number : 10, 1390, 210, 240);
-		Fl->CKitPic(C, N.Kits.Home, 1040, 470, 420); Fl->CKitPic(C, N.Kits.Away, 1450, 470, 420); Fl->CTxV(C, TEXT("FIRST KIT"), 1200, 910, 40, 30, Soft, EPFAlign::Center); Fl->CTxV(C, TEXT("SECOND KIT"), 1610, 910, 40, 30, Soft, EPFAlign::Center);
+		// v0.18 kitcards: the owner's kits until a colour is changed (an edited kit is drawn in its colours, as before)
+		if (Fl->KitCards()) { Fl->CKitArt(C, N.Id, N.Kits.Home, 1040, 470, 420); Fl->CKitArt(C, N.Id, N.Kits.Away, 1450, 470, 420); }
+		else { Fl->CKitPic(C, N.Kits.Home, 1040, 470, 420); Fl->CKitPic(C, N.Kits.Away, 1450, 470, 420); }
+		Fl->CTxV(C, TEXT("FIRST KIT"), 1200, 910, 40, 30, Soft, EPFAlign::Center); Fl->CTxV(C, TEXT("SECOND KIT"), 1610, 910, 40, 30, Soft, EPFAlign::Center);
 		Fl->CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:TYPE / OPEN"), TEXT("B:BACK") });
 		break;
 	}
