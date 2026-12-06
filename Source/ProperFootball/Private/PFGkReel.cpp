@@ -23,6 +23,7 @@
 //   -pfreeldirs           the dribble run in the 8 screen directions (category dribble_<dir>), both cameras following him
 //   -pfreelzoomb=Z        the close camera's zoom against the match camera (default 2.2; 4 films the drawing at 4x)
 //   -pfreelcamc           a third camera C: the match camera's zoom centred where the close camera is (gkr_<scene>_C_<frame>)
+//   -pfreelfps=N          N filmed frames a second of game time (default 15; v0.18: 30 for the keeper's throw, a quick move)
 #include "PFMatch.h"
 #include "PFMoves.h"
 #include "UnrealClient.h"
@@ -32,7 +33,11 @@
 namespace PFGkReelNS
 {
 	constexpr float RHalfLen = 52.5f, RGoalHalf = 3.66f, RG = 13.f;   // as PFMatch.cpp
-	constexpr float FrameDt = 1.f / 15.f;                              // game seconds per filmed frame
+	inline float FrameDt()   // game seconds per filmed frame: 15 a second (v0.18 -pfreelfps=N: N a second, 5..60)
+	{
+		static const float D = [] { int32 F = 15; FParse::Value(FCommandLine::Get(), TEXT("pfreelfps="), F); return 1.f / FMath::Clamp(F, 5, 60); }();
+		return D;
+	}
 	inline FVector2D RSafeN(FVector2D V, FVector2D Def = FVector2D(1, 0)) { const double L = V.Size(); return L > 1e-4 ? V / L : Def; }
 	inline FVector2D RRot(FVector2D V, float Deg) { const float R = FMath::DegreesToRadians(Deg), C = FMath::Cos(R), S = FMath::Sin(R); return FVector2D(V.X * C - V.Y * S, V.X * S + V.Y * C); }
 	FString Family(const FString& Take)
@@ -424,7 +429,7 @@ bool FPFMatch::GKReel(float Dt)
 	FPFPlayer& K = P[Who];
 	const float Gx = bOutfield ? GoalCentre(K.Team, true).X : GoalCentre(K.Team, false).X, In = Gx < 0.f ? 1.f : -1.f;
 	const float Xk = Gx + In * 0.9f;
-	const int32 NS = 8; const float H = FrameDt / NS;
+	const int32 NS = 8; const float H = FrameDt() / NS;
 	auto Launch = [&](const FVector& From, const FVector& To, float Tt)
 	{
 		Ball.Owner = -1; bKeeperHands = false; Ball.Pos = From;
@@ -838,7 +843,7 @@ bool FPFMatch::GKReel(float Dt)
 		}
 		MatchClock += H / 60.f;
 	}
-	PresentTick(FrameDt);
+	PresentTick(FrameDt());
 	// v0.18 -pfreeldirs: both cameras on the dribbler
 	if (Z.Dir8 >= 0) { CamA = Proj.ToAtlas(FVector(K.Pos, 0.f)); CamB = Proj.ToAtlas(FVector(K.Pos, 0.9f)); }
 	// ------------------------------------------------------------ the first camera: film the frame

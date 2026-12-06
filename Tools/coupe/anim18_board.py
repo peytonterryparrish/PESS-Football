@@ -1,13 +1,14 @@
 """v0.18 anim-new board films: today's take next to each candidate, from anim18_film.sh runs (same scenes, one run each).
 
-  python -I Tools/coupe/anim18_board.py <out_dir> <name> <row|grid> <w1>x<h1> <scene> [--dy=N] [--frames=A:B] [--q=Q] [--still=K]
+  python -I Tools/coupe/anim18_board.py <out_dir> <name> <row|grid> <w1>x<h1> <scene> [--dy=N] [--frames=A:B] [--q=Q] [--still=K] [--ms=M] [--slow4=S]
                                          today=<run> a=<run> b=<run> c=<run>
 
 Per scene index: <out_dir>/<name>_1x.webp (camera C: the match camera's zoom, a w1 x h1 crop round the spot, as the game
 draws it) and <name>_4x.webp (camera B at 4x zoom, the same spot 4 w1 x 4 h1), the panels side by side (row) or 2 x 2
 (grid), each labelled; 15 frames a second like the game time filmed; a shorter run holds its last frame. --dy moves the
 crop down by N match-size pixels (4 N at 4x); --frames keeps only frames A..B-1. Also <name>_4x.png, a still of the
-middle frame (--still=K: frame K of the kept ones)."""
+middle frame (--still=K: frame K of the kept ones). --ms: milliseconds a frame (default 67, a run filmed at 15 a second;
+33 for -pfreelfps=30); --slow4=S plays the 4x film S times slower."""
 import os, sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -43,7 +44,7 @@ def panel_sheet(panels, layout, w, h, labels, fpx):
     return sheet
 
 
-def film(runs, sc, cam, w, h, dy, layout, out, fpx, rng, q, still=None):
+def film(runs, sc, cam, w, h, dy, layout, out, fpx, rng, q, still=None, ms=67):
     seqs = [(lab, frames(run, sc, cam)) for lab, run in runs]
     seqs = [(lab, fs[rng[0]:rng[1]] or fs[-1:]) for lab, fs in seqs if fs]
     if not seqs: print("no frames", sc, cam); return None
@@ -52,7 +53,7 @@ def film(runs, sc, cam, w, h, dy, layout, out, fpx, rng, q, still=None):
     for k in range(n):
         panels = [crop(fs[min(k, len(fs) - 1)], w, h, dy) for _, fs in seqs]
         imgs.append(panel_sheet(panels, layout, w, h, [lab for lab, _ in seqs], fpx))
-    imgs[0].save(out, save_all=True, append_images=imgs[1:], duration=67, loop=0, quality=q, method=6)
+    imgs[0].save(out, save_all=True, append_images=imgs[1:], duration=ms, loop=0, quality=q, method=6)
     print(out, imgs[0].size, n, "frames", os.path.getsize(out) // 1024, "KB", flush=True)
     return imgs[min(len(imgs) - 1, still) if still is not None else len(imgs) // 2]
 
@@ -69,9 +70,10 @@ def main():
     runs = [(LAB.get(l, l), r) for l, r in (tuple(a.split("=", 1)) for a in av[5:])]
     os.makedirs(out, exist_ok=True)
     sc = int(sc)
-    film(runs, sc, "C", w1, h1, dy, layout, os.path.join(out, name + "_1x.webp"), 11, rng, min(95, q + 15))
+    ms = int(opt.get("ms", 67)); slow = float(opt.get("slow4", 1))
+    film(runs, sc, "C", w1, h1, dy, layout, os.path.join(out, name + "_1x.webp"), 11, rng, min(95, q + 15), ms=ms)
     mid = film(runs, sc, "B", 4 * w1, 4 * h1, 4 * dy, layout, os.path.join(out, name + "_4x.webp"), 28, rng, q,
-               int(opt["still"]) if "still" in opt else None)
+               int(opt["still"]) if "still" in opt else None, ms=int(round(ms * slow)))
     if mid is not None: mid.save(os.path.join(out, name + "_4x.png"))
 
 
