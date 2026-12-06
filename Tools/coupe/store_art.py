@@ -1410,7 +1410,9 @@ def build_room():
 
 
 # ----------------------------------------------------------------------------------------------- THE STREET (far)
-def build_far():
+def build_far(clock_x=300, gala_col='white'):
+    """v0.18 store_tiles (far2.png): clock_x 345 keeps the street clock's pole off the BOULANGERIE sign, gala_col 'ink' reads on
+    the yellow poster; the defaults make far.png"""
     W, H = 1920, 540
     c = Cv(W, H, amb=0.2)
     rng = np.random.default_rng(77)
@@ -1441,8 +1443,8 @@ def build_far():
         c.rect(x0, 412, x0 + 46, 414, 'white', 0.5)
     c.rect(0, 440, W, 446, 'stone', 0.8); c.rect(0, 446, W, H, 'stone2', 0.3)
     # street furniture and people
-    morris(c, 380, 386)
-    street_clock(c, 300, 386)
+    morris(c, 380, 386, gala_col)
+    street_clock(c, clock_x, 386)
     for lx in (150, 640, 1110, 1580):
         lamppost(c, lx, 386)
     plane_tree(c, 860, 386)
@@ -1556,13 +1558,13 @@ def facade(c, rng, x0, bw, stone, shop, bi):
     c.rect(dxm, gy0 + 30, dxm + 20, 372, 'wdk', -0.4); c.rect(dxm + 3, gy0 + 34, dxm + 17, 350, 'slate', 0.3)
 
 
-def morris(c, x, ybot):
+def morris(c, x, ybot, txt='white'):
     c.rect(x - 14, ybot - 110, x + 14, ybot, 'bottle', 0.0)
     for i, (py, ph, col) in enumerate([(ybot - 100, 30, 'yellow'), (ybot - 66, 28, 'red'), (ybot - 34, 26, 'blue')]):
         c.rect(x - 11, py, x + 11, py + ph, 'paper', 0.4)
         c.rect(x - 9, py + 2, x + 9, py + 9, col, 0.2)
         c.rect(x - 9, py + 12, x + 4, py + 14, 'ink', -0.4); c.rect(x - 9, py + 17, x + 7, py + 19, 'ink', -0.4)
-    c.text(x, ybot - 98, 'GALA', 'white', F3, center=True, sh=0.6)
+    c.text(x, ybot - 98, 'GALA', txt, F3, center=True, sh=0.6)
     c.add(x - 14, ybot - 110, x - 10, ybot, 0.9); c.add(x + 8, ybot - 110, x + 14, ybot, -1.0)
     c.ell(x, ybot - 114, 16, 7, 'bottle', 0.2); c.add(x - 14, ybot - 120, x, ybot - 114, 0.9)
     c.rect(x - 17, ybot - 112, x + 17, ybot - 108, 'bottle', -0.5)

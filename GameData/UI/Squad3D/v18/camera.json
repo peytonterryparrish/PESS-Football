@@ -1,0 +1,34 @@
+{
+  "comment": "COUPE 98 Team screen camera. World metres: x along the pitch toward the far goal, y across (+ = screen right), z up, origin = centre spot. Pixel coords are in 1920x1080 units (the backdrop PNGs are 960x540: divide by 2). See Tools/coupe/stadium_camera.py for the projection.",
+  "image_size": [
+    1920,
+    1080
+  ],
+  "eye": [
+    -128.568,
+    0.0,
+    50.888
+  ],
+  "target": [
+    4.0,
+    0.0,
+    0.0
+  ],
+  "up_hint": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "vfov_deg": 25.3608,
+  "hfov_deg": 43.6029,
+  "focal_px": 2399.9968,
+  "cx": 1234.0,
+  "cy": 506.34,
+  "sticker_h_m": 8.25,
+  "card_h_px": 178.0,
+  "pitch": {
+    "length": 105.0,
+    "width": 68.0
+  },
+  "projection": "d=P-eye; fwd=normalize(target-eye); rt=(0,1,0); up=cross(fwd,rt); px=cx+(d.rt)/(d.fwd)*focal_px; py=cy-(d.up)/(d.fwd)*focal_px; focal_px=540/tan(vfov/2)"
+}

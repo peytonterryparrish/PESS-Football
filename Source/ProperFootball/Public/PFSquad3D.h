@@ -19,10 +19,27 @@ namespace PFSquad3D
 	// a world point (m: x along the pitch toward the far goal, y across, z up) to design units (1920x1080) and depth;
 	// false when it is behind the camera
 	bool Project(const FVector& P, FVector2D& OutXY, float& OutDepth);
+	// v0.18: the point on the grass (z 0) under a screen point in design units (1920x1080); Project's inverse
+	FVector Unproject(const FVector2D& XY);
 	// a formation spot (x 0 own goal .. 1 their goal, y -1..1 across) on this pitch
 	FVector SlotWorld(const FVector2D& Slot01);
 	// v0.16: a sticker's height on the pitch in metres (camera.json sticker_h_m, else 7.5)
 	float StickerHeight();
+	// v0.18: every sticker this tall on screen in design units (camera.json card_h_px, the closer camera's), else 0: as tall as
+	// StickerHeight() stands in perspective (v0.16, -pfnoteamcam)
+	float CardPx();
+	const FString& Dir();                          // v0.18: the stadium's folder (GameData/UI/Squad3D/v18/ or, -pfnoteamcam, GameData/UI/Squad3D/)
+	// v0.18 the swap celebration (owner: "If it's an improvement to the team chemistry, it goes boom, and the whole stadium
+	// erupts"): Gain = how many chemistry points it went up; the bigger the gain the bigger and longer the show. Skip ends it
+	void Erupt(int32 Gain);
+	void EruptSkip();
+	float EruptK();                                // 0..1 how strong the show is now (0: none)
+	float EruptAge();                              // seconds since it started (-1: none running)
+	int32 EruptGain();
+	// its pictures: Pass 0 behind the stickers (flares and smoke in the stands, the white flash of the boom), Pass 1 in front
+	// of them (ticker tape and paper streamers falling from the stands, the kit's colours and white). The floodlights' bang and
+	// the crowd on its feet are in DrawLight and the living crowd
+	void DrawErupt(UCanvas* C, UPFFlow* Fl, int32 Pass);
 	// a cache key for a nation's picture (its id and kit colours: an edited kit redraws it)
 	FString KeyOf(const FPFClub& N);
 

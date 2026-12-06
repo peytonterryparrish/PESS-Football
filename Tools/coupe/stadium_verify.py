@@ -11,7 +11,7 @@ import os, sys
 import numpy as np, cv2
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-from stadium_camera import load, project, ROOT  # noqa: E402
+from stadium_camera import load, project, ROOT, DIR, PREVIEW  # noqa: E402
 
 K_BOARD = 11
 
@@ -57,10 +57,10 @@ def main(rd):
     errs = np.array(errs)
     print(f'board edge samples: {len(errs)}, distance to rendered board pixels: mean {errs.mean():.2f} px, '
           f'95% {np.percentile(errs, 95):.2f} px, max {errs.max():.2f} px (960 grid)')
-    out = os.path.join(ROOT, 'ArtWork', 'coupe', 'squad3d_v015')
+    out = PREVIEW
     os.makedirs(out, exist_ok=True)
     for name, src in (('verify_clay.png', os.path.join(rd, 'clay.png')),
-                      ('verify_base.png', os.path.join(ROOT, 'GameData', 'UI', 'Squad3D', 'stadium_base.png'))):
+                      ('verify_base.png', os.path.join(DIR, 'stadium_base.png'))):
         im = Image.open(src).convert('RGB').resize((1920, 1080), Image.NEAREST)
         d = ImageDraw.Draw(im)
         for pl in pitch_polylines():

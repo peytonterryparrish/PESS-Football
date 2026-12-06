@@ -124,6 +124,8 @@ private:
 	void SlotPos(int32 Slot, float& X, float& Y) const;
 	// v0.14 team management in 3D (PFSquad3D): where a place's sticker stands (its foot, width, depth); the sticker in the hand
 	bool Slot3D(int32 Slot, float& X, float& Yb, float& Wc, float& Depth) const;
+	FVector SlotGround(int32 Slot) const;                       // v0.18: where his sticker stands on the grass (metres)
+	static float PlateW(const FString& Name, float* OutTw = nullptr);   // v0.18: his name plate's width (design units), 198 at most
 	int32 HoverSlot() const;
 	int32 Held = -1, RackSel = -1, RackHeld = -1, RackHeldKey = -1, RackFor = -2; bool bHeldMouse = false; FString RackForm; TArray<int32> Rack; TArray<FBox2D> RackBox;
 	FString TeamName() const;

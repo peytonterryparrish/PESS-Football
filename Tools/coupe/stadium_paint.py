@@ -18,9 +18,9 @@ import cv2
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(__file__))
-from stadium_camera import load as load_cam, basis, project, ROOT  # noqa: E402
+from stadium_camera import load as load_cam, basis, project, ROOT, DIR, PREVIEW  # noqa: E402
 
-OUTDIR = os.path.join(ROOT, 'GameData', 'UI', 'Squad3D')
+OUTDIR = DIR   # v0.18: GameData/UI/Squad3D, or its v18/ folder (PF_SQUAD3D_SUB=v18)
 W, H = 960, 540
 (K_GRASS, K_LOWER, K_UPPER, K_FRONT, K_BOXES, K_FLAT, K_BACK, K_ROOF, K_FASCIA, K_UNDER, K_BOARD, K_BOARDB, K_MAST,
  K_LAMP, K_SCREEN, K_SFRAME, K_TUNNEL, K_GROUND) = range(1, 19)
@@ -657,7 +657,7 @@ if __name__ == '__main__':
                           "nation's flag, 3:2. Multiply by 2 for 1920x1080 units. The tint layer's A is 0 inside it.",
                **flag}, open(os.path.join(OUTDIR, 'stadium_flag_rect.json'), 'w'), indent=2)
     print('flag rect', flag)
-    prev = os.path.join(ROOT, 'ArtWork', 'coupe', 'squad3d_v015')
+    prev = PREVIEW
     os.makedirs(prev, exist_ok=True)
     for nid in ('france', 'brazil', 'germany', 'nigeria'):
         P, S = kit_colours(nid)
