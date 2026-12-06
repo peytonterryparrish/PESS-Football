@@ -649,7 +649,7 @@ public:
 	// man, every kick leaves on its drawn contact frame (first-time strikes timed to the ball), crosses met by a header
 	bool NetKeep(float Dt);                                  // BallPhysics: the ball in the net after a goal (true: handled)
 	void BallPlayStep(float Dt);                             // the top of Step: the net, cross and kick-timing watches
-	void SyncNote(const FPFPlayer& Pl, EPFKick Type);        // Kick: the gap between the drawn contact and the ball leaving
+	void SyncNote(const FPFPlayer& Pl, EPFKick Type, FVector2D Aim, int32 Receiver);     // Kick: the gap between the drawn contact and the ball leaving
 	float ContactAt(const FPFPlayer& Pl) const;              // game seconds into his clip at which its contact frame is drawn (-1 none)
 	bool PadStrikeDefer(FPFPlayer& H);                       // the pad's kick leaves on its contact frame, not on the press
 	void PadKickDone(const FPFPlayer& Pl);                   // FireKick: the deferred kick's pad state cleared
@@ -673,7 +673,7 @@ public:
 	static int32 BallPlayTests(const FString& Which);        // the match-ball measurements (tap, sync, cross, setpiece, net); returns failures
 	bool bStrikeDefer = false; int32 StrikeDeferBy = -1, StrikeDeferN = -1; float BP_PlanActT = -1.f;
 	int32 BP_Owner = -2; float BP_OwnT = 0.f, BP_Clock = 0.f, BP_PlanCool = 0.f, BP_XPeak = 0.f; bool bBP_GoalSeen = false;
-	int32 BP_XState = 0, BP_XFrom = -1, BP_XTeam = -1, BP_XScore = 0, BP_XHeader = -1, BP_XBucket = 0; float BP_XT = 0.f, BP_XHeadT = 0.f;
+	int32 BP_XState = 0, BP_XFrom = -1, BP_XTeam = -1, BP_XScore = 0, BP_XHeader = -1, BP_XBucket = 0; float BP_XT = 0.f, BP_XHeadT = 0.f; bool bBP_HeadAtGoal = false;
 private:
 	int32 NearestToBall(int32 Team, bool bOutfieldOnly) const;
 	// v0.10 attacking play: the side's shape on the ball (by role, round the ball and their back line), the runs off it

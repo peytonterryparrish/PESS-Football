@@ -4205,7 +4205,7 @@ static float PFShotVz(FVector From, FVector2D Dir, float Spd, float D, float Z, 
 
 void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, int32 Receiver)
 {
-	SyncNote(Pl, Type);   // v0.18 match-ball: its contact frame against the ball leaving (a tally; PFBallPlay.cpp)
+	SyncNote(Pl, Type, Target, Receiver);   // v0.18 match-ball: its contact frame against the ball leaving (a tally; PFBallPlay.cpp)
 	Ball.bBeatsKeeper = false;
 	MarkOffside(Pl);
 	if (Type == EPFKick::Pass || Type == EPFKick::Through || Type == EPFKick::Lob) { AnyPassFrom = Pl.Index; AnyPassT = 0; AnyPassFromPos = Pl.Pos; AnyPassTo = Receiver; AnyPassMin = 99; Diag[42]++; Diag[44] += int64(FVector2D::Distance(Pl.Pos, Target)); }

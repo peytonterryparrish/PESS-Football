@@ -54,8 +54,9 @@ namespace
 	int32 GWhy[8] = {};
 	FString GTapNote;   // the last tap's candidates (the tap test's misses)   // PlanStrike with a button down: 0 his own kick, 1 not coming to him, 2 waist high, 3 head out of range, 4 not yet, 5 planned
 	int32 GNetGoals = 0, GNetIn = 0;
-	struct FCrossTally { int32 N = 0, Head = 0, Foot = 0, Def = 0, Keeper = 0, None = 0, Headers = 0, HeadOnT = 0, Goals = 0; double PeakSum = 0; };
+	struct FCrossTally { int32 N = 0, Head = 0, Foot = 0, Def = 0, Keeper = 0, None = 0, Headers = 0, HeadOnT = 0, Goals = 0, HeadAtGoal = 0, HeadLineOn = 0, HeadGoal = 0, HeadKeeper = 0, HeadBlock = 0, HeadMate = 0, HeadOut = 0; double PeakSum = 0, HeadDist = 0; };
 	FCrossTally GCross[2];
+	bool bBP_XLog = false; FVector2D BP_XFromPos = FVector2D::ZeroVector;   // test: log each header at goal off a cross (-pfxheadlog)
 }
 
 namespace PFBallPlay
@@ -91,6 +92,8 @@ void PFBallPlayReport(const TCHAR* Tag)
 		if (!X.N) continue;
 		UE_LOG(LogPF, Display, TEXT("PFXSTAT %s %s: %d crosses into the box - met by an attacker %d (%.0f%%: head %d, feet %d), defender %d, keeper %d, nobody %d; headers on target %d of %d; goals %d; mean peak %.1f m"),
 			Tag, Bk[b], X.N, X.Head + X.Foot, 100.f * (X.Head + X.Foot) / X.N, X.Head, X.Foot, X.Def, X.Keeper, X.None, X.HeadOnT, X.Headers, X.Goals, X.PeakSum / X.N);
+		if (X.HeadAtGoal) UE_LOG(LogPF, Display, TEXT("PFXHEAD %s %s: %d headers at goal (%.1f m out): headed on target %d (%.0f%%: between the posts and under the bar at the line); then a goal %d, the keeper %d, blocked by a defender %d, a team-mate %d, wide / over / dead %d"),
+			Tag, Bk[b], X.HeadAtGoal, X.HeadDist / X.HeadAtGoal, X.HeadLineOn, 100.f * X.HeadLineOn / X.HeadAtGoal, X.HeadGoal, X.HeadKeeper, X.HeadBlock, X.HeadMate, X.HeadOut);
 	}
 	for (FSyncTally& S : GSync) S = FSyncTally();
 	GStrikePlanned = GStrikeFired = GStrikeCancelled = GHeadPlanned = 0; GNetGoals = GNetIn = 0;
@@ -183,7 +186,7 @@ void FPFMatch::BallPlayStep(float Dt)
 			const FVector2D L = V2(Ball.Pos) + V2(Ball.Vel) * Td * 0.85f;   // where it comes down through head height (drag shortens it)
 			if (L.X * Ad > HalfLen - 18.f && L.X * Ad < HalfLen + 0.5f && FMath::Abs(L.Y) < 21.f && K.Pos.X * Ad > 10.f)
 			{
-				BP_XState = 1; BP_XTeam = K.Team; BP_XT = 0.f; BP_XScore = Score[K.Team]; BP_XHeader = -1; BP_XPeak = Ball.Pos.Z;
+				BP_XState = 1; BP_XTeam = K.Team; BP_XT = 0.f; BP_XFromPos = K.Pos; BP_XScore = Score[K.Team]; BP_XHeader = -1; BP_XPeak = Ball.Pos.Z;
 				BP_XBucket = (Restart == EPFRestart::Corner || Restart == EPFRestart::FreeKick) && K.Index == RestartTaker && PhaseT < 3.f ? 1 : 0;
 				GCross[BP_XBucket].N++;
 			}
@@ -205,7 +208,27 @@ void FPFMatch::BallPlayStep(float Dt)
 				const FPFPlayer& Q = P[Who];
 				if (Q.Team == BP_XTeam)
 				{
-					if (Ball.Owner < 0 && Ball.LastKind == int32(EPFKick::Header)) { X.Head++; X.Headers++; BP_XState = 2; BP_XHeader = Who; BP_XHeadT = 0.f; }
+					if (Ball.Owner < 0 && Ball.LastKind == int32(EPFKick::Header))
+					{
+						X.Head++; X.Headers++; BP_XState = 2; BP_XHeader = Who; BP_XHeadT = 0.f;
+						if (bBP_HeadAtGoal)
+						{
+							// headed on target: its flight crosses the goal line between the posts, under the bar (a bounce first counts as under)
+							const int32 Ad = AttackDir(BP_XTeam);
+							const float Gx = Ad * HalfLen, Vx = Ball.Vel.X;
+							X.HeadAtGoal++; X.HeadDist += FVector2D::Distance(V2(Ball.Pos), GoalCentre(BP_XTeam, true));
+							if (bBP_XLog && P.IsValidIndex(BP_XFrom))
+								UE_LOG(LogPF, Display, TEXT("PFXHEADAT by %d (the cross was for %d), %.1f m out, %.1f m across; the cross aimed %.1f m out %.1f across, struck from %.1f out %.1f across, %.2f s ago"),
+									Who, P[BP_XFrom].KickTarget, HalfLen - Ball.Pos.X * Ad, Ball.Pos.Y * Ad, HalfLen - P[BP_XFrom].KickAim.X * Ad, P[BP_XFrom].KickAim.Y * Ad, HalfLen - BP_XFromPos.X * Ad, BP_XFromPos.Y * Ad, BP_XT);
+							if (Vx * Ad > 0.5f)
+							{
+								const float Tl = (Gx - Ball.Pos.X) / Vx;
+								const float Yl = Ball.Pos.Y + Ball.Vel.Y * Tl, Zl = Ball.Pos.Z + Ball.Vel.Z * Tl - 0.5f * G * Tl * Tl;
+								X.HeadLineOn += FMath::Abs(Yl) < GoalHalf - 0.11f && Zl < GoalH - 0.11f;
+							}
+						}
+						else BP_XState = 3;   // a headed pass or knock-down (A): not a shot
+					}
 					else { X.Foot++; BP_XState = 3; }
 				}
 				else if (Q.bKeeper) { X.Keeper++; BP_XState = 3; }
@@ -216,9 +239,14 @@ void FPFMatch::BallPlayStep(float Dt)
 		else if (BP_XState == 2)
 		{
 			BP_XHeadT += Dt;
-			if (bGoal) { X.HeadOnT++; X.Goals++; BP_XState = 0; }
-			else if (P.IsValidIndex(Who) && Who != BP_XHeader) { if (P[Who].bKeeper && P[Who].Team != BP_XTeam) X.HeadOnT++; BP_XState = 3; }
-			else if (Phase != EPFPhase::Play || BP_XHeadT > 2.5f) BP_XState = 0;
+			if (bGoal) { X.HeadOnT++; X.Goals++; X.HeadGoal++; BP_XState = 0; }
+			else if (P.IsValidIndex(Who) && Who != BP_XHeader)
+			{
+				const bool bK = P[Who].bKeeper && P[Who].Team != BP_XTeam;
+				X.HeadOnT += bK; X.HeadKeeper += bK; X.HeadBlock += !bK && P[Who].Team != BP_XTeam; X.HeadMate += P[Who].Team == BP_XTeam;
+				BP_XState = 3;
+			}
+			else if (Phase != EPFPhase::Play || BP_XHeadT > 2.5f) { X.HeadOut++; BP_XState = 0; }
 		}
 		else
 		{
@@ -244,8 +272,9 @@ float FPFMatch::ContactAt(const FPFPlayer& Pl) const
 	return Ev < 0.f ? -1.f : Ev / Ar;
 }
 
-void FPFMatch::SyncNote(const FPFPlayer& Pl, EPFKick Type)
+void FPFMatch::SyncNote(const FPFPlayer& Pl, EPFKick Type, FVector2D Aim, int32 Receiver)
 {
+	if (Type == EPFKick::Header) bBP_HeadAtGoal = Receiver < 0 && FVector2D::Distance(Aim, GoalCentre(Pl.Team, true)) < GoalHalf + 1.5f;
 	// which action it is
 	const bool bHad = Ball.Owner == Pl.Index && BP_Owner == Pl.Index && BP_Clock - BP_OwnT > 0.25f;   // at his feet a while (not first time)
 	const bool bClip = Pl.Act == EPFAct::Clip;
@@ -410,7 +439,7 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 			const FVector2D Goal = GoalCentre(H.Team, true);
 			float KY = Goal.Y; for (const FPFPlayer& K : P) if (K.bKeeper && K.Team != H.Team && !K.bSentOff) KY = K.Pos.Y;
 			const float Side = (!RawDir.IsZero() && FMath::Abs(RawDir.Y) > 0.42f) ? FMath::Sign(RawDir.Y) : FMath::Abs(H.Pos.Y - Goal.Y) > 1.5f ? -FMath::Sign(H.Pos.Y - Goal.Y) : (KY > Goal.Y ? -1.f : 1.f);
-			H.KickAim = Goal + FVector2D(0.f, Side * (GoalHalf - 0.9f)); H.KickTarget = -1;
+			H.KickAim = Goal + FVector2D(0.f, Side * (GoalHalf - 1.3f)); H.KickTarget = -1;   // (a header is less exact than a shot: inside the post)
 			bPreShot = bPreShotHeld = false; ++PT_FirstTime; ++PT_FirstTimeShots; Diag[55]++;
 		}
 		else
@@ -514,8 +543,19 @@ void FPFMatch::StrikeFire(FPFPlayer& Pl)
 	if (K == EPFKick::Header)
 	{
 		const FVector2D Goal = GoalCentre(Pl.Team, true);
-		if (Pl.KickTarget < 0 && FVector2D::Distance(Pl.Pos, Goal) < 18.f && FVector2D::Distance(Pl.KickAim, Goal) < GoalHalf + 1.f) { Shots[Pl.Team]++; LastShotTeam = Pl.Team; }
+		const bool bAtGoal = Pl.KickTarget < 0 && FVector2D::Distance(Pl.Pos, Goal) < 18.f && FVector2D::Distance(Pl.KickAim, Goal) < GoalHalf + 1.f;
+		const bool bOffCross = PFBallPlay::CrossHead() && Ball.LastKind == int32(EPFKick::Lob) && Ball.LastTeam == Pl.Team;
+		if (bAtGoal) { Shots[Pl.Team]++; LastShotTeam = Pl.Team; }
 		Kick(Pl, EPFKick::Header, Pl.KickAim, 0.7f, Pl.KickTarget);
+		// crosshead: a header at goal off a team-mate's cross takes the cross's pace (12 - 19 m/s by his heading; was 8 - 18), and a
+		// defender within 2.5 m of him has no time to react to it (0.18 s; the ball is past him first). v0.18 test: 8 - 10 of
+		// every 13 - 16 headers at goal were blocked by the man marking him.
+		if (bAtGoal && bOffCross)
+		{
+			const FVector2D Vh = V2(Ball.Vel); const float Want = FMath::Lerp(12.f, 19.f, T01(Pl.Setup.Stats.Heading));
+			if (Vh.Size() < Want) { const FVector2D Nv = SafeN(Vh) * Want; Ball.Vel.X = Nv.X; Ball.Vel.Y = Nv.Y; }
+			for (FPFPlayer& O : P) if (O.Team != Pl.Team && !O.bKeeper && !O.bSentOff && FVector2D::Distance(O.Pos, Pl.Pos) < 2.5f) O.NoTouch = FMath::Max(O.NoTouch, 0.18f);
+		}
 		PadKickDone(Pl);
 		return;
 	}
@@ -572,7 +612,8 @@ void FPFMatch::PlanHeaders(float Dt)
 		if (Rng.Unit() > HeadWinP(Pl, 0.15f + 0.6f * T01(Pl.Setup.Stats.Heading))) { Pl.NoTouch = 0.3f; continue; }
 		StartClip(Pl, TEXT("header"));
 		FVector2D Aim;
-		if (FVector2D::Distance(Pl.Pos, Goal) < 18.f) Aim = Goal + FVector2D(0.f, Rng.Range(-3.f, 3.f));
+		const float AimY = PFBallPlay::CrossHead() ? GoalHalf - 1.3f : 3.f;   // crosshead: inside the posts (was +-3 m, 0.66 m in)
+		if (FVector2D::Distance(Pl.Pos, Goal) < 18.f) Aim = Goal + FVector2D(0.f, Rng.Range(-AimY, AimY));
 		else { const int32 R = BestPassTarget(Pl, FVector2D(AttackDir(Pl.Team), 0.f), false); Aim = R >= 0 ? P[R].Pos : Pl.Pos + FVector2D(AttackDir(Pl.Team) * 15.f, 0.f); }
 		Pl.KickAim = Aim; Pl.KickTarget = -1; Pl.Strike = uint8(EPFKick::Header); Pl.StrikeN = Pl.ActN; Pl.StrikeBtn = 4;
 		++GHeadPlanned;
@@ -591,16 +632,26 @@ FVector2D FPFMatch::CrossMeet(const FPFPlayer& R, float* OutT) const
 	if (PathPos.Num() < 2) return MeetPoint(R, OutT);
 	const float Vr = FMath::Max(1.f, RunnerSpeed(R, false));
 	const float Reach = 0.5f + R.A.HeadReach * 0.25f;
-	int32 Low = -1;
+	// his head: the first head-high point he can get to in time inside the danger zone (within 9 m of the middle, 13 m of the
+	// line), else the first anywhere. v0.18 test: he met a low cross at the first point he could reach, often on the near
+	// side 11-13 m across (a header from a tight angle); waiting for the point nearest the goal lost more to the defenders.
+	const int32 Ad = AttackDir(R.Team);
+	int32 Low = -1, Any = -1;
 	for (int32 k = 1; k < PathPos.Num(); ++k)
 	{
 		const FVector& B = PathPos[k];
 		const float T = k * PathDt;
 		const float Need = 0.1f + FMath::Max(0.f, (float)FVector2D::Distance(R.Pos, V2(B)) - Reach) / Vr;
 		if (Need > T) continue;
-		if (B.Z >= 1.3f && B.Z <= 2.4f) { if (OutT) *OutT = T; return V2(B); }   // his head
-		if (Low < 0 && B.Z < 1.3f) Low = k;                                       // else lower: a volley, his chest, his feet
+		if (B.Z >= 1.3f && B.Z <= 2.4f)
+		{
+			if (FMath::Abs(B.Y) < 9.f && HalfLen - B.X * Ad < 13.f) { if (OutT) *OutT = T; return V2(B); }   // his head, in the zone
+			if (Any < 0) Any = k;
+		}
+		else if (Low < 0 && B.Z < 1.3f) Low = k;                                  // else lower: a volley, his chest, his feet
+		if (B.Z < 1.3f && Any >= 0) break;                                         // it has dropped past his head outside the zone
 	}
+	if (Any >= 0) { if (OutT) *OutT = Any * PathDt; return V2(PathPos[Any]); }
 	if (Low >= 0) { if (OutT) *OutT = Low * PathDt; return V2(PathPos[Low]); }
 	return MeetPoint(R, OutT);
 }
@@ -701,17 +752,23 @@ int32 FPFMatch::TapPassTarget(const FPFPlayer& From, FVector2D Aim, FVector2D& O
 }
 
 // ------------------------------------------------------------------------------------------------ the films (test only)
-// -pfballfilm=net|tap|oneshot|cross, in a rendered off-screen match (-pfmatch, the home side on the pad): after the warm-up the
-// scene is set, the pad is scripted and every frame is saved (Saved/Screenshots: bf_<scene>_NNNN.png, 30 a second of game
-// time; the one-time shot and the cross at half speed) until it is over, then the game quits.
+// -pfballfilm=net,tap,oneshot,cross (one or more, in turn), in a rendered off-screen match (-pfmatch -pfnopad, the home side
+// on the pad): after the warm-up the scene is set, the pad is scripted and every frame is saved (Saved/Screenshots:
+// bf_<tag><scene>_NNNN.png, -pfballfilmtag=<tag> optional; 30 a second of game time, the one-time shot and the cross at half
+// speed) until it is over; the next scene waits for the goal show to finish; after the last the game quits.
 bool FPFMatch::BallFilm(float& Dt, FPFPadInput& Pad)
 {
-	static int32 On = -1; static FString Scene;
-	if (On < 0) On = FParse::Value(FCommandLine::Get(), TEXT("pfballfilm="), Scene) ? 1 : 0;
+	static int32 On = -1, Si = 0; static FString Scene, Tag; static TArray<FString> Scenes;
+	if (On < 0)
+	{
+		FString L; On = FParse::Value(FCommandLine::Get(), TEXT("pfballfilm="), L) ? 1 : 0;
+		L.ParseIntoArray(Scenes, TEXT(","), true); if (Scenes.Num() == 0) On = 0; else Scene = Scenes[0];
+		FParse::Value(FCommandLine::Get(), TEXT("pfballfilmtag="), Tag);
+	}
 	if (!On || P.Num() < 22 || Human < 0 || Setup.bWatchOnly) return false;
 	static float Warm = 6.f, T = 0.f, KickAt = -1.f, GoalAt = -1.f, End = 4.f, Slow = 1.f;
 	static int32 Stage = 0, Fr = 0, A = -1, B = -1, Cx = -1, Kp = -1;
-	if (Warm > 0.f) { Warm -= Dt; return false; }   // the stadium and the sprites load; the match kicks off
+	if (Warm > 0.f) { if (Phase != EPFPhase::Goal && !InReplay()) Warm -= Dt; return false; }   // the stadium and the sprites load; the match kicks off (or the goal show ends)
 	const int32 Team = P[Human].Team;
 	const int32 Ad = AttackDir(Team);
 	const FVector2D Goal = GoalCentre(Team, true);
@@ -809,8 +866,13 @@ bool FPFMatch::BallFilm(float& Dt, FPFPadInput& Pad)
 		if (T >= 0.3f && T < 0.62f) { Pad.bShootHeld = true; Pad.bShootPressed = T < 0.3f + Gs; }
 		else if (T >= 0.62f && T < 0.62f + Gs) Pad.bShootReleased = true;
 	}
-	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("bf_%s_%04d.png"), *Scene, Fr++), false, false);
-	if (T > End) { UE_LOG(LogPF, Display, TEXT("PFBALLFILM %s: %d frames, struck at %.2f s, goal at %.2f s"), *Scene, Fr, KickAt, GoalAt); FPlatformMisc::RequestExit(false); On = 0; }
+	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("bf_%s%s_%04d.png"), *Tag, *Scene, Fr++), false, false);
+	if (T > End)
+	{
+		UE_LOG(LogPF, Display, TEXT("PFBALLFILM %s%s: %d frames, struck at %.2f s, goal at %.2f s"), *Tag, *Scene, Fr, KickAt, GoalAt);
+		if (++Si < Scenes.Num()) { Scene = Scenes[Si]; Stage = 0; Warm = 1.5f; }
+		else { FPlatformMisc::RequestExit(false); On = 0; }
+	}
 	return false;
 }
 
@@ -1072,7 +1134,7 @@ int32 FPFMatch::BallPlayTests(const FString& Which)
 	else if (Which == TEXT("cross") || Which == TEXT("setpiece"))
 	{
 		const bool bSet = Which == TEXT("setpiece");
-		BPReset();
+		BPReset(); bBP_XLog = FParse::Param(FCommandLine::Get(), TEXT("pfxheadlog"));
 		// (a) the AI's
 		for (int32 k = 0; k < 40; ++k)
 		{
