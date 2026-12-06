@@ -500,6 +500,8 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 	}
 	H.StrikeN = H.ActN;
 	++GStrikePlanned;
+	// one man of a side goes for the ball: a team-mate's planned header gives way to the pad's (film: two men headed one cross a frame apart)
+	for (FPFPlayer& Q : P) if (Q.Team == H.Team && Q.Index != H.Index && Q.Strike != 0 && Q.StrikeBtn == 4) StrikeCancel(Q);
 	return true;
 }
 
@@ -508,6 +510,8 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 void FPFMatch::StrikeStep(float Dt)
 {
 	if (!PFBallPlay::StrikeSync()) return;
+	// while a man waits on his strike, his team-mates by the ball leave it to him (film: a team-mate's head got there a frame first)
+	auto LeaveIt = [&](const FPFPlayer& S) { for (FPFPlayer& Q : P) if (Q.Team == S.Team && Q.Index != S.Index && !Q.bKeeper && Q.Strike == 0 && FVector2D::Distance(Q.Pos, V2(Ball.Pos)) < 3.f) Q.NoTouch = FMath::Max(Q.NoTouch, 1.5f * Dt); };
 	for (FPFPlayer& Pl : P)
 	{
 		if (Pl.Strike == 0) continue;
@@ -525,11 +529,11 @@ void FPFMatch::StrikeStep(float Dt)
 				if (Want > Pl.ActT + 0.5f * Dt) Pl.ActT = FMath::Min(Ct, Want);
 				else if (Want < Pl.ActT - 0.5f * Dt) Pl.ActT = FMath::Max(Pl.ActT - Dt, Want);
 			}
-			if (Pl.ActT < Ct - 0.25f * Dt) { Pl.NoTouch = FMath::Max(Pl.NoTouch, 1.5f * Dt); continue; }
+			if (Pl.ActT < Ct - 0.25f * Dt) { Pl.NoTouch = FMath::Max(Pl.NoTouch, 1.5f * Dt); LeaveIt(Pl); continue; }
 			Pl.ActT = FMath::Max(Pl.ActT, Ct);
 		}
 		if (StrikeInReach(Pl, bHead)) { StrikeFire(Pl); continue; }
-		if (bComing && Pl.ActT - Ct < Hold && T < Hold - (Pl.ActT - Ct) + Dt) { Pl.NoTouch = FMath::Max(Pl.NoTouch, 1.5f * Dt); continue; }
+		if (bComing && Pl.ActT - Ct < Hold && T < Hold - (Pl.ActT - Ct) + Dt) { Pl.NoTouch = FMath::Max(Pl.NoTouch, 1.5f * Dt); LeaveIt(Pl); continue; }
 		StrikeCancel(Pl);
 	}
 	PlanHeaders(Dt);
@@ -603,6 +607,7 @@ void FPFMatch::PlanHeaders(float Dt)
 	for (FPFPlayer& Pl : P)
 	{
 		if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0.f || Pl.Act != EPFAct::None || Pl.Strike != 0) continue;
+		{ bool bMate = false; for (const FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Strike != 0) { bMate = true; break; } if (bMate) continue; }   // a team-mate already goes for it
 		if (Pl.Index == Human && !Setup.bWatchOnly && (bPreShot || BufPass > 0.f || BufThrough > 0.f || BufLob > 0.f || BufShoot > 0.f)) continue;   // the pad asked for something (PlanStrike)
 		const float Lead = ClipEvent(TEXT("header")) / FMath::Max(0.1f, Pl.A.AnimRate);
 		const FVector B = Ball.Pos + Ball.Vel * Lead - FVector(0.f, 0.f, 0.5f * G * Lead * Lead);
@@ -841,6 +846,8 @@ bool FPFMatch::BallFilm(float& Dt, FPFPadInput& Pad)
 	const float Gs = Dt * GameSpeed;
 	T += Gs;
 	if (Kp >= 0 && Scene != TEXT("tap")) P[Kp].NoTouch = 20.f;
+	if (Scene == TEXT("cross") && (Ball.Owner == A || (Ball.Owner < 0 && Ball.LastTouch == A)))   // a film of the header: their defenders kept off the cross
+		for (FPFPlayer& Q : P) if (Q.Team != Team && !Q.bKeeper) Q.NoTouch = FMath::Max(Q.NoTouch, 0.1f);
 	if (GoalAt < 0.f && Phase == EPFPhase::Goal) { GoalAt = T; End = FMath::Min(End, T + (Scene == TEXT("net") ? 3.2f : 1.6f)); }
 	if (KickAt < 0.f && Ball.Owner < 0 && Ball.LastTouch == A && T > 0.1f)
 	{
