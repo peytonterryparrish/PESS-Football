@@ -16012,3 +16012,5 @@
 {"path": "/inpaint-v3", "tag": "v017_heads_south_ponytail_long_s1", "job": "4629bc2b-a756-4cda-9257-05398913ad9b", "s": 67.6}
 {"path": "/inpaint-v3", "tag": "v017_heads_south_ponytail_long_s3", "job": "daab353b-507e-4144-ac4c-366502cfcce6", "s": 112.0}
 {"path": "/generate-8-rotations-v3", "tag": "v017_heads_rot_ponytail_long_s2", "job": "836e2ee0-82cd-4676-a9d0-7b673aab6f9b", "s": 91.6}
+{"path": "/animate-with-skeleton-v3", "tag": "v017_gkhold_a_walk_north", "job": "9053ded0-136a-4ab0-9d6c-928b03af402d", "s": 115.5}
+{"path": "/animate-with-skeleton-v3", "tag": "v017_gkhold_a_walk_north", "job": "2e5f6fdc-5a2e-4385-8c7d-5a9416ce095f", "s": 173.4}

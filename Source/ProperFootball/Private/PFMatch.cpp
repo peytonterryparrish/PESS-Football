@@ -5159,6 +5159,28 @@ UMaterialInstanceDynamic* FPFMatch::HeadMidFor(const FPFPlayer& Pl)
 	return D;
 }
 
+// v0.17 heads_keepers (H12) with -pflooks: the drawn-head overlay of his set through M_PFSpriteLooks (the overlay, its look
+// map, his ramps), so the France head he keeps has his skin and hair as the rest of his drawing
+UMaterialInstanceDynamic* FPFMatch::OrigMidFor(const FPFPlayer& Pl)
+{
+	if (!PFLooks::On() || !PFHeads::On() || !Sets.IsValidIndex(Pl.SpriteSet)) return nullptr;
+	const FPFSpriteSet& S = Sets[Pl.SpriteSet];
+	if (!S.HeadOrig || !S.HeadOrigLook) return nullptr;
+	const uint64 Key = (uint64(Pl.SpriteSet) << 32) | uint64(0x30000 + Pl.Team * 0x100 + Pl.Index);
+	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	UMaterialInterface* LooksMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFSpriteLooks.M_PFSpriteLooks"));
+	FLinearColor R[10];
+	FString Nation, Kind; S.Id.Mid(4).Split(TEXT("_"), &Nation, &Kind, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	if (!LooksMat || !PFLooks::Ramps(Pl.Setup.Portrait, Nation, Pl.Setup.Name, R)) { Mids.Add(Key, nullptr); return nullptr; }
+	UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(LooksMat, GetTransientPackage());
+	D->SetTextureParameterValue(TEXT("Atlas"), S.HeadOrig);
+	D->SetTextureParameterValue(TEXT("Look"), S.HeadOrigLook);
+	static const TCHAR* Nm[10] = { TEXT("S0"), TEXT("S1"), TEXT("S2"), TEXT("S3"), TEXT("S4"), TEXT("H0"), TEXT("H1"), TEXT("H2"), TEXT("H3"), TEXT("H4") };
+	for (int32 i = 0; i < 10; ++i) D->SetVectorParameterValue(Nm[i], FLinearColor(R[i].R, R[i].G, R[i].B, 0.f));
+	Mids.Add(Key, D);
+	return D;
+}
+
 void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 {
 	if (!C) return;
@@ -5687,21 +5709,48 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		// head is erased from the atlas): the upper part before the body (the drawn neck, collar and raised arms in front of
 		// it), the hanging hair (ponytails, dreads, long hair below the collar line) after it
 		const int32 HeadT = (bArt && It.Kind == 0 && PFHeads::On()) ? HeadFor(Pl) : -1;
-		auto DrawHead = [&](const FPFFrame& Fr, bool bMir, bool bLower, FVector2D Shift = FVector2D::ZeroVector)
+		// v0.17 heads_keepers: bAfter false = before the body is drawn, true = after it. Per frame (Tools/coupe/heads.py flags):
+		// the upper part before the body unless the drawn head lay over his torso or arm (bit 0); the hanging hair after it
+		// unless he faces the camera or his head is hidden (bit 1), its tilt held within 30 degrees of screen-down (H9). A
+		// keeper's head cell is drawn bigger about the neck point (his drawn head is, H3). A man on the France head keeps
+		// his drawn head: no cell, the overlay of the drawn head before the erase over the body (H12)
+		const bool bKeepHead = HeadT >= 0 && PFHeads::KeepsDrawn(HeadT);
+		auto DrawHead = [&](const FPFFrame& Fr, bool bMir, bool bAfter, FVector2D Shift = FVector2D::ZeroVector)
 		{
 			if (HeadT < 0 || !Fr.bRect || Fr.HeadDir < 0) return;
-			UTexture2D* HT = PFHeads::Atlas();
-			PFHeads::FCell Cl;
-			if (!HT || !PFHeads::Cell(HeadT, Fr.HeadDir, Fr.HeadAng, bLower, Cl)) return;
 			const bool bFl = Fr.bFlip != bMir;
 			FVector2D Off = Fr.Off; if (bMir) Off.X = -(Off.X + Fr.Px.X);
 			const FVector2D TL(FMath::RoundToFloat(Feet.X + Off.X * SpS) + Shift.X, FMath::RoundToFloat(Feet.Y + Off.Y * SpS) + Shift.Y);
+			if (bKeepHead)
+			{
+				if (!bAfter || !Set.HeadOrig || Fr.HeadOrigPx.X <= 0.f) return;
+				const float X = bFl ? Fr.Px.X - (Fr.HeadOrigOff.X + Fr.HeadOrigPx.X) : Fr.HeadOrigOff.X;
+				FVector2D A = Fr.HeadOrigUV0, B = Fr.HeadOrigUV1;
+				if (bFl) Swap(A.X, B.X);
+				const FVector2D At = TL + FVector2D(X, Fr.HeadOrigOff.Y) * SpS;   // on the body's own texel grid (no rounding)
+				if (UMaterialInstanceDynamic* OM = OrigMidFor(Pl)) { FCanvasTileItem I(At, OM->GetRenderProxy(), Fr.HeadOrigPx * SpS, A, B); C->DrawItem(I); return; }
+				FCanvasTileItem I(At, Set.HeadOrig->GetResource(), Fr.HeadOrigPx * SpS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I);
+				return;
+			}
+			UTexture2D* HT = PFHeads::Atlas();
+			if (!HT) return;
 			const FVector2D Neck = TL + FVector2D(bFl ? Fr.Px.X - Fr.HeadP.X : Fr.HeadP.X, Fr.HeadP.Y) * SpS;
-			FVector2D A = Cl.UV0, B = Cl.UV1;
-			if (bFl) Swap(A.X, B.X);   // a flipped drawing's head is the same head flipped (its tilt mirrors with it)
-			const FVector2D At(FMath::RoundToFloat(Neck.X - (bFl ? Cl.Px.X - Cl.P.X : Cl.P.X) * SpS), FMath::RoundToFloat(Neck.Y - Cl.P.Y * SpS));
-			if (UMaterialInstanceDynamic* HM = HeadMidFor(Pl)) { FCanvasTileItem I(At, HM->GetRenderProxy(), Cl.Px * SpS, A, B); C->DrawItem(I); return; }
-			FCanvasTileItem I(At, HT->GetResource(), Cl.Px * SpS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I);
+			const float HS = SpS * Set.HeadScale;
+			for (int32 Part = 0; Part < 2; ++Part)
+			{
+				const bool bLower = Part == 1;
+				const bool bNow = bLower ? (((Fr.HeadFlags & 2) != 0) != bAfter) : (((Fr.HeadFlags & 1) != 0) == bAfter);
+				if (!bNow) continue;
+				float Ang = float(Fr.HeadAng);
+				if (bLower) { if (FMath::Abs(Ang) > 120.f) continue; Ang = FMath::Clamp(Ang, -30.f, 30.f); }
+				PFHeads::FCell Cl;
+				if (!PFHeads::Cell(HeadT, Fr.HeadDir, Ang, bLower, Cl)) continue;
+				FVector2D A = Cl.UV0, B = Cl.UV1;
+				if (bFl) Swap(A.X, B.X);   // a flipped drawing's head is the same head flipped (its tilt mirrors with it)
+				const FVector2D At(FMath::RoundToFloat(Neck.X - (bFl ? Cl.Px.X - Cl.P.X : Cl.P.X) * HS), FMath::RoundToFloat(Neck.Y - Cl.P.Y * HS));
+				if (UMaterialInstanceDynamic* HM = HeadMidFor(Pl)) { FCanvasTileItem I(At, HM->GetRenderProxy(), Cl.Px * HS, A, B); C->DrawItem(I); continue; }
+				FCanvasTileItem I(At, HT->GetResource(), Cl.Px * HS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I);
+			}
 		};
 		auto Tile = [&](const FVector2D& At, const FVector2D& A, const FVector2D& B)
 		{
@@ -5871,6 +5920,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		}
 		// v0.16: a throw-in frame says itself whether the ball is behind him (SetPieceHands)
 		bool bBallBack = bAway;
+		if (bHolds) if (const bool* Hb = Set.HandBehindAt(DrawDir, Pose)) bBallBack = *Hb;   // v0.17 -pfgkhold: the frame says (the tucked ball "c" is behind his arm)
 		if (bHolds && ThrowBehind.Num()) if (const TArray<FName>* Rv = Set.Resolved.Find(Pose)) if (const bool* Bb = ThrowBehind.Find((*Rv)[uint8(DrawDir) % 24])) bBallBack = *Bb;
 		if (bHolds && bBallBack) HeldBall(Set, DrawDir, Pose, Pos, false, true);
 		FCanvasTileItem T = F.bRect ? TileF(F, false) : Tile(Pos, UV0, UV1);

@@ -670,6 +670,7 @@ private:
 	UMaterialInstanceDynamic* LookMidFor(const FPFPlayer& Pl);   // v0.17 looks (-pflooks): his own skin and hair (null: drawn as drawn)
 	int32 HeadFor(const FPFPlayer& Pl);                          // v0.17 heads (-pfheads): his head type (PFHeads), -1 none
 	UMaterialInstanceDynamic* HeadMidFor(const FPFPlayer& Pl);   // v0.17 heads + looks: his head drawn with his skin and hair ramps
+	UMaterialInstanceDynamic* OrigMidFor(const FPFPlayer& Pl);   // v0.17 heads_keepers + looks: his set's drawn-head overlay with his ramps (H12)
 	TMap<uint32, int32> HeadTypes;                               // v0.17 heads: team * 256 + index -> head type
 	void SetBanner(const FString& S, float T = 1.6f)
 	{

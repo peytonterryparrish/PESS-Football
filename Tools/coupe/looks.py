@@ -20,6 +20,7 @@ The level is the drawing's own shading, so his ramp keeps it. The same arithmeti
 here (replica, for the board and the checks).
 
   python -I Tools/coupe/looks.py build          -> the look maps, looks.json and the checks
+  python -I Tools/coupe/looks.py roles R ...    -> the look maps of the keeper candidate sets (-pfgkhold, -pfgkdive2)
   python -I Tools/coupe/looks.py check          -> the untouched-pixel checks only
   python -I Tools/coupe/looks.py board OUT_DIR  -> the approval sheets
 """
@@ -352,9 +353,26 @@ def checks(data=None, verbose=True):
         assert all(v == 0 for v in bad.values()), "looks: %s touches pixels it must not: %s" % (role, bad)
     return res
 
+def build_roles(roles):
+    """v0.17 heads_keepers: the look maps of the keeper candidate sets (-pfgkhold keeper_gkhold_<v>, -pfgkdive2
+    keeper_gkdive2, both keeper_gkhold_<v>_gkdive2; front and back). The game takes a set's own <role>_looks.png, so
+    without one their keeper had no looks at all (France skin, brown hair). Same classes on their own atlas, levels on the
+    France ramps already in looks.json (looks.json and the three approved maps untouched)"""
+    data = load_data(); cdf_s, cdf_h = np.array(data["cdf_skin"]), np.array(data["cdf_hair"])
+    for role in roles:
+        js, a, kit, skin, tint, feet = classes(role)
+        L = np.round(luma(a[..., :3].astype(np.float32))).astype(int).clip(0, 255)
+        o = np.zeros(a.shape, np.uint8)
+        o[..., 0] = np.where(skin, 255, 0); o[..., 1] = np.where(tint, 255, 0)
+        o[..., 2] = np.where(skin, np.round(cdf_s[L] * 255), 0); o[..., 3] = np.where(tint, np.round(cdf_h[L] * 255), 0)
+        Image.fromarray(o, "RGBA").save(os.path.join(W98, role + "_looks.png"), optimize=True)
+        print(role, {"skin_px": int(skin.sum()), "hair_px": int(tint.sum())}, flush=True)
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "build"
-    if cmd == "build":
+    if cmd == "roles":   # python -I Tools/coupe/looks.py roles keeper_gkhold_a keeper_gkhold_a_gkdive2 ...
+        build_roles(sys.argv[2:])
+    elif cmd == "build":
         d = build()
         r = checks(d); json.dump(r, open(os.path.join(ROOT, "ArtWork", "coupe", "looks_checks.json"), "w"), indent=1)
     elif cmd == "check":

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 
 class UTexture2D;
+class FJsonObject;
 
 // Screen-space facing in 24 slots of 15 degrees, clockwise from "south" (facing the camera). v0.9.8: atlases may be drawn
 // in 8 directions (south, south-east, ... every 45 degrees) or 12 (south, a030, a060, east, a120, ... every 30); a sprite
@@ -28,6 +29,10 @@ struct FPFFrame
 	// north, north-west, west, south-west; -1: no anchor, the drawn head stays), its tilt (degrees clockwise) and its neck
 	// point (texels in the unflipped rectangle)
 	int8 HeadDir = -1; int16 HeadAng = 0; FVector2D HeadP = FVector2D::ZeroVector;
+	// v0.17 heads_keepers: HeadFlags bit 0 the head is drawn after the body (the drawn head lay over his torso or arm), bit 1 the
+	// hanging hair before it; HeadOrig* the box round the erased pixels (texels in the unflipped rectangle) and its UVs in the
+	// set's drawn-head overlay (FPFSpriteSet::HeadOrig): a man on the France head is drawn with it, as drawn (Fable audit H12)
+	uint8 HeadFlags = 0; FVector2D HeadOrigOff = FVector2D::ZeroVector, HeadOrigPx = FVector2D::ZeroVector, HeadOrigUV0 = FVector2D::ZeroVector, HeadOrigUV1 = FVector2D::ZeroVector;
 };
 
 // v0.9.9: an approved animation (Tools/pipeline/build_anim_atlas.py): frames "<anim>_fNN", played at Dt a frame,
@@ -64,9 +69,13 @@ struct FPFSpriteSet
 	bool bRects = false;          // v0.14.1 (W98A): frames are rectangles placed from the feet (FPFFrame::bRect)
 	TArray<uint8> Raw; int32 RawW = 0, RawH = 0;   // v0.10.3: officials keep their decoded atlas (the referee's change kit)
 	UTexture2D* Looks = nullptr;  // v0.17 looks (-pflooks only): the atlas's look map, mipped as the atlas (rooted, shared by every set of the role)
+	// v0.17 heads_keepers (-pfheads only): the drawn heads before the erase, box by box (<role>_heads.json "orig"), as the
+	// atlas (this nation's colours) and its look map; and the role's head scale (a keeper's drawn head is bigger)
+	UTexture2D* HeadOrig = nullptr; UTexture2D* HeadOrigLook = nullptr; float HeadScale = 1.f;
 	TMap<FName, FPFFrame> Frames; // "dir/pose"
 	TSet<FName> Poses;
 	TMap<FName, FVector2D> Hands; // v0.8: "dir/pose" -> ball centre in cell pixels for ball-in-hands frames (<id>_hands.json)
+	TMap<FName, bool> HandsBehind; // v0.17 (-pfgkhold): a hands.json entry's third value: the held ball is drawn before the body (behind him)
 	TMap<FName, TArray<FName>> Resolved;   // v0.9.8: pose -> the "dir/pose" key drawn for each of the 24 slots (nearest direction it has)
 	TMap<FName, TArray<uint8>> ResolvedSlot; // pose -> the slot that key's direction sits in
 	float DirStep = 45.f;         // degrees between the directions this set is drawn in (45 or 30)
@@ -88,6 +97,7 @@ struct FPFSpriteSet
 	bool Has(FName Pose) const { return Poses.Contains(Pose); }
 	// Where the hands are (cell pixels) for the frame Get() would return; null if not measured.
 	const FVector2D* HandAt(EPFDir Dir, FName Pose) const;
+	const bool* HandBehindAt(EPFDir Dir, FName Pose) const;   // v0.17: null when the frame does not say (PFMatch: behind him facing away)
 	static const TCHAR* DirName(EPFDir D);
 	static int32 SlotOf(const FString& DirName);   // -1 if unknown
 };
@@ -147,8 +157,15 @@ namespace PFHeads
 	bool On();
 	// erase the drawn heads of a W98A role's atlas (or of its look map: the same ops, so a copied pixel keeps its look)
 	void ApplyOps(const FString& Role, TArray<uint8>& BGRA, int32 W, int32 H);
-	// each frame's head anchor (FPFFrame::HeadDir, HeadAng, HeadP) from <role>_heads.json
-	void ReadAnchors(const FString& Role, TMap<FName, FPFFrame>& Frames);
+	// each frame's head anchor (FPFFrame::HeadDir, HeadAng, HeadP, HeadFlags, HeadOrig*) from <role>_heads.json; the role's head scale
+	void ReadAnchors(const FString& Role, TMap<FName, FPFFrame>& Frames, float* OutScale = nullptr);
+	// v0.17 heads_keepers (H12): the drawn-head overlay of a role's atlas (or look map) before its ops: every erased pixel and
+	// the ring round it copied to its box (<role>_heads.json "orig"); false: no overlay data
+	bool BuildOrig(const FString& Role, const TSharedPtr<FJsonObject>& RoleJson, const TArray<uint8>& BGRA, int32 W, int32 H, TArray<uint8>& Out, int32& OW, int32& OH);
+	void MakeOrigLook(const FString& Role, const TArray<uint8>& LookBGRA, int32 W, int32 H, bool bMips);   // PFLooks::LookTexture, before the ops
+	UTexture2D* OrigLook(const FString& Role);   // the overlay of the role's look map (made with PFLooks::LookTexture), or null
+	// the France head ("mullet"): the drawing's own head, kept as drawn (no head cell, the overlay over the erase)
+	bool KeepsDrawn(int32 Head);
 	// his head type: his portrait's, or (an edited picture) a squad mate's by name; -1 none
 	int32 HeadOf(const FString& Portrait, const FString& Nation, const FString& Name);
 	FString HeadName(int32 Head);

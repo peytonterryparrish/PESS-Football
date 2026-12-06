@@ -12,6 +12,9 @@
 // With the switch, PFSprites loads that set for a keeper, and FPFMatch::Draw (the approved dive branch) draws the
 // redrawn frame of the dive's side with no mirror. Positions, timing and saves are the game's as before. Without the
 // switch nothing here runs and no file is read.
+// v0.17 heads_keepers: with -pfgkhold too, the keeper's -pfgkhold set (keeper_gkhold_<v>, keeper_back_gkhold_<v>) becomes
+// keeper_gkhold_<v>_gkdive2: the same redrawn dives built on that set (gkdive2.py --role keeper_gkhold_<v>), so the walk
+// with the ball and the new dives are both there. A candidate without its _gkdive2 set keeps its approved dives.
 #include "PFSprites.h"
 #include "PFCore.h"
 #include "Misc/CommandLine.h"
@@ -27,7 +30,7 @@ namespace PFGkDive2
 
 	void Role(FString& Role)
 	{
-		if (!On() || (Role != TEXT("keeper") && Role != TEXT("keeper_back"))) return;
+		if (!On() || !(Role == TEXT("keeper") || Role == TEXT("keeper_back") || Role.StartsWith(TEXT("keeper_gkhold_")) || Role.StartsWith(TEXT("keeper_back_gkhold_")))) return;
 		const FString R = Role + TEXT("_gkdive2");
 		if (!FPaths::FileExists(PF::DataPath(FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), *R))))
 		{

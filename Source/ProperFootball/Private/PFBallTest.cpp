@@ -479,6 +479,7 @@ void PFAnimTests()
 	double Slowest = 0.; int32 Sets = 0, Takes = 0, Frames = 0;
 	uint32 FranceShirt = 0;
 	int32 HeadFrames = 0;   // v0.17 heads: resolved frames that carry a head anchor (-pfheads only)
+	int32 NoBox = 0;        // v0.17 heads_keepers: anchored frames without a drawn-head overlay box (H12)
 	for (const FPFClub& Nt : N)
 		for (const TCHAR* Kd : { TEXT("player"), TEXT("away"), TEXT("keeper") })
 		{
@@ -489,6 +490,12 @@ void PFAnimTests()
 			const bool bK = FCString::Strcmp(Kd, TEXT("keeper")) == 0;
 			// v0.17 looks: with -pflooks every set carries its role's look map (and without it none is made)
 			Check(PFLooks::On() ? S.Looks != nullptr : S.Looks == nullptr, FString::Printf(TEXT("%s %s: look map %s"), *Nt.Id, Kd, PFLooks::On() ? TEXT("made") : TEXT("not made")));
+			// v0.17 heads_keepers: with -pfheads every set has its drawn-head overlay (and its look map with -pflooks), and a
+			// keeper's head cells are drawn bigger (H3); without it none
+			if (PFHeads::On())
+				Check(S.HeadOrig != nullptr && (!PFLooks::On() || S.HeadOrigLook != nullptr) && (bK ? S.HeadScale > 1.01f : FMath::IsNearlyEqual(S.HeadScale, 1.f)),
+					FString::Printf(TEXT("%s %s: drawn-head overlay %s, look %s, head scale %.3f"), *Nt.Id, Kd, S.HeadOrig ? TEXT("made") : TEXT("missing"), S.HeadOrigLook ? TEXT("made") : TEXT("none"), S.HeadScale));
+			else Check(S.HeadOrig == nullptr && S.HeadOrigLook == nullptr, FString::Printf(TEXT("%s %s: no drawn-head overlay with heads off"), *Nt.Id, Kd));
 			int32 Bad = 0;
 			for (const TCHAR* Ac : (bK ? TArrayView<const TCHAR*>(Keeper) : TArrayView<const TCHAR*>(Player)))
 			{
@@ -505,7 +512,7 @@ void PFAnimTests()
 						for (int32 i = 0; i < A.N; ++i)
 						{
 							uint8 Got = 255; const FPFFrame& F = S.Get(EPFDir(Sl), FPFSpriteSet::AnimFrame(T, i), &Got); ++Frames;
-							if (F.HeadDir >= 0) ++HeadFrames;
+							if (F.HeadDir >= 0) { ++HeadFrames; if (F.HeadOrigPx.X <= 0.f) ++NoBox; }
 							if (!F.bValid || !F.bRect || Got != Sl) { ++Bad; if (Bad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST %s %s: %s frame %d in %s drew %s"), *Nt.Id, Kd, *T.ToString(), i, FPFSpriteSet::DirName(EPFDir(Sl)), Got < 24 ? FPFSpriteSet::DirName(EPFDir(Got)) : TEXT("nothing")); }
 						}
 				}
@@ -576,6 +583,24 @@ void PFAnimTests()
 	if (PFHeads::On())
 	{
 		Check(HeadFrames >= Frames * 0.97, FString::Printf(TEXT("heads: %d of %d frames carry a head anchor"), HeadFrames, Frames));
+		Check(NoBox <= HeadFrames / 200, FString::Printf(TEXT("heads: %d of %d anchored frames have no drawn-head overlay box"), NoBox, HeadFrames));
+		// v0.17 heads_keepers: the keeper seen from behind carries anchors and its overlay too (four nations: a set is slow to make)
+		for (int32 n = 0; n < FMath::Min(4, N.Num()); ++n)
+		{
+			FPFSpriteSet S;
+			if (!S.Load(FString::Printf(TEXT("W98/%s_keeperback"), *N[n].Id))) { Check(false, FString::Printf(TEXT("heads: %s keeperback loads"), *N[n].Id)); continue; }
+			int32 Fr = 0, An = 0;
+			for (const auto& KV : S.Frames) { ++Fr; if (KV.Value.HeadDir >= 0) ++An; }
+			Check(An >= Fr * 0.85 && S.HeadOrig != nullptr && S.HeadScale > 1.01f, FString::Printf(TEXT("heads: %s keeperback %d of %d frames anchored, overlay %s, head scale %.3f"), *N[n].Id, An, Fr, S.HeadOrig ? TEXT("made") : TEXT("missing"), S.HeadScale));
+		}
+		{
+			int32 Mu = -1;
+			for (int32 h = 0; h < 64 && Mu < 0; ++h) if (PFHeads::HeadName(h) == TEXT("mullet")) Mu = h;
+			Check(Mu >= 0 && PFHeads::KeepsDrawn(Mu), TEXT("heads: the France head (mullet) is kept as drawn"));
+			int32 Fl = -1;
+			for (int32 h = 0; h < 64 && Fl < 0; ++h) if (PFHeads::HeadName(h) == TEXT("flat_top")) Fl = h;
+			Check(Fl < 0, TEXT("heads: no flat_top head (owner)"));
+		}
 		Check(PFHeads::Atlas() != nullptr, TEXT("heads: the heads atlas loads"));
 		if (PFLooks::On()) Check(PFHeads::Look() != nullptr, TEXT("heads: the heads look map loads"));
 		int32 Men = 0, NoHead = 0, Missing = 0; TMap<FString, int32> Use;

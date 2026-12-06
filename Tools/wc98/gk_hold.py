@@ -2,6 +2,13 @@
 ball as they walk, so we need that in the game"): the keeper walking with the ball in his hands, and standing with it.
 
   python -I Tools/wc98/gk_hold.py [variant ...] [--dry] [--only=walk|still] [--dirs=east,south]
+  python -I Tools/wc98/gk_hold.py a --only=walk --dirs=north --reroll=1      (v0.17 heads_keepers: the same job again with
+        another seed, into <facing>_reroll<N>/ beside the approved take; nothing approved is touched)
+  python -I Tools/wc98/gk_hold.py a --only=walk --dirs=north --splice=1:6    (frame 6 of reroll 1 replaces the approved
+        take's frame 6; the drawing it replaces is kept as f06_old.png and meta.json "patched" says where it came from)
+  python -I Tools/wc98/gk_hold.py a --only=walk --dirs=north --mend=6:5:159   (frame 6 mended from the take's own drawings:
+        rows above 159 from frame 5 (the arms as drawn there, lined up by the top of the head), the rest from frame 6 with
+        only its body kept (inside frame 5's outline beside the hips, where the dropped arms hang); old kept as f06_old.png)
 
 Drawn exactly the way the approved keeper walk (gk_walk take 01) was: the same France keeper base figure
 (ArtWork/wc98/base/france/keeper, Tools/wc98/base.py), the same PixelLab skeleton job (animate-with-skeleton-v3, 256 canvas,
@@ -20,6 +27,9 @@ import moves as mv, generate as g
 import plclient as pl, c1_motion3 as m3
 
 TAKE = os.path.join(ROOT, "ArtWork", "wc98", "takes", "france")
+# the base figures are not in git: a worktree reads them from the main checkout
+if not os.path.isdir(os.path.join(g.BASE, "france", "keeper")):
+    g.BASE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(ROOT))), "ArtWork", "wc98", "base") if ".claude" in ROOT else g.BASE
 FACES = ["east", "north-east", "north", "south", "south-east"]
 DESC = ("athletic man with brown curly mullet hair, yellow long-sleeved jersey with blue and black zigzag sides, black shorts, "
         "long yellow socks, black shoes, white goalkeeper gloves")
@@ -70,8 +80,8 @@ def face_words(face, words):
     return words
 
 
-def one(v, kind, face, dry=False, reseed=0):
-    d = os.path.join(TAKE, "gk_hold_" + v, kind, face)
+def one(v, kind, face, dry=False, reseed=0, side=False):
+    d = os.path.join(TAKE, "gk_hold_" + v, kind, face + ("_reroll%d" % reseed if side else ""))
     if os.path.exists(d + "/meta.json"): return v, kind, face, "kept"
     frames = walk_frames(v) if kind == "walk" else still_frames(v)
     st, first, kps, off = g.place("france", "keeper", frames, face)
@@ -91,14 +101,66 @@ def one(v, kind, face, dry=False, reseed=0):
     return v, kind, face, len(ims)
 
 
+def mend(v, kind, face, k, upper, cut):
+    """frame k = frame `upper` above row `cut` (lined up by the top of the figure) + frame k's body below it"""
+    import shutil
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage
+    d = os.path.join(TAKE, "gk_hold_" + v, kind, face)
+    src = d + "/f%02d_old.png" % k if os.path.exists(d + "/f%02d_old.png" % k) else d + "/f%02d.png" % k
+    lo = np.array(Image.open(src).convert("RGBA")); up = np.array(Image.open(d + "/f%02d.png" % upper).convert("RGBA"))
+    top = lambda a: int(np.nonzero((a[..., 3] > 128).any(1))[0][0])
+    dy = top(lo) - top(up)
+    up = np.roll(up, dy, 0)
+    out = np.zeros_like(lo); out[:cut] = up[:cut]
+    m = lo[..., 3] > 0; m[:cut] = False
+    # beside the hips only what lies inside frame `upper`'s outline on the same row (the dropped arms hang outside it)
+    um = up[..., 3] > 0
+    for y in range(cut, min(cut + 32, m.shape[0])):
+        xs = np.nonzero(um[y])[0]
+        if len(xs): m[y, :xs.min()] = False; m[y, xs.max() + 1:] = False
+    lab, n = ndimage.label(m)
+    if n:
+        big = 1 + int(np.argmax(ndimage.sum(m, lab, range(1, n + 1))))
+        keep = lab == big; out[keep] = lo[keep]
+    if not os.path.exists(d + "/f%02d_old.png" % k): shutil.copy(d + "/f%02d.png" % k, d + "/f%02d_old.png" % k)
+    Image.fromarray(out, "RGBA").save(d + "/f%02d.png" % k)
+    meta = json.load(open(d + "/meta.json")); meta.setdefault("patched", {})[str(k)] = "mended: rows < %d from f%02d (moved %+d), body of f%02d_old below" % (cut, upper, dy, k)
+    json.dump(meta, open(d + "/meta.json", "w"), indent=1)
+    return v, kind, face, "mended", k
+
+
+def splice(v, kind, face, reseed, frames):
+    """frames of a side re-roll replace the approved take's broken ones (the old drawing kept as fNN_old.png)"""
+    import shutil
+    d = os.path.join(TAKE, "gk_hold_" + v, kind, face); s = d + "_reroll%d" % reseed
+    meta = json.load(open(d + "/meta.json")); pt = meta.setdefault("patched", {})
+    for k in frames:
+        if not os.path.exists(d + "/f%02d_old.png" % k): shutil.copy(d + "/f%02d.png" % k, d + "/f%02d_old.png" % k)
+        shutil.copy(s + "/f%02d.png" % k, d + "/f%02d.png" % k)
+        pt[str(k)] = "%s_reroll%d/f%02d.png (seed %d)" % (face, reseed, k, json.load(open(s + "/meta.json"))["seed"])
+    json.dump(meta, open(d + "/meta.json", "w"), indent=1)
+    return v, kind, face, "spliced", frames
+
+
 if __name__ == "__main__":
     av = [a for a in sys.argv[1:] if not a.startswith("--")] or list(VARIANTS)
     op = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
     kinds = [op["only"]] if "only" in op else ["walk", "still"]
     faces = op["dirs"].split(",") if "dirs" in op else FACES
     jobs = [(v, k, f) for v in av for k in kinds for f in faces]
+    if "mend" in op:
+        k, up, cut = (int(x) for x in op["mend"].split(":"))
+        for j in jobs: print(*mend(*j, k, up, cut))
+        sys.exit(0)
+    if "splice" in op:
+        rs, fr = op["splice"].split(":")
+        for j in jobs: print(*splice(*j, int(rs), [int(x) for x in fr.split(",")]))
+        sys.exit(0)
     print(len(jobs), "jobs", flush=True)
+    side = "reroll" in op
     with cf.ThreadPoolExecutor(int(os.environ.get("PF_PAR", "15"))) as ex:
-        for r in cf.as_completed([ex.submit(one, *j, "dry" in op, int(op.get("seed", 0))) for j in jobs]):
+        for r in cf.as_completed([ex.submit(one, *j, "dry" in op, int(op.get("reroll", op.get("seed", 0))), side) for j in jobs]):
             try: print(*r.result(), flush=True)
             except Exception as e: print("FAILED", repr(e)[:300], flush=True)
