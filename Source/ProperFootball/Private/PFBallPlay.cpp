@@ -388,6 +388,14 @@ bool FPFMatch::StrikeInReach(const FPFPlayer& Pl, bool bHead) const
 // its clip started a wind-up early, so the contact frame comes up as the ball gets there (StrikeStep keeps them in time).
 // The ball's height then picks the strike: on the grass the shot, pass, through ball or cross; at head height a header (B at
 // goal, A on to a team-mate or down into his path); in between B is a volley as it drops to him (Possession) and A a touch.
+// crosshead: a team-mate headed it a moment ago (his 0.3 s no-touch after the kick still running): no second head on it a
+// frame later (the cross film had two of ours heading it 0.01 s apart)
+static bool MateJustHeaded(const TArray<FPFPlayer>& P, const FPFBall& Ball, const FPFPlayer& Pl)
+{
+	return PFBallPlay::CrossHead() && Ball.LastKind == int32(EPFKick::Header) && Ball.LastTeam == Pl.Team && P.IsValidIndex(Ball.LastTouch)
+		&& Ball.LastTouch != Pl.Index && P[Ball.LastTouch].NoTouch > 0.1f;
+}
+
 bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir, FVector2D AimDir)
 {
 	if (H.Strike != 0)
@@ -419,6 +427,7 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 	}
 	bool bHead = Z >= 1.15f;
 	if (bHead) { if (!StrikeArrival(H, T, Z, At, true) || Z < 1.15f || Z > 2.6f) { GWhy[3]++; return false; } }
+	if (bHead && MateJustHeaded(P, Ball, H)) { GWhy[3]++; return false; }   // a team-mate headed it a moment ago (crosshead)
 	else if (Z >= 0.45f) { GWhy[2]++; return false; }   // waist high: B volleys it as it drops to him (Possession), A takes it down
 	const FName Clip = bHead ? FName(TEXT("header")) : Btn == 0 ? FName(TEXT("shot")) : Btn == 3 ? FName(TEXT("lob")) : FName(TEXT("pass"));
 	const float Ar = FMath::Max(0.1f, H.A.AnimRate);
@@ -601,6 +610,8 @@ void FPFMatch::StrikeNow(FPFPlayer& Pl)
 
 // headers (the AI's, and the pad's man's when nothing was pressed): started a wind-up before the ball reaches his head, so his
 // head meets it on the contact frame (Possession used to start the clip and send the ball at once, 0.1 s before the drawn contact)
+static bool CrossManHasIt(const TArray<FPFPlayer>& P, const FPFBall& Ball, const FPFPlayer& Pl, FVector2D At, float Lead);
+
 void FPFMatch::PlanHeaders(float Dt)
 {
 	if (Ball.Owner >= 0 || Phase != EPFPhase::Play || Ball.Pos.Z < 0.8f) return;
@@ -613,6 +624,7 @@ void FPFMatch::PlanHeaders(float Dt)
 		const FVector B = Ball.Pos + Ball.Vel * Lead - FVector(0.f, 0.f, 0.5f * G * Lead * Lead);
 		if (B.Z <= 1.3f || B.Z >= 2.7f) continue;
 		if (FVector2D::Distance(Pl.Pos + Pl.Vel * Lead, V2(B)) > 0.5f + Pl.A.HeadReach * 0.25f) continue;
+		if (CrossManHasIt(P, Ball, Pl, V2(B), Lead)) continue;   // left to the man the cross is for
 		const FVector2D Goal = GoalCentre(Pl.Team, true);
 		if (!bOldAtmos && B.Z < 1.8f && FVector2D::Distance(Pl.Pos, Goal) < 14.f && Pl.Vel.Size() > 2.5f) continue;   // a diving header (Possession, StrikeNow)
 		if (Rng.Unit() > HeadWinP(Pl, 0.15f + 0.6f * T01(Pl.Setup.Stats.Heading))) { Pl.NoTouch = 0.3f; continue; }
@@ -691,8 +703,20 @@ int32 FPFMatch::CrossReceiver(const FPFPlayer& From, FVector2D Pt) const
 	return Best;
 }
 
+// crosshead: a team-mate's cross is left to the man it is for when he is about as near it (he goes for it, nobody else does;
+// the cross film had our man further on heading it a frame before him)
+static bool CrossManHasIt(const TArray<FPFPlayer>& P, const FPFBall& Ball, const FPFPlayer& Pl, FVector2D At, float Lead)
+{
+	if (!PFBallPlay::CrossHead() || Ball.LastKind != int32(EPFKick::Lob) || Ball.LastTeam != Pl.Team || !P.IsValidIndex(Ball.LastTouch)) return false;
+	const int32 R = P[Ball.LastTouch].KickTarget;
+	if (!P.IsValidIndex(R) || R == Pl.Index || P[R].Team != Pl.Team || P[R].bSentOff || P[R].bKeeper || (P[R].NoTouch > 0.f && P[R].Strike == 0)) return false;
+	const float Dr = FVector2D::Distance(P[R].Pos + P[R].Vel * Lead, At);
+	return Dr < 2.5f && Dr < FVector2D::Distance(Pl.Pos + Pl.Vel * Lead, At) + 0.5f;
+}
+
 float FPFMatch::HeadWinP(const FPFPlayer& Pl, float Base) const
 {
+	if (CrossManHasIt(P, Ball, Pl, V2(Ball.Pos), 0.f) || MateJustHeaded(P, Ball, Pl)) return 0.f;   // left to the man it is for; a team-mate's head was just on it
 	if (!PFBallPlay::CrossHead() || Ball.LastKind != int32(EPFKick::Lob) || Ball.LastTeam != Pl.Team || !P.IsValidIndex(Ball.LastTouch)) return Base;
 	const float H = T01(Pl.Setup.Stats.Heading);
 	return FMath::Max(Base, P[Ball.LastTouch].KickTarget == Pl.Index ? 0.35f + 0.55f * H : 0.25f + 0.6f * H);
@@ -859,6 +883,20 @@ bool FPFMatch::BallFilm(float& Dt, FPFPadInput& Pad)
 		if (KickAt >= 0.f && (Ball.LastTouch != LastT || Ball.LastKind != LastK) && Ball.LastTouch != A && P.IsValidIndex(Ball.LastTouch))
 			UE_LOG(LogPF, Display, TEXT("PFBALLFILM %s: frame %d, %.2f s: touched by %d (%s), kind %d, ball z %.2f"), *Scene, Fr, T, Ball.LastTouch, P[Ball.LastTouch].Team == Team ? TEXT("ours") : TEXT("theirs"), Ball.LastKind, Ball.Pos.Z);
 		LastT = Ball.LastTouch; LastK = Ball.LastKind;
+	}
+	if (Scene == TEXT("cross") && KickAt >= 0.f && GoalAt < 0.f)   // who of ours goes for the cross: planned strikes and clips started
+	{
+		static TArray<int32> SeenN; static TArray<uint8> SeenS;
+		if (SeenN.Num() != P.Num()) { SeenN.Init(-1, P.Num()); SeenS.Init(0, P.Num()); }
+		for (const FPFPlayer& Q : P)
+		{
+			if (Q.Team != Team || Q.Index == A) continue;
+			const int32 N = Q.Act == EPFAct::Clip ? Q.ActN : -1;
+			if (N != SeenN[Q.Index] || Q.Strike != SeenS[Q.Index])
+				UE_LOG(LogPF, Display, TEXT("PFBALLFILM %s: frame %d, %.2f s: %d %s, strike %d (btn %d), act t %.3f, no-touch %.2f, ball %.1f m away z %.2f"), *Scene, Fr, T, Q.Index,
+					Q.Act == EPFAct::Clip ? *Q.Clip.ToString() : TEXT("-"), Q.Strike, Q.StrikeBtn, Q.ActT, Q.NoTouch, FVector2D::Distance(Q.Pos, V2(Ball.Pos)), Ball.Pos.Z);
+			SeenN[Q.Index] = N; SeenS[Q.Index] = Q.Strike;
+		}
 	}
 	Pad = FPFPadInput();
 	if (Scene == TEXT("tap"))
