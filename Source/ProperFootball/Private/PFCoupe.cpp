@@ -302,7 +302,7 @@ static const FIntVector4& NationLines(const FPFClub& N, int32& Ovr)
 	return F->Key;
 }
 
-void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float X, float Y, float W, float H, bool bActive, bool bAway)
+void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float X, float Y, float W, float H, bool bActive, bool bAway, bool bOppTable)
 {
 	CWin(C, X, Y, W, H, Side, bActive);
 	const float Fw = FMath::Min(W * 0.56f, 260.f);
@@ -323,7 +323,8 @@ void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float
 	if (bU2) CPlate(C, bActive ? TEXT("modal_header_selected") : TEXT("modal_header_default"), X + 18, Ty - 6, W - 36, 58);
 	CPx(C, N.Name, X + W * 0.5f, Ty + 6, 2.f, EPFAlign::Center, true, W - 50);
 	CTier(C, N.Tier, X + W * 0.5f - 2.5f * 30 * 1.12f, Ty + 54, 30);
-	int32 Ovr = 0; const FIntVector4 L = NationLines(N, Ovr);
+	int32 Ovr = 0; FIntVector4 L = NationLines(N, Ovr);
+	if (bOppTable && UPFNation::OppScaled()) for (int32 i = 0; i < 4; ++i) L[i] = UPFNation::OppOvr(L[i]);   // v0.18 opp18: as My Nation plays them
 	const float By = Ty + 100;
 	for (int32 i = 0; i < 4; ++i)
 	{

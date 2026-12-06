@@ -173,23 +173,54 @@ int32 UPFNation::CardOvr(int32 OwnOvr, int32 Tier, bool bPromo)
 	const float Q = FMath::Clamp((OwnOvr - RateWorst) / (RateBest - RateWorst), 0.f, 1.f), B = BaseLo + (BaseHi - BaseLo) * Q, T = TopLo + (TopHi - TopLo) * Q;
 	return FMath::Clamp(FMath::RoundToInt(B + (T - B) * TierUp[Tier] / 18.f) + (bPromo ? int32(PromoBoost) : 0), 1, 99);
 }
+// every stat of his moved by D points (1..99)
+static FPFStats ShiftStats(const FPFStats& Own, bool bKeeper, int32 D)
+{
+	FPFStats S = Own; auto Up = [D](uint8& V) { V = uint8(FMath::Clamp(int32(V) + D, 1, 99)); };
+	Up(S.Pace); Up(S.Accel); Up(S.Agility); Up(S.Control); Up(S.Passing); Up(S.Shooting); Up(S.Heading); Up(S.Tackling); Up(S.Positioning); Up(S.Reactions); Up(S.Stamina);
+	if (bKeeper) Up(S.Keeping);
+	return S;
+}
+// his stats moved together until his overall is Want (stats stop at 1 and 99: move the rest a little further, never past it)
+static FPFStats StatsAt(const FPFStats& Own, bool bKeeper, int32 Want)
+{
+	const int32 Have = Own.Overall(bKeeper);
+	int32 D = Want - Have; FPFStats S = ShiftStats(Own, bKeeper, D);
+	for (int32 k = 0; k < 4; ++k) { const int32 Got = S.Overall(bKeeper); if (Got == Want) break; D += Want - Got; S = ShiftStats(Own, bKeeper, D); }
+	return S;
+}
 FPFStats UPFNation::CardStats(const FPFStats& Own, bool bKeeper, int32 Tier, bool bPromo)
 {
 	Tier = FMath::Clamp(Tier, 0, 7);
-	auto Shift = [&Own, bKeeper](int32 D)
-	{
-		FPFStats S = Own; auto Up = [D](uint8& V) { V = uint8(FMath::Clamp(int32(V) + D, 1, 99)); };
-		Up(S.Pace); Up(S.Accel); Up(S.Agility); Up(S.Control); Up(S.Passing); Up(S.Shooting); Up(S.Heading); Up(S.Tackling); Up(S.Positioning); Up(S.Reactions); Up(S.Stamina);
-		if (bKeeper) Up(S.Keeping);
-		return S;
-	};
-	if (!Ratings18()) return Shift(TierUp[Tier] + (bPromo ? int32(PromoBoost) : 0));
-	const int32 Have = Own.Overall(bKeeper), Want = CardOvr(Have, Tier, bPromo);
-	int32 D = Want - Have; FPFStats S = Shift(D);
-	// stats stop at 1 and 99: move the rest a little further until the card shows the table's number (never past it)
-	for (int32 k = 0; k < 4; ++k) { const int32 Got = S.Overall(bKeeper); if (Got == Want) break; D += Want - Got; S = Shift(D); }
-	return S;
+	if (!Ratings18()) return ShiftStats(Own, bKeeper, TierUp[Tier] + (bPromo ? int32(PromoBoost) : 0));
+	return StatsAt(Own, bKeeper, CardOvr(Own.Overall(bKeeper), Tier, bPromo));
 }
+
+// v0.18 OPPONENTS (opp18): with the cards on the new table a fresh album's eleven is about 60, and the national elevens it
+// meets in My Nation and the International Cup were still on their squad ratings (elevens of about 60 to 78). Only in those
+// matches (an album team against a national eleven, MySetup) every man of the other side is put on a matching table: the
+// same Q as the cards (his squad rating among the 704), his overall OppLo + (OppHi - OppLo) Q, every stat moved together.
+// It is the same straight line for every man, so the nations keep their order. Set from AI v AI sims (-pfsimvs, -pfsimalbum):
+// the weakest elevens (61-63) play as 58-60, so an all-base album wins about 4 in 10; the strongest (77-79) as 76-78, so
+// the owner's 76 album (78 with chemistry) wins a little over half. The match engine is steep (2 points of overall is a big
+// swing), so the range stays about as wide as the squads': a narrower one could not give both. Play Now and the Coupe (two
+// national squads) are untouched. -pfnoopp18 (or -pfnoratings18): the squad ratings.
+static const float OppLoDef = 42.5f, OppHiDef = 87.5f;
+bool UPFNation::OppScaled() { static const bool b = Ratings18() && PF::Ship(TEXT("opp18")); return b; }
+int32 UPFNation::OppOvr(int32 SquadOvr)
+{
+	static float Lo = -1.f, Hi = -1.f;
+	if (Lo < 0.f)
+	{
+		Lo = OppLoDef; Hi = OppHiDef;
+		// -pfoppmap=<lo>,<hi>: try another table (the win-rate sims)
+		FString Mp, L, R; if (FParse::Value(FCommandLine::Get(), TEXT("pfoppmap="), Mp, false) && Mp.Split(TEXT(","), &L, &R)) { Lo = FCString::Atof(*L); Hi = FCString::Atof(*R); }
+	}
+	const float Q = FMath::Clamp((SquadOvr - RateWorst) / (RateBest - RateWorst), 0.f, 1.f);
+	return FMath::Clamp(FMath::RoundToInt(Lo + (Hi - Lo) * Q), 1, 99);
+}
+FPFStats UPFNation::OppStats(const FPFStats& Own, bool bKeeper) { return OppScaled() ? StatsAt(Own, bKeeper, OppOvr(Own.Overall(bKeeper))) : Own; }
+void UPFNation::ScaleOpponents(FPFTeamSetup& T) { if (OppScaled()) for (FPFPlayerSetup& P : T.XI) P.Stats = OppStats(P.Stats, P.Role == EPFRole::GK); }
 FPFStats UPFNation::StatsOf(int32 Key) const
 {
 	const FPerson& P = People[Key / 8];
@@ -467,6 +498,7 @@ bool UPFNation::MySetup(FPFMatchSetup& S, int32 OppNation, FString& Why)
 	}
 	UE_LOG(LogPF, Display, TEXT("PFCHEM match: team chemistry %d/33, each man +%d on every stat a point (%d %d %d %d %d %d %d %d %d %d %d)"), TeamChem, int32(ChemStat), Ch[0], Ch[1], Ch[2], Ch[3], Ch[4], Ch[5], Ch[6], Ch[7], Ch[8], Ch[9], Ch[10]);
 	S.Away = PFWorld::NationTeam(Opp);
+	ScaleOpponents(S.Away);   // v0.18 opp18: the national eleven on the table that matches the cards
 	PFWorld::DressTeams(S, Kit->Kits, Opp.Kits);
 	static const TCHAR* St[] = { TEXT("Daylight"), TEXT("Sunset"), TEXT("Floodlit_Night") };
 	S.Stage = St[Rng.Int(3)]; S.StadiumSlug = KitNation; S.Venue = Fl->Venues()[Rng.Int(Fl->Venues().Num())].Id;
@@ -885,7 +917,7 @@ void UPFNation::Draw(UCanvas* C)
 		Fl->CBg(C, Fl->U2(TEXT("2026"), TEXT("ui2/13_cobalt_broadcast")), Fl->UI2() ? 0.25f : 0.55f);
 		Fl->CHead(C, TEXT("CHOOSE YOUR OPPONENT"), TEXT("FRIENDLY MATCH"), Purse, TEXT("STRONGER NATIONS PAY MORE"));
 		Fl->CWin(C, 40, 146, 1350, 848); Fl->CNationGrid(C, Sel, -1, -1, 60, 170, 164, 200, [](int32) { return -1.f; });
-		Fl->CTeamCard(C, N[Opponent], FString::Printf(TEXT("A WIN PAYS %d F"), 400 + 120 * N[Opponent].Tier), 1420, 146, 440, 848, true, false);
+		Fl->CTeamCard(C, N[Opponent], FString::Printf(TEXT("A WIN PAYS %d F"), 400 + 120 * N[Opponent].Tier), 1420, 146, 440, 848, true, false, true);
 		Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("A:PLAY"), TEXT("X:RANDOM"), TEXT("B:BACK") });
 		break;
 	}
@@ -1300,6 +1332,25 @@ void UPFNation::SelfTest()
 		RCheck(LLo >= Ovr(Best * 8) + 10, FString::Printf(TEXT("every LEGEND (%d..%d) is well above the best base card"), LLo, LHi));
 		FString Row; for (int32 t = 0; t < 8; ++t) Row += FString::Printf(TEXT("%s %d/%d  "), TierNames[t], Ovr(Worst * 8 + t), Ovr(Best * 8 + t));
 		UE_LOG(LogPF, Display, TEXT("PFNATION ratings worst/best by print: %s"), *Row);
+		if (OppScaled())
+		{
+			// v0.18 opp18: the national elevens an album team meets keep their order
+			const TArray<FPFClub>& Na = PFWorld::Nations(); TArray<FIntPoint> T;   // X squad eleven, Y as an album team meets it
+			for (const FPFClub& Cl : Na)
+			{
+				FPFTeamSetup Tm = PFWorld::NationTeam(Cl); int32 S0 = 0, S1 = 0;
+				for (const FPFPlayerSetup& P : Tm.XI) S0 += P.Stats.Overall(P.Role == EPFRole::GK);
+				ScaleOpponents(Tm); for (const FPFPlayerSetup& P : Tm.XI) S1 += P.Stats.Overall(P.Role == EPFRole::GK);
+				const int32 Nx = FMath::Max(1, Tm.XI.Num()); T.Add(FIntPoint(FMath::RoundToInt(S0 / float(Nx)), FMath::RoundToInt(S1 / float(Nx))));
+			}
+			int32 Swapped = 0, Lo0 = 99, Hi0 = 0, Lo1 = 99, Hi1 = 0;
+			for (int32 i = 0; i < T.Num(); ++i)
+			{
+				Lo0 = FMath::Min(Lo0, T[i].X); Hi0 = FMath::Max(Hi0, T[i].X); Lo1 = FMath::Min(Lo1, T[i].Y); Hi1 = FMath::Max(Hi1, T[i].Y);
+				for (int32 j = 0; j < T.Num(); ++j) Swapped += T[i].X > T[j].X && T[i].Y < T[j].Y;
+			}
+			RCheck(Swapped == 0, FString::Printf(TEXT("opponents: national elevens %d..%d play an album team as %d..%d, order kept (%d pairs swapped)"), Lo0, Hi0, Lo1, Hi1, Swapped));
+		}
 		UE_LOG(LogPF, Display, TEXT("PFNATION ratings self test: %d failed"), RFail);
 	}
 	for (int32 p = 0; p < NumPacks; ++p)

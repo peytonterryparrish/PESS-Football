@@ -207,7 +207,7 @@ public:
 	void CMenu(UCanvas* C, TArray<FPFMenuItem>& Items, int32 S, float X, float Y, float W, float RowH, float Gap);
 	void CNationGrid(UCanvas* C, int32 S, int32 HomeIdx, int32 AwayIdx, float X, float Y, float CW, float CH, TFunctionRef<float(int32)> Progress);
 	bool CGridMove(int32& S, const FPFPadState& Pad);
-	void CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float X, float Y, float W, float H, bool bActive, bool bAway);
+	void CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float X, float Y, float W, float H, bool bActive, bool bAway, bool bOppTable = false);   // v0.18 bOppTable: the lines as an album team meets them (opp18)
 	void BadgeFit(UCanvas* C, const FString& Path, float X, float Y, float W, float H, FLinearColor Tint = FLinearColor::White);   // screen pixels; keeps a flag's shape
 	TArray<FPFMenuItem> CItems(EPFScreen S);
 	int32 PNStage = 0;                  // Play Now: 0 home nation, 1 away nation, 2 settings

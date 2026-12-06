@@ -831,16 +831,41 @@ void UPFFlow::RunMatchTest(int32 N)
 	FMemory::Memzero(FPFMatch::AtkDiag, sizeof(FPFMatch::AtkDiag));
 	FMemory::Memzero(FPFMatch::HeatDiag, sizeof(FPFMatch::HeatDiag)); FPFMatch::HeatBursts.Reset();   // v0.10.3
 	FPFMatch::GameSpeed = FPFMatch::NormalSpeed;   // v0.10: the sim always runs at the default pace (not the player's option)
+	// v0.18 opp18 win-rate sims: -pfsimvs=weak|strong: the away side is one of the 4 weakest / strongest national elevens (by
+	// their squad overall); -pfsimopp: the away side on the opponents' table (UPFNation::ScaleOpponents, as My Nation plays
+	// them); -pfsimalbum: the home side is the album's own eleven with its chemistry, built exactly as a My Nation match (MySetup)
+	TArray<int32> Vs;
+	{
+		FString Vw;
+		if (FParse::Value(FCommandLine::Get(), TEXT("pfsimvs="), Vw))
+		{
+			TArray<TPair<int32, int32>> O;
+			for (int32 i = 0; i < C.Num(); ++i) { const FPFTeamSetup T = PFWorld::NationTeam(C[i]); int32 Sm = 0; for (const FPFPlayerSetup& P : T.XI) Sm += P.Stats.Overall(P.Role == EPFRole::GK); O.Add({ T.XI.Num() ? FMath::RoundToInt(Sm / float(T.XI.Num())) : 0, i }); }
+			O.Sort([](const TPair<int32, int32>& X, const TPair<int32, int32>& Y) { return X.Key < Y.Key; });
+			FString Ln;
+			for (int32 k = 0; k < 4; ++k) { const TPair<int32, int32>& Pk = O[Vw == TEXT("strong") ? O.Num() - 1 - k : k]; Vs.Add(Pk.Value); Ln += FString::Printf(TEXT(" %s %d (table %d)"), *C[Pk.Value].Short, Pk.Key, UPFNation::OppOvr(Pk.Key)); }
+			UE_LOG(LogPF, Display, TEXT("PFSIM opponents (%s):%s"), *Vw, *Ln);
+		}
+	}
+	const bool bSimOpp = FParse::Param(FCommandLine::Get(), TEXT("pfsimopp"));
+	UPFNation* SimNa = FParse::Param(FCommandLine::Get(), TEXT("pfsimalbum")) ? UPFNation::Get(this) : nullptr;
+	int32 Wins = 0, Draws = 0, Losses = 0;
 	for (int32 m = 0; m < N; ++m)
 	{
 		FPFMatch M;
 		FPFMatchSetup S;
 		S.Seed = 1000 + m;
-		const int32 H = (m * 7) % C.Num(); int32 A = (m * 13 + 5) % C.Num(); if (A == H) A = (A + 1) % C.Num();
+		int32 H = (m * 7) % C.Num(), A = (m * 13 + 5) % C.Num();
+		if (Vs.Num()) A = Vs[m % Vs.Num()];
+		if (A == H) { H = (H + 1) % C.Num(); if (Vs.Num() == 0) A = (A + 1) % C.Num(); }
 		S.Home = PFWorld::NationTeam(C[H]);
 		S.Away = PFWorld::NationTeam(C[A]);
 		PFWorld::DressTeams(S, C[H].Kits, C[A].Kits);
 		S.bWatchOnly = true; S.HalfSeconds = 150.f; S.StadiumSlug = C[H].Stadium;
+		FString Why;
+		FPFMatchSetup Sa;   // MySetup fills a fresh setup (it adds to the eleven)
+		if (SimNa && SimNa->MySetup(Sa, A, Why)) { S = Sa; S.Seed = 1000 + m; S.bWatchOnly = true; S.HalfSeconds = 150.f; }
+		else if (bSimOpp) UPFNation::ScaleOpponents(S.Away);
 		{
 			// v0.18 -pfsimcards=<home print>,<away print>: every man as his My Nation card of that print (0 the base WHITE .. 7 the
 			// LEGEND; -1 his own rating), to see base v base and legend v legend matches play (UPFNation::CardStats)
@@ -849,6 +874,7 @@ void UPFFlow::RunMatchTest(int32 N)
 			for (int32 t = 0; t < 2; ++t) if (Ct[t] >= 0) for (FPFPlayerSetup& P : (t ? S.Away : S.Home).XI) P.Stats = UPFNation::CardStats(P.Stats, P.Role == EPFRole::GK, Ct[t]);
 			if (m == 0 && (Ct[0] >= 0 || Ct[1] >= 0)) UE_LOG(LogPF, Display, TEXT("PFSIM cards: home print %d, away print %d (-1 own ratings)"), Ct[0], Ct[1]);
 		}
+		int32 Ov[2] = { 0, 0 }; for (int32 t = 0; t < 2; ++t) { const FPFTeamSetup& Ts = t ? S.Away : S.Home; int32 Sm = 0; for (const FPFPlayerSetup& P : Ts.XI) Sm += P.Stats.Overall(P.Role == EPFRole::GK); Ov[t] = Ts.XI.Num() ? FMath::RoundToInt(Sm / float(Ts.XI.Num())) : 0; }
 		M.Init(S);
 		int32 Restarts = 0; float BallStill = 0, MaxStill = 0;
 		EPFPhase Prev = M.Phase;
@@ -860,10 +886,11 @@ void UPFFlow::RunMatchTest(int32 N)
 			if (M.Phase == EPFPhase::Play && M.Ball.Vel.Size() < 0.2f && M.Ball.Owner < 0) { BallStill += 1.f / 60.f; MaxStill = FMath::Max(MaxStill, BallStill); } else BallStill = 0;
 		}
 		if (MaxStill > 6.f) Stuck++;
+		(M.Score[0] > M.Score[1] ? Wins : M.Score[0] == M.Score[1] ? Draws : Losses)++;
 		TotGoals += M.Score[0] + M.Score[1]; TotShots += M.Shots[0] + M.Shots[1];
 		GoalHist.FindOrAdd(M.Score[0] + M.Score[1])++;
 		UE_LOG(LogPF, Display, TEXT("PFSIM %2d  %s %d-%d %s  shots %d-%d  fouls %d yel %d red %d  restarts %d  maxstill %.1fs  finished %d  (str %d v %d, ovr %d v %d)"), m, *S.Home.Short, M.Score[0], M.Score[1], *S.Away.Short,
-			M.Shots[0], M.Shots[1], M.Fouls[0] + M.Fouls[1], M.Yellows[0] + M.Yellows[1], M.Reds[0] + M.Reds[1], Restarts, MaxStill, M.bFinished ? 1 : 0, C[H].Tier, C[A].Tier, M.TeamOverall(0), M.TeamOverall(1));
+			M.Shots[0], M.Shots[1], M.Fouls[0] + M.Fouls[1], M.Yellows[0] + M.Yellows[1], M.Reds[0] + M.Reds[1], Restarts, MaxStill, M.bFinished ? 1 : 0, C[H].Tier, C[A].Tier, Ov[0], Ov[1]);
 	}
 	{
 		const int64* Dg = FPFMatch::Diag; const float Nn = float(FMath::Max(1, N));
@@ -901,6 +928,7 @@ void UPFFlow::RunMatchTest(int32 N)
 			Hd[0] ? 100.0 * Hd[1] / Hd[0] : 0.0, Hd[2] / float(FMath::Max(1, N)), Med, Hd[4] ? Hd[5] / 1e6 / Hd[4] : 0.0, Hd[3] / float(FMath::Max(1, N)));
 	}
 	UE_LOG(LogPF, Display, TEXT("PFSIM total: %d matches, %.2f goals/match, %.1f shots/match, stuck %d, %.1fs"), N, TotGoals / float(FMath::Max(1, N)), TotShots / float(FMath::Max(1, N)), Stuck, FPlatformTime::Seconds() - T0);
+	UE_LOG(LogPF, Display, TEXT("PFSIM home side: won %d, drew %d, lost %d (%.0f%% won)"), Wins, Draws, Losses, 100.f * Wins / FMath::Max(1, N));
 	QuitAt = Time + 0.5f;
 }
 
