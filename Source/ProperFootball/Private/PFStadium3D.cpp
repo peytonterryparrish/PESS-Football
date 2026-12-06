@@ -85,6 +85,7 @@ bool FPFStadium3D::BuildSheet(const FString& Rel, const FColor& Seat, const FCol
 	TArray<uint8> Raw;
 	if (!Wr.IsValid() || !Wr->SetCompressed(Bytes.GetData(), Bytes.Num()) || !Wr->GetRaw(ERGBFormat::BGRA, 8, Raw)) return false;
 	const int32 SW = Wr->GetWidth(), SH = Wr->GetHeight();
+	const bool bFans2Sheet = Use.Contains(TEXT("GameData/Fans2/"));
 	const int32 SrcCH = (SH % 80 == 0 && SH / 80 >= 2) ? 80 : 64;
 	FrontRows = FMath::Clamp(SH / SrcCH, 1, 8);
 	CellH = 80;
@@ -96,6 +97,23 @@ bool FPFStadium3D::BuildSheet(const FString& Rel, const FColor& Seat, const FCol
 		for (int32 y = 0; y < SrcCH; ++y)
 			for (int32 x = 0; x < FMath::Min(SW, 64 * 20); ++x)
 				Px[(r * CellH + (CellH - SrcCH) + y) * SheetW + x] = Src[(r * SrcCH + y) * SW + x];
+	// v0.17 candidate (-pffans2): the away nation's own supporters in the away end's two fan slots (5 and 8)
+	if (!AwaySheetRel.IsEmpty())
+	{
+		TArray<uint8> AB, AR;
+		TSharedPtr<IImageWrapper> Aw = IWM.CreateImageWrapper(EImageFormat::PNG);
+		if (FFileHelper::LoadFileToArray(AB, *PF::DataPath(AwaySheetRel)) && Aw.IsValid() && Aw->SetCompressed(AB.GetData(), AB.Num()) && Aw->GetRaw(ERGBFormat::BGRA, 8, AR)
+			&& Aw->GetWidth() == SW && Aw->GetHeight() == SH)
+		{
+			const FColor* As = reinterpret_cast<const FColor*>(AR.GetData());
+			for (const int32 f : { 5, 8 })
+				for (int32 r = 0; r < FrontRows; ++r)
+					for (int32 y = 0; y < SrcCH; ++y)
+						for (int32 x = f * 64; x < FMath::Min(SW, f * 64 + 64); ++x)
+							Px[(r * CellH + (CellH - SrcCH) + y) * SheetW + x] = As[(r * SrcCH + y) * SW + x];
+			UE_LOG(LogPF, Log, TEXT("PF stadium3d: away end fans from %s"), *AwaySheetRel);
+		}
+	}
 	for (int32 r = 0; r < FrontRows; ++r)
 		for (int32 f = 0; f < 20; ++f)
 		{
@@ -112,13 +130,18 @@ bool FPFStadium3D::BuildSheet(const FString& Rel, const FColor& Seat, const FCol
 			}
 			if (Top < 0 || Sh < 0 || Sh - Top > 18) continue;
 			FColor Hair(60, 40, 30, 255); int32 Best = 1 << 30;
+			TArray<TPair<int32, FColor>, TInlineAllocator<64>> Crown;
 			for (int32 y = Top; y < FMath::Min(Top + 3, Sh); ++y)
 				for (int32 x = 24; x < 40; ++x)
 				{
 					const FColor& Cc = At(x, y);
 					const int32 L = Cc.R * 3 + Cc.G * 6 + Cc.B;
 					if (Cc.A > 128 && L < Best) { Best = L; Hair = Cc; }
+					if (Cc.A > 128) Crown.Add(TPair<int32, FColor>(L, Cc));
 				}
+			// v0.17 candidate (-pffans2): those fans have a dark rim round the figure, so the darkest crown pixel is the rim;
+			// their hair is the crown's upper shades (two thirds of the way up from the darkest)
+			if (bFans2Sheet && Crown.Num()) { Crown.Sort([](const TPair<int32, FColor>& A, const TPair<int32, FColor>& B) { return A.Key < B.Key; }); Hair = Crown[Crown.Num() * 2 / 3].Value; }
 			for (int32 y = Top; y < Sh - 1; ++y)
 				for (int32 x = 22; x < 42; ++x)
 				{

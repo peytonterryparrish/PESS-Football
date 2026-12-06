@@ -31,6 +31,19 @@ int32 FPFStats::Overall(bool bKeeper) const
 	return FMath::RoundToInt((Pace + Accel + Agility + Control + Passing + Shooting + Tackling + Positioning + Reactions + Heading) / 10.f);
 }
 
+// v0.17 candidate, behind -pffans2 (off by default): the owner's France 98 supporters, pixelized into our 64 x 80 sheet
+// layout (GameData/Fans2/<nation>.png, Tools/coupe/fans2.py). The away nation's own fans take the away end's two slots.
+static FString PFFanSheet(const FString& HomeSlug, const FString& AwaySlug, FPFStadium3D& St)
+{
+	static const bool bFans2 = FParse::Param(FCommandLine::Get(), TEXT("pffans2"));
+	const FString Old = FString::Printf(TEXT("GameData/Fans/%s.png"), *HomeSlug);
+	if (!bFans2) return Old;
+	const FString F2 = FString::Printf(TEXT("GameData/Fans2/%s.png"), *HomeSlug), A2 = FString::Printf(TEXT("GameData/Fans2/%s.png"), *AwaySlug);
+	if (!FPaths::FileExists(PF::DataPath(F2))) return Old;
+	St.SetAwaySheet(!AwaySlug.IsEmpty() && FPaths::FileExists(PF::DataPath(A2)) ? A2 : FString());
+	return F2;
+}
+
 float FPFMatch::CamZoom = 3.588f;   // v0.9.6: 15% closer than v0.9.5;   // NEAR: 2 * 64 / (22.533 * 0.5 * 1.82), so a sprite pixel is exactly 2x2 screen pixels at 1080p (ISS framing)
 float FPFMatch::CamLead = 0.f;
 float FPFMatch::CamBiasY = 0.f;
@@ -358,7 +371,7 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 	if (bStadium3D)
 	{
 		FPFProjection Pv = Proj; Pv.Az *= HeightScale;
-		Stadium3D.Build(Pv, FString::Printf(TEXT("GameData/Fans/%s.png"), Setup.Home.ClubSlug.IsEmpty() ? *Setup.StadiumSlug : *Setup.Home.ClubSlug), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.Venue.IsEmpty() ? Setup.StadiumSlug : Setup.Venue));
+		Stadium3D.Build(Pv, PFFanSheet(Setup.Home.ClubSlug.IsEmpty() ? Setup.StadiumSlug : Setup.Home.ClubSlug, Setup.Away.ClubSlug, Stadium3D), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.Venue.IsEmpty() ? Setup.StadiumSlug : Setup.Venue));
 	}
 
 	P.Reset();
@@ -5130,7 +5143,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 
 	if (bStadium3D)
 	{
-		if (!Stadium3D.BuiltFor(Pv)) Stadium3D.Build(Pv, FString::Printf(TEXT("GameData/Fans/%s.png"), Setup.Home.ClubSlug.IsEmpty() ? *Setup.StadiumSlug : *Setup.Home.ClubSlug), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.Venue.IsEmpty() ? Setup.StadiumSlug : Setup.Venue));
+		if (!Stadium3D.BuiltFor(Pv)) Stadium3D.Build(Pv, PFFanSheet(Setup.Home.ClubSlug.IsEmpty() ? Setup.StadiumSlug : Setup.Home.ClubSlug, Setup.Away.ClubSlug, Stadium3D), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.Venue.IsEmpty() ? Setup.StadiumSlug : Setup.Venue));
 		Stadium3D.DrawGround(C, TL, Zoom);
 	}
 	if (Stadium && !bStadium3D)
