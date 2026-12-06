@@ -3,6 +3,7 @@
 #include "PFMatch.h"
 #include "PFWorld.h"
 #include "PFBallPhys.h"
+#include "PFBallPlay.h"
 #include "PFSprites.h"
 #include "PFMoves.h"
 #include "Engine/Texture2D.h"
@@ -151,6 +152,7 @@ void PFBallTests()
 	S.Home = PFWorld::FriendlyTeam(C[0], false, 11); S.Away = PFWorld::FriendlyTeam(C[1], true, 13); S.HalfSeconds = 150.f; S.bWatchOnly = true;
 	M.Init(S);
 	M.BallTests();
+	GBallFail += PFNetTests();   // v0.18 netkeep: the ball stays in the net, the woodwork still sends it back out
 	UE_LOG(LogPF, Display, TEXT("PFBALL self test: %d failed"), GBallFail);
 }
 

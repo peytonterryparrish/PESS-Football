@@ -1,4 +1,5 @@
 #include "PFFlow.h"
+#include "PFBallPlay.h"   // v0.18 match-ball
 #include "PFGame.h"
 #include "PFWorld.h"
 #include "PFNation.h"
@@ -126,6 +127,8 @@ void UPFFlow::Begin(UWorld* World)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfanimtest"))) { PFAnimTests(); QuitAt = Time + 0.5f; return; }   // v0.14.1
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfballtest"))) { PFBallTests(); QuitAt = Time + 0.5f; return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfroundtest")) || FCString::Strifind(FCommandLine::Get(), TEXT("-pfroundtest="))) { PFRoundTests(); QuitAt = Time + 0.5f; return; }   // v0.16: loose balls, first-time strikes, 1v1s, dribbles, the goal hold   // v0.14: ball physics and pass error
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfsynctest"))) { PFSyncTests(); QuitAt = Time + 0.5f; return; }   // v0.18 match-ball: kick contact frames (PFBallPlay.cpp)
+	{ FString Bp; if (FParse::Value(FCommandLine::Get(), TEXT("pfballplay="), Bp)) { PFBallPlayRun(Bp); QuitAt = Time + 0.5f; return; } }   // v0.18: one match-ball part on its own
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfsetpiecetest"))) { PFSetPieceTests(); QuitAt = Time + 0.5f; return; }   // v0.10: the pad's set pieces (PFSetPiece.cpp)
 	int32 TestSeasons = 0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("pfcareertest="), TestSeasons)) { RunCareerTest(TestSeasons); return; }
@@ -272,7 +275,7 @@ static void PFAttackTests()
 				float T = 1.f / 120.f;
 				while (T < Holds[h] && M.Ball.Owner == Wm) { M.Tick(1.f / 120.f, Q); T += 1.f / 120.f; }
 				Q.bLobHeld = false;
-				for (int32 f = 0; f < 4 && M.Ball.Owner == Wm; ++f) M.Tick(1.f / 120.f, Q);
+				for (int32 f = 0; f < 48 && M.Ball.Owner == Wm; ++f) M.Tick(1.f / 120.f, Q);   // v0.18 strikesync: the ball leaves on the contact frame
 				if (M.Ball.Owner == Wm) continue;
 				N++;
 				const int32 Pick = M.P[Wm].KickTarget;
@@ -298,6 +301,7 @@ static void PFAttackTests()
 				Names[h], N, Near, Mid, Far, None, N ? PeakSum / N : 0.f, N ? LandSum / N : 0.f, Won, Heads);
 		}
 	}
+	PFCrossTests(false);   // v0.18 match-ball: crosses into the box, the AI's and the pad's (PFXSTAT, PFBallPlay.cpp)
 }
 
 static void PFPassTests()
@@ -330,7 +334,7 @@ static void PFPassTests()
 		float T = 1.f / 120.f;
 		while (T < Hold && M.Ball.Owner == From) { M.Tick(1.f / 120.f, Q); T += 1.f / 120.f; }
 		Q.bPassHeld = Q.bThroughHeld = false;
-		for (int32 f = 0; f < 3 && M.Ball.Owner == From; ++f) M.Tick(1.f / 120.f, Q);
+		for (int32 f = 0; f < 48 && M.Ball.Owner == From; ++f) M.Tick(1.f / 120.f, Q);   // v0.18 strikesync: the ball leaves on the contact frame
 		return M.Ball.Owner == From ? -2 : M.P[From].KickTarget;
 	};
 	// ---- A: aim, nobody in the way (8 team-mates round the passer, opponents off), the stick on each, 0 / +7 / -7 degrees
@@ -517,6 +521,7 @@ static void PFPassTests()
 		UE_LOG(LogPF, Display, TEXT("PFGK %s: goal kick seen %d, keeper stepped back up to %.1f m, ball struck %.2f s after the restart at %.1f m/s (kind %d)"),
 			Mode == 0 ? TEXT("pad B ") : Mode == 1 ? TEXT("pad A ") : TEXT("AI    "), bSeen ? 1 : 0, MaxBack, KickAt, Launch, M.Ball.LastKind);
 	}
+	PFTapPassTests();   // v0.18 match-ball part F: taps to a team-mate 5, 8 and 12 m away (PFTAP, PFBallPlay.cpp)
 }
 
 void UPFFlow::RunFeelTest()
@@ -667,7 +672,7 @@ void UPFFlow::RunFeelTest()
 			Q.bShootHeld = false; Q.bShootReleased = true; M.Tick(1.f / 120.f, Q); Q.bShootReleased = false;
 			// v0.10 bug pass: at GameSpeed 0.89 about one frame in nine runs no 120 Hz step, so the release can be struck on the
 			// next frame; the note was read before it (blank = graded "bad": 26 of 54). Stick held until the ball has gone.
-			for (int32 f = 0; f < 6 && M.Ball.Owner == M.Human; ++f) M.Tick(1.f / 120.f, Q);
+			for (int32 f = 0; f < 48 && M.Ball.Owner == M.Human; ++f) M.Tick(1.f / 120.f, Q);   // v0.18 strikesync: the ball leaves on the contact frame
 			Q.Move = FVector2D::ZeroVector;
 			const FString Note = M.LastShotNote; const int32 Sc0 = M.Score[H.Team];
 			float LineY = 99, LineZ = 0;
@@ -927,6 +932,7 @@ void UPFFlow::RunMatchTest(int32 N)
 		UE_LOG(LogPF, Display, TEXT("PFSIM crowd loud %.0f%% of open play, %.1f bursts a match, median burst %.1f s, mean calm gap %.1f s; near misses %.1f a match"),
 			Hd[0] ? 100.0 * Hd[1] / Hd[0] : 0.0, Hd[2] / float(FMath::Max(1, N)), Med, Hd[4] ? Hd[5] / 1e6 / Hd[4] : 0.0, Hd[3] / float(FMath::Max(1, N)));
 	}
+	PFBallPlayReport(TEXT("sim"));   // v0.18 match-ball: kick timing, the ball in the net, crosses
 	UE_LOG(LogPF, Display, TEXT("PFSIM total: %d matches, %.2f goals/match, %.1f shots/match, stuck %d, %.1fs"), N, TotGoals / float(FMath::Max(1, N)), TotShots / float(FMath::Max(1, N)), Stuck, FPlatformTime::Seconds() - T0);
 	UE_LOG(LogPF, Display, TEXT("PFSIM home side: won %d, drew %d, lost %d (%.0f%% won)"), Wins, Draws, Losses, 100.f * Wins / FMath::Max(1, N));
 	QuitAt = Time + 0.5f;

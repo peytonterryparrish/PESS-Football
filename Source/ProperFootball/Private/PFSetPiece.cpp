@@ -15,6 +15,7 @@
 // bar starts the run-up and the kick goes with the arrow. AI takers keep their own routine (PFMatch.cpp Step).
 #include "PFMatch.h"
 #include "PFWorld.h"
+#include "PFBallPlay.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
 #include "CanvasItem.h"
@@ -922,4 +923,5 @@ void PFSetPieceTests()
 		}
 		UE_LOG(LogPF, Display, TEXT("PFSETPIECE short (A tap): %d played, reached the ringed man %d"), N, OK);
 	}
+	PFCrossTests(true);   // v0.18 match-ball: corners into the box, the AI's and the pad's (PFXSTAT, PFBallPlay.cpp)
 }
