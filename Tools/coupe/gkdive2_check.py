@@ -22,6 +22,8 @@ M2 shadow    every frame from the landing (ground[1]) to the end of the take, bo
              draws his shadow on, and his centre within 1 texel of the feet (the shadow under him)
 M3 glove     D14 again with the mirrored dives' own film logs (ArtWork/wc98/gkdive2_contact_mirror.json): the ball against
              the nearest glove pixel at the save, at most 10 texels worse than today (the approved dives, their own logs)
+             (v0.18: the ball is logged from his feet point, which the landing fix moved down his path, gkdive2_land.py;
+             each entry's ball moved with it, E(t) at the save, checked against 14 take-sides filmed again: 0.2 texels)
 M4 no slide  the drawings: from the landing to the end of the take his centre and lowest texel move at most 1 texel (they
              are anchored on him); the game (film logs, PFGKD2 pos): from the landing to the last frame drawn before the
              get-up he does not move (at most 0.01 m)

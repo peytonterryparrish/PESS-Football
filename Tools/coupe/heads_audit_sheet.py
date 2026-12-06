@@ -2,14 +2,14 @@
 the game draws them with -pfheads, through heads_checks.render (the game's draw replica), for looking at by eye.
 
   python -I Tools/coupe/heads_audit_sheet.py <role> <out_prefix> [--head bald] [--only text,text] [--flagged report.json]
-                                             [--scale 1] [--width 2400]
+                                             [--scale 1] [--width 2400] [--flagmin 6]
 
 One row per take and facing (every frame, as drawn: flip applied), on grass. The default head is "bald": his scalp is skin,
 so any brown left of the drawn (France) mullet shows. Marks: the drawn hair the erase left (the set's look map, G >= 128:
 the game draws it in HIS hair colour) in magenta; a drawing with no head anchor (the drawn head kept) framed red; a frame
 flagged hidden (the head under his arms or body) with a grey dot, drawn after the body (bit 0) with a cyan one.
 --only: takes whose name has one of the texts; --flagged: only takes with a drawing listed in a heads_hairleft.py report
-(6+ texels left, or no anchor). Pages <out_prefix>_NN.png, at most 1600 rows of pixels each.
+(--flagmin, default 6, texels left, or no anchor). Pages <out_prefix>_NN.png, at most 1600 rows of pixels each.
 """
 import json, os, re, sys, collections
 import numpy as np
@@ -71,10 +71,10 @@ def main():
     hair = H.look_hair(role)
     rows = rows_of(R.js, only)
     if opt("--flagged"):
-        rep = json.load(open(opt("--flagged")))[role]
+        rep = json.load(open(opt("--flagged")))[role]; fm = int(opt("--flagmin", "6"))
         bad = set()
         for v in rep.values():
-            if (not v["anchored"] and v["hair"] >= 6) or (v["anchored"] and v["left"] >= 6): bad |= set(v["keys"])
+            if (not v["anchored"] and v["hair"] >= 6) or (v["anchored"] and v["left"] >= fm): bad |= set(v["keys"])
         rows = {key: ks for key, ks in rows.items() if any(k in bad for k in ks)}
     pages, cur, Y = [], [], 0
     stats = collections.Counter()

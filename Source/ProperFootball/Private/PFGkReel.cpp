@@ -227,7 +227,7 @@ bool FPFMatch::GKReel(float Dt)
 			}
 		}
 		// filters
-		FString Only; FParse::Value(FCommandLine::Get(), TEXT("pfgkreelonly="), Only);
+		FString Only; FParse::Value(FCommandLine::Get(), TEXT("pfgkreelonly="), Only, false);   // (not stopping at a comma)
 		TArray<FString> Onlys; Only.ParseIntoArray(Onlys, TEXT(","));   // (v0.18: a comma list, any of them)
 		if (Onlys.Num()) Scenes.RemoveAll([&](const FReelScene& Z) { return !Onlys.ContainsByPredicate([&](const FString& O) { return Z.Cat.Contains(O) || Z.Take.ToString().Contains(O); }); });
 		int32 From = 0, Count = 100000;

@@ -15,8 +15,9 @@ The fix, on the gkdive2 sets' data only (no drawing changes, no engine change):
     so he is still well above his shadow in the air and comes down onto it at the landing;
   - the take's ground path ("a", the take-off to the landing) and the lying outline ("ext", the points nearest / furthest
     from the net, for the push out of the net) follow; screen-right stays the mirror of screen-left (_dr = _dl mirrored);
-  - the get-ups that follow a dive: their lying frames take the same anchor, and it eases back to the drawing's own place
-    as he stands (as before), so the get-up starts where the dive left him.
+  - the get-ups that follow a dive: their first frame takes the same anchor (so the get-up starts where the dive left
+    him), the frames he still lies in keep his middle on the line, and by the frame he sits up on the anchor is back on his
+    lowest row (the drawing's own place, as gkdive2 had it) at 6 texels a frame at most: no slide, no jump.
 The picture of a dive is where it was: the game moves him with the anchor (Dive2Pos follows "a"). His position, and so his
 shadow, sits that much nearer his middle. Saves are unchanged (they are judged at DiveVPos). The take-off frame and the
 set > take-off hand-over (gkdive2_feet) are not touched. Run it again: it changes nothing (idempotent).
@@ -32,6 +33,8 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 W98A = os.path.join(ROOT, "GameData", "Sprites", "W98A")
 Image.MAX_IMAGE_PIXELS = None
 CONTACT = 4.0
+GETUP_SIT = 2.0    # texels: a get-up frame whose middle's bottom is this near its lowest row sits (or kneels) on it
+GETUP_STEP = 6.0   # texels a frame at most the get-up's drop goes to nothing at (more only if it must: its first frame's)
 WX = (0.04137, -0.04819)   # = gkdive2.WX: world x per screen texel direction (which end of him is nearest the net)
 ROLES = [r + s for r in ("keeper", "keeper_back", "keeper_gkhold_a", "keeper_back_gkhold_a", "keeper_gkhold_c", "keeper_back_gkhold_c")
          for s in ("_gkdive2", "_gkdive2_moves2")]
@@ -83,20 +86,26 @@ def land(role, dry=False):
         ks = keys_of(js, name)
         if not ks: continue
         if name.startswith("gk_getup"):
+            # gkdive2 anchors every get-up frame at its body's centre across and its lowest row. The first frame takes the
+            # landing's line (his middle on his shadow, as the dive's last frame: the hand-over); while he lies the drop of
+            # each frame (its middle's bottom above its lowest row) is kept, and it goes to nothing by the frame he sits up
+            # on (the drop GETUP_SIT or less: his seat is his lowest row) at GETUP_STEP texels a frame at most. Kneeling and
+            # standing frames are as gkdive2 drew them (their middle's bottom is the gap between his legs, not the grass).
+            # (v0.18 first cut took each frame's own drop: the picture jumped up to 25 texels a frame as he knelt up)
             B = {i: body(atlas, fr[k]) for i, k in ks.items()}
-            n = A["n"]; k_ = -1
-            for i in sorted(B):
-                b = B[i]
-                if b and abs(b["cx"]) < .6 and abs(b["ylow"]) < .6: k_ = i
-                else: break
-            if k_ < 0: continue
-            for i, k in ks.items():
-                b = B[i]
-                if not b: continue
-                lam = 1. if i <= k_ else max(0., (n - 1 - i) / max(1, n - 1 - k_))
-                dy = lam * (b["ycon"] - b["ylow"])
-                if abs(dy) < .005: continue
-                e = list(fr[k]); e[6] = round(e[6] - dy, 2); fr[k] = e
+            if any(B[i] is None or abs(B[i]["cx"]) >= .6 for i in B): continue
+            I = sorted(B); g = {i: B[i]["ylow"] - B[i]["ycon"] for i in I}
+            fm = next((i for i in I[1:] if g[i] <= GETUP_SIT), I[-1] + 1)
+            s = {i: (g[i] if i < fm else 0.) for i in I}
+            step = max(GETUP_STEP, g[I[0]] / max(1, fm - I[0]))
+            for j in range(len(I) - 2, -1, -1): s[I[j]] = min(s[I[j]], s[I[j + 1]] + step)
+            for j in range(1, len(I)): s[I[j]] = min(s[I[j]], s[I[j - 1]] + step)
+            for i in I:
+                k = ks[i]; e = list(fr[k])
+                # (lowest row on the anchor, as gkdive2 had it, then this frame's drop: run again, it changes nothing)
+                e6 = round(e[6] - B[i]["ylow"] + s[i], 2)
+                if abs(e6 - e[6]) < .005: continue
+                e[6] = e6; fr[k] = e
             st["getups"] += 1
             continue
         g = A.get("ground")
