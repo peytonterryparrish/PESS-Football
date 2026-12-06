@@ -18,6 +18,11 @@
 //   -pfgkside             the dives drawn with the sideways fix (Draw: FPFMatch::Draw, the approved dive branch);
 //   -pfgkside=tilt        the other fix: the flying body turned onto his travel
 //   -pfreel               the outfield takes instead (shots, volleys, headers, tackles, slides, celebrations, throw-ins, runs)
+// v0.18 anim-new (the board films of -pfdribble2 / -pfgkthrow2 / -pfgkgetball, before and after):
+//   -pfgkreelheld         the dives are caught and held (one low and one high take a view, both sides): his get-up with the ball
+//   -pfreeldirs           the dribble run in the 8 screen directions (category dribble_<dir>), both cameras following him
+//   -pfreelzoomb=Z        the close camera's zoom against the match camera (default 2.2; 4 films the drawing at 4x)
+//   -pfreelcamc           a third camera C: the match camera's zoom centred where the close camera is (gkr_<scene>_C_<frame>)
 #include "PFMatch.h"
 #include "PFMoves.h"
 #include "UnrealClient.h"
@@ -56,6 +61,7 @@ namespace PFGkReelNS
 		FString Mode;            // engine / engine+swap / forced / no take
 		FString Note;
 		FName Clip;              // outfield: the clip that plays the take
+		int32 Dir8 = -1;         // v0.18 -pfreeldirs: the screen direction run in (0 south, 1 south-east, ... 45 degrees a step)
 	};
 }
 using namespace PFGkReelNS;
@@ -225,6 +231,31 @@ bool FPFMatch::GKReel(float Dt)
 						for (const FName& Tk : *Tks) { FReelScene Z; Z.Kind = O.K; Z.Take = Tk; Z.Cat = O.Cat; Z.Clip = FName(O.Clip); Z.Mode = TEXT("engine+swap"); Z.Note = O.Fam; Scenes.Add(Z); }
 			}
 		}
+		// v0.18 -pfgkreelheld: the dives caught and held, one low and one high take of each view, to both sides
+		if (!bOutfield && FParse::Param(FCommandLine::Get(), TEXT("pfgkreelheld")))
+		{
+			TArray<FReelScene> Held; TSet<FString> Seen;
+			for (const FReelScene& Z : Scenes)
+				if (Z.Kind == EK::Dive && !Seen.Contains(FString::Printf(TEXT("%d%s"), Z.View, *Family(Z.Take.ToString()))))
+				{
+					Seen.Add(FString::Printf(TEXT("%d%s"), Z.View, *Family(Z.Take.ToString())));
+					for (int32 Sd : { 1, -1 }) { FReelScene Z2 = Z; Z2.Side = Sd; Z2.Cat = TEXT("held_") + Z.Cat + (Sd > 0 ? TEXT("_L") : TEXT("_R")); Z2.Note = Z.Note + TEXT(" - caught and held"); Held.Add(Z2); }
+				}
+			Scenes = Held;
+		}
+		// v0.18 -pfreeldirs: the dribble in the 8 screen directions
+		if (bOutfield && FParse::Param(FCommandLine::Get(), TEXT("pfreeldirs")))
+		{
+			static const TCHAR* DN[8] = { TEXT("south"), TEXT("south-east"), TEXT("east"), TEXT("north-east"), TEXT("north"), TEXT("north-west"), TEXT("west"), TEXT("south-west") };
+			TArray<FReelScene> Dirs;
+			for (const FReelScene& Z : Scenes)
+				if (Z.Kind == EK::OLoco && Family(Z.Take.ToString()) == TEXT("dribble"))
+				{
+					for (int32 d = 0; d < 8; ++d) { FReelScene Z2 = Z; Z2.Dir8 = d; Z2.Cat = FString::Printf(TEXT("dribble_%s"), DN[d]); Dirs.Add(Z2); }
+					break;
+				}
+			Scenes = Dirs;
+		}
 		// filters
 		FString Only; FParse::Value(FCommandLine::Get(), TEXT("pfgkreelonly="), Only);
 		if (!Only.IsEmpty()) Scenes.RemoveAll([&](const FReelScene& Z) { return !Z.Cat.Contains(Only) && !Z.Take.ToString().Contains(Only); });
@@ -242,10 +273,20 @@ bool FPFMatch::GKReel(float Dt)
 	if (Sc >= Last) { static float Q = 0.f; Q += Dt; GKReelWho = -1; if (Q > 1.5f) FPlatformMisc::RequestExit(false); return true; }
 
 	// ------------------------------------------------------------ the second camera of the frame just filmed: no step
+	// v0.18 -pfreelcamc: a third camera, the match camera's zoom on the close camera's spot (the man at match size, centred)
+	static const bool bCamC = FParse::Param(FCommandLine::Get(), TEXT("pfreelcamc"));
+	if (Parity == 2 && bStarted)
+	{
+		CamZoom = Z0; CamCenter = CamB; CamFocusS = CamB; CamVel = FVector2D::ZeroVector;
+		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("gkr_%04d_C_%03d.png"), Sc, Fr), false, false);
+		Parity = 0; ++Fr;
+		return true;
+	}
 	if (Parity == 1 && bStarted)
 	{
 		CamZoom = Z0 * ZoomB; CamCenter = CamB; CamFocusS = CamB; CamVel = FVector2D::ZeroVector;
 		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("gkr_%04d_B_%03d.png"), Sc, Fr), false, false);
+		if (bCamC) { Parity = 2; return true; }
 		Parity = 0; ++Fr;
 		return true;
 	}
@@ -357,6 +398,8 @@ bool FPFMatch::GKReel(float Dt)
 			if (Z.Kind == EK::OThrowIn) { K.Pos = FVector2D(Gx + In * 30.f, -34.4f); K.Facing = FVector2D(0.f, 1.f); }
 			for (FPFPlayer& Q : P) if (Q.bKeeper && Q.Team != P[Who].Team) { Q.Pos = FVector2D(Gx + In * 0.9f, 0.f); Q.Facing = FVector2D(In, 0.f); }
 			GKReelTake = Z.Take; TEnd = 3.4f;
+			// v0.18 -pfreeldirs: the dribbler alone (everyone else 25 m off, out of his way and the close camera's frame)
+			if (Z.Dir8 >= 0) for (FPFPlayer& Q : P) if (Q.Index != Who && !Q.bKeeper) Q.Pos = K.Pos + FVector2D(Q.Index % 2 ? 25.f : -25.f, Q.Pos.Y >= K.Pos.Y ? 25.f : -25.f);
 			break;
 		}
 		}
@@ -372,7 +415,7 @@ bool FPFMatch::GKReel(float Dt)
 		if (Z.Kind == EK::HighCatch || Z.Kind == EK::Punch) BAt = FMath::Lerp(K.Pos, FVector2D(Target.X, Target.Y), 0.7f);
 		if (Z.Kind == EK::GoalKick) BAt = K.Pos - RSafeN(FVector2D(-Spot.X * 0.3f, -Spot.Y)) * 1.5f;
 		CamB = Proj.ToAtlas(FVector(BAt.X, BAt.Y, Z.Kind == EK::Dive || Z.Kind == EK::Getup ? 0.5f : 0.9f));   // a dive: his take-off and his landing both in frame
-		ZoomB = 2.2f;
+		ZoomB = 2.2f; FParse::Value(FCommandLine::Get(), TEXT("pfreelzoomb="), ZoomB);   // v0.18: -pfreelzoomb=4 films the drawing at 4x
 		UE_LOG(LogPF, Display, TEXT("PFGKREEL scene %d | view %s | cat %s | take %s | mode %s | keeper %d team %d | %s"), Sc, Z.View ? TEXT("back") : TEXT("front"), *Z.Cat, *Z.Take.ToString(), *Z.Mode, Who, MyT, *Z.Note);
 	}
 
@@ -500,9 +543,14 @@ bool FPFMatch::GKReel(float Dt)
 							UE_LOG(LogPF, Display, TEXT("PFGKREEL contact %d ball %.1f %.1f z %.2f actT %.3f"), Sc, BO.X, BO.Y, Ball.Pos.Z, K.ActT);
 						}
 					bTouched = true;
+					static const bool bHeldDive = FParse::Param(FCommandLine::Get(), TEXT("pfgkreelheld"));
+					if (bHeldDive) { GiveKeeperHands(K); Ball.LastTouch = Who; Ball.LastTeam = K.Team; OnDiveTouch(K, true); }   // v0.18: caught and held
+					else
+					{
 					Ball.Vel = FVector(-Ball.Vel.X * 0.22f, Z.Side * FMath::Max(6.5f, FMath::Abs((float)Ball.Vel.Y) * 0.5f + 3.f), 3.f);
 					Ball.LastTouch = Who; Ball.LastTeam = K.Team; Ball.LastKind = 18;
 					OnDiveTouch(K, false);
+					}
 				}
 				if (T > Td + 0.1f && K.Act == EPFAct::None && DoneAt < 0.f) DoneAt = T;
 			}
@@ -743,7 +791,18 @@ bool FPFMatch::GKReel(float Dt)
 			{
 				const float Spd = F == TEXT("walk") ? 1.5f : F == TEXT("jog") ? 4.f : F == TEXT("sprint") ? K.A.MaxSpeed * K.A.SprintMul : F == TEXT("dribble") ? 4.5f : K.A.MaxSpeed * 0.8f;
 				K.bSprint = F == TEXT("sprint"); K.bJog = F == TEXT("jog");
-				const FVector2D Dir = RSafeN(FVector2D(-In, 0.35f));
+				FVector2D Dir = RSafeN(FVector2D(-In, 0.35f));
+				if (Z.Dir8 >= 0)
+				{
+					// v0.18 -pfreeldirs: the way on the grass that the camera shows as this screen direction
+					float Best = 1e9f;
+					for (int32 a = 0; a < 360; ++a)
+					{
+						const FVector2D W = RRot(FVector2D(1.f, 0.f), float(a)), Sd = Proj.DirToScreen(W);
+						const float Ang = FMath::RadiansToDegrees(FMath::Atan2(Sd.X, Sd.Y)), Dd = FMath::Abs(FMath::FindDeltaAngleDegrees(Ang, Z.Dir8 * 45.f));
+						if (Dd < Best) { Best = Dd; Dir = W; }
+					}
+				}
 				if (T > 0.f && T < 2.4f) { K.Facing = Dir; K.Vel = Dir * Spd; K.Pos += K.Vel * H; Gait(K, Spd); }
 				else K.Vel = FVector2D::ZeroVector;
 				if (F == TEXT("dribble")) { Ball.Owner = Who; Ball.Pos = FVector(K.Pos + K.Facing * 0.6f, 0.11f); }
@@ -780,6 +839,8 @@ bool FPFMatch::GKReel(float Dt)
 		MatchClock += H / 60.f;
 	}
 	PresentTick(FrameDt);
+	// v0.18 -pfreeldirs: both cameras on the dribbler
+	if (Z.Dir8 >= 0) { CamA = Proj.ToAtlas(FVector(K.Pos, 0.f)); CamB = Proj.ToAtlas(FVector(K.Pos, 0.9f)); }
 	// ------------------------------------------------------------ the first camera: film the frame
 	CamZoom = Z0; CamCenter = CamA; CamFocusS = CamA; CamVel = FVector2D::ZeroVector;
 	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("gkr_%04d_A_%03d.png"), Sc, Fr), false, false);

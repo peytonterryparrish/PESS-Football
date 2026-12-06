@@ -1,5 +1,6 @@
 #include "PFMatch.h"
 #include "PFMoves.h"
+#include "PFAnim18.h"
 #include "UnrealClient.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
@@ -5122,7 +5123,9 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 					const bool bShort = Pl.Clip == TEXT("gk_throw") && FVector2D::Distance(Pl.KickAim, Pl.Pos) < 18.f;
 					const FVector2D To = (Pl.Clip == TEXT("gk_punt") || Pl.Clip == TEXT("gk_throw")) ? Pl.KickAim - Pl.Pos : V2(Ball.Pos) - Pl.Pos + Pl.Facing * 0.5f;
 					const float Sx = Proj.DirToScreen(To).X;
-					const FName GT = PFGkMoves::Take(*AS, bShort ? FString(TEXT("gk_roll")) : Pl.Clip.ToString(), AS->Id.Contains(TEXT("back")) ? Sx < 0.f : Sx > 0.f);
+					const bool bSide = AS->Id.Contains(TEXT("back")) ? Sx < 0.f : Sx > 0.f;
+					FName GT = !bShort && Pl.Clip == TEXT("gk_throw") ? PFAnim18::ThrowTake(*AS, bSide) : NAME_None;   // v0.18 -pfgkthrow2 candidate (the overarm throw)
+					if (GT.IsNone()) GT = PFGkMoves::Take(*AS, bShort ? FString(TEXT("gk_roll")) : Pl.Clip.ToString(), bSide);
 					if (!GT.IsNone()) { A = AS->Anims.Find(GT); Take = GT; bGkm = A != nullptr; }
 				}
 				if (!A && Pl.Clip == TEXT("gk_throw") && FVector2D::Distance(Pl.KickAim, Pl.Pos) < 18.f) A = AS->FindAnim(TEXT("gk_roll"), Seed, &Take);   // v0.11.4: a short one is rolled out
@@ -5209,6 +5212,8 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 			if (Pl.LocoBand == 1 && Pl.bJog) if (const FPFAnim* A = AS->FindAnim(TEXT("jog"), AS->bTakes ? (Pl.Index % 3 == 2 ? 1 : 0) : Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Min(A->N - 1, int32(Ph * A->N)));
 			if (Pl.LocoBand == 2 && Pl.BandT < 0.45f) if (const FPFAnim* A = AS->FindAnim(TEXT("burst"), Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Clamp(3 + int32(Pl.BandT / 0.45f * (A->N - 3)), 0, A->N - 1));
 		}
+		// v0.18 -pfdribble2 candidate: the dribble with his arms across his chest (its legs and 12 frames are today's: in step with the ball)
+		if (FCString::Strcmp(Nm, TEXT("dribble")) == 0) { const FName D2 = PFAnim18::DribbleTake(*AS); if (const FPFAnim* A = D2.IsNone() ? nullptr : AS->Anims.Find(D2)) return FPFSpriteSet::AnimFrame(D2, FMath::Min(A->N - 1, int32(Ph * A->N))); }
 		{ FName Tk; if (const FPFAnim* A = AS->FindAnim(Nm, Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Min(A->N - 1, int32(Ph * A->N))); }   // v0.14.1: several takes vary by man
 	}
 	if (S < 2.2f)
@@ -5995,7 +6000,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		};
 		FVector2D UV0 = F.UV0, UV1 = F.UV1;
 		if (F.bFlip) Swap(UV0.X, UV1.X);
-		if (It.Kind == 0 && !Set.bStatic && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (Pose.ToString().StartsWith(TEXT("gk_dive_")) || Pose.ToString().StartsWith(TEXT("gk_getup")) || Pose.ToString().StartsWith(TEXT("gk_smother"))) && Pose.ToString().Contains(TEXT("_f")))
+		if (It.Kind == 0 && !Set.bStatic && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (Pose.ToString().StartsWith(TEXT("gk_dive_")) || Pose.ToString().StartsWith(TEXT("gk_getup")) || Pose.ToString().StartsWith(TEXT("gk_getball")) || Pose.ToString().StartsWith(TEXT("gk_smother"))) && Pose.ToString().Contains(TEXT("_f")))
 		{
 			// v0.9.9: the owner's approved dive, drawn as it was approved (front-on, diving to screen-left = his right);
 			// a dive to screen-right is the same take mirrored. The game moves him; the art carries the height.

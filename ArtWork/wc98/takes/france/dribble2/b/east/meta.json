@@ -1,0 +1,37 @@
+{
+ "cat": "dribble2",
+ "role": "player",
+ "label": "Dribble, arms across the chest (b)",
+ "variant": "b",
+ "frames": 12,
+ "loop": true,
+ "dt": 0.08,
+ "hold": null,
+ "facing": "east",
+ "words": "running relaxed and upright with close control, small soft touches of the right foot, smooth natural strides, leaning slightly into each step, elbows bent and tucked in close to his sides, each hand driving forward and across the front of his chest toward the middle at chest height, shoulders turning with every stride, his arms never swing out to the sides, natural human running form like a real athlete, relaxed shoulders, loose open hands, eyes down on his feet, alone on the grass, empty hands",
+ "opts": {
+  "stride": 0.6,
+  "lean": 9,
+  "knee": 0.55,
+  "heel": 0.55,
+  "air": 0.01,
+  "bob": 0.8,
+  "head": 4,
+  "hb": 2,
+  "roll": 2,
+  "_hi": 0.8,
+  "touch": "laces",
+  "arm": 34,
+  "el": 92,
+  "open": 0,
+  "sb": -8,
+  "cross": 24,
+  "twist": 16
+ },
+ "offset": [
+  2,
+  30
+ ],
+ "seed": 0,
+ "src": "dribble_close/07 legs"
+}

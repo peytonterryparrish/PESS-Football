@@ -686,7 +686,7 @@ public:
 	void GkProbeSample(const FPFPlayer& K, double T, struct FGkProbe& Pr) const;
 	int32 GkMotionTest();   // -pfanimtest: slides, snaps and the net through the real game; failed checks
 	void GkSettle(FPFPlayer& K, float Dt = 1.f / 60.f);   // PresentTick: a hand-over starts where the last take left him; an in-place take's planted foot holds
-	FName GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From = nullptr) const;   // the get-up take that starts the way this dive lies (From: at its best frame)
+	FName GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From = nullptr, const TArray<FName>* Pool = nullptr) const;   // the get-up take that starts the way this dive lies (From: at its best frame)
 	float GkRiseTime(const FPFPlayer& Pl) const;   // a standing tip or parry drawn ending on the grass: the get-up it needs after it (s)
 	FVector2D GkDrawPos(const FPFPlayer& K) const;   // where a keeper is drawn: his position and the pin (sprite and shadow)
 	FVector2D GkShadowPos(const FPFPlayer& K) const;   // his shadow: under his body as an in-place take steps it (a punt's stride)

@@ -1,0 +1,37 @@
+{
+ "move": "gk_getball",
+ "variant": "a",
+ "end": "high",
+ "view": "back",
+ "facing": "north-east",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.0,
+  0.8287081433387176,
+  0.7854383925142479,
+  0.8434069141257456,
+  0.8866583960322867,
+  0.8448015227656498,
+  0.8342309130910834,
+  1.020861580003654,
+  1.1345034596892507,
+  1.0059585994503353,
+  0.8202524038928951,
+  1.2485387716999305,
+  1.2705350513771516,
+  2.4761058520190518
+ ],
+ "ev": -1,
+ "drop": -1,
+ "hand": "both",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves lowering himself to the grass: from standing he sinks onto his right knee, sits down on his hip and ends lying stretched out on his side on the grass, both forearms wrapped round something round held tight against his chest the whole time, never letting go, alone on the grass",
+ "offset": [
+  -43,
+  10
+ ],
+ "seed": 6466,
+ "reseed": 0,
+ "reversed": true
+}

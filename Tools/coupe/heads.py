@@ -479,6 +479,11 @@ ROLES = ["player", "keeper", "keeper_back"] + list(HOLD) + list(DIVE2)
 # are matched and finalized on their own (their takes are all new), at the role's head scale
 MOVES2 = {r + "_moves2": r for r in ["keeper", "keeper_back"] + list(HOLD) + list(DIVE2)}
 ROLES = ROLES + list(MOVES2)
+# v0.18 anim-new (Tools/coupe/anim18_atlas.py, off until the owner picks): twins made the same way (a set as it is plus new
+# drawings in rows below), so they are handled as -pfgkmoves sets are. Not in the default ROLES: name them on the command line
+ANIM18 = {"player_drib18": "player", **{r + "_gk18": r for r in ["keeper_gkhold_a_gkdive2_moves2", "keeper_gkhold_c_gkdive2_moves2",
+                                                                 "keeper_back_gkhold_a_gkdive2_moves2", "keeper_back_gkhold_c_gkdive2_moves2"]}}
+MOVES2.update(ANIM18)
 # H3 (1): a keeper's drawn head is bigger than the outfield head the cells are drawn from (erased / pasted area 1.29 on
 # the keeper, 1.18 from behind, 1.10 on the player, with the candidate's erase): his head cells are drawn this much bigger
 # about the neck point. Chosen so that D8 (median erased / pasted area, heads_checks.py) is in 0.95 .. 1.15 on every
@@ -487,6 +492,11 @@ ROLES = ROLES + list(MOVES2)
 # 1.16, 1.02. So the window is 1.015 .. 1.041 in front and 1.007 .. 1.036 from behind.
 HEAD_SCALE = {"player": 1.0, "keeper": 1.03, "keeper_back": 1.025}
 SMAX = {"player": .20, "keeper": .23, "keeper_back": .20}
+
+
+def NPROC():
+    """worker processes for the match pools: all cores but two, or HEADS_PROCS (v0.18: a busy machine runs out of memory)"""
+    return max(2, int(os.environ.get("HEADS_PROCS") or os.cpu_count() - 2))
 
 
 def base_role(role):
@@ -585,7 +595,7 @@ def anchors(role):
     print(role, len(jobs), "drawings to match", flush=True)
     res = dict(known)
     if jobs:
-        with mp.Pool(max(2, os.cpu_count() - 2), initializer=_init, initargs=(br,)) as pool:
+        with mp.Pool(NPROC(), initializer=_init, initargs=(br,)) as pool:
             res.update(dict(pool.imap_unordered(_match, jobs, chunksize=8)))
     json.dump(res, open(os.path.join(HEADS_ART, "anchors_%s.json" % role), "w"))
     s = np.array([v["s"] for v in res.values() if v])
@@ -647,7 +657,7 @@ def finalize(role):
             if len(nb) < 2: continue
             r0 = np.subtract(final[rk]["P"], cen[rk])
             if all(np.hypot(*(r0 - np.subtract(final[n[0]]["P"], cen[n[0]]))) > 4 for n in nb): final.pop(rk)
-    pool = mp.Pool(max(2, os.cpu_count() - 2), initializer=_init, initargs=(br,))
+    pool = mp.Pool(NPROC(), initializer=_init, initargs=(br,))
     def rematch(guesses, rp, ra, limit):
         jobs = [(rk, crops[rk][0], crops[rk][1], g["dir"], g["ang"], g["P"], rp, ra) for rk, g in guesses.items()]
         got = dict(pool.imap_unordered(_refine, jobs, chunksize=8)) if jobs else {}
@@ -817,7 +827,7 @@ def drop_doubles(role, final, js, a, hm, br, only=None):
     for rk in rks:
         x, y, w, h = map(int, rk.split(","))
         jobs.append((rk, a[y:y + h, x:x + w], hm[y:y + h, x:x + w], final[rk], sc))
-    with mp.Pool(max(2, os.cpu_count() - 2), initializer=_init, initargs=(br,)) as pool:
+    with mp.Pool(NPROC(), initializer=_init, initargs=(br,)) as pool:
         got = list(pool.imap_unordered(_dbl, jobs, chunksize=16))
     bad = {rk for rk, e1, ov, hid in got if not hid and (e1 < DBL_MIN or ov == 0)}
     if not bad: return 0
