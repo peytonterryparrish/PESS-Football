@@ -1,0 +1,35 @@
+{
+ "move": "gk_roll",
+ "variant": "c",
+ "view": "back",
+ "facing": "north-east",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  1.1030785433904513,
+  1.0407793906477791,
+  1.2539606056521402,
+  1.1247923776200208,
+  1.1217126437232814,
+  0.9981000244925138,
+  0.8463758690469767,
+  0.8371283224219148,
+  0.9439265544467474,
+  1.0383779264029158,
+  1.3322589768104525,
+  1.1942575736332444,
+  1.1652511917115618,
+  1.0
+ ],
+ "ev": 8,
+ "drop": -1,
+ "hand": "right",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves bowling underarm: holding something round in his right glove, a long step onto his left foot, gets down very low with his right knee almost on the grass, swings his right arm forward along the grass and lets go, follows through, alone on the grass",
+ "offset": [
+  -23,
+  30
+ ],
+ "seed": 5490,
+ "reseed": 0
+}

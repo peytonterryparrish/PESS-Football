@@ -1,0 +1,35 @@
+{
+ "move": "gk_throw",
+ "variant": "b",
+ "view": "front",
+ "facing": "south-west",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  1.0208125577171892,
+  0.9323873293228895,
+  1.1417571413964611,
+  0.932134551104213,
+  1.2621106929100119,
+  1.2189828090313846,
+  0.8235505665104865,
+  0.5820060310607422,
+  0.734682692271666,
+  0.8423606752394068,
+  1.0767913680438905,
+  1.5102017134999226,
+  1.922221871891736,
+  1.0
+ ],
+ "ev": 8,
+ "drop": -1,
+ "hand": "right",
+ "words": "seen from the front, chest and face toward the viewer the whole time, his back is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves making a long overarm throw: holding something round in his right glove, a run of two steps, right arm right back behind his head, left arm pointing ahead, then he whips his right arm over the top with a big stride and lets go, follows through, alone on the grass",
+ "offset": [
+  35,
+  19
+ ],
+ "seed": 5352,
+ "reseed": 0
+}

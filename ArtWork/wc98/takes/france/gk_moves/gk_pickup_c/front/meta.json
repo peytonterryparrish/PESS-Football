@@ -1,0 +1,35 @@
+{
+ "move": "gk_pickup",
+ "variant": "c",
+ "view": "front",
+ "facing": "south-west",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  1.0443451055778308,
+  0.9889059910396019,
+  0.9955790117317234,
+  0.7520096453627825,
+  0.807464767228045,
+  1.1504829485484498,
+  1.1380332010870093,
+  1.012141271431358,
+  0.8536376171788786,
+  0.9134683711948686,
+  1.22206400592815,
+  1.5063508303654345,
+  1.6155172333258676,
+  1.0
+ ],
+ "ev": 5,
+ "drop": -1,
+ "hand": "both",
+ "words": "seen from the front, chest and face toward the viewer the whole time, his back is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves gathering from the grass: squats down low on both heels, both gloved hands scoop down palms up in front of his feet, then he hugs his hands into his chest and stands up, both forearms held up in front of his chest, gloved hands together as if hugging something round to his chest, alone on the grass",
+ "offset": [
+  16,
+  26
+ ],
+ "seed": 5623,
+ "reseed": 0
+}

@@ -61,6 +61,8 @@ struct FPFAnim
 	TArray<FVector2D> D2Path;
 	FVector2D D2Ext[4] = { FVector2D(0, 0), FVector2D(0, 0), FVector2D(0, 0), FVector2D(0, 0) };
 	FVector2D D2MeetR = FVector2D::ZeroVector;
+	FName Src;                          // v0.17: the drawing it was made from (takes of several actions may share one: PFAnimPicks)
+	bool bHoldLast = false;             // v0.17 (owner's picks): stops on its last frame instead of looping (frozen celebrations)
 };
 
 struct FPFSpriteSet

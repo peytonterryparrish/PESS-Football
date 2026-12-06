@@ -1,0 +1,35 @@
+{
+ "move": "gk_throw",
+ "variant": "a",
+ "view": "back",
+ "facing": "north-east",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  0.9921504159231744,
+  0.9020568162024707,
+  1.194701473268898,
+  1.0491923924374933,
+  1.3355439305804229,
+  1.1978707857053523,
+  0.7481268376592816,
+  0.5875408045026616,
+  0.7391283175622068,
+  0.8335482019694336,
+  1.0726159719794826,
+  1.4872519726780364,
+  1.8602720795310859,
+  1.0
+ ],
+ "ev": 8,
+ "drop": -1,
+ "hand": "right",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves throwing overarm like a javelin: holding something round in his right glove, he takes his right arm back behind his head, left arm pointing forward, steps onto his left foot and whips his right arm over the top, letting go high in front of him, follows through, alone on the grass",
+ "offset": [
+  -27,
+  30
+ ],
+ "seed": 5845,
+ "reseed": 0
+}

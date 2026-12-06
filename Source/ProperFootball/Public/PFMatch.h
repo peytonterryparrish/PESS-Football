@@ -174,6 +174,16 @@ struct FPFPlayer
 	uint8 AtkRun = 0; FVector2D AtkRunTo = FVector2D::ZeroVector; float AtkRunT = 0.f, AtkRunCool = 0.f, AtkRunAge = 0.f;
 	float CrossPeak = -1.f, CrossZa = 1.7f;   // v0.10: the cross being struck: its peak height and the height it reaches the target at (-1 = an ordinary lob)
 	int32 Goals = 0;   // v0.10.3: goals he has scored this match (the goal show's "KENYON  2 GOALS")
+	// v0.17 anim-moves (PFGkMotion.cpp, a keeper only): the frame drawn last tick (its set, pose and mirror), and GkPin, the
+	// texels his drawing is held by while an in-place take's own drawing drifts (folded into Pos when the take ends)
+	const struct FPFFrame* GkLastF = nullptr; int32 GkLastSet = -1; FName GkLastPose; bool bGkLastMir = false;
+	FVector2D GkPin = FVector2D::ZeroVector;
+	FVector2D GkRef = FVector2D::ZeroVector;   // his body's centre (x) and lowest row (y) in the first frame of this take (texels: GkShadowPos)
+	FVector2D GkLinePin = FVector2D::ZeroVector;   // v0.17 fix2: the part of a hand-over his goal line kept his position from (texels, drawing only; eases out)
+	// v0.17 fix2b: the ball in his hands, as drawn last tick (texels on the screen) and its take; GkBallBlend, the texels the
+	// ball is drawn off its hold point while it goes over to a new take's (eases out: GkDrawSettle)
+	FVector2D GkBallBlend = FVector2D::ZeroVector, GkBallScr = FVector2D::ZeroVector; FName GkBallPose; bool bGkBallHad = false;
+	float GkLineHold = 0.f;   // v0.17 fix2b: metres his drawing is held short of his goal line (at least what keeps his feet out; let go at 2.5 m/s)
 };
 
 struct FPFBall
@@ -666,6 +676,35 @@ private:
 	void EnforceRestartDistances();
 	void GiveKeeperHands(FPFPlayer& K);
 	bool GKHoldFilm(float Dt);   // v0.17 test hook -pfholdfilm (PFGkHold.cpp): films the keeper's catch, hold and walk with the ball
+	// v0.17 anim-moves (PFGkMotion.cpp): the overhead kick's lead (s from going up to meeting the ball), the reel's hook that
+	// lets the overhead kick happen every time it may, and the keeper motion probe (foot slide, teleports, into the net)
+	static constexpr float BikeLead = 0.32f;
+	static constexpr float BikeLie = 0.2f;   // v0.17 fix2: s he lies on his back after it before he gets up
+	bool bForceBike = false;
+public:
+	const FPFFrame* GkDrawnFrame(const FPFPlayer& Pl, bool& bMir, FName& Pose, uint8* OutSlot = nullptr) const;   // the frame Draw draws for him, and its mirror (and the view slot it is drawn from)
+	void GkProbeSample(const FPFPlayer& K, double T, struct FGkProbe& Pr) const;
+	int32 GkMotionTest();   // -pfanimtest: slides, snaps and the net through the real game; failed checks
+	void GkSettle(FPFPlayer& K, float Dt = 1.f / 60.f);   // PresentTick: a hand-over starts where the last take left him; an in-place take's planted foot holds
+	FName GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From = nullptr) const;   // the get-up take that starts the way this dive lies (From: at its best frame)
+	float GkRiseTime(const FPFPlayer& Pl) const;   // a standing tip or parry drawn ending on the grass: the get-up it needs after it (s)
+	FVector2D GkDrawPos(const FPFPlayer& K) const;   // where a keeper is drawn: his position and the pin (sprite and shadow)
+	FVector2D GkShadowPos(const FPFPlayer& K) const;   // his shadow: under his body as an in-place take steps it (a punt's stride)
+	// v0.17 fix2 (PFGkMotion.cpp): a keeper's walk and run play at the pace his drawn stride covers the ground (cycles a second;
+	// below zero the take plays backward: he backs off facing the ball); the ball held in a frame with no glove anchor (a
+	// get-up): against his body; the overhead kick's get-up (a slide tackle's own rise, from the frame that lies the way he
+	// lands) and its hand-overs
+	float GkCadence(const FPFPlayer& Pl, float Old) const;
+	bool GkHeldBody(const FPFSpriteSet& S, EPFDir Dir, FName Pose, FVector2D& Out) const;
+	float BikeRise(const FPFPlayer& Pl, FName* Getup = nullptr, int32* From = nullptr) const;
+	void BikeSettle(FPFPlayer& Pl, float Dt = 1.f / 60.f);
+	// v0.17 fix2b: how far (m) the drawn frame's feet at At are past his goal line (each planted foot and the grass under his
+	// body; in the air his feet point; below zero: short of it); the ball's hold point in the frame drawn (texels from his feet
+	// point); PresentTick: his drawing let go from the line, and the ball over from one take's hold point to the next's, over a few frames
+	float GkOverLine(const FPFPlayer& K, const FVector2D& At) const;
+	FVector2D GkHoldAt(const FPFSpriteSet& S, FName Pose, EPFDir Dir, bool bMir) const;
+	void GkDrawSettle(FPFPlayer& K, float Dt = 1.f / 60.f);
+private:
 	void SwitchHuman(int32 NewIdx);
 	EPFDir ScreenDir(FVector2D WorldDir) const;
 	FName PoseFor(const FPFPlayer& Pl) const;

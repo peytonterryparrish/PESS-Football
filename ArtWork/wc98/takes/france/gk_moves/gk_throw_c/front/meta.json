@@ -1,0 +1,35 @@
+{
+ "move": "gk_throw",
+ "variant": "c",
+ "view": "front",
+ "facing": "south-west",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  0.8251824111140762,
+  0.7471823314224013,
+  0.9334594675953767,
+  1.0877461862821343,
+  1.2223682151426463,
+  1.143379397160932,
+  1.1289824375990527,
+  0.9861730615770572,
+  1.1092064512689834,
+  1.0082116896991202,
+  1.2742756045883201,
+  1.237756781528299,
+  1.2960759650216005,
+  1.0
+ ],
+ "ev": 8,
+ "drop": -1,
+ "hand": "right",
+ "words": "seen from the front, chest and face toward the viewer the whole time, his back is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves slinging sidearm: holding something round in his right glove at his right hip, he steps onto his left foot and slings his right arm round flat at hip height, letting go out in front, follows through across his body, alone on the grass",
+ "offset": [
+  25,
+  24
+ ],
+ "seed": 5359,
+ "reseed": 0
+}

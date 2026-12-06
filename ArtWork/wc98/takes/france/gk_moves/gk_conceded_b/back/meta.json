@@ -1,0 +1,35 @@
+{
+ "move": "gk_conceded",
+ "variant": "b",
+ "view": "back",
+ "facing": "north-east",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  0.5152848188941912,
+  0.521330642726447,
+  0.6171938195842162,
+  0.8480617770587879,
+  1.3067015233665824,
+  1.746308209194689,
+  1.1584798649925112,
+  0.8556397570131118,
+  0.7893114435062127,
+  0.8437139487245684,
+  1.3834323991363746,
+  1.7117511614762364,
+  1.702790634326071,
+  1.0
+ ],
+ "ev": -1,
+ "drop": -1,
+ "hand": null,
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves dejected and beaten: both hands go up onto his head in disbelief, he turns his shoulders away, then drops his hands onto his hips and stares at the grass, head down, alone on the grass",
+ "offset": [
+  -1,
+  30
+ ],
+ "seed": 6623,
+ "reseed": 0
+}

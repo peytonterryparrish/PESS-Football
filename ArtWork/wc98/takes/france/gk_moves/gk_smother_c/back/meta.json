@@ -1,0 +1,35 @@
+{
+ "move": "gk_smother",
+ "variant": "c",
+ "view": "back",
+ "facing": "north-east",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  2.150588095440223,
+  1.041522833189156,
+  0.8421041291208335,
+  0.893263942372438,
+  0.7962295916372923,
+  1.0365697858865524,
+  0.7192570185399454,
+  0.5858555986798049,
+  0.47791638214526344,
+  0.49553074257661756,
+  0.8745563623190566,
+  1.768790544877385,
+  2.317814973215432,
+  1.0
+ ],
+ "ev": 6,
+ "drop": -1,
+ "hand": "both",
+ "words": "seen from behind, his back and the number 1 on his shirt toward the viewer the whole time, his face is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves throwing himself down at someone's feet as a barrier: drops forward and down onto his side on the grass with his top leg and top arm spread out wide to block, staying down where he lands, alone on the grass",
+ "offset": [
+  -76,
+  23
+ ],
+ "seed": 6477,
+ "reseed": 0
+}

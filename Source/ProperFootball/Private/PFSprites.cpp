@@ -6,6 +6,7 @@
 #include "Misc/Paths.h"
 #include "Async/ParallelFor.h"
 #include "PFMatch.h"
+#include "PFMoves.h"
 
 namespace
 {
@@ -198,6 +199,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 		if (FPaths::FileExists(PF::DataPath(Rel))) JsonRel = Rel; else TakeNation.Empty();
 	}
 	else TakeNation.Empty();
+	if (!TakeNation.IsEmpty() && TakeRole != TEXT("player") && PFGkMoves::Role(TakeRole, Hands)) JsonRel = FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), *TakeRole);   // v0.17 -pfgkmoves (PFGkMoves.cpp), after gkhold / gkdive2; nothing without it
 	// a nation's recoloured set is kept for the next match (the last six; each is a 128 MB atlas): a match reuses it
 	static TMap<FString, FPFSpriteSet> Made; static TArray<FString> MadeOrder;
 	if (!TakeNation.IsEmpty()) if (const FPFSpriteSet* Hit = Made.Find(InId)) { *this = *Hit; MadeOrder.Remove(InId); MadeOrder.Add(InId); return true; }
@@ -332,6 +334,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 				FString Src;
 				if (O->TryGetStringField(TEXT("src"), Src))
 				{
+					A.Src = FName(*Src);
 					TArray<FString> Parts; Src.ParseIntoArray(Parts, TEXT("_"));
 					FString C;
 					for (const FString& Pt : Parts) { if (Pt == TEXT("left") || Pt == TEXT("right") || Pt == TEXT("back") || Pt == TEXT("flip") || Pt.IsNumeric()) continue; C += (C.IsEmpty() ? TEXT("") : TEXT("_")) + Pt; }
@@ -419,6 +422,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 			A.OffAt[k] = 15 * FMath::Min((Sl - k + 24) % 24, (k - Sl + 24) % 24);
 		}
 	}
+	PFAnimPicks::Apply(*this);   // v0.17: the owner's picks (GameData/Sprites/W98A/picks.json): marked-NO takes leave the pools
 	UE_LOG(LogPF, Log, TEXT("PF sprite set %s: %d frames, %d poses, %d hand anchors, %d-direction art, %d approved animations"), *Id, Frames.Num(), Poses.Num(), Hands.Num(), DirStep < 40.f ? 12 : 8, Anims.Num());
 	if (!TakeNation.IsEmpty() && Atlas)
 	{

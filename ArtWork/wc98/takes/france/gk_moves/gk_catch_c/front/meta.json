@@ -1,0 +1,35 @@
+{
+ "move": "gk_catch",
+ "variant": "c",
+ "view": "front",
+ "facing": "south-west",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.06,
+ "hold": [
+  1.2671078453535074,
+  1.1586869216475226,
+  0.8681865281758916,
+  0.6286952138528643,
+  1.1702775066877442,
+  1.2272416031469824,
+  1.0144189186568058,
+  0.8480621723652604,
+  0.8000569719085799,
+  0.9720539892373452,
+  1.244980932275423,
+  1.3750073120488686,
+  1.4252240846432045,
+  1.0
+ ],
+ "ev": 4,
+ "drop": -1,
+ "hand": "both",
+ "words": "seen from the front, chest and face toward the viewer the whole time, his back is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves taking a knock at waist height: from a ready crouch his gloved hands cup forward low, his body curls forward over his hands, then he pulls his hands into his stomach and chest and straightens up, both forearms held up in front of his chest, gloved hands together as if hugging something round to his chest, alone on the grass",
+ "offset": [
+  13,
+  27
+ ],
+ "seed": 5212,
+ "reseed": 0
+}
