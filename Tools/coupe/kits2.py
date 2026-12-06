@@ -40,6 +40,7 @@ REF2 = (.25, .945, .354, .705, .143, .364)
 DIRS = ["south", "a015", "a030", "south-east", "a060", "a075", "east", "a105", "a120", "north-east", "a150", "a165", "north",
         "a195", "a210", "north-west", "a240", "a255", "west", "a285", "a300", "south-west", "a330", "a345"]
 ROLES = ("player", "keeper", "keeper_back")
+def is_player(role): return role == "player" or role.startswith("player_")   # v0.18: the outfield twins (player_drib18) are outfield sets
 
 def load(role):
     js = json.load(open(os.path.join(W98, role + ".json")))
@@ -177,10 +178,11 @@ def keeper_garments(a, rects, hd):
     return g, src, part, head
 
 # ---------------------------------------------------------------------------------------------------------- outfield
-def player_garments(a, rects, hd):
-    """the outfield atlas from player_parts.png: 1 shirt, 2 trim (to the garment round it), 3 shorts, 4 socks,
+def player_garments(a, rects, hd, role="player"):
+    """the outfield atlas from player_parts.png (a twin set's own <role>_parts.png, v0.18 anim18_atlas.py): 1 shirt, 2 trim (to the garment round it), 3 shorts, 4 socks,
     5 number; and the shirt's unclassed light pixels (the France chest band's pink-white edge) closed into the shirt"""
-    pm = np.array(Image.open(os.path.join(W98, "player_parts.png")))
+    pmp = os.path.join(W98, role + "_parts.png")
+    pm = np.array(Image.open(pmp if role != "player" and os.path.exists(pmp) else os.path.join(W98, "player_parts.png")))
     part, src = pm // 16, pm % 16
     cnt = lambda m, n: uniform_filter(m.astype(np.float32), n, mode="constant") * n * n
     c1, c3, c4 = cnt(part == 1, 9), cnt(part == 3, 9), cnt(part == 4, 9)
@@ -371,23 +373,23 @@ def uv_drawing(g, src, head, slot, open_px, rhint=None, keeper=False):
 
 def build_uv(role, write=True):
     js, a = load(role); rects = kp.rects_of(js); hd = head_mask(role, a, rects); dirs = rect_dirs(js)
-    if role == "player":
-        g, src = player_garments(a, rects, hd); part = None; head = hd
+    if is_player(role):
+        g, src = player_garments(a, rects, hd, role); part = None; head = hd
     else:
         g, src, part, head = keeper_garments(a, rects, hd)
-    g, src = fill_specks(a, g, src, head, keeper=role != "player")
+    g, src = fill_specks(a, g, src, head, keeper=not is_player(role))
     out = np.zeros(a.shape[:3 - 1] + (3,), np.uint8)
-    openpx = 7 if role == "player" else 9
+    openpx = 7 if is_player(role) else 9
     # pass 1: each drawing's torso half-width; pass 2: the take's median (per facing) drawn with it
     rs = {}
     for r in rects:
         x, y, w, h = r; sl = (slice(y, y + h), slice(x, x + w)); slot, take, _ = dirs.get(r, (0, "", False))
-        _, _, _, info = uv_drawing(g[sl], src[sl], head[sl], slot, openpx, keeper=role != "player")
+        _, _, _, info = uv_drawing(g[sl], src[sl], head[sl], slot, openpx, keeper=not is_player(role))
         if "r" in info: rs.setdefault((slot, take), []).append(info["r"])
     med = {k: float(np.median(v)) for k, v in rs.items()}
     for r in rects:
         x, y, w, h = r; sl = (slice(y, y + h), slice(x, x + w)); slot, take, _ = dirs.get(r, (0, "", False))
-        U, V, G, info = uv_drawing(g[sl], src[sl], head[sl], slot, openpx, med.get((slot, take)), keeper=role != "player")
+        U, V, G, info = uv_drawing(g[sl], src[sl], head[sl], slot, openpx, med.get((slot, take)), keeper=not is_player(role))
         o = out[sl]; m = G > 0
         o[..., 0] = np.where(m, U, o[..., 0]); o[..., 1] = np.where(m, V, o[..., 1]); o[..., 2] = np.where(m, G * 16 + src[sl], o[..., 2])
     if write:
@@ -436,7 +438,7 @@ def checks(roles=ROLES, nations=None, kinds=None, verbose=True):
         uv = np.array(Image.open(os.path.join(W98, role + "_uv.png")))
         hd = head_mask(role, a, rects)
         _, _, skin = kp.classes(a); kit = (uv[..., 2] >> 4) > 0
-        if role != "player":
+        if not is_player(role):
             # the keeper's yellow shades run to hue 45, inside the engine's skin test (12-45): his skin here is hue
             # 12-37; and his head is the head mask's patch round his hair (the mask also keeps knee and shirt shadows)
             h_, l_, c_ = kp.hlc(a); h_ = np.where(h_ < 0, h_ + 360, h_)
@@ -455,7 +457,7 @@ def checks(roles=ROLES, nations=None, kinds=None, verbose=True):
                 if len(rows): feet[y + rows.max() - 3:y + rows.max() + 1, x:x + w] |= op[rows.max() - 3:rows.max() + 1]
         _, _, cfe = kp.hlc(a); feet &= cfe < .2   # the boots' colours (black, grey, white): a sock's yellow or red at the ankle is sock
         bad = {"skin": int((kit & skin).sum()), "head": int((kit & hd).sum()), "feet_standing": int((kit & feet).sum())}
-        kinds_r = kinds or (("home", "away") if role == "player" else ("keeper",))
+        kinds_r = kinds or (("home", "away") if is_player(role) else ("keeper",))
         changed_outside = 0; n = 0
         for f in sorted(os.listdir(KITS)) if os.path.isdir(KITS) else []:
             if not f.endswith(".png"): continue
@@ -480,5 +482,7 @@ if __name__ == "__main__":
     if cmd == "refs": refs()
     elif cmd == "build":
         for role in (sys.argv[2:] or ROLES): build_uv(role)
+    elif cmd == "check" and len(sys.argv) > 2:   # v0.18: named roles only (the twins), the committed results file untouched
+        checks(tuple(sys.argv[2:]))
     elif cmd == "check":
         r = checks(); json.dump(r, open(os.path.join(ROOT, "ArtWork", "coupe", "kits2_checks.json"), "w"), indent=1)

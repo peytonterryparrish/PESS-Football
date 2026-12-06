@@ -120,7 +120,7 @@ def ramps():
 def kit_of(role, a):
     uv = np.array(Image.open(os.path.join(W98, role + "_uv.png")))
     kit = (uv[..., 2] >> 4) > 0
-    pp = os.path.join(W98, ("player" if role == "player" else role) + "_parts.png")
+    pp = os.path.join(W98, role + "_parts.png")
     if os.path.exists(pp):
         p = np.array(Image.open(pp))
         if p.ndim == 3: p = p[..., 0]
@@ -133,7 +133,7 @@ def classes(role):
     kit = kit_of(role, a)
     hair = kp.hair_of(a, rects)
     h, l, ch = kp.hlc(a); h = np.where(h < 0, h + 360, h); op = a[..., 3] >= 8
-    hue_hi = 45 if role == "player" else 37   # the keeper's yellow shades run to hue 45
+    hue_hi = 45 if K2.is_player(role) else 37   # the keeper's yellow shades run to hue 45
     # hair: the brown patch round his head with colour in it; its near-black outline (and the eyes' black) stay. The
     # near-black strands inside the hair (2 px or more in from the outside, all but 2 of their 8 neighbours hair) go
     # with it at the ramp's dark end: left as drawn they read as a black box round a light (blond, grey) back of head
@@ -180,7 +180,7 @@ def build(write=True):
     data["cdf_skin"] = np.round(cdf_s, 4).tolist(); data["cdf_hair"] = np.round(cdf_h, 4).tolist()
     stats = {}
     for role in ROLES:
-        if role != "player": js, a, kit, skin, tint, feet = classes(role)
+        if not K2.is_player(role): js, a, kit, skin, tint, feet = classes(role)
         L = np.round(luma(a[..., :3].astype(np.float32))).astype(int).clip(0, 255)
         o = np.zeros(a.shape, np.uint8)
         o[..., 0] = np.where(skin, 255, 0); o[..., 1] = np.where(tint, 255, 0)
@@ -320,17 +320,17 @@ def look_map(role):
     return _maps[role]
 
 # ------------------------------------------------------------------------------------------------------------ checks
-def checks(data=None, verbose=True):
+def checks(data=None, verbose=True, roles=None):
     """for every atlas, every skin x hair look: the pixels it changes are all look pixels, and none is kit (uv / part
     maps), a boot (the standing drawings' lowest 4 rows), a glove or any pixel outside the look map. Raises if not."""
     data = data or load_data(); res = {}
-    for role in ROLES:
+    for role in roles or ROLES:
         js, a = K2.load(role)
         kit = kit_of(role, a); feet = feet_of(js, a); lm = look_map(role)
         look = (lm[..., 0] > 0) | (lm[..., 1] > 0)
         # the keepers' gloves: light, colourless, thick blobs at the arm ends (never skin hue: kept out by construction)
         h, l, ch = kp.hlc(a); glove = (a[..., 3] > 8) & (ch < .1) & (l > .55)
-        if role == "player": glove[:] = False
+        if K2.is_player(role): glove[:] = False
         bad = {"look_on_kit": int((look & kit).sum()), "look_on_boots": int((look & feet).sum()), "look_on_gloves": int((look & glove).sum())}
         # a pixel of weight 0 comes back through linear light as it went in: every 8-bit value, exactly
         v = np.arange(256, dtype=np.float64)
@@ -375,6 +375,8 @@ if __name__ == "__main__":
     elif cmd == "build":
         d = build()
         r = checks(d); json.dump(r, open(os.path.join(ROOT, "ArtWork", "coupe", "looks_checks.json"), "w"), indent=1)
+    elif cmd == "check" and len(sys.argv) > 2:   # v0.18: named roles only (the twins), the committed results file untouched
+        checks(roles=sys.argv[2:])
     elif cmd == "check":
         r = checks(); json.dump(r, open(os.path.join(ROOT, "ArtWork", "coupe", "looks_checks.json"), "w"), indent=1)
     elif cmd == "ramps":

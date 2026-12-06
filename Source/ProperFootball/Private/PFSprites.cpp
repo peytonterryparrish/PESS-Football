@@ -1,4 +1,5 @@
 #include "PFSprites.h"
+#include "PFAnim18.h"
 #include "PFWorld.h"
 #include "PFCore.h"
 #include "Engine/Texture2D.h"
@@ -27,10 +28,15 @@ namespace
 	// outfield atlas comes with a part map (Tools/coupe/kit_parts.py, player_parts.png: part * 16 + source), so every kit
 	// pixel takes its own part's colour (shirt, trim, shorts, socks, number) from the nation's kit as it is now (edited or
 	// not), shaded by its brightness against the France colour it was drawn in. Hair, skin and boots are never in it.
-	bool RecolourByParts(TArray<uint8>& Px, const FString& Nation, bool bAway)
+	// (v0.18 anim-new: a twin of the outfield set, -pfdribble2's player_drib18, has its own <role>_parts.png of its size)
+	bool RecolourByParts(TArray<uint8>& Px, const FString& Nation, bool bAway, const FString& Role)
 	{
-		static TArray<uint8> Parts; static bool bTried = false; static int32 PW = 0, PH = 0;
-		if (!bTried) { bTried = true; TArray<uint8> Raw; if (PF::LoadPngRaw(TEXT("GameData/Sprites/W98A/player_parts.png"), Raw, PW, PH)) { Parts.SetNumUninitialized(PW * PH); for (int32 i = 0; i < PW * PH; ++i) Parts[i] = Raw[i * 4 + 2]; } }
+		struct FPm { TArray<uint8> Parts; bool bTried = false; int32 PW = 0, PH = 0; };
+		static TMap<FString, FPm> Pms;
+		const FString PRole = Role.StartsWith(TEXT("player_")) ? Role : FString(TEXT("player"));
+		FPm& Pm = Pms.FindOrAdd(PRole);
+		TArray<uint8>& Parts = Pm.Parts; int32& PW = Pm.PW; int32& PH = Pm.PH;
+		if (!Pm.bTried) { Pm.bTried = true; TArray<uint8> Raw; if (PF::LoadPngRaw(FString::Printf(TEXT("GameData/Sprites/W98A/%s_parts.png"), *PRole), Raw, PW, PH)) { Parts.SetNumUninitialized(PW * PH); for (int32 i = 0; i < PW * PH; ++i) Parts[i] = Raw[i * 4 + 2]; } }
 		const FPFClub* Nw = PFWorld::FindNation(Nation);
 		if (!Nw || Parts.Num() * 4 != Px.Num()) return false;
 		const FPFKit& K = bAway ? Nw->Kits.Away : Nw->Kits.Home;
@@ -107,7 +113,7 @@ namespace
 			if (!bEdited && RecolourByStrip(Px, Nation, Kind, Role)) return;
 			if (Kind == TEXT("keeper") && RecolourKeeperParts(Px, Nation, Role)) return;
 		}
-		if (Kind != TEXT("keeper") && !FParse::Param(FCommandLine::Get(), TEXT("pfoldkits")) && RecolourByParts(Px, Nation, Kind == TEXT("away"))) return;
+		if (Kind != TEXT("keeper") && !FParse::Param(FCommandLine::Get(), TEXT("pfoldkits")) && RecolourByParts(Px, Nation, Kind == TEXT("away"), Role)) return;
 		// v0.16 (owner: "their heads are still changing color on the top of the hair"): the per-colour maps move France's
 		// black and dark greys (the keeper's kit), and his hair, its outline and his eyes are as dark; the atlas's head mask
 		// (Tools/coupe/kit_parts.py, <role>_head.png: hair, face and the outline round them) keeps the head as drawn
@@ -204,6 +210,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 	}
 	else TakeNation.Empty();
 	if (!TakeNation.IsEmpty() && TakeRole != TEXT("player") && PFGkMoves::Role(TakeRole, Hands)) JsonRel = FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), *TakeRole);   // v0.17 -pfgkmoves (PFGkMoves.cpp), after gkhold / gkdive2; nothing without it
+	if (!TakeNation.IsEmpty() && PFAnim18::Role(TakeRole, Hands)) JsonRel = FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), *TakeRole);   // v0.18 anim-new candidates (PFAnim18.cpp), after the rest; nothing without a switch
 	// a nation's recoloured set is kept for the next match (the last six; each is a 128 MB atlas): a match reuses it
 	static TMap<FString, FPFSpriteSet> Made; static TArray<FString> MadeOrder;
 	if (!TakeNation.IsEmpty()) if (const FPFSpriteSet* Hit = Made.Find(InId)) { *this = *Hit; MadeOrder.Remove(InId); MadeOrder.Add(InId); return true; }

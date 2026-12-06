@@ -1,0 +1,37 @@
+{
+ "move": "gk_getball",
+ "variant": "b",
+ "end": "low",
+ "view": "front",
+ "facing": "south-west",
+ "frames": 14,
+ "loop": false,
+ "dt": 0.07,
+ "hold": [
+  1.0,
+  0.8198024054883017,
+  0.8946313262660404,
+  1.18723851111063,
+  0.7922899783465613,
+  0.7812555018283724,
+  0.8915633767942488,
+  1.1606721125958428,
+  1.1558250505309449,
+  0.9016085646459313,
+  1.1267069991832273,
+  1.20199899100591,
+  1.3849791957021518,
+  1.7014279865018374
+ ],
+ "ev": -1,
+ "drop": -1,
+ "hand": "both",
+ "words": "seen from the front, chest and face toward the viewer the whole time, his back is never seen, realistic human anatomy, arms and legs bending only at the elbows and knees, smooth natural movement, man in gloves lowering himself to the grass: from standing he drops onto both knees, kneels up tall, then rolls forward and onto his side and ends lying curled up on his side on the grass, both forearms wrapped round something round held tight against his chest the whole time, never letting go, alone on the grass",
+ "offset": [
+  52,
+  31
+ ],
+ "seed": 6223,
+ "reseed": 0,
+ "reversed": true
+}

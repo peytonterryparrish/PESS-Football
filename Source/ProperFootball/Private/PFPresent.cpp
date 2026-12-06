@@ -10,6 +10,7 @@
 #include "PFPresent.h"
 #include "PFMatch.h"
 #include "PFMoves.h"
+#include "PFAnim18.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "CanvasItem.h"
@@ -314,8 +315,11 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 				const bool bHeld = bDive && Ball.Owner == Pl.Index && bKeeperHands;
 				const FRest& R = !bDive ? FallRest : bHeld ? DiveHeld : Pl.bRestAdded ? DiveParried : DiveMissed;
 				const float T = Pl.ActT, Len = Pl.ActLen, Fl = bDive ? PDiveFlight(Pl) : FallFlight;
-				const float GU = bHeld ? GkGetUpLen(Pl, R.GetUp) : R.GetUp;   // v0.18 -pfgkgetball: as long as its take needs
-				const float GetUp0 = Len - GU - R.Stand, Stand0 = Len - R.Stand;
+				// v0.18 -pfgkgetball candidate: after a diving catch he gets up holding the ball (gk_getball: the candidate's take
+				// that starts lying the way his dive ends), over GetBallRise (OnDiveTouch made the dive as much longer)
+				const TArray<FName>* GBPool = bHeld && S.Id != TEXT("PK1") && !GkOldMotion() ? PFAnim18::GetBallPool(S) : nullptr;
+				const float RUp = GBPool ? PFAnim18::GetBallRise : R.GetUp;
+				const float GetUp0 = Len - RUp - R.Stand, Stand0 = Len - R.Stand;
 				if (T < Fl) return Frame(Take, Spread(G->Start, G->Land, T / Fl));
 				if (T < GetUp0) return Frame(Take, Spread(G->Land, G->GetUp - 1, (T - Fl) / FMath::Max(0.05f, GetUp0 - Fl)));
 				if (T < Stand0)
@@ -323,6 +327,13 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 					// v0.10.2: a keeper who missed it gets up with one of the owner's get-up takes (drawn front-on like the dive);
 					// v0.10.3 (E04): so does one who held it (land, lie, get up, then stand with it)
 					FName GT;
+					if (GBPool)
+					{
+						const FName LieN = FPFSpriteSet::AnimFrame(Take, FMath::Max(0, G->GetUp - 1)), LieD(*(LieN.ToString() + TEXT("_dl")));
+						const bool bD2 = Dive2Take(Pl) != nullptr && S.Has(LieD);
+						const FName GB = GkGetupFor(S, S.Get(EPFDir::S, bD2 ? LieD : LieN), nullptr, GBPool);
+						if (const FPFAnim* GA = GB.IsNone() ? nullptr : S.Anims.Find(GB)) return Frame(GB, Spread(0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, RUp)));
+					}
 					// v0.11.4, round 5: after a held ball or a collapse he rises from the curled lie, else from the flat one; after a
 					// parried dive too (the character-1 dives end lying down)
 					const bool bPK = S.Id == TEXT("PK1");
@@ -338,13 +349,12 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 						// landing's ground point, gkdive2_check.py M5; a later frame is not), picked against the frame he lies in
 						const FName LieN = FPFSpriteSet::AnimFrame(Take, FMath::Max(0, G->GetUp - 1)), LieD(*(LieN.ToString() + TEXT("_dl")));
 						const bool bD2 = Dive2Take(Pl) != nullptr && S.Has(LieD);
-						const FName GB = bHeld && PFGkGetBall::On() && S.AnimTakes.Contains(TEXT("gk_getball")) ? FName(TEXT("gk_getball")) : NAME_None;   // v0.18 -pfgkgetball: up holding the ball
-						GT = GkGetupFor(S, S.Get(EPFDir::S, bD2 ? LieD : LieN), bD2 || !GB.IsNone() ? nullptr : &F0, GB);
-						if (const FPFAnim* GA = GT.IsNone() ? nullptr : S.Anims.Find(GT)) return Frame(GT, Spread(F0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, GU)));
+						GT = GkGetupFor(S, S.Get(EPFDir::S, bD2 ? LieD : LieN), bD2 ? nullptr : &F0);
+						if (const FPFAnim* GA = GT.IsNone() ? nullptr : S.Anims.Find(GT)) return Frame(GT, Spread(F0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, RUp)));
 					}
 					if (bDive && (!Pl.bRestAdded || bPK)) if (const FPFAnim* GA = S.FindAnim(TEXT("gk_getup"), bPK ? (bHeld || Take == TEXT("gk_dive_low_00") ? 1 : 0) : Pl.Index, &GT))
-						return Frame(GT, Spread(0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, GU)));
-					return Frame(Take, Spread(G->GetUp, A->N - 1, (T - GetUp0) / FMath::Max(0.05f, GU)));
+						return Frame(GT, Spread(0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, RUp)));
+					return Frame(Take, Spread(G->GetUp, A->N - 1, (T - GetUp0) / FMath::Max(0.05f, RUp)));
 				}
 				// settle: a keeper with the ball hugs it (the catch take's last frame), else his ready stance; a fallen man stands
 				if (bHeld) if (const FPFAnim* C = S.Anims.Find(TEXT("gk_catch"))) return Frame(TEXT("gk_catch"), C->N - 1);
@@ -481,7 +491,9 @@ void FPFMatch::OnDiveTouch(FPFPlayer& K, bool bHeld)
 	// (missed: the clip's own length, 0.70 down and a 0.55 get-up after the flight)
 	static const FRest DiveHeldOld = { 0.60f, 0.25f, 0.20f };   // -pfoldatmos: v0.10.2's timing (the A/B sim stays exact)
 	const FRest& R = bHeld ? (bOldAtmos ? DiveHeldOld : DiveHeld) : DiveParried;
-	K.ActLen = FMath::Max(K.ActT, PDiveFlight(K)) + R.Lie + (bHeld ? GkGetUpLen(K, R.GetUp) : R.GetUp) + R.Stand;   // v0.18 -pfgkgetball: the get-up its take needs
+	K.ActLen = FMath::Max(K.ActT, PDiveFlight(K)) + R.Lie + R.GetUp + R.Stand;
+	// v0.18 -pfgkgetball candidate: his get-up with the ball takes GetBallRise (PresentPose), so the dive is as much longer
+	if (bHeld && K.bKeeper && !GkOldMotion() && Sets.IsValidIndex(K.SpriteSet) && Sets[K.SpriteSet].Id != TEXT("PK1") && PFAnim18::GetBallPool(Sets[K.SpriteSet])) K.ActLen += FMath::Max(0.f, PFAnim18::GetBallRise - R.GetUp);
 	K.bRestAdded = !bHeld;
 	// v0.10.3 (fable_iss_advice_v3 P1.4): a diving save is an event - a beat's freeze; a parry keeps the crowd up while the
 	// rebound is live, a catch gets a round of applause (and the crowd settles as he holds it)
