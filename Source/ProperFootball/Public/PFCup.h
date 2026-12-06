@@ -25,6 +25,7 @@ public:
 	void Draw(UCanvas* C);
 	void TestAt(int32 What);                 // -pfmenushots: 0 groups, 1 bracket, 2 penalties, 3 trophy (never saved)
 	void SelfTest();                         // -pfcuptest: many whole cups, every table and bracket checked
+	void KickBackTest();                     // v0.18 (in -pfcuptest): B / Esc on the kick-off screen goes back (friendly, Coupe, My Nation)
 	EPFCupScreen Screen = EPFCupScreen::Start;
 	bool bIntl = false;                      // v0.15 INTERNATIONAL CUP: My Nation's eleven in the kit nation's place, prize money
 	int32 Sel = 0;

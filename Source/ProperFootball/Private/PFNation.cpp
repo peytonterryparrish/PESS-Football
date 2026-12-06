@@ -156,13 +156,76 @@ void UPFNation::Start()
 }
 
 int32 UPFNation::Best(int32 P) const { for (int32 t = 7; t >= 0; --t) if (Own.Contains(P * 8 + t)) return t; return -1; }
+
+// v0.18 RATINGS (owner: "You shouldn't be pulling a base 75 overall player right away. Base players shouldn't be that high.
+// The best players' base versions shouldn't be much better than the worst World Cup player's."). A card's overall is read
+// from a table, not his own rating plus a flat boost. Q is where his own rating sits among the 704 (0 the worst World Cup
+// man, 47; 1 the best, 88). The base (WHITE) card is 55 + 9Q, so 55..64; the LEGEND is 79 + 18Q, so 79..97; the prints in
+// between climb as the old boosts did (TierUp / 18); a PROMO card is PromoBoost more. Every stat of his moves by the same
+// number of points, so a fast winger stays fast and a keeper keeps his hands. The save keeps only which cards you own, so
+// an old album shows the new numbers at once. -pfnoratings18: the v0.17 cards (his own stats + TierUp).
+static bool Ratings18() { static const bool b = PF::Ship(TEXT("ratings18")); return b; }
+static const float RateWorst = 47.f, RateBest = 88.f, BaseLo = 55.f, BaseHi = 64.f, TopLo = 79.f, TopHi = 97.f;
+int32 UPFNation::CardOvr(int32 OwnOvr, int32 Tier, bool bPromo)
+{
+	Tier = FMath::Clamp(Tier, 0, 7);
+	if (!Ratings18()) return -1;
+	const float Q = FMath::Clamp((OwnOvr - RateWorst) / (RateBest - RateWorst), 0.f, 1.f), B = BaseLo + (BaseHi - BaseLo) * Q, T = TopLo + (TopHi - TopLo) * Q;
+	return FMath::Clamp(FMath::RoundToInt(B + (T - B) * TierUp[Tier] / 18.f) + (bPromo ? int32(PromoBoost) : 0), 1, 99);
+}
+// every stat of his moved by D points (1..99)
+static FPFStats ShiftStats(const FPFStats& Own, bool bKeeper, int32 D)
+{
+	FPFStats S = Own; auto Up = [D](uint8& V) { V = uint8(FMath::Clamp(int32(V) + D, 1, 99)); };
+	Up(S.Pace); Up(S.Accel); Up(S.Agility); Up(S.Control); Up(S.Passing); Up(S.Shooting); Up(S.Heading); Up(S.Tackling); Up(S.Positioning); Up(S.Reactions); Up(S.Stamina);
+	if (bKeeper) Up(S.Keeping);
+	return S;
+}
+// his stats moved together until his overall is Want (stats stop at 1 and 99: move the rest a little further, never past it)
+static FPFStats StatsAt(const FPFStats& Own, bool bKeeper, int32 Want)
+{
+	const int32 Have = Own.Overall(bKeeper);
+	int32 D = Want - Have; FPFStats S = ShiftStats(Own, bKeeper, D);
+	for (int32 k = 0; k < 4; ++k) { const int32 Got = S.Overall(bKeeper); if (Got == Want) break; D += Want - Got; S = ShiftStats(Own, bKeeper, D); }
+	return S;
+}
+FPFStats UPFNation::CardStats(const FPFStats& Own, bool bKeeper, int32 Tier, bool bPromo)
+{
+	Tier = FMath::Clamp(Tier, 0, 7);
+	if (!Ratings18()) return ShiftStats(Own, bKeeper, TierUp[Tier] + (bPromo ? int32(PromoBoost) : 0));
+	return StatsAt(Own, bKeeper, CardOvr(Own.Overall(bKeeper), Tier, bPromo));
+}
+
+// v0.18 OPPONENTS (opp18): with the cards on the new table a fresh album's eleven is about 60, and the national elevens it
+// meets in My Nation and the International Cup were still on their squad ratings (elevens of about 60 to 78). Only in those
+// matches (an album team against a national eleven, MySetup) every man of the other side is put on a matching table: the
+// same Q as the cards (his squad rating among the 704), his overall OppLo + (OppHi - OppLo) Q, every stat moved together.
+// It is the same straight line for every man, so the nations keep their order. Set from AI v AI sims (-pfsimvs, -pfsimalbum):
+// the weakest elevens (61-63) play as 58-60, so an all-base album (60) wins about a third and draws another third; the
+// strongest (77-79) stay 76-79, so the owner's 76 album (78 with chemistry) wins about half. The match engine is steep (a
+// few points of overall decide it), so the range stays as wide as the squads': a narrower one could not give both. A base
+// album does not beat the strongest (they are 17 points better). Play Now and the Coupe (two
+// national squads) are untouched. -pfnoopp18 (or -pfnoratings18): the squad ratings.
+static const float OppLoDef = 42.f, OppHiDef = 89.f;
+bool UPFNation::OppScaled() { static const bool b = Ratings18() && PF::Ship(TEXT("opp18")); return b; }
+int32 UPFNation::OppOvr(int32 SquadOvr)
+{
+	static float Lo = -1.f, Hi = -1.f;
+	if (Lo < 0.f)
+	{
+		Lo = OppLoDef; Hi = OppHiDef;
+		// -pfoppmap=<lo>,<hi>: try another table (the win-rate sims)
+		FString Mp, L, R; if (FParse::Value(FCommandLine::Get(), TEXT("pfoppmap="), Mp, false) && Mp.Split(TEXT(","), &L, &R)) { Lo = FCString::Atof(*L); Hi = FCString::Atof(*R); }
+	}
+	const float Q = FMath::Clamp((SquadOvr - RateWorst) / (RateBest - RateWorst), 0.f, 1.f);
+	return FMath::Clamp(FMath::RoundToInt(Lo + (Hi - Lo) * Q), 1, 99);
+}
+FPFStats UPFNation::OppStats(const FPFStats& Own, bool bKeeper) { return OppScaled() ? StatsAt(Own, bKeeper, OppOvr(Own.Overall(bKeeper))) : Own; }
+void UPFNation::ScaleOpponents(FPFTeamSetup& T) { if (OppScaled()) for (FPFPlayerSetup& P : T.XI) P.Stats = OppStats(P.Stats, P.Role == EPFRole::GK); }
 FPFStats UPFNation::StatsOf(int32 Key) const
 {
-	const FPerson& P = People[Key / 8]; FPFStats S = P.P.Stats; const int32 B = TierUp[Key % 8] + (Special.Contains(Key) ? int32(PromoBoost) : 0);
-	auto Up = [B](uint8& V) { V = uint8(FMath::Clamp(int32(V) + B, 1, 99)); };
-	Up(S.Pace); Up(S.Accel); Up(S.Agility); Up(S.Control); Up(S.Passing); Up(S.Shooting); Up(S.Heading); Up(S.Tackling); Up(S.Positioning); Up(S.Reactions); Up(S.Stamina);
-	if (P.P.Role == EPFRole::GK) Up(S.Keeping);
-	return S;
+	const FPerson& P = People[Key / 8];
+	return CardStats(P.P.Stats, P.P.Role == EPFRole::GK, Key % 8, Special.Contains(Key));
 }
 int32 UPFNation::Ovr(int32 Key) const { return Key >= 0 && People.IsValidIndex(Key / 8) ? StatsOf(Key).Overall(People[Key / 8].P.Role == EPFRole::GK) : 0; }
 float UPFNation::AlbumShare() const { int32 N = 0; for (int32 p = 0; p < People.Num(); ++p) N += Best(p) >= 0; return People.Num() ? N / float(People.Num()) : 0.f; }
@@ -436,6 +499,7 @@ bool UPFNation::MySetup(FPFMatchSetup& S, int32 OppNation, FString& Why)
 	}
 	UE_LOG(LogPF, Display, TEXT("PFCHEM match: team chemistry %d/33, each man +%d on every stat a point (%d %d %d %d %d %d %d %d %d %d %d)"), TeamChem, int32(ChemStat), Ch[0], Ch[1], Ch[2], Ch[3], Ch[4], Ch[5], Ch[6], Ch[7], Ch[8], Ch[9], Ch[10]);
 	S.Away = PFWorld::NationTeam(Opp);
+	ScaleOpponents(S.Away);   // v0.18 opp18: the national eleven on the table that matches the cards
 	PFWorld::DressTeams(S, Kit->Kits, Opp.Kits);
 	static const TCHAR* St[] = { TEXT("Daylight"), TEXT("Sunset"), TEXT("Floodlit_Night") };
 	S.Stage = St[Rng.Int(3)]; S.StadiumSlug = KitNation; S.Venue = Fl->Venues()[Rng.Int(Fl->Venues().Num())].Id;
@@ -659,6 +723,11 @@ FLinearColor UPFNation::GroundOf(const FPFClub& N)
 	return FLinearColor(0.35f, 0.55f, 0.86f);
 }
 
+// v0.18 ship states: -pfnoalbumgrey (an empty dashed place for a man not found), -pfnoalbumflags (smooth flags)
+static bool AlbumGrey() { static const bool b = PF::Ship(TEXT("albumgrey")); return b; }
+static bool AlbumFlags() { static const bool b = PF::Ship(TEXT("albumflags")); return b; }
+static bool GGreyCard = false;   // DrawSticker draws the next card in grey (a man not found yet)
+
 void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A, float Sq, int32 Rated)
 {
 	UPFFlow* Fl = F(); Load();
@@ -670,29 +739,34 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 	auto Px = [&](float V) { return Cx + (V - 150.f) * K * Sq; };   // Sq squashes it round its middle (the turn-over)
 	auto Bx = [&](float X0, float Y0, float W0, float H0, FLinearColor Col) { Fl->DBox(C, Px(X0), Y + Y0 * K, W0 * K * Sq, H0 * K, Col); };
 	const FLinearColor Wt(1, 1, 1, A);
+	// v0.18 (owner: "show all the cards, but show them grayed out until you pull"): a man not found yet (DrawSlot, the
+	// close-up's prints) is the same card in grey and dimmed: no colour, no foil, his name and number still easy to read
+	const bool bGrey = GGreyCard;
+	auto Gc = [bGrey](const FLinearColor& c) { if (!bGrey) return c; const float L = (c.R * 0.30f + c.G * 0.59f + c.B * 0.11f) * 0.40f; return FLinearColor(L * 0.96f, L * 0.98f, L * 1.08f, c.A); };
+	auto Hx = [&Gc](uint32 Hc, float Al) { return Gc(PFHex(Hc, Al)); };
 	const bool bSpec = IsSpecial(Person * 8 + Tier);               // v0.15.1 his PROMO card: crimson and foil, the group on a band
-	Bx(5, 7, 300, 400, PFHex(0x020512, 0.35f * A));
+	Bx(5, 7, 300, 400, Hx(0x020512, 0.35f * A));
 	// the paper (gold foil for the legend)
 	const uint32 Gold[3] = { 0xC98A16, 0xFFD968, 0xA8690C };
-	if (bSpec) { Bx(0, 0, 300, 400, PFHex(0x2A0410, A)); Bx(2, 2, 296, 396, PFHex(0xFFD86A, A)); Bx(5, 5, 290, 390, PFHex(0x8E0E26, A)); Bx(5, 150 + 90 * FMath::Sin(T * 0.8f), 290, 40, FLinearColor(1, 1, 1, 0.2f * A)); }
-	else if (Pr == 7) { Bx(0, 0, 300, 400, PFHex(Gold[2], A)); Bx(2, 2, 296, 396, PFHex(Gold[1], A)); Bx(5, 5, 292, 392, PFHex(0xF0B428, A)); Bx(5, 150 + 90 * FMath::Sin(T * 0.8f), 292, 40, FLinearColor(1, 1, 1, 0.25f * A)); }
-	else { Bx(0, 0, 300, 400, PFHex(0xCFC7B0, A)); Bx(1, 1, 297, 397, PFHex(0xFBF8EE, A)); }
+	if (bSpec) { Bx(0, 0, 300, 400, Hx(0x2A0410, A)); Bx(2, 2, 296, 396, Hx(0xFFD86A, A)); Bx(5, 5, 290, 390, Hx(0x8E0E26, A)); Bx(5, 150 + 90 * FMath::Sin(T * 0.8f), 290, 40, Gc(FLinearColor(1, 1, 1, 0.2f * A))); }
+	else if (Pr == 7) { Bx(0, 0, 300, 400, Hx(Gold[2], A)); Bx(2, 2, 296, 396, Hx(Gold[1], A)); Bx(5, 5, 292, 392, Hx(0xF0B428, A)); Bx(5, 150 + 90 * FMath::Sin(T * 0.8f), 292, 40, Gc(FLinearColor(1, 1, 1, 0.25f * A))); }
+	else { Bx(0, 0, 300, 400, Hx(0xCFC7B0, A)); Bx(1, 1, 297, 397, Hx(0xFBF8EE, A)); }
 	const float X0 = 16, Y0 = 16, W0 = 268, H0 = 314;              // the picture
-	Bx(X0 - 2, Y0 - 2, W0 + 4, H0 + 4, PFHex(0x050A1E, A));
+	Bx(X0 - 2, Y0 - 2, W0 + 4, H0 + 4, Hx(0x050A1E, A));
 	// the ground
-	FLinearColor G1 = PFKitCol(N.Kits.Home.Shirt, A), G2 = PFKitCol(N.Kits.Home.Trim, A);
-	{ FLinearColor Cc; G1 = PFKitCol(!P.St.Back.IsEmpty() && PFWorld::ParseHex(P.St.Back, Cc) ? Cc : GroundOf(N), A); }
+	FLinearColor G1 = Gc(PFKitCol(N.Kits.Home.Shirt, A)), G2 = Gc(PFKitCol(N.Kits.Home.Trim, A));
+	{ FLinearColor Cc; G1 = Gc(PFKitCol(!P.St.Back.IsEmpty() && PFWorld::ParseHex(P.St.Back, Cc) ? Cc : GroundOf(N), A)); }
 	G2 = FLinearColor(G1.R * 0.62f, G1.G * 0.62f, G1.B * 0.62f, A);
 	static const uint32 Foil[8] = { 0, 0, 0, 0, 0xB8C4D8, 0x2456D6, 0xC4162A, 0x1F3FB8 };
-	if (Pr >= 4) { G1 = PFHex(Foil[Pr], A); G2 = FLinearColor(G1.R * 0.6f, G1.G * 0.6f, G1.B * 0.6f, A); }
+	if (Pr >= 4) { G1 = Hx(Foil[Pr], A); G2 = FLinearColor(G1.R * 0.6f, G1.G * 0.6f, G1.B * 0.6f, A); }
 	Bx(X0, Y0, W0, H0, G1);
 	if (Sq > 0.4f)
 	{
 		const FVector2D a = Fl->DP(Px(X0 + W0), Y + Y0 * K), b = Fl->DP(Px(X0 + W0), Y + (Y0 + H0) * K), c = Fl->DP(Px(X0), Y + (Y0 + H0) * K);
 		FCanvasTriangleItem Tr(a, b, c, GWhiteTexture); Tr.SetColor(G2); Tr.BlendMode = SE_BLEND_Translucent; C->DrawItem(Tr);
-		if (Pr == 4) for (int32 i = 0; i < 22; ++i) Bx(X0 + 4 + i * 12.2f, Y0, 3, H0, FLinearColor(1, 1, 1, 0.22f * A));          // pinstripe
-		if (Pr == 5 && !bTiny) for (int32 r = 0; r < 12; ++r) for (int32 q = 0; q < 10; ++q) { const float Dx = X0 + 6 + q * 27 + (r % 2) * 13, Dy = Y0 + 6 + r * 26; if (Dx < X0 + W0 - 12) Bx(Dx, Dy, 9, 9, PFHex(0x8FB4FF, 0.32f * A)); }   // lattice
-		if (Pr == 7) { const uint32 Tri[3] = { 0x1F3FB8, 0xF4F1E6, 0xE0262E }; for (int32 i = 0; i < 3; ++i) Bx(X0 + W0 * i / 3.f, Y0, W0 / 3.f, H0, PFHex(Tri[i], A)); }
+		if (Pr == 4) for (int32 i = 0; i < 22; ++i) Bx(X0 + 4 + i * 12.2f, Y0, 3, H0, Gc(FLinearColor(1, 1, 1, 0.22f * A)));          // pinstripe
+		if (Pr == 5 && !bTiny) for (int32 r = 0; r < 12; ++r) for (int32 q = 0; q < 10; ++q) { const float Dx = X0 + 6 + q * 27 + (r % 2) * 13, Dy = Y0 + 6 + r * 26; if (Dx < X0 + W0 - 12) Bx(Dx, Dy, 9, 9, Hx(0x8FB4FF, 0.32f * A)); }   // lattice
+		if (Pr == 7) { const uint32 Tri[3] = { 0x1F3FB8, 0xF4F1E6, 0xE0262E }; for (int32 i = 0; i < 3; ++i) Bx(X0 + W0 * i / 3.f, Y0, W0 / 3.f, H0, Hx(Tri[i], A)); }
 	}
 	auto Cut = [&](UTexture2D* Tx, float Xa, float Ya, float Wa, float Ha, FLinearColor Tint)
 	{
@@ -702,38 +776,39 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 		const FVector2D P0 = Fl->DP(Px(L), Y + U0 * K), P1 = Fl->DP(Px(R), Y + B * K);
 		Fl->TexUV(C, Tx, P0.X, P0.Y, P1.X - P0.X, P1.Y - P0.Y, (L - Xa) / Wa * Tw, (U0 - Ya) / Ha * Th, (R - Xa) / Wa * Tw, (B - Ya) / Ha * Th, Tint);
 	};
-	if (Pr >= 6) if (UTexture2D* R = Fl->GetTex(COUPE("rays"))) Cut(R, X0 - 110, Y0 - 100, 490, 490, FLinearColor(1, 1, 1, 0.30f * A));
-	if (Pr >= 4 || bSpec)
+	if (Pr >= 6 && !bGrey) if (UTexture2D* R = Fl->GetTex(COUPE("rays"))) Cut(R, X0 - 110, Y0 - 100, 490, 490, FLinearColor(1, 1, 1, 0.30f * A));
+	if ((Pr >= 4 || bSpec) && !bGrey)
 	{
 		// the foil: still in a page of stickers, alive in the close-up
 		if (UTexture2D* Tx = Fl->GetTex(COUPE("foil"))) { const float Ft = bBig ? T : Person * 0.31f; const FVector2D P0 = Fl->DP(Px(X0), Y + Y0 * K), P1 = Fl->DP(Px(X0 + W0), Y + (Y0 + H0) * K); FCanvasTileItem It(P0, Tx->GetResource(), P1 - P0, FVector2D(Ft * 0.06f, Ft * 0.04f), FVector2D(Ft * 0.06f + 1.2f, Ft * 0.04f + 1.35f), FLinearColor(0.16f * A, 0.16f * A, 0.16f * A, 1.f)); It.BlendMode = SE_BLEND_Additive; C->DrawItem(It); }
 	}
-	if (Pr >= 2 && bBig && Sq > 0.95f)
+	if (Pr >= 2 && bBig && Sq > 0.95f && !bGrey)
 		if (UTexture2D* Tx = Fl->GetTex(COUPE("sheen"))) { const float U = -FMath::Fmod(T * 0.35f, 2.f) + 0.5f; const FVector2D P0 = Fl->DP(Px(X0), Y + Y0 * K), P1 = Fl->DP(Px(X0 + W0), Y + (Y0 + H0) * K); FCanvasTileItem It(P0, Tx->GetResource(), P1 - P0, FVector2D(U, 0), FVector2D(U + 0.9f, 0.5f), FLinearColor(0.22f * A, 0.22f * A, 0.22f * A, 1.f)); It.BlendMode = SE_BLEND_Additive; C->DrawItem(It); }
 	// the man: his picture fills the window from the top, so his head is whole
-	UTexture2D* Po = P.Portrait.IsEmpty() ? nullptr : Fl->GetTex(W * Fl->MU > 330.f ? P.Portrait + TEXT("#n") : P.Portrait);   // blown up, the pixel art keeps hard pixels
-	if (Po) { const float S = FMath::Max(W0 / Po->GetSizeX(), H0 / Po->GetSizeY()), Pw = Po->GetSizeX() * S, Ph = Po->GetSizeY() * S; Cut(Po, 150 - Pw * 0.5f, Y0 + FMath::Max(H0 - Ph, -8.f), Pw, Ph, Wt); }
-	else if (UTexture2D* Bu = Fl->GetTex(FString::Printf(TEXT("GameData/Nations/busts/%s_%s.png"), *N.Id, P.P.Role == EPFRole::GK ? TEXT("keeper") : TEXT("player")))) Cut(Bu, -15, 46, 330, 270, Wt);
+	UTexture2D* Po = P.Portrait.IsEmpty() ? nullptr : Fl->GetTex((W * Fl->MU > 330.f ? P.Portrait + TEXT("#n") : P.Portrait) + (bGrey ? TEXT("#g") : TEXT("")));   // blown up, the pixel art keeps hard pixels
+	if (Po) { const float S = FMath::Max(W0 / Po->GetSizeX(), H0 / Po->GetSizeY()), Pw = Po->GetSizeX() * S, Ph = Po->GetSizeY() * S; Cut(Po, 150 - Pw * 0.5f, Y0 + FMath::Max(H0 - Ph, -8.f), Pw, Ph, bGrey ? FLinearColor(0.50f, 0.51f, 0.55f, A) : Wt); }
+	else if (UTexture2D* Bu = Fl->GetTex(FString::Printf(TEXT("GameData/Nations/busts/%s_%s.png"), *N.Id, P.P.Role == EPFRole::GK ? TEXT("keeper") : TEXT("player")))) Cut(Bu, -15, 46, 330, 270, bGrey ? FLinearColor(0.42f, 0.42f, 0.45f, A) : Wt);
 	if (bSpec)
 	{
-		Bx(X0, Y0 + H0 - 36, W0, 2, PFHex(0xFFD86A, A)); Bx(X0, Y0 + H0 - 34, W0, 34, PFHex(0x8E0E26, 0.94f * A));
-		if (Sq >= 0.6f && !bTiny) Fl->CTxV(C, N.Group.IsEmpty() ? FString(TEXT("PROMO")) : TEXT("PROMO  GROUP ") + N.Group.ToUpper(), Px(150), Y + (Y0 + H0 - 34) * K, 34 * K, 26 * K, PFHex(0xFFD86A, A), EPFAlign::Center, true, W0 * K * Sq);
+		Bx(X0, Y0 + H0 - 36, W0, 2, Hx(0xFFD86A, A)); Bx(X0, Y0 + H0 - 34, W0, 34, Hx(0x8E0E26, 0.94f * A));
+		if (Sq >= 0.6f && !bTiny) Fl->CTxV(C, N.Group.IsEmpty() ? FString(TEXT("PROMO")) : TEXT("PROMO  GROUP ") + N.Group.ToUpper(), Px(150), Y + (Y0 + H0 - 34) * K, 34 * K, 26 * K, Hx(0xFFD86A, A), EPFAlign::Center, true, W0 * K * Sq);
 	}
 	// the caption strip
 	static const uint32 Strip[8] = { 0xFBF8EE, 0xB5743A, 0xC9CEDA, 0xF6B91C, 0xE6EAF2, 0x2456D6, 0xC4162A, 0x050A1E };
-	const bool bLight = Pr == 1 || Pr >= 5; const FLinearColor Ink = Pr == 7 ? PFHex(0xFFD23C, A) : bLight ? PFHex(0xFBF8EE, A) : PFHex(0x050A1E, A);
-	Bx(X0 - 2, 332, W0 + 4, 54, PFHex(0x050A1E, A)); Bx(X0, 334, W0, 50, PFHex(Strip[Pr], A)); if (Pr == 4) Bx(X0, 338, W0, 2, PFHex(0x050A1E, A));
+	const bool bLight = Pr == 1 || Pr >= 5; const FLinearColor Ink = bGrey ? (Pr == 7 || bLight ? PFHex(0xD4D8E2, A) : PFHex(0x050A1E, A)) : Pr == 7 ? PFHex(0xFFD23C, A) : bLight ? PFHex(0xFBF8EE, A) : PFHex(0x050A1E, A);
+	Bx(X0 - 2, 332, W0 + 4, 54, Hx(0x050A1E, A)); Bx(X0, 334, W0, 50, Hx(Strip[Pr], A)); if (Pr == 4) Bx(X0, 338, W0, 2, Hx(0x050A1E, A));
 	if (Sq < 0.6f) return;
 	const FString Cap = (P.St.Caption.IsEmpty() ? PFWorld::ShirtName(P.P.Name, FString()) : P.St.Caption).ToUpper();
-	Fl->CFlag(C, N.Id, Px(X0 + 8), Y + 344 * K, 45 * K * Sq, 30 * K, false, A);
+	if ((AlbumFlags() || bGrey) && Sq > 0.95f) Fl->CFlagPx(C, N.Id, Px(X0 + 8), Y + 344 * K, 45 * K * Sq, 30 * K, A, bGrey); else Fl->CFlag(C, N.Id, Px(X0 + 8), Y + 344 * K, 45 * K * Sq, 30 * K, false, A);   // v0.18 hard pixels
 	if (W * Fl->MU < 190.f) Fl->CTxV(C, Cap, Px(X0 + 62), Y + 334 * K, 50 * K, 40 * K, Ink, EPFAlign::Left, false, (W0 - 70) * K * Sq);
 	else
 	{
 		Fl->CTxV(C, Cap, Px(X0 + 62), Y + 336 * K, 32 * K, 33 * K, Ink, EPFAlign::Left, false, (W0 - 70) * K * Sq);
 		Fl->CTxV(C, FString::Printf(TEXT("%s"), *N.Name.ToUpper()), Px(X0 + 62), Y + 364 * K, 18 * K, 18 * K, FLinearColor(Ink.R, Ink.G, Ink.B, A * 0.75f), EPFAlign::Left, false, 120 * K * Sq);
 		Fl->CTxV(C, FString::Printf(TEXT("No %d"), N.FirstSticker + P.Idx), Px(X0 + W0 - 8), Y + 364 * K, 18 * K, 18 * K, FLinearColor(Ink.R, Ink.G, Ink.B, A * 0.75f), EPFAlign::Right);
+		if (bGrey && Sq > 0.95f) { Bx(X0 + 8, Y0 + 8, 128, 42, PFHex(0x050A1E, 0.86f * A)); Fl->CTxV(C, FString::Printf(TEXT("No %d"), N.FirstSticker + P.Idx), Px(X0 + 72), Y + (Y0 + 8) * K, 42 * K, 30 * K, PFHex(0xE8ECF4, A), EPFAlign::Center, true, 120 * K); }   // v0.18: not found yet, his number big
 		// his shirt number in a corner of the picture
-		Bx(X0 + W0 - 46, Y0 + 8, 38, 34, PFHex(0x050A1E, 0.85f * A)); Fl->CTxV(C, FString::FromInt(P.P.Number), Px(X0 + W0 - 27), Y + (Y0 + 8) * K, 34 * K, 28 * K, Wt, EPFAlign::Center);
+		Bx(X0 + W0 - 46, Y0 + 8, 38, 34, Hx(0x050A1E, 0.85f * A)); Fl->CTxV(C, FString::FromInt(P.P.Number), Px(X0 + W0 - 27), Y + (Y0 + 8) * K, 34 * K, 28 * K, Wt, EPFAlign::Center);
 		// v0.15 (owner): his place and his age on every sticker you own (18 when first packed, a year every 10 matches);
 		// in his last year before 35 a red LAST YEAR
 		if (Rated == 2 && Sq > 0.6f)
@@ -741,17 +816,17 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 			// v0.16 (owner: "there should be overalls on the face of the cards when you're pulling players, so we know how
 			// good they are"): his rating big in the top corner, his place under it, his age under that
 			const int32 Ov = Ovr(Person * 8 + Tier); const bool bLast = LastYear(Person);
-			const FLinearColor Rc = bSpec ? PFHex(0xFFD86A, A) : Pr == 7 ? PFHex(0xFFD23C, A) : Tier >= 3 ? PFHex(TierCol[Tier], A) : Wt;
-			Bx(X0 + 6, Y0 + 6, 96, 128, PFHex(0x050A1E, 0.88f * A)); Bx(X0 + 6, Y0 + 6, 96, 4, Rc); Bx(X0 + 6, Y0 + 130, 96, 4, Rc);
+			const FLinearColor Rc = bSpec ? Hx(0xFFD86A, A) : Pr == 7 ? Hx(0xFFD23C, A) : Tier >= 3 ? Hx(TierCol[Tier], A) : Wt;
+			Bx(X0 + 6, Y0 + 6, 96, 128, Hx(0x050A1E, 0.88f * A)); Bx(X0 + 6, Y0 + 6, 96, 4, Rc); Bx(X0 + 6, Y0 + 130, 96, 4, Rc);
 			Fl->CTxV(C, FString::FromInt(Ov), Px(X0 + 54), Y + (Y0 + 12) * K, 76 * K, 62 * K, Rc, EPFAlign::Center, true, 90 * K * Sq);
 			Fl->CTag(C, int32(P.P.Role), Px(X0 + 34), Y + (Y0 + 90) * K, 30 * K);
-			Bx(X0 + 6, Y0 + 140, bLast ? 112 : 96, 30, PFHex(bLast ? 0xC01828 : 0x050A1E, 0.85f * A));
+			Bx(X0 + 6, Y0 + 140, bLast ? 112 : 96, 30, Hx(bLast ? 0xC01828 : 0x050A1E, 0.85f * A));
 			Fl->CTxV(C, bLast ? FString::Printf(TEXT("%d LAST"), AgeOf(Person)) : FString::Printf(TEXT("%d YRS"), AgeOf(Person)), Px(X0 + 12), Y + (Y0 + 140) * K, 30 * K, 22 * K, Wt, EPFAlign::Left, true);
 		}
-		else if (Best(Person) >= 0 && Sq > 0.95f)
+		else if (Best(Person) >= 0 && Sq > 0.95f && !bGrey)
 		{
 			const int32 Ag = AgeOf(Person); const bool bLast = LastYear(Person);
-			Bx(X0 + 8, Y0 + 8, bLast ? 150 : 112, 34, PFHex(bLast ? 0xC01828 : 0x050A1E, 0.85f * A));
+			Bx(X0 + 8, Y0 + 8, bLast ? 150 : 112, 34, Hx(bLast ? 0xC01828 : 0x050A1E, 0.85f * A));
 			Fl->CTag(C, int32(P.P.Role), Px(X0 + 12), Y + (Y0 + 12) * K, 26 * K);
 			Fl->CTxV(C, bLast ? FString::Printf(TEXT("%d LAST"), Ag) : FString::Printf(TEXT("%d YRS"), Ag), Px(X0 + 54), Y + (Y0 + 8) * K, 34 * K, 24 * K, Wt, EPFAlign::Left, true);
 		}
@@ -759,11 +834,11 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 	if (Rated != 1) return;
 	// the price dot: rating and place
 	const float D = 92 * K, Dx = Px(150) - W * 0.5f - 8 * K, Dy = Y - 8 * K;
-	Fl->DTex(C, COUPE("hex"), Dx, Dy, D, D, PFHex(0x050A1E, A)); Fl->DTex(C, COUPE("hex"), Dx + 5 * K, Dy + 5 * K, D - 10 * K, D - 10 * K, PFHex(0xF6B91C, A));
-	Fl->CTxV(C, FString::FromInt(Ovr(Person * 8 + Tier)), Dx + D * 0.5f, Dy, D, 50 * K, PFHex(0x050A1E, A), EPFAlign::Center, true);
+	Fl->DTex(C, COUPE("hex"), Dx, Dy, D, D, Hx(0x050A1E, A)); Fl->DTex(C, COUPE("hex"), Dx + 5 * K, Dy + 5 * K, D - 10 * K, D - 10 * K, Hx(0xF6B91C, A));
+	Fl->CTxV(C, FString::FromInt(Ovr(Person * 8 + Tier)), Dx + D * 0.5f, Dy, D, 50 * K, Hx(0x050A1E, A), EPFAlign::Center, true);
 	Fl->CTag(C, int32(P.P.Role), Dx + D * 0.5f - 30 * K, Dy + D - 6 * K, 40 * K);
 	// v0.15: his age under his place (red in his last year)
-	if (Best(Person) >= 0) { const float Ay = Dy + D + 36 * K; Fl->DBox(C, Dx + D * 0.5f - 30 * K, Ay, 60 * K, 34 * K, PFHex(LastYear(Person) ? 0xC01828 : 0x050A1E, 0.9f * A)); Fl->CTxV(C, FString::Printf(TEXT("%dY"), AgeOf(Person)), Dx + D * 0.5f, Ay, 34 * K, 28 * K, FLinearColor(1, 1, 1, A), EPFAlign::Center, true); }
+	if (Best(Person) >= 0) { const float Ay = Dy + D + 36 * K; Fl->DBox(C, Dx + D * 0.5f - 30 * K, Ay, 60 * K, 34 * K, Hx(LastYear(Person) ? 0xC01828 : 0x050A1E, 0.9f * A)); Fl->CTxV(C, FString::Printf(TEXT("%dY"), AgeOf(Person)), Dx + D * 0.5f, Ay, 34 * K, 28 * K, FLinearColor(1, 1, 1, A), EPFAlign::Center, true); }
 }
 
 void UPFNation::DrawFace(UCanvas* C, const FString& Key, float X, float Y, float W, float H, float A)
@@ -783,6 +858,8 @@ void UPFNation::DrawSlot(UCanvas* C, int32 Person, float X, float Y, float W)
 	if (!Fl || !People.IsValidIndex(Person)) return;
 	const int32 B = Best(Person);
 	if (B >= 0) { DrawSticker(C, Person, B, X, Y, W); return; }
+	// v0.18: never found: his card in grey (the WHITE print), until a version of him is pulled; then the best one you own
+	if (AlbumGrey()) { GGreyCard = true; DrawSticker(C, Person, 0, X, Y, W); GGreyCard = false; return; }
 	const FPerson& P = People[Person]; const float K = W / 300.f, H = W * 4 / 3;
 	Fl->DBox(C, X, Y, W, H, PFHex(0xE2DBC6)); const FLinearColor Ln = PFHex(0x8A94B8, 0.8f);
 	for (float t = 0; t < W - 4; t += 16 * K + 4) { const float L = FMath::Min(9 * K + 3, W - t); Fl->DBox(C, X + t, Y, L, 2, Ln); Fl->DBox(C, X + t, Y + H - 2, L, 2, Ln); }
@@ -841,7 +918,7 @@ void UPFNation::Draw(UCanvas* C)
 		Fl->CBg(C, Fl->U2(TEXT("2026"), TEXT("ui2/13_cobalt_broadcast")), Fl->UI2() ? 0.25f : 0.55f);
 		Fl->CHead(C, TEXT("CHOOSE YOUR OPPONENT"), TEXT("FRIENDLY MATCH"), Purse, TEXT("STRONGER NATIONS PAY MORE"));
 		Fl->CWin(C, 40, 146, 1350, 848); Fl->CNationGrid(C, Sel, -1, -1, 60, 170, 164, 200, [](int32) { return -1.f; });
-		Fl->CTeamCard(C, N[Opponent], FString::Printf(TEXT("A WIN PAYS %d F"), 400 + 120 * N[Opponent].Tier), 1420, 146, 440, 848, true, false);
+		Fl->CTeamCard(C, N[Opponent], FString::Printf(TEXT("A WIN PAYS %d F"), 400 + 120 * N[Opponent].Tier), 1420, 146, 440, 848, true, false, true);
 		Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("A:PLAY"), TEXT("X:RANDOM"), TEXT("B:BACK") });
 		break;
 	}
@@ -1139,9 +1216,10 @@ void UPFNation::Draw(UCanvas* C)
 		Fl->CBg(C, TEXT("album")); Fl->Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x050A1E, 0.72f));
 		Fl->CHead(C, P.P.Name, N[P.Nation].Name.ToUpper(), FString::Printf(TEXT("No %d"), N[P.Nation].FirstSticker + P.Idx), TierNames[ZoomTier]);
 		if (Cn) DrawSticker(C, ZoomPerson, ZoomTier, 130, 152, 600);
+		else if (AlbumGrey()) { GGreyCard = true; DrawSticker(C, ZoomPerson, ZoomTier, 130, 152, 600); GGreyCard = false; Fl->CRibbon(C, TEXT("NOT FOUND YET"), 1, 430, 470, 520, 1.f, 1.5f); }   // v0.18: the print in grey
 		else { Fl->CNine(C, TEXT("paper"), 130, 152, 600, 800); Fl->CTxV(C, TEXT("NOT FOUND YET"), 430, 480, 60, 54, PFHex(0x0B1638), EPFAlign::Center, true, 540); Fl->CTxV(C, TierNames[ZoomTier], 430, 560, 50, 46, PFHex(0xC01828), EPFAlign::Center, true); }
 		Fl->CWin(C, 800, 152, 1060, 420, FString::Printf(TEXT("%s - %d"), TierNames[ZoomTier], Ovr(Key)), true);
-		Fl->CTag(C, int32(P.P.Role), 840, 204, 34); Fl->CTxV(C, FString::Printf(TEXT("SHIRT %d     AGE %d%s     OVERALL %d (+%d)     COPIES %d"), P.P.Number, AgeOf(ZoomPerson), LastYear(ZoomPerson) ? TEXT(" (LAST YEAR)") : TEXT(""), Ovr(Key), TierUp[ZoomTier], Cn ? *Cn : 0), 910, 204, 34, 30, Gold);
+		Fl->CTag(C, int32(P.P.Role), 840, 204, 34); Fl->CTxV(C, FString::Printf(TEXT("SHIRT %d     AGE %d%s     OVERALL %d (+%d)     COPIES %d"), P.P.Number, AgeOf(ZoomPerson), LastYear(ZoomPerson) ? TEXT(" (LAST YEAR)") : TEXT(""), Ovr(Key), Ovr(Key) - Ovr(ZoomPerson * 8), Cn ? *Cn : 0), 910, 204, 34, 30, Gold);   // v0.18: what this print adds to his base card
 		DrawStats(C, Key, 840, 262, 980);
 		Fl->CWin(C, 800, 620, 1060, 332, TEXT("EIGHT PRINTS"));
 		for (int32 t = 0; t < 8; ++t)
@@ -1149,6 +1227,7 @@ void UPFNation::Draw(UCanvas* C)
 			const float W = 112, X = 826 + t * 128, Y = 672; Fl->Hot(X, Y, W, 190, &ZoomTier, t, 0);
 			if (t == ZoomTier) Fl->DBox(C, X - 7, Y - 7, W + 14, W * 4 / 3 + 14, PFHex(0xF6B91C));
 			if (Own.Contains(ZoomPerson * 8 + t)) DrawSticker(C, ZoomPerson, t, X, Y, W);
+			else if (AlbumGrey()) { GGreyCard = true; DrawSticker(C, ZoomPerson, t, X, Y, W); GGreyCard = false; }   // v0.18: the prints not found, in grey
 			else { Fl->DTex(C, COUPE("dos"), X, Y, W, W * 4 / 3, FLinearColor(0.35f, 0.35f, 0.45f, 0.9f)); }
 			Fl->CTxV(C, TierNames[t], X + W * 0.5f, Y + 166, 30, 24, t == ZoomTier ? Gold : Wt, EPFAlign::Center, false, 122);
 		}
@@ -1228,7 +1307,9 @@ void UPFNation::Draw(UCanvas* C)
 // ------------------------------------------------------------------------------------------------ tests
 void UPFNation::TestFill()
 {
-	bNoSave = true; Load(); Start();
+	bNoSave = true; Load();
+	{ int32 Sd = 0; if (FParse::Value(FCommandLine::Get(), TEXT("pftestseed="), Sd)) Rng = PF::FRng(Sd); }   // v0.18: the same album in before / after pictures
+	Start();
 	for (int32 i = 0; i < 260; ++i) Give(RollCard(i % 3, 0));
 	for (int32 t = 0; t < 8; ++t) Give((8 * 22 + 9) * 8 + t);
 	Francs = 6400; AutoPick();
@@ -1240,10 +1321,53 @@ void UPFNation::SelfTest()
 	Own.Reset(); bStarted = false; Francs = 0; Start();
 	int32 Bad = 0; for (int32 K : XI) Bad += K < 0;
 	UE_LOG(LogPF, Display, TEXT("PFNATION people %d, start: %d stickers, %d empty places, overall %d, %lld F"), People.Num(), Own.Num(), Bad, TeamOvr(), Francs);
+	if (Ratings18())
+	{
+		// v0.18 the rating table: every base card in 55..64, each man's prints never go down, the top card is a star's LEGEND
+		int32 RFail = 0, BLo = 99, BHi = 0, LLo = 99, LHi = 0, Top = -1, TopO = 0, Worst = -1, Best = -1, Climb = 0;
+		auto RCheck = [&RFail](bool bOk, const FString& What) { if (!bOk) RFail++; UE_LOG(LogPF, Display, TEXT("PFNATION ratings %s %s"), bOk ? TEXT("ok  ") : TEXT("FAIL"), *What); };
+		for (int32 p = 0; p < People.Num(); ++p)
+		{
+			const int32 B0 = Ovr(p * 8), L7 = Ovr(p * 8 + 7); BLo = FMath::Min(BLo, B0); BHi = FMath::Max(BHi, B0); LLo = FMath::Min(LLo, L7); LHi = FMath::Max(LHi, L7);
+			for (int32 t = 1; t < 8; ++t) Climb += Ovr(p * 8 + t) < Ovr(p * 8 + t - 1);
+			if (L7 > TopO) { TopO = L7; Top = p; }
+			if (Worst < 0 || People[p].Ovr < People[Worst].Ovr) Worst = p;
+			if (Best < 0 || People[p].Ovr > People[Best].Ovr) Best = p;
+		}
+		RCheck(BLo >= 55 && BHi <= 64, FString::Printf(TEXT("every base card is %d..%d (want 55..64)"), BLo, BHi));
+		RCheck(Climb == 0, FString::Printf(TEXT("a better print is never a lower rating (%d places where it is)"), Climb));
+		RCheck(Top >= 0 && People[Top].Ovr >= People[Best].Ovr - 3, FString::Printf(TEXT("the top card of all is %s's LEGEND, %d (his own rating %d; the best man's is %d)"), Top >= 0 ? *People[Top].P.Name : TEXT("-"), TopO, Top >= 0 ? People[Top].Ovr : 0, People[Best].Ovr));
+		RCheck(Ovr(Best * 8) - Ovr(Worst * 8) <= 9, FString::Printf(TEXT("the best man's base card (%s, own %d) is %d, the worst's (%s, own %d) %d"), *People[Best].P.Name, People[Best].Ovr, Ovr(Best * 8), *People[Worst].P.Name, People[Worst].Ovr, Ovr(Worst * 8)));
+		RCheck(LLo >= Ovr(Best * 8) + 10, FString::Printf(TEXT("every LEGEND (%d..%d) is well above the best base card"), LLo, LHi));
+		FString Row; for (int32 t = 0; t < 8; ++t) Row += FString::Printf(TEXT("%s %d/%d  "), TierNames[t], Ovr(Worst * 8 + t), Ovr(Best * 8 + t));
+		UE_LOG(LogPF, Display, TEXT("PFNATION ratings worst/best by print: %s"), *Row);
+		if (OppScaled())
+		{
+			// v0.18 opp18: the national elevens an album team meets keep their order
+			const TArray<FPFClub>& Na = PFWorld::Nations(); TArray<FIntPoint> T;   // X squad eleven, Y as an album team meets it
+			for (const FPFClub& Cl : Na)
+			{
+				FPFTeamSetup Tm = PFWorld::NationTeam(Cl); int32 S0 = 0, S1 = 0;
+				for (const FPFPlayerSetup& P : Tm.XI) S0 += P.Stats.Overall(P.Role == EPFRole::GK);
+				ScaleOpponents(Tm); for (const FPFPlayerSetup& P : Tm.XI) S1 += P.Stats.Overall(P.Role == EPFRole::GK);
+				const int32 Nx = FMath::Max(1, Tm.XI.Num()); T.Add(FIntPoint(FMath::RoundToInt(S0 / float(Nx)), FMath::RoundToInt(S1 / float(Nx))));
+			}
+			int32 Swapped = 0, Lo0 = 99, Hi0 = 0, Lo1 = 99, Hi1 = 0;
+			for (int32 i = 0; i < T.Num(); ++i)
+			{
+				Lo0 = FMath::Min(Lo0, T[i].X); Hi0 = FMath::Max(Hi0, T[i].X); Lo1 = FMath::Min(Lo1, T[i].Y); Hi1 = FMath::Max(Hi1, T[i].Y);
+				for (int32 j = 0; j < T.Num(); ++j) Swapped += T[i].X > T[j].X && T[i].Y < T[j].Y;
+			}
+			RCheck(Swapped == 0, FString::Printf(TEXT("opponents: national elevens %d..%d play an album team as %d..%d, order kept (%d pairs swapped)"), Lo0, Hi0, Lo1, Hi1, Swapped));
+		}
+		UE_LOG(LogPF, Display, TEXT("PFNATION ratings self test: %d failed"), RFail);
+	}
 	for (int32 p = 0; p < NumPacks; ++p)
 	{
 		int32 Cn[8] = {}, Least = 0, Wrong = 0; const int32 Packs = 20000; PackNation = 13;
-		for (int32 i = 0; i < Packs; ++i) { BuyPack(p, true); int32 Mx = 0; for (int32 k : OpenCards) { Cn[k % 8]++; Mx = FMath::Max(Mx, k % 8); Wrong += p == PackNationIdx && People[k / 8].Nation != 13; } Least += Mx < PackMin[p]; }
+		int64 OvSum = 0; int32 Ov70 = 0, Ov75 = 0, Ov80 = 0, Ov90 = 0, OvMax = 0;   // v0.18: what the pulls are rated
+		for (int32 i = 0; i < Packs; ++i) { BuyPack(p, true); int32 Mx = 0; for (int32 k : OpenCards) { Cn[k % 8]++; Mx = FMath::Max(Mx, k % 8); Wrong += p == PackNationIdx && People[k / 8].Nation != 13; const int32 O = Ovr(k); OvSum += O; Ov70 += O >= 70; Ov75 += O >= 75; Ov80 += O >= 80; Ov90 += O >= 90; OvMax = FMath::Max(OvMax, O); } Least += Mx < PackMin[p]; }
+		UE_LOG(LogPF, Display, TEXT("PFNATION %s pulls rated: mean %.1f, 70+ %.2f%%, 75+ %.2f%%, 80+ %.2f%%, 90+ %.3f%%, best %d"), PackName[p], OvSum / (Packs * 5.0), 100.f * Ov70 / (Packs * 5.f), 100.f * Ov75 / (Packs * 5.f), 100.f * Ov80 / (Packs * 5.f), 100.f * Ov90 / (Packs * 5.f), OvMax);
 		if (Wrong) UE_LOG(LogPF, Display, TEXT("PFNATION national pack: %d stickers of another nation"), Wrong);
 		if (p == PackPromoIdx)
 		{

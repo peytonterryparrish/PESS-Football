@@ -123,6 +123,44 @@ void UPFFlow::CFlag(UCanvas* C, const FString& Nation, float X, float Y, float W
 	}
 }
 
+// v0.18 (owner: "On the sticker album, the flags can be a touch pixelated"): the flag from a small master of itself (each
+// master pixel the average of its patch of the 240 x 160 flag), drawn nearest pixel at whole screen pixels: no blur, the 1998
+// pixel look. A flag pixel is about a 48th of the flag's width (at least 2 screen pixels); a tiny flag (under 40 pixels, on
+// a small sticker) is kept at one, still crisp. bGrey: in grey, for a sticker not found yet.
+void UPFFlow::CFlagPx(UCanvas* C, const FString& Nation, float X, float Y, float W, float H, float A, bool bGrey)
+{
+	const FString Path = PFWorld::FlagPath(Nation);
+	const FVector2D P0 = DP(X, Y), P1 = DP(X + W, Y + H);
+	const float Ws = P1.X - P0.X, Hs = P1.Y - P0.Y; if (Ws < 2.f || Hs < 2.f) return;
+	const int32 Pz = Ws < 40.f ? 1 : FMath::Max(2, FMath::RoundToInt(Ws / 80.f));   // about 80 master pixels across: "a touch pixelated"
+	const int32 Gw = FMath::Max(2, FMath::RoundToInt(Ws / Pz)), Gh = FMath::Max(2, FMath::RoundToInt(Hs / Pz));
+	const FString Key = FString::Printf(TEXT("pxflag2/%s/%dx%d%s"), *Path, Gw, Gh, bGrey ? TEXT("g") : TEXT(""));
+	if (!HasTex(Key))
+	{
+		TArray<uint8> Raw, Lo; int32 Rw = 0, Rh = 0; UTexture2D* Made = nullptr;
+		if (PF::LoadPngRaw(Path, Raw, Rw, Rh) && Rw > 0 && Rh > 0)
+		{
+			Lo.SetNumZeroed(Gw * Gh * 4);
+			for (int32 y = 0; y < Gh; ++y) for (int32 x = 0; x < Gw; ++x)
+			{
+				// the patch's commonest colour (not its average): a stripe's edge stays one hard step, never a blurred row
+				const int32 X0 = x * Rw / Gw, X1 = FMath::Max(X0 + 1, (x + 1) * Rw / Gw), Y0 = y * Rh / Gh, Y1 = FMath::Max(Y0 + 1, (y + 1) * Rh / Gh);
+				TMap<uint32, int32> Cn; uint32 Pick = 0; int32 Most = 0;
+				for (int32 yy = Y0; yy < Y1; ++yy) for (int32 xx = X0; xx < X1; ++xx) { uint32 V; FMemory::Memcpy(&V, &Raw[(yy * Rw + xx) * 4], 4); const int32 Nv = ++Cn.FindOrAdd(V); if (Nv > Most) { Most = Nv; Pick = V; } }
+				uint8* D = &Lo[(y * Gw + x) * 4]; FMemory::Memcpy(D, &Pick, 4);
+				if (bGrey) { const uint8 L = uint8(FMath::Clamp(D[0] * 0.11f + D[1] * 0.59f + D[2] * 0.30f, 0.f, 255.f)); D[0] = D[1] = D[2] = L; }   // B G R A
+			}
+			Made = PF::MakeTexture(Lo, Gw, Gh, true, false, false);
+		}
+		PutTex(Key, Made);
+	}
+	UTexture2D* T = GetTex(Key); if (!T) { CFlag(C, Nation, X, Y, W, H, false, A); return; }
+	// whole screen pixels, centred on the box asked for
+	const float Dw = Gw * Pz, Dh = Gh * Pz, Sx = FMath::RoundToFloat(P0.X + (Ws - Dw) * 0.5f), Sy = FMath::RoundToFloat(P0.Y + (Hs - Dh) * 0.5f);
+	const float B = 3.f * MU; Box(C, Sx - B, Sy - B, Dw + 2 * B, Dh + 2 * B, PFHex(0x050A1E, A));
+	TexUV(C, T, Sx, Sy, Dw, Dh, 0, 0, Gw, Gh, bGrey ? FLinearColor(0.42f, 0.43f, 0.46f, A) : FLinearColor(1, 1, 1, A));
+}
+
 void UPFFlow::CTier(UCanvas* C, int32 N, float X, float Y, float H)
 {
 	if (UI2()) { for (int32 i = 0; i < 5; ++i) CBall2(C, true, X + i * H * 1.12f, Y, H, i < N ? FLinearColor::White : FLinearColor(0.10f, 0.12f, 0.2f, 0.55f)); return; }   // -pfui2: the gold 1998 ball
@@ -210,6 +248,8 @@ void UPFFlow::CNationGrid(UCanvas* C, int32 S, int32 HomeIdx, int32 AwayIdx, flo
 	UPFNation* Na = UPFNation::Get(this); UPFCup* Cu = UPFCup::Get(this); UPFEditor* Ed = UPFEditor::Get(this);
 	int32* Sp = S < 0 ? nullptr : Screen == EPFScreen::Nation && Na ? &Na->Sel : Screen == EPFScreen::Cup && Cu ? &Cu->Sel : Screen == EPFScreen::Editor && Ed ? &Ed->Sel : &Sel;
 	const float Fw = CW * 0.78f, Fh = Fw * 2.f / 3.f;
+	static const bool bAlbumFlags = PF::Ship(TEXT("albumflags"));   // v0.18 ship state: on (-pfnoalbumflags: smooth flags in the album)
+	const bool bPxFlags = bAlbumFlags && Screen == EPFScreen::Nation && Na && Na->Screen == EPFNScreen::Album;
 	for (int32 g = 0; g < 8; ++g)
 	{
 		CNine(C, TEXT("slot"), X + g * CW + CW * 0.5f - 27, Y - 2, 54, 48);
@@ -225,7 +265,7 @@ void UPFFlow::CNationGrid(UCanvas* C, int32 S, int32 HomeIdx, int32 AwayIdx, flo
 			const float E = 9.f; DBox(C, Cx - E, Cy - E, Fw + 2 * E, Fh + 2 * E, bS ? PFHex(0xF6B91C) : bH ? PFHex(0x4F8BFF) : PFHex(0xE0262E));
 			if (bS) CNine(C, TEXT("sel"), Cx - E - 3, Cy - E - 3, Fw + 2 * E + 6, Fh + 2 * E + 6, 0.6f + 0.4f * FMath::Sin(Time * 8.f));
 		}
-		CFlag(C, N[i].Id, Cx, Cy, Fw, Fh, false);
+		if (bPxFlags) CFlagPx(C, N[i].Id, Cx, Cy, Fw, Fh); else CFlag(C, N[i].Id, Cx, Cy, Fw, Fh, false);
 		CTxV(C, N[i].Short, Cx + Fw * 0.5f, Cy + Fh + 11, 24, 25, bS ? PFHex(0xFFD23C) : FLinearColor::White, EPFAlign::Center);
 		const float Pr = Progress(i);
 		if (Pr >= 0.f) CMeter(C, Cx - 2, Cy + Fh + 38, Fw + 4, 14, Pr, Pr >= 1.f ? 0xF6B91C : 0x4F8BFF);
@@ -262,7 +302,7 @@ static const FIntVector4& NationLines(const FPFClub& N, int32& Ovr)
 	return F->Key;
 }
 
-void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float X, float Y, float W, float H, bool bActive, bool bAway)
+void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float X, float Y, float W, float H, bool bActive, bool bAway, bool bOppTable)
 {
 	CWin(C, X, Y, W, H, Side, bActive);
 	const float Fw = FMath::Min(W * 0.56f, 260.f);
@@ -283,7 +323,8 @@ void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float
 	if (bU2) CPlate(C, bActive ? TEXT("modal_header_selected") : TEXT("modal_header_default"), X + 18, Ty - 6, W - 36, 58);
 	CPx(C, N.Name, X + W * 0.5f, Ty + 6, 2.f, EPFAlign::Center, true, W - 50);
 	CTier(C, N.Tier, X + W * 0.5f - 2.5f * 30 * 1.12f, Ty + 54, 30);
-	int32 Ovr = 0; const FIntVector4 L = NationLines(N, Ovr);
+	int32 Ovr = 0; FIntVector4 L = NationLines(N, Ovr);
+	if (bOppTable && UPFNation::OppScaled()) for (int32 i = 0; i < 4; ++i) L[i] = UPFNation::OppOvr(L[i]);   // v0.18 opp18: as My Nation plays them
 	const float By = Ty + 100;
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -525,7 +566,9 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		}
 	}
 	CPx(C, TEXT("VS"), 960, 640, 5.f, EPFAlign::Center);
-	CHints(C, { TEXT("A:KICK OFF") });
+	// v0.18 (owner: "if we want to back out, allow us to back out. Right now it just says kickoff"): B or Esc goes back
+	static const bool bKickBack = PF::Ship(TEXT("kickback"));
+	if (bKickBack && ShotsLeft <= 0) CHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") }); else CHints(C, { TEXT("A:KICK OFF") });
 }
 
 void UPFFlow::CDrawPause(UCanvas* C)

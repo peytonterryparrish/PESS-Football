@@ -44,6 +44,15 @@ public:
 	int32 PackNation = 8;                       // the nation of the national pack being bought
 	static const TCHAR* TierName(int32 T);      // BLANC BRONZE ARGENT OR PLATINE SAPHIR RUBIS LÉGENDE
 	static int32 TierBoost(int32 T);            // points added to every attribute of that version
+	// v0.18 (owner: "base players shouldn't be that high"): a card's rating comes from a table (PFNation.cpp): every base
+	// version 55..64, the prints climbing to a LEGEND 79..97; his stats all move by the same amount (-pfnoratings18: v0.17)
+	static int32 CardOvr(int32 OwnOvr, int32 Tier, bool bPromo = false);
+	static FPFStats CardStats(const FPFStats& Own, bool bKeeper, int32 Tier, bool bPromo = false);
+	// v0.18 opp18: a national eleven playing an album team (My Nation, the International Cup) on a table that matches the cards
+	static bool OppScaled();
+	static int32 OppOvr(int32 SquadOvr);
+	static FPFStats OppStats(const FPFStats& Own, bool bKeeper);
+	static void ScaleOpponents(struct FPFTeamSetup& T);
 
 	static UPFNation* Get(const UObject* Ctx);
 	void Enter(bool bAlbum);

@@ -154,6 +154,7 @@ public:
 	int32 CWrap(UCanvas* C, const FString& S, float X, float Y, float W, float Px, FLinearColor Col);
 	void CPan(UCanvas* C, const TCHAR* Style, float X, float Y, float W, float H, float A = 1.f);
 	void CFlag(UCanvas* C, const FString& Nation, float X, float Y, float W, float H, bool bWave, float A = 1.f);
+	void CFlagPx(UCanvas* C, const FString& Nation, float X, float Y, float W, float H, float A = 1.f, bool bGrey = false);   // v0.18 the album's flags: hard pixels from a small master
 	void CTier(UCanvas* C, int32 N, float X, float Y, float H);
 	void CBack(UCanvas* C, bool bAlbum = false, bool bSky = true);
 	// ---- v0.13 the 1998 kit (GameData/UI/c98, cut from the owner's sheets by Tools/wc98/ui/build_ui98.py)
@@ -210,7 +211,7 @@ public:
 	void CMenu(UCanvas* C, TArray<FPFMenuItem>& Items, int32 S, float X, float Y, float W, float RowH, float Gap);
 	void CNationGrid(UCanvas* C, int32 S, int32 HomeIdx, int32 AwayIdx, float X, float Y, float CW, float CH, TFunctionRef<float(int32)> Progress);
 	bool CGridMove(int32& S, const FPFPadState& Pad);
-	void CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float X, float Y, float W, float H, bool bActive, bool bAway);
+	void CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float X, float Y, float W, float H, bool bActive, bool bAway, bool bOppTable = false);   // v0.18 bOppTable: the lines as an album team meets them (opp18)
 	void BadgeFit(UCanvas* C, const FString& Path, float X, float Y, float W, float H, FLinearColor Tint = FLinearColor::White);   // screen pixels; keeps a flag's shape
 	TArray<FPFMenuItem> CItems(EPFScreen S);
 	int32 PNStage = 0;                  // Play Now: 0 home nation, 1 away nation, 2 settings
@@ -261,6 +262,7 @@ public:
 	TWeakObjectPtr<UWorld> WorldRef;
 	bool bManageView = false;      // career "manage it": fast dots, real sprites for highlights
 	float PreMatchT = 0;
+	EPFScreen PreMatchFrom = EPFScreen::Main; int32 PreMatchSel = 0;   // v0.18 (owner: "allow us to back out"): where B on the kick-off screen goes
 	float CamToastT = 0.f;      // v0.11.1: seconds left on the camera preset toast
 	float ScreenT = 0;          // v0.9.4: seconds on the current screen (the result screen ignores presses for a moment)
 	bool bDotsNow = false;      // v0.9.4: the manage view drew dots this frame (no sprite positions for the ratings)
