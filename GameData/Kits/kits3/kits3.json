@@ -1,0 +1,210 @@
+{
+ "about": "v0.18 kits3 (ship state on, -pfnokits3): the strips redrawn closer to the owner's sheets; each strip's colours for KitsClash, the referee and the HUD (over kits2.json). Tools/kits3/kits3_designs.py",
+ "nations": {
+  "belgium": {
+   "home": {
+    "shirt": "#D02028",
+    "trim": "#181818",
+    "shorts": "#181818",
+    "socks": "#D02028",
+    "number": "#F0C818",
+    "pattern": "solid",
+    "source": "IMG_2131",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#D02028",
+    "shorts": "#D02028",
+    "socks": "#D02028",
+    "number": "#D02028",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on white: red wedges edged black, red sleeves, red shorts and socks"
+   }
+  },
+  "mexico": {
+   "home": {
+    "shirt": "#13724A",
+    "trim": "#2E9A60",
+    "shorts": "#F4F4F4",
+    "socks": "#D02430",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2133",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#13724A",
+    "shorts": "#13724A",
+    "socks": "#D02430",
+    "number": "#13724A",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on white, the calendar in pale grey, green collar and cuffs, green shorts, red socks"
+   }
+  },
+  "netherlands": {
+   "home": {
+    "shirt": "#F07018",
+    "trim": "#D85C10",
+    "shorts": "#F4F4F4",
+    "socks": "#F07018",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2130",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#E6E6E6",
+    "shorts": "#F07018",
+    "socks": "#F4F4F4",
+    "number": "#F07018",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on white, orange shoulder tape, collar and cuffs, orange shorts, white socks"
+   }
+  },
+  "bulgaria": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#108A50",
+    "shorts": "#108A50",
+    "socks": "#F4F4F4",
+    "number": "#108A50",
+    "pattern": "solid",
+    "source": "IMG_2129",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#D02430",
+    "trim": "#108A50",
+    "shorts": "#108A50",
+    "socks": "#D02430",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on red, green and white teeth, green shorts, red socks"
+   }
+  },
+  "nigeria": {
+   "home": {
+    "shirt": "#128A48",
+    "trim": "#F4F4F4",
+    "shorts": "#128A48",
+    "socks": "#128A48",
+    "number": "#F4F4F4",
+    "pattern": "vertical",
+    "source": "IMG_2127",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#128A48",
+    "shorts": "#128A48",
+    "socks": "#F4F4F4",
+    "number": "#128A48",
+    "pattern": "vertical",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design reversed: white with green side panels, green collar and cuffs, green shorts, white socks"
+   }
+  },
+  "spain": {
+   "home": {
+    "shirt": "#D02028",
+    "trim": "#1B2E78",
+    "shorts": "#1B2E78",
+    "socks": "#1B2E78",
+    "number": "#F0C018",
+    "pattern": "vertical",
+    "source": "IMG_2126",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F4F4F4",
+    "trim": "#D02028",
+    "shorts": "#1B2E78",
+    "socks": "#1B2E78",
+    "number": "#D02028",
+    "pattern": "vertical",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on white: red side panels edged gold, red shoulder tape, navy shorts and socks"
+   }
+  },
+  "denmark": {
+   "home": {
+    "shirt": "#C82030",
+    "trim": "#F4F4F4",
+    "shorts": "#F4F4F4",
+    "socks": "#C82030",
+    "number": "#F4F4F4",
+    "pattern": "solid",
+    "source": "IMG_2124",
+    "derived": false,
+    "note": "the sheet's sleeve, shorts and sock chevrons are a maker's mark: left off, plain white raglan sleeves and a plain red side stripe instead"
+   },
+   "away": {
+    "shirt": "#C4C6CC",
+    "trim": "#C82030",
+    "shorts": "#C82030",
+    "socks": "#C82030",
+    "number": "#C82030",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home design on silver-grey: red raglan sleeves and collar, red shorts and socks (white clashed with Croatia)"
+   }
+  },
+  "south-africa": {
+   "home": {
+    "shirt": "#F4F4F4",
+    "trim": "#0E7A40",
+    "shorts": "#0E7A40",
+    "socks": "#F4F4F4",
+    "number": "#181818",
+    "pattern": "solid",
+    "source": "IMG_2122",
+    "derived": false,
+    "note": ""
+   },
+   "away": {
+    "shirt": "#F0C018",
+    "trim": "#0E7A40",
+    "shorts": "#181818",
+    "socks": "#F4F4F4",
+    "number": "#181818",
+    "pattern": "solid",
+    "source": "",
+    "derived": true,
+    "note": "derived: the home sweeps on gold, green and black, black shorts, white socks"
+   }
+  },
+  "colombia": {
+   "home": {
+    "shirt": "#F0D018",
+    "trim": "#E2C410",
+    "shorts": "#1B2E78",
+    "socks": "#D02430",
+    "number": "#1B2E78",
+    "pattern": "vertical",
+    "source": "IMG_2140",
+    "derived": false,
+    "note": ""
+   }
+  }
+ }
+}

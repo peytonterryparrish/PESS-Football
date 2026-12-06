@@ -1270,6 +1270,29 @@ void UPFFlow::MenuShotsTick(float Dt)
 		if (Nm.StartsWith(TEXT("edit_"))) if (UPFEditor* Ed = UPFEditor::Get(this)) { Go(EPFScreen::Editor); Ed->Sel = Nm == TEXT("edit_nations") ? 8 : Nm == TEXT("edit_squad") ? 9 : 3; Ed->Nation = 8; Ed->Player = 9; static const TMap<FString, EPFEdScreen> Sc = { { TEXT("edit_home"), EPFEdScreen::Home }, { TEXT("edit_nations"), EPFEdScreen::Nations }, { TEXT("edit_nation"), EPFEdScreen::Nation }, { TEXT("edit_squad"), EPFEdScreen::Squad }, { TEXT("edit_player"), EPFEdScreen::Player }, { TEXT("edit_sticker"), EPFEdScreen::Sticker }, { TEXT("edit_import"), EPFEdScreen::Import } }; Ed->Screen = Sc.FindRef(Nm); }
 		if (Nm != TEXT("nation_club_type")) bTyping = false;
 		if (Nm == TEXT("typing")) AskText(TEXT("NAME ON THE SHIRT"), TEXT("HAUTEFEUILLE"), 14, nullptr);
+		// v0.18 kitcards: -pfkitnation=a,b puts nation a (and b) on the kit screens: Play Now's cards (a home, b away), its
+		// kits panel in both second kits, the pre-match in both first kits, the cup's pick, NAME & KIT and the editor's nation
+		static TArray<FString> KitNats; static int32 Ka = 0, Kb = 1;
+		{
+			static bool bKn = false;
+			if (!bKn)
+			{
+				bKn = true; FString V;
+				if (FParse::Value(FCommandLine::Get(), TEXT("pfkitnation="), V, false)) V.ParseIntoArray(KitNats, TEXT(","), true);
+				const TArray<FPFClub>& Ns = PFWorld::Nations();
+				auto Idx = [&Ns](const FString& Id) { return FMath::Max(0, Ns.IndexOfByPredicate([&Id](const FPFClub& X) { return X.Id == Id; })); };
+				if (KitNats.Num()) { Ka = Idx(KitNats[0]); Kb = KitNats.Num() > 1 ? Idx(KitNats[1]) : (Ka + 1) % FMath::Max(1, Ns.Num()); }
+			}
+			if (KitNats.Num())
+			{
+				FriendlyHome = Ka; FriendlyAway = Kb;
+				if (Nm == TEXT("friendly_rows")) KitPickH = KitPickA = 2;
+				if (Nm.StartsWith(TEXT("prematch"))) KitPickH = KitPickA = 1;
+				if (Nm == TEXT("nation_club")) if (UPFNation* Nk = UPFNation::Get(this)) Nk->KitNation = KitNats[0];
+				if (Nm == TEXT("cup_pick")) if (UPFCup* Ck = UPFCup::Get(this)) Ck->Sel = Ka;
+				if (Nm == TEXT("edit_nation")) if (UPFEditor* Ek = UPFEditor::Get(this)) Ek->Nation = Ka;
+			}
+		}
 		if (Nm == TEXT("title")) Go(EPFScreen::Title);
 		else if (Nm == TEXT("main_play")) { Go(EPFScreen::Main); Sel = 1; }
 		else if (Nm == TEXT("main_editor")) { Go(EPFScreen::Main); Sel = 4; }
@@ -1311,6 +1334,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 			else if (Nm == TEXT("career_offers")) CareerAt(EPFCScreen::Offers);
 			else if (Nm == TEXT("career_message")) { CareerAt(EPFCScreen::Message); Car->Message = TEXT("Career saved."); Car->AfterMessage = EPFCScreen::Hub; }
 		}
+		if (KitNats.Num() && Nm == TEXT("friendly")) { Sel = FriendlyHome = Ka; FriendlyAway = Kb; }   // v0.18 -pfkitnation (above)
 	}
 	MenuShotT += Dt;
 	if (Nm.StartsWith(TEXT("nation_store_tap")) && MenuShotT >= 1.15f && MenuShotT - Dt < 1.15f) if (UPFNation* Nb = UPFNation::Get(this)) { FPFPadState Pe; Pe.pA = true; Nb->Tick(0.f, Pe); }

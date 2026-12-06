@@ -47,6 +47,11 @@ namespace
 	// (their 560,000 shades against 25 keys left speckle, and the boots' black moved with the kit's): only the pixels of
 	// their part map change, so boots, gloves, skin and hair stay as drawn in every frame (kits2.py check asserts it).
 	bool Kits2() { static const bool b = PF::Ship(TEXT("kits2")); return b; }   // v0.17 ship state: on (-pfnokits2: the old kits)
+	// v0.18 kits3 (owner, after v0.17: "Belgium has the old kits ... Mexico ... Netherlands, Bulgaria, Paraguay, Nigeria, Spain,
+	// Denmark, South Africa, France ... Argentina, Colombia ... where's the kits that I gave you for these teams?"): the
+	// strips that lost their sheet's detail at pixel scale are drawn again closer to the owner's sheets
+	// (GameData/Kits/kits3/<nation>_<home|away>.png, Tools/kits3/kits3_designs.py); the rest keep their kits2 strip.
+	bool Kits3() { static const bool b = PF::Ship(TEXT("kits3")); return b; }   // v0.18 ship state: on (-pfnokits3: the v0.17 strips)
 
 	// <role><Suffix>.png read once: 1 channel (a part map) or 3 (a UV map: U, V, garment * 16 + source)
 	const TArray<uint8>* RoleMap(const FString& Role, const TCHAR* Suffix, int32 Channels)
@@ -72,12 +77,11 @@ namespace
 	{
 		const TArray<uint8>* Uv = RoleMap(Role, TEXT("_uv"), 3);
 		if (!Uv || Uv->Num() / 3 * 4 != Px.Num()) return false;
-		const TCHAR* Kit = Kind == TEXT("keeper") ? TEXT("keeper") : Kind == TEXT("away") ? TEXT("away") : TEXT("home");
-		TArray<uint8> S; int32 SW = 0, SH = 0;
-		if (!PF::LoadPngRaw(FString::Printf(TEXT("GameData/Kits/%s_%s.png"), *Nation, Kit), S, SW, SH) || SW != 64 || SH != 64) return false;
+		TArray<uint8> S; FString From;
+		if (!PFKitParts::LoadStrip(Nation, Kind, S, &From)) return false;
 		const int32 N = Px.Num() / 4, Rows = 64, Per = (N + Rows - 1) / Rows;
 		ParallelFor(Rows, [&](int32 R) { const int32 A = R * Per, Nn = FMath::Min(Per, N - A); if (Nn > 0) PFKitParts::RecolourStrip(&Px[int64(A) * 4], &(*Uv)[int64(A) * 3], Nn, S.GetData()); });
-		UE_LOG(LogPF, Log, TEXT("PF kits2: %s %s from GameData/Kits/%s_%s.png"), *Nation, *Role, *Nation, Kit);
+		UE_LOG(LogPF, Log, TEXT("PF kits2: %s %s from %s"), *Nation, *Role, *From);
 		return true;
 	}
 
@@ -659,6 +663,63 @@ bool PFKitParts::KitModel(const FPFKit& K, TArray<uint8>& Out, int32& OutW, int3
 	if (!Img.Num()) return false;
 	Out = Img; OutW = W; OutH = H;
 	Recolour(Out.GetData(), Parts.GetData(), W * H, K, true);
+	return true;
+}
+
+bool PFKitParts::LoadStrip(const FString& Nation, const FString& Kind, TArray<uint8>& S, FString* From)
+{
+	const TCHAR* Kit = Kind == TEXT("keeper") ? TEXT("keeper") : Kind == TEXT("away") ? TEXT("away") : TEXT("home");
+	TArray<FString> Paths;
+	if (Kits3() && Kind != TEXT("keeper")) Paths.Add(FString::Printf(TEXT("GameData/Kits/kits3/%s_%s.png"), *Nation, Kit));
+	Paths.Add(FString::Printf(TEXT("GameData/Kits/%s_%s.png"), *Nation, Kit));
+	for (const FString& P : Paths)
+	{
+		int32 SW = 0, SH = 0;
+		if (P.Contains(TEXT("/kits3/")) && !FPaths::FileExists(PF::DataPath(P))) continue;   // only the redrawn nations have one
+		if (PF::LoadPngRaw(P, S, SW, SH) && SW == 64 && SH == 64) { if (From) *From = P; return true; }
+	}
+	return false;
+}
+
+bool PFKitParts::KitModelStrip(const FString& Nation, const FString& Kind, TArray<uint8>& Out, int32& OutW, int32& OutH, bool bFrontOnly, bool bKitOnly)
+{
+	static TArray<uint8> Img, Uv; static int32 W = 0, H = 0, FrontW = 0; static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true; TArray<uint8> Raw; int32 Uw = 0, Uh = 0;
+		if (PF::LoadPngRaw(TEXT("GameData/Sprites/W98A/kit_model3.png"), Img, W, H) && PF::LoadPngRaw(TEXT("GameData/Sprites/W98A/kit_model3_uv.png"), Raw, Uw, Uh) && Uw == W && Uh == H)
+		{
+			Uv.SetNumUninitialized(W * H * 3);
+			for (int32 i = 0; i < W * H; ++i) { Uv[i * 3] = Raw[i * 4 + 2]; Uv[i * 3 + 1] = Raw[i * 4 + 1]; Uv[i * 3 + 2] = Raw[i * 4]; }
+			// the front figure is the left one: up to the first empty column after its first kit pixel
+			bool bIn = false;
+			for (int32 x = 0; x < W && !FrontW; ++x)
+			{
+				bool bAny = false; for (int32 y = 0; y < H && !bAny; ++y) bAny = Img[(y * W + x) * 4 + 3] > 0;
+				if (bAny) bIn = true; else if (bIn) FrontW = x + 1;
+			}
+		}
+		else { Img.Reset(); UE_LOG(LogPF, Warning, TEXT("PF kitcards: no GameData/Sprites/W98A/kit_model3.png / kit_model3_uv.png")); }
+	}
+	TArray<uint8> S;
+	if (!Img.Num() || !LoadStrip(Nation, Kind, S)) return false;
+	TArray<uint8> Px = Img;
+	RecolourStrip(Px.GetData(), Uv.GetData(), W * H, S.GetData());
+	// the kit alone (owner, v0.15: "crop out the skin and just have the shorts and the jersey and the socks")
+	if (bKitOnly) for (int32 i = 0; i < W * H; ++i) { const int32 G = Uv[i * 3 + 2] >> 4; if (G < 1 || G > 5) Px[i * 4 + 3] = 0; }
+	// both figures as the picker draws them, or the front one cut to its kit (one clear pixel round it)
+	int32 X0 = 0, Y0 = 0, X1 = W, Y1 = H;
+	if (bFrontOnly && FrontW > 0)
+	{
+		X0 = FrontW; Y0 = H; X1 = 0; Y1 = 0;
+		for (int32 y = 0; y < H; ++y) for (int32 x = 0; x < FrontW; ++x) if (Px[(y * W + x) * 4 + 3]) { X0 = FMath::Min(X0, x); X1 = FMath::Max(X1, x + 1); Y0 = FMath::Min(Y0, y); Y1 = FMath::Max(Y1, y + 1); }
+		if (X1 <= X0) return false;
+		X0 = FMath::Max(0, X0 - 1); Y0 = FMath::Max(0, Y0 - 1); X1 = FMath::Min(W, X1 + 1); Y1 = FMath::Min(H, Y1 + 1);
+	}
+	const int32 Cw = X1 - X0, Ch = Y1 - Y0;
+	Out.SetNumUninitialized(Cw * Ch * 4);
+	for (int32 y = 0; y < Ch; ++y) FMemory::Memcpy(&Out[y * Cw * 4], &Px[((Y0 + y) * W + X0) * 4], Cw * 4);
+	OutW = Cw; OutH = Ch;
 	return true;
 }
 

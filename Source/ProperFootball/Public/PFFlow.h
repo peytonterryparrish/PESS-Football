@@ -171,7 +171,11 @@ public:
 	FString U2(const TCHAR* Old, const TCHAR* New) const { return UI2() ? FString(New) : FString(Old); }   // a scene, the new one under -pfui2
 	UTexture2D* NearestAt(const FString& Path, int32 W, int32 H);     // a picture taken down (or up) to W x H screen pixels, nearest pixel
 	bool CKitMock(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A = 1.f, int32 Frame = 0);   // the nation's 2D kit (shirt, shorts, socks) in CKitPic's box; false: not this nation's own first kit. Frame 1 plain, 2 lit
-	void CKitArt(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A = 1.f, int32 Frame = 0);   // the mock-up under -pfui2, else CKitPic
+	void CKitArt(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A = 1.f, int32 Frame = 0);   // the mock-up under -pfui2, else the match's own kit (kitcards), else CKitPic
+	// ---- v0.18 kitcards (ship state, -pfnokitcards; PFUI2.cpp): every nation's own unedited kit on the menus is the owner's
+	static bool KitCards();
+	int32 OwnKit(const FString& Nation, const FPFKit& K) const;   // 0 not the nation's own unedited kit, 1 its first kit, 2 its second
+	bool CKitStrip(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A = 1.f, int32 Frame = 0);   // the match man (the front) in the nation's own strip, in CKitPic's box; false: not its own kit
 	bool CCrest(UCanvas* C, const FString& Nation, float X, float Y, float S, float A = 1.f);
 	void CBall2(UCanvas* C, bool bGold, float X, float Y, float S, FLinearColor Tint = FLinearColor::White);
 	void CPlate(UCanvas* C, const TCHAR* Plate, float X, float Y, float W, float H, float A = 1.f);   // a ui2 frame plate, 9-sliced at 3 units a pixel
