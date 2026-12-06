@@ -701,7 +701,7 @@ public:
 	// v0.17 fix2b: how far (m) the drawn frame's feet at At are past his goal line (each planted foot and the grass under his
 	// body; in the air his feet point; below zero: short of it); the ball's hold point in the frame drawn (texels from his feet
 	// point); PresentTick: his drawing let go from the line, and the ball over from one take's hold point to the next's, over a few frames
-	float GkOverLine(const FPFPlayer& K, const FVector2D& At) const;
+	float GkOverLine(const FPFPlayer& K, const FVector2D& At, const FPFFrame* Fr = nullptr, bool bFrMir = false, FName FrPose = NAME_None) const;   // (v0.18: or a given frame)
 	FVector2D GkHoldAt(const FPFSpriteSet& S, FName Pose, EPFDir Dir, bool bMir) const;
 	void GkDrawSettle(FPFPlayer& K, float Dt = 1.f / 60.f);
 private:

@@ -26,6 +26,7 @@ namespace PFGkMotion
 {
 	constexpr float GHalfLen = 52.5f, GHalfWid = 34.f;   // as PFMatch.cpp
 	constexpr float LineLetGo = 2.5f;   // v0.17 fix2b: m/s what held his drawing short of his goal line is let go at (GkLineHold)
+	constexpr float LineStepIn = 0.07f;   // v0.18 anim-fix: m a frame a get-up's coming line hold comes in at, ahead of the frame that needs it
 
 	struct FFoot
 	{
@@ -375,14 +376,14 @@ FVector2D FPFMatch::GkDrawPos(const FPFPlayer& K) const
 	return At;
 }
 
-float FPFMatch::GkOverLine(const FPFPlayer& K, const FVector2D& At) const
+float FPFMatch::GkOverLine(const FPFPlayer& K, const FVector2D& At, const FPFFrame* Fr, bool bFrMir, FName FrPose) const
 {
 	using namespace PFGkMotion;
 	// on the grass, the ground under his drawn body (its centre across, its lowest row: where a lying hand-over lines him up,
 	// GkSettle) and on his feet each planted foot too; in the air, his feet point under him
 	const float Sg = K.Pos.X >= 0.f ? 1.f : -1.f;
-	bool bMir = false; FName Pose;
-	const FPFFrame* F = Sets.IsValidIndex(K.SpriteSet) ? GkDrawnFrame(K, bMir, Pose) : nullptr;
+	bool bMir = bFrMir; FName Pose = FrPose;
+	const FPFFrame* F = Fr ? Fr : Sets.IsValidIndex(K.SpriteSet) ? GkDrawnFrame(K, bMir, Pose) : nullptr;
 	const FFoot* A = F ? &FootOf(Sets[K.SpriteSet], *F) : nullptr;
 	if (!A || !A->bOk || A->bAir) return Sg * float(At.X) - GHalfLen;
 	const float Tpp = TexelsPerAtlasPx(Proj, Sets[K.SpriteSet], HeightScale);
@@ -420,6 +421,20 @@ void FPFMatch::GkDrawSettle(FPFPlayer& K, float Dt)
 		const FVector2D Pin = K.GkPin + K.GkLinePin;
 		const FVector2D Raw = Pin.IsZero() ? K.Pos : K.Pos + TexToGround(Proj, K.Pos, Pin, TexelsPerAtlasPx(Proj, Sets[K.SpriteSet], HeightScale));
 		K.GkLineHold = FMath::Max3(0.f, GkOverLine(K, Raw) + 0.03f, K.GkLineHold - LineLetGo * Dt);
+		// v0.18 anim-fix (v0.17 open: "back-post get-up onto the line: one 31-texel step"): a get-up rising onto a foot drawn at
+		// his line was held back all in the frame that foot came down; what a later frame of the get-up will need now comes in
+		// over the frames before it (LineStepIn a frame at most), so he eases off the line as he rises
+		bool bGm = false; FName Gp; uint8 Gs = 0;
+		const FPFFrame* Gf = GkDrawnFrame(K, bGm, Gp, &Gs);
+		const int32 G0 = Gf ? FrameNo(Gp) : -1;
+		const FPFAnim* GA = G0 >= 0 && FamilyOf(Gp) == TEXT("gk_getup") ? Sets[K.SpriteSet].Anims.Find(FName(*TakeOf(Gp))) : nullptr;
+		const FString Gps = Gp.ToString(), Side = (Gps.EndsWith(TEXT("_dl")) || Gps.EndsWith(TEXT("_dr"))) ? Gps.Right(3) : FString();
+		for (int32 i = G0 + 1; GA && i < GA->N; ++i)
+		{
+			const FName Pi(*(FPFSpriteSet::AnimFrame(FName(*TakeOf(Gp)), i).ToString() + Side));
+			const FPFFrame& Fi = Sets[K.SpriteSet].Get(EPFDir(Gs), Pi);
+			if (Fi.bValid && Fi.bRect) K.GkLineHold = FMath::Max(K.GkLineHold, GkOverLine(K, Raw, &Fi, bGm, Pi) + 0.03f - LineStepIn * (i - G0));
+		}
 	}
 	const bool bHeld = K.bKeeper && !GkOldMotion() && Ball.Owner == K.Index && (bKeeperHands || (K.Act == EPFAct::Clip && (K.PendingKick == EPFKick::Throw || K.PendingKick == EPFKick::Punt)));
 	bool bMir = false; FName Pose; uint8 Slot = 0;

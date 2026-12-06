@@ -17,8 +17,9 @@ mirrored screen-right reports them for information: a mirror of a dive up the go
 M1 mirror    every screen-right frame is its screen-left frame mirrored: the same atlas rectangle with the flip bit turned
              and the offset mirrored about the feet, and 0 texels different from the mirrored screen-left picture outside
              the head layer (the head is drawn from that rectangle's anchor, flipped with it)
-M2 shadow    every frame from the landing (ground[1]) to the end of the take, both sides: his lowest texel within 1 texel of
-             the feet line the game draws his shadow on, and his centre within 1 texel of the feet (the shadow under him)
+M2 shadow    every frame from the landing (ground[1]) to the end of the take, both sides: the bottom of his body at his
+             centre (v0.18: the columns within 4 texels of it; was his lowest texel) within 1 texel of the feet line the game
+             draws his shadow on, and his centre within 1 texel of the feet (the shadow under him)
 M3 glove     D14 again with the mirrored dives' own film logs (ArtWork/wc98/gkdive2_contact_mirror.json): the ball against
              the nearest glove pixel at the save, at most 10 texels worse than today (the approved dives, their own logs)
 M4 no slide  the drawings: from the landing to the end of the take his centre and lowest texel move at most 1 texel (they
@@ -308,10 +309,15 @@ def m6(js, role, sh, take, side, logs=None):
 
 
 def body(c, ox, oy):
-    """centre x, centre y and lowest texel (bottom edge) of a frame as drawn, texels from the feet"""
+    """centre x, centre y and the ground point's row of a frame as drawn, texels from the feet. v0.18 anim-fix (item 13):
+    the ground point's row is the bottom of his body in the columns within 4 texels of his centre (gkdive2_land.py: a man
+    lying along the sloped goal line has his lowest texel at his feet, far below his middle; his middle lies on his
+    shadow), was his lowest texel"""
     ys, xs = np.nonzero(c[..., 3] > 96)
     if not len(xs): return None
-    return float(xs.mean() + .5 + ox), float(ys.mean() + .5 + oy), float(ys.max() + 1 + oy)
+    cx = float(xs.mean() + .5)
+    near = np.abs(xs + .5 - cx) <= 4.
+    return cx + ox, float(ys.mean() + .5 + oy), float((ys[near].max() if near.any() else ys.max()) + 1 + oy)
 
 
 def film_logs(pattern):

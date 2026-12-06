@@ -14,9 +14,10 @@
 // goal kick ("forced"). Clips with no approved take (catch, pick-up, carrying the ball, throw, roll, punt, smother) are
 // filmed too, to show what the engine draws for them today.
 // Run it with -pfmatch -pfwatch -pfgkreel (Tools/ue/gkreel.sh does, off screen, in parts; without -pfwatch it stalls).
-//   -pfgkreelfrom=N -pfgkreelcount=M  only those scenes (a run in parts);  -pfgkreelonly=TEXT  only scenes whose category or take has it
+//   -pfgkreelfrom=N -pfgkreelcount=M  only those scenes (a run in parts);  -pfgkreelonly=TEXT  only scenes whose category or take has it (v0.18: or any of a comma list)
 //   -pfgkside             the dives drawn with the sideways fix (Draw: FPFMatch::Draw, the approved dive branch);
 //   -pfgkside=tilt        the other fix: the flying body turned onto his travel
+//   -pfgkreelas=ID        v0.18: the filmed keeper drawn with that man's head and look (heads_players.json / looks.json id)
 //   -pfreel               the outfield takes instead (shots, volleys, headers, tackles, slides, celebrations, throw-ins, runs)
 #include "PFMatch.h"
 #include "PFMoves.h"
@@ -227,7 +228,8 @@ bool FPFMatch::GKReel(float Dt)
 		}
 		// filters
 		FString Only; FParse::Value(FCommandLine::Get(), TEXT("pfgkreelonly="), Only);
-		if (!Only.IsEmpty()) Scenes.RemoveAll([&](const FReelScene& Z) { return !Z.Cat.Contains(Only) && !Z.Take.ToString().Contains(Only); });
+		TArray<FString> Onlys; Only.ParseIntoArray(Onlys, TEXT(","));   // (v0.18: a comma list, any of them)
+		if (Onlys.Num()) Scenes.RemoveAll([&](const FReelScene& Z) { return !Onlys.ContainsByPredicate([&](const FString& O) { return Z.Cat.Contains(O) || Z.Take.ToString().Contains(O); }); });
 		int32 From = 0, Count = 100000;
 		FParse::Value(FCommandLine::Get(), TEXT("pfgkreelfrom="), From); FParse::Value(FCommandLine::Get(), TEXT("pfgkreelcount="), Count);
 		Sc = From - 1; Last = FMath::Min(Scenes.Num(), From + Count);
@@ -281,6 +283,19 @@ bool FPFMatch::GKReel(float Dt)
 		}
 		for (FPFPlayer& Q : P) { Q.Act = EPFAct::None; Q.Vel = FVector2D::ZeroVector; Q.PresClip = NAME_None; Q.bCharging = false; Q.PendingKick = EPFKick::None; Q.SetT = 0.f; Q.ReactWait = 0.f; Q.TurnT = 0.f; Q.SkillT = 0.f; Q.TouchT = 0.f; Q.PlantT = 0.f; Q.PrevSpeed = 0.f; Q.DrawDir = 255; Q.LocoBand = 255; Q.NoTouch = 0.f; Q.KickAnim = NAME_None; Q.bOneHand = false; Q.DiveDir = FVector2D::ZeroVector; Q.bRestAdded = false; }
 		GKReelWho = Who;
+		// v0.18 anim-fix (test only): -pfgkreelas=<portrait id> (e.g. france_7) films the keeper with that man's head and look,
+		// for the heads films (a keeper with long dreadlocks); his cached head type and look materials are made again
+		{
+			static FString As; static const bool bAs = FParse::Value(FCommandLine::Get(), TEXT("pfgkreelas="), As);
+			FPFPlayer& Kq = P[Who];
+			if (bAs && Kq.Setup.Portrait != As)
+			{
+				Kq.Setup.Portrait = As;
+				HeadTypes.Remove(uint32(Kq.Team) * 256u + uint32(Kq.Index));
+				const uint32 Lo = uint32(Kq.Team * 0x100 + Kq.Index);
+				for (auto It = Mids.CreateIterator(); It; ++It) { const uint32 L = uint32(It.Key() & 0xFFFFFFFFull); if (L == 0x10000 + Lo || L == 0x20000 + Lo || L == 0x30000 + Lo) It.RemoveCurrent(); }
+			}
+		}
 		// the goal he defends (outfield scenes: the goal team 1 attacks, the shooter's view)
 		FPFPlayer& K = P[Who];
 		const float Gx = bOutfield ? GoalCentre(MyT, true).X : GoalCentre(MyT, false).X, In = Gx < 0.f ? 1.f : -1.f;
