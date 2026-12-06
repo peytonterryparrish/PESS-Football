@@ -28,7 +28,7 @@
 namespace PFGkSaveN
 {
 	// calibrated on -pfroundtest=shooting (v018_match-keepers.md: base -1.25 .. -3.0, gap 1.6 .. 2.6, read 0.45 .. 0.8)
-	struct FK { float Base = -2.4f, Gap = 1.7f, Pf = 1.6f, Pace = 0.8f, Q = 1.4f, Read = 0.45f, Air = 1.3f, Head = 1.3f; };
+	struct FK { float Base = -2.4f, Gap = 1.7f, Pf = 1.6f, Pace = 0.8f, Q = 1.4f, Read = 0.45f, Air = 1.3f, Head = 2.0f; };   // v0.18 play test: Head 1.3 -> 2.0 (headers on target 15-38% in, was 4-25%)
 	const FK& K()
 	{
 		static FK k = []()
@@ -86,7 +86,9 @@ void FPFMatch::ShotContest(FPFPlayer& Pl, FVector& V, const FVector2D& From, boo
 	// on target: inside the posts, and under the bar where it crosses the line
 	const float Tl = FMath::Abs(Dx) / FMath::Max(1.f, FMath::Abs(D.X) * Spd);
 	const float Zl = float(Ball.Pos.Z) + V.Z * Tl - 0.5f * PFGkSaveN::Grav * Tl * Tl;
-	if (FMath::Abs(Yc - Gc.Y) >= GoalHalf - 0.1f || Zl >= GoalH - 0.05f || Zl < -1.f) return;
+	// v0.18 play test: a header headed down bounces before the line (Zl below the grass) and is still on target: it was
+	// left out of the contest, so the keeper's own save reached 25 of 25 headers off crosses (13-14 m) whatever the odds
+	if (FMath::Abs(Yc - Gc.Y) >= GoalHalf - 0.1f || Zl >= GoalH - 0.05f || (Zl < -1.f && !bHeader)) return;
 	const float Sq = T01(bHeader ? Pl.Setup.Stats.Heading : Pl.Setup.Stats.Shooting);
 	const float Lat = FMath::Abs(Yc - float(K->Pos.Y));
 	const float Pf = FMath::Clamp((Lat - 0.4f) / FMath::Max(1.f, K->A.KeeperReach * 0.85f), 0.f, 1.2f) + (Zl > 1.6f && Lat > 1.2f ? 0.12f : 0.f);
