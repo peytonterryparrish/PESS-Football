@@ -144,6 +144,7 @@ bool FPFMatch::NetKeep(float Dt)
 	}
 	const float K = FMath::Exp(-Dt * (bTouch ? 9.f : 2.5f));
 	V.X *= K; V.Y *= K;
+	if (V.X * Sx < 0.f) V.X *= FMath::Exp(-Dt * 10.f);   // the netting under and behind it holds it: it does not roll back to the line (a top-corner shot stopped 0.17 m in)
 	Ball.Roll += FVector2D(V.X, V.Y).Size() * Dt;
 	return true;
 }
@@ -758,16 +759,19 @@ int32 FPFMatch::TapPassTarget(const FPFPlayer& From, FVector2D Aim, FVector2D& O
 // speed) until it is over; the next scene waits for the goal show to finish; after the last the game quits.
 bool FPFMatch::BallFilm(float& Dt, FPFPadInput& Pad)
 {
-	static int32 On = -1, Si = 0; static FString Scene, Tag; static TArray<FString> Scenes;
+	static int32 On = -1, Si = 0; static FString Scene, Tag; static TArray<FString> Scenes; static float ShotHold = 0.32f, ShotY = -1.6f;
 	if (On < 0)
 	{
-		FString L; On = FParse::Value(FCommandLine::Get(), TEXT("pfballfilm="), L) ? 1 : 0;
+		FString L; On = FParse::Value(FCommandLine::Get(), TEXT("pfballfilm="), L, false) ? 1 : 0;   // (the list has commas)
 		L.ParseIntoArray(Scenes, TEXT(","), true); if (Scenes.Num() == 0) On = 0; else Scene = Scenes[0];
 		FParse::Value(FCommandLine::Get(), TEXT("pfballfilmtag="), Tag);
+		FString Sh; if (FParse::Value(FCommandLine::Get(), TEXT("pfballfilmshot="), Sh, false)) { FString H, Y; if (Sh.Split(TEXT(","), &H, &Y)) { ShotHold = FCString::Atof(*H); ShotY = FCString::Atof(*Y); } }   // the net scene's B hold and aim
 	}
 	if (!On || P.Num() < 22 || Human < 0 || Setup.bWatchOnly) return false;
 	static float Warm = 6.f, T = 0.f, KickAt = -1.f, GoalAt = -1.f, End = 4.f, Slow = 1.f;
 	static int32 Stage = 0, Fr = 0, A = -1, B = -1, Cx = -1, Kp = -1;
+	static FVector2D TapStick = FVector2D::ZeroVector, PB0 = FVector2D::ZeroVector, PC0 = FVector2D::ZeroVector;
+	static float Rec0 = 0.f; static bool bNetLogged = false;
 	if (Warm > 0.f) { if (Phase != EPFPhase::Goal && !InReplay()) Warm -= Dt; return false; }   // the stadium and the sprites load; the match kicks off (or the goal show ends)
 	const int32 Team = P[Human].Team;
 	const int32 Ad = AttackDir(Team);
@@ -780,7 +784,7 @@ bool FPFMatch::BallFilm(float& Dt, FPFPadInput& Pad)
 	};
 	if (Stage == 0)
 	{
-		Stage = 1; T = 0.f; Fr = 0; KickAt = GoalAt = -1.f;
+		Stage = 1; T = 0.f; Fr = 0; KickAt = GoalAt = -1.f; Rec0 = 0.f; bNetLogged = false;
 		Slow = (Scene == TEXT("oneshot") || Scene == TEXT("cross")) ? 0.5f : 1.f;
 		for (FPFPlayer& Q : P) { Q.Act = EPFAct::None; Q.PendingKick = EPFKick::None; Q.Strike = 0; Q.NoTouch = 0.f; Q.Vel = FVector2D::ZeroVector; Q.bCharging = false; Q.RunT = 0.f; Q.BoostT = 0.f; Q.AtkRun = 0; }
 		Phase = EPFPhase::Play; PhaseT = 0.f; bKeeperHands = false; BufPass = BufLob = BufThrough = BufShoot = 0.f; bPassCharging = false; bPreShot = bPreShotHeld = false;
@@ -793,10 +797,13 @@ bool FPFMatch::BallFilm(float& Dt, FPFPadInput& Pad)
 		{
 			A = Pick(EPFRole::MID, -1); B = Pick(EPFRole::MID, A); Cx = Pick(EPFRole::FWD, -1);
 			Ball.Owner = A; TestTakeShape();
+			// as a tap-test case the old pick lost: the thumb 12 deg (on screen, as the camera is when he taps) off the close man,
+			// 6 m away, towards a man 16 m away nearly on the same line (6 deg off it)
 			P[A].Pos = FVector2D(Ad * -6.f, 4.f); P[A].Facing = FVector2D(Ad, 0.f);
-			P[B].Pos = P[A].Pos + Rot(FVector2D(Ad, 0.f), 40.f) * 6.f;      // the close man, 6 m away
-			P[Cx].Pos = P[A].Pos + Rot(FVector2D(Ad, 0.f), 30.f) * 19.f;    // a man further on, nearly on the same line
-			Spot = P[A].Pos; End = 2.8f;
+			const FVector2D Line = Rot(FVector2D(Ad, 0.f), 35.f);
+			P[B].Pos = PB0 = P[A].Pos + Line * 6.f;                    // the close man
+			P[Cx].Pos = PC0 = P[A].Pos + Rot(Line, 6.f) * 16.f;        // a man further on (put 9 deg off him on screen at 0.9 s)
+			Spot = P[A].Pos; End = 3.7f; Rec0 = 0.9f;
 		}
 		else if (Scene == TEXT("oneshot"))
 		{
@@ -816,9 +823,11 @@ bool FPFMatch::BallFilm(float& Dt, FPFPadInput& Pad)
 		}
 		else   // net
 		{
+			// the net test's "top corner, rising" (18 m out, 5 m across, into the far top corner at 28 m/s): before v0.18 it
+			// came back out over the line 3 m; struck on his shot take's contact frame, the same in both films
 			A = Pick(EPFRole::FWD, -1);
 			Ball.Owner = A; TestTakeShape();
-			P[A].Pos = FVector2D(Ad * (HalfLen - 15.f), 4.f); P[A].Facing = FVector2D(Ad, 0.f);
+			P[A].Pos = FVector2D(Ad * (HalfLen - 18.6f), -5.f * Ad); P[A].Facing = FVector2D(Ad, 0.f);
 			Spot = P[A].Pos; End = 5.f;
 		}
 		for (FPFPlayer& Q : P)   // their outfielders clear of the action (a film of the ball, not a tackle)
@@ -833,12 +842,34 @@ bool FPFMatch::BallFilm(float& Dt, FPFPadInput& Pad)
 	T += Gs;
 	if (Kp >= 0 && Scene != TEXT("tap")) P[Kp].NoTouch = 20.f;
 	if (GoalAt < 0.f && Phase == EPFPhase::Goal) { GoalAt = T; End = FMath::Min(End, T + (Scene == TEXT("net") ? 3.2f : 1.6f)); }
-	if (KickAt < 0.f && Ball.Owner < 0 && Ball.LastTouch == A && T > 0.1f) KickAt = T;
+	if (KickAt < 0.f && Ball.Owner < 0 && Ball.LastTouch == A && T > 0.1f)
+	{
+		KickAt = T;
+		UE_LOG(LogPF, Display, TEXT("PFBALLFILM %s: struck by %d for %d (the close man %d, the man further on %d); human %d; the tap pick:%s"), *Scene, A, P[A].KickTarget, B, Cx, Human, *GTapNote);
+	}
+	{
+		static int32 LastT = -1, LastK = -1;
+		if (KickAt >= 0.f && (Ball.LastTouch != LastT || Ball.LastKind != LastK) && Ball.LastTouch != A && P.IsValidIndex(Ball.LastTouch))
+			UE_LOG(LogPF, Display, TEXT("PFBALLFILM %s: frame %d, %.2f s: touched by %d (%s), kind %d, ball z %.2f"), *Scene, Fr, T, Ball.LastTouch, P[Ball.LastTouch].Team == Team ? TEXT("ours") : TEXT("theirs"), Ball.LastKind, Ball.Pos.Z);
+		LastT = Ball.LastTouch; LastK = Ball.LastKind;
+	}
 	Pad = FPFPadInput();
 	if (Scene == TEXT("tap"))
 	{
-		if (KickAt < 0.f) Pad.Move = StickFor(P[B].Pos - P[A].Pos);
-		if (T >= 0.4f && T < 0.4f + Gs) { Pad.bPass = true; Pad.bPassHeld = true; }
+		// the camera settles on him first (0.9 s, not recorded); the two team-mates hold their places until the tap (1.3 s)
+		if (T >= 0.85f && T < 0.85f + Gs)
+		{
+			const FVector2D Sb = StickFor(PB0 - P[A].Pos);
+			PC0 = P[A].Pos + SafeN(Proj.ScreenDirToWorld(Rot(Sb, 9.f)), PB0 - P[A].Pos) * 16.f;
+		}
+		if (KickAt < 0.f && T < 1.3f) { P[B].Pos = PB0; P[Cx].Pos = PC0; P[B].Vel = P[Cx].Vel = FVector2D::ZeroVector; P[A].Vel = FVector2D::ZeroVector; }
+		if (KickAt < 0.f && T >= 1.f)
+		{
+			const FVector2D Sb = StickFor(P[B].Pos - P[A].Pos), Sc = StickFor(P[Cx].Pos - P[A].Pos);
+			TapStick = Rot(Sb, FVector2D::CrossProduct(Sb, Sc) >= 0.f ? 12.f : -12.f);
+			Pad.Move = TapStick;
+		}
+		if (T >= 1.3f && T < 1.3f + Gs) { Pad.bPass = true; Pad.bPassHeld = true; }
 	}
 	else if (Scene == TEXT("oneshot"))
 	{
@@ -862,11 +893,29 @@ bool FPFMatch::BallFilm(float& Dt, FPFPadInput& Pad)
 	}
 	else
 	{
-		if (KickAt < 0.f) Pad.Move = StickFor(FVector2D(Goal.X, -2.6f) - P[A].Pos);
-		if (T >= 0.3f && T < 0.62f) { Pad.bShootHeld = true; Pad.bShootPressed = T < 0.3f + Gs; }
-		else if (T >= 0.62f && T < 0.62f + Gs) Pad.bShootReleased = true;
+		if (KickAt < 0.f && T >= 0.3f)
+		{
+			if (P[A].Act != EPFAct::Clip) StartClip(P[A], TEXT("shot"));
+			else if (P[A].ActT >= ContactAt(P[A]))
+			{
+				const FVector From(P[A].Pos.X + Ad * 0.6f, P[A].Pos.Y, 0.11f);
+				const FVector2D To(Ad * HalfLen, 2.8f * Ad);
+				const float V = 28.f, Dh = FVector2D::Distance(FVector2D(From.X, From.Y), To), Tf = Dh / V;
+				const FVector2D Dir = SafeN(To - FVector2D(From.X, From.Y));
+				Ball = FPFBall(); Ball.Pos = From; Ball.LastTouch = A; Ball.LastTeam = Team; Ball.LastKind = int32(EPFKick::Shot);
+				Ball.Vel = FVector(Dir.X * V, Dir.Y * V, (2.1f - 0.11f + 0.5f * G * Tf * Tf) / Tf); Ball.Spin = V;
+				P[A].bEventFired = true; P[A].PendingKick = EPFKick::None; P[A].NoTouch = 1.f;
+				Shots[Team]++; LastShotTeam = Team;
+			}
+		}
+		if (GoalAt >= 0.f && !bNetLogged && T >= GoalAt + 2.f)
+		{
+			bNetLogged = true;
+			UE_LOG(LogPF, Display, TEXT("PFBALLFILM %s: 2 s after the goal the ball is %.2f m behind the line (y %.2f, z %.2f, %.1f m/s) - %s"), *Scene, FMath::Abs(Ball.Pos.X) - HalfLen, Ball.Pos.Y, Ball.Pos.Z, Ball.Vel.Size(),
+				FMath::Abs(Ball.Pos.X) > HalfLen ? TEXT("in the net") : TEXT("OUT of the net"));
+		}
 	}
-	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("bf_%s%s_%04d.png"), *Tag, *Scene, Fr++), false, false);
+	if (T >= Rec0) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("bf_%s%s_%04d.png"), *Tag, *Scene, Fr++), false, false);
 	if (T > End)
 	{
 		UE_LOG(LogPF, Display, TEXT("PFBALLFILM %s%s: %d frames, struck at %.2f s, goal at %.2f s"), *Tag, *Scene, Fr, KickAt, GoalAt);
