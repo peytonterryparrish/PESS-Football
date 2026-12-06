@@ -172,6 +172,7 @@ struct FPFPlayer
 	const struct FPFFrame* GkLastF = nullptr; int32 GkLastSet = -1; FName GkLastPose; bool bGkLastMir = false;
 	FVector2D GkPin = FVector2D::ZeroVector;
 	FVector2D GkRef = FVector2D::ZeroVector;   // his body's centre (x) and lowest row (y) in the first frame of this take (texels: GkShadowPos)
+	FVector2D GkLinePin = FVector2D::ZeroVector;   // v0.17 fix2: the part of a hand-over his goal line kept his position from (texels, drawing only; eases out)
 };
 
 struct FPFBall
@@ -660,16 +661,25 @@ private:
 	// v0.17 anim-moves (PFGkMotion.cpp): the overhead kick's lead (s from going up to meeting the ball), the reel's hook that
 	// lets the overhead kick happen every time it may, and the keeper motion probe (foot slide, teleports, into the net)
 	static constexpr float BikeLead = 0.32f;
+	static constexpr float BikeLie = 0.2f;   // v0.17 fix2: s he lies on his back after it before he gets up
 	bool bForceBike = false;
 public:
-	const FPFFrame* GkDrawnFrame(const FPFPlayer& Pl, bool& bMir, FName& Pose) const;   // the frame Draw draws for him, and its mirror
+	const FPFFrame* GkDrawnFrame(const FPFPlayer& Pl, bool& bMir, FName& Pose, uint8* OutSlot = nullptr) const;   // the frame Draw draws for him, and its mirror (and the view slot it is drawn from)
 	void GkProbeSample(const FPFPlayer& K, double T, struct FGkProbe& Pr) const;
 	int32 GkMotionTest();   // -pfanimtest: slides, snaps and the net through the real game; failed checks
-	void GkSettle(FPFPlayer& K);   // PresentTick: a hand-over starts where the last take left him; an in-place take's planted foot holds
+	void GkSettle(FPFPlayer& K, float Dt = 1.f / 60.f);   // PresentTick: a hand-over starts where the last take left him; an in-place take's planted foot holds
 	FName GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From = nullptr) const;   // the get-up take that starts the way this dive lies (From: at its best frame)
 	float GkRiseTime(const FPFPlayer& Pl) const;   // a standing tip or parry drawn ending on the grass: the get-up it needs after it (s)
 	FVector2D GkDrawPos(const FPFPlayer& K) const;   // where a keeper is drawn: his position and the pin (sprite and shadow)
 	FVector2D GkShadowPos(const FPFPlayer& K) const;   // his shadow: under his body as an in-place take steps it (a punt's stride)
+	// v0.17 fix2 (PFGkMotion.cpp): a keeper's walk and run play at the pace his drawn stride covers the ground (cycles a second;
+	// below zero the take plays backward: he backs off facing the ball); the ball held in a frame with no glove anchor (a
+	// get-up): against his body; the overhead kick's get-up (a slide tackle's own rise, from the frame that lies the way he
+	// lands) and its hand-overs
+	float GkCadence(const FPFPlayer& Pl, float Old) const;
+	bool GkHeldBody(const FPFSpriteSet& S, EPFDir Dir, FName Pose, FVector2D& Out) const;
+	float BikeRise(const FPFPlayer& Pl, FName* Getup = nullptr, int32* From = nullptr) const;
+	void BikeSettle(FPFPlayer& Pl, float Dt = 1.f / 60.f);
 private:
 	void SwitchHuman(int32 NewIdx);
 	EPFDir ScreenDir(FVector2D WorldDir) const;

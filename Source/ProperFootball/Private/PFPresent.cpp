@@ -209,8 +209,16 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		FName Tk;
 		// v0.17: the overhead kick (volley_01, owner: "this is a bysicle kick"): from the crouch up to his feet over his head as
 		// it meets the ball (MovePlayers strikes it BikeLead in), then down onto his back
+		// v0.17 fix2 (coordinator: he must not pop back up standing): he lies there BikeLie, then gets up through a slide tackle's
+		// own rise from its frame that lies the way he landed (BikeRise; the clip was made longer by as much)
 		if (Pl.Clip == TEXT("bicycle")) if (const FPFAnim* A = S.FindAnim(Pl.Clip, Pl.Index, &Tk)) if (A->Ev > 3)
-			return Pl.ActT < BikeLead ? Frame(Tk, Spread(3, A->Ev, Pl.ActT / BikeLead)) : Frame(Tk, Spread(A->Ev, A->N - 1, (Pl.ActT - BikeLead) / FMath::Max(0.1f, Pl.ActLen - BikeLead)));
+		{
+			FName G; int32 F0 = 0;
+			const float Rise = BikeRise(Pl, &G, &F0), Down = Pl.ActLen - Rise, Lie = BikeLie / FMath::Max(0.1f, Pl.A.AnimRate);
+			const FPFAnim* GA = Rise > 0.f ? S.Anims.Find(G) : nullptr;
+			if (GA && Pl.ActT >= Down) return Pl.ActT < Down + Lie ? Frame(Tk, A->N - 1) : Frame(G, Spread(F0, GA->N - 1, (Pl.ActT - Down - Lie) / FMath::Max(0.05f, Rise - Lie)));
+			return Pl.ActT < BikeLead ? Frame(Tk, Spread(3, A->Ev, Pl.ActT / BikeLead)) : Frame(Tk, Spread(A->Ev, A->N - 1, (Pl.ActT - BikeLead) / FMath::Max(0.1f, (GA ? Down : Pl.ActLen) - BikeLead)));
+		}
 		if (const FPFAnim* A = S.FindAnim(Pl.Clip, Pl.Index, &Tk)) return Frame(Tk, Spread(Pl.Clip == TEXT("bicycle") ? 1 : 0, A->N - 1, Pl.ActT / FMath::Max(0.1f, Pl.ActLen)));
 	}
 	if (Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("gk_punch"))
@@ -640,7 +648,7 @@ void FPFMatch::PresentTick(float Dt)
 		}
 	}
 	// v0.17 anim-moves: a keeper's next take starts where the last one left him; an in-place take's planted foot holds
-	for (FPFPlayer& Pl : P) if (Pl.bKeeper) GkSettle(Pl);
+	for (FPFPlayer& Pl : P) { if (Pl.bKeeper) GkSettle(Pl, Ds); else BikeSettle(Pl, Ds); }   // v0.17 fix2: and the overhead kick's landing and get-up
 	// the replay recorder: 40 snapshots a second of open play (and the first moments after the ball goes in)
 	static const float RecHz = 40.f;
 	static const int32 Cap = 250;   // v0.10.3: 6.25 s (the replay shows 5 s of build-up; was 170, 4.25 s)

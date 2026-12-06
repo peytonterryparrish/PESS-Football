@@ -19,6 +19,7 @@
 //   -pfgkside=tilt        the other fix: the flying body turned onto his travel
 //   -pfreel               the outfield takes instead (shots, volleys, headers, tackles, slides, celebrations, throw-ins, runs)
 #include "PFMatch.h"
+#include "PFMoves.h"
 #include "UnrealClient.h"
 #include "Misc/CommandLine.h"
 #include "Dom/JsonObject.h"
@@ -355,7 +356,13 @@ bool FPFMatch::GKReel(float Dt)
 		FVector V = (To - From) / Tt; V.Z = (To.Z - From.Z) / Tt + 0.5f * RG * Tt;
 		Ball.Vel = V; Ball.LastKind = int32(EPFKick::Shot); bLaunched = true;
 	};
-	auto Gait = [&](FPFPlayer& Q, float Spd) { if (Spd > 0.35f) { const float Vr = Spd / HeightScale; Q.Gait += (Spd < 2.2f ? 1.2f : FMath::Clamp(Vr / (0.8f + 0.44f * Vr), 1.3f, 1.95f)) * H; } };
+	// v0.17 fix2: a keeper's legs at the game's pace (MovePlayers: GkCadence)
+	auto Gait = [&](FPFPlayer& Q, float Spd)
+	{
+		if (Spd <= 0.35f) return;
+		const float Vr = Spd / HeightScale, Cad = Spd < 2.2f ? 1.2f : FMath::Clamp(Vr / (0.8f + 0.44f * Vr), 1.3f, 1.95f);
+		Q.Gait += (Q.bKeeper && !GkOldMotion() ? GkCadence(Q, Spd < 2.2f ? FMath::Clamp(Spd / 0.45f, 1.2f, 2.2f) : FMath::Clamp(Spd / 0.96f, Cad, 2.6f)) : Cad) * H;
+	};
 	auto MoveTo = [&](FPFPlayer& Q, FVector2D To, float Spd, bool bFace = true) -> bool
 	{
 		const FVector2D D = To - Q.Pos; const float L = D.Size();

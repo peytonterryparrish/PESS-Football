@@ -3576,7 +3576,8 @@ void FPFMatch::MovePlayers(float Dt)
 			float Cad = Speed < 2.2f ? 1.2f : PFCadA * FMath::Clamp(Vr / (0.8f + PFCadB * Vr), 1.3f, 1.95f);
 			// v0.17 anim-moves: a keeper's legs keep up with the ground his drawings cover (the keeper walk steps about 0.45 m a
 			// cycle, the run 0.96 m: measured from the planted foot in the atlas), up to 2.2 and 2.6 cycles a second
-			if (Pl.bKeeper && !GkOldMotion()) Cad = Speed < 2.2f ? FMath::Clamp(Speed / 0.45f, 1.2f, 2.2f) : FMath::Clamp(Speed / 0.96f, Cad, 2.6f);
+			// v0.17 fix2: at the pace his drawn stance covers the ground, backward when he backs off (GkCadence; that pace otherwise)
+			if (Pl.bKeeper && !GkOldMotion()) Cad = GkCadence(Pl, Speed < 2.2f ? FMath::Clamp(Speed / 0.45f, 1.2f, 2.2f) : FMath::Clamp(Speed / 0.96f, Cad, 2.6f));
 			Pl.Gait += Cad * Dt;
 		}
 		Pl.Pos.X = FMath::Clamp(Pl.Pos.X, -HalfLen - 4.f, HalfLen + 4.f);
@@ -5581,9 +5582,11 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	auto HeldBall = [&](const FPFSpriteSet& Set, EPFDir Dir, FName Pose, FVector2D TopLeft, bool bFlipX, bool bBehind) -> bool
 	{
 		FVector2D Hc;
+		FVector2D Body;
 		if (const FVector2D* H = Set.HandAt(Dir, Pose)) Hc = *H;
+		else if (GkHeldBody(Set, Dir, Pose, Body)) Hc = Set.Pivot + Body;      // v0.17 fix2: a keeper's get-up or dive frame: against his body
 		else Hc = FVector2D(Set.Pivot.X, Set.Pivot.Y - 42.f * Set.Texels);      // no anchor: in front of the chest
-		if (bFlipX) Hc.X = Set.Cell - Hc.X;
+		if (bFlipX) Hc.X = GkOldMotion() ? Set.Cell - Hc.X : 2.f * Set.Pivot.X - Hc.X;   // v0.17 fix2: about his feet (the approved takes' pivot is 0, not half a cell)
 		(void)bBehind;
 		DrawBallAt(TopLeft + Hc * (SpriteScale / Set.Texels), true);
 		return true;
@@ -5676,7 +5679,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		const float SpS = SpriteScale / Set.Texels;   // v0.12: screen pixels per atlas texel
 		const bool bHolds = It.Kind == 0 && HeldBy == Pl.Index;
 		const bool bAway = uint8(DrawDir) >= uint8(EPFDir::NE) && uint8(DrawDir) <= uint8(EPFDir::NW);
-		const FVector2D Feet = ToScreen(Proj.GroundToAtlas(It.Kind == 0 && Pl.bKeeper ? GkDrawPos(Pl) : Pl.Pos));   // v0.17: a keeper's in-place take holds his planted foot (GkPin)
+		const FVector2D Feet = ToScreen(Proj.GroundToAtlas(It.Kind == 0 && (Pl.bKeeper || !Pl.GkPin.IsZero()) ? GkDrawPos(Pl) : Pl.Pos));   // v0.17: a keeper's in-place take holds his planted foot (GkPin; and the overhead kick's get-up)
 		if (It.Kind == 0 && HeadScreen.IsValidIndex(It.Idx)) HeadScreen[It.Idx] = FVector2D(Feet.X, Feet.Y - 66.f * SpriteScale);
 		const FVector2D Size(Set.Cell * SpS, Set.Cell * SpS);
 		// v0.10.3 (play test S08): a locomotion frame drawn with its feet above the pivot is lowered onto the ground (shadow)
