@@ -201,11 +201,12 @@ FPFStats UPFNation::CardStats(const FPFStats& Own, bool bKeeper, int32 Tier, boo
 // matches (an album team against a national eleven, MySetup) every man of the other side is put on a matching table: the
 // same Q as the cards (his squad rating among the 704), his overall OppLo + (OppHi - OppLo) Q, every stat moved together.
 // It is the same straight line for every man, so the nations keep their order. Set from AI v AI sims (-pfsimvs, -pfsimalbum):
-// the weakest elevens (61-63) play as 58-60, so an all-base album wins about 4 in 10; the strongest (77-79) as 76-78, so
-// the owner's 76 album (78 with chemistry) wins a little over half. The match engine is steep (2 points of overall is a big
-// swing), so the range stays about as wide as the squads': a narrower one could not give both. Play Now and the Coupe (two
+// the weakest elevens (61-63) play as 58-60, so an all-base album (60) wins about a third and draws another third; the
+// strongest (77-79) stay 76-79, so the owner's 76 album (78 with chemistry) wins about half. The match engine is steep (a
+// few points of overall decide it), so the range stays as wide as the squads': a narrower one could not give both. A base
+// album does not beat the strongest (they are 17 points better). Play Now and the Coupe (two
 // national squads) are untouched. -pfnoopp18 (or -pfnoratings18): the squad ratings.
-static const float OppLoDef = 42.5f, OppHiDef = 87.5f;
+static const float OppLoDef = 42.f, OppHiDef = 89.f;
 bool UPFNation::OppScaled() { static const bool b = Ratings18() && PF::Ship(TEXT("opp18")); return b; }
 int32 UPFNation::OppOvr(int32 SquadOvr)
 {
