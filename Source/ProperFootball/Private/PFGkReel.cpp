@@ -92,7 +92,7 @@ bool FPFMatch::GKReel(float Dt)
 	static int32 Sc = -1, Last = 0, Fr = 0, Parity = 0, Who = -1, Sh = -1, A2 = -1, D1 = -1, D2 = -1;
 	static float T = 0.f, Wait = 5.0f, DoneAt = -1.f, Z0 = 0.f, TEnd = 99.f;
 	static FVector2D CamA, CamB, K0, Spot; static float ZoomB = 2.2f;
-	static bool bStarted = false, bTouched = false, bLaunched = false, bFlag = false;
+	static bool bStarted = false, bTouched = false, bLaunched = false, bFlag = false, bReaim = false;
 	static float Td = 0.f, Tc = 0.f, Reach = 2.5f;
 	static FVector Target;
 
@@ -260,7 +260,7 @@ bool FPFMatch::GKReel(float Dt)
 		++Sc; bStarted = true;
 		if (Sc >= Last) return true;
 		const FReelScene& Z = Scenes[Sc];
-		T = -1.0f; Fr = 0; Parity = 0; DoneAt = -1.f; TEnd = 7.5f; bTouched = bLaunched = bFlag = false;
+		T = -1.0f; Fr = 0; Parity = 0; DoneAt = -1.f; TEnd = 7.5f; bTouched = bLaunched = bFlag = bReaim = false;
 		GKReelTake = NAME_None; GKReelForce = NAME_None; GKReelForceT = 0.f; bGKReelLoop = true;
 		bKeeperHands = false; HoldT = 0.f; Ball = FPFBall(); Dust.Reset();
 		Phase = EPFPhase::Play; GoalT = -1.f; Highlight = 0.f; SetBanner(TEXT(""), 0);
@@ -400,7 +400,13 @@ bool FPFMatch::GKReel(float Dt)
 		if (Q.Act == EPFAct::Dive && !Q.DiveDir.IsNearlyZero() && Q.Clip.ToString().StartsWith(TEXT("gk_dive")))
 		{
 			const float FlT = Q.Clip.ToString().Contains(TEXT("high")) ? 0.45f : 0.29f, MoveT = FlT + 0.08f;
-			if (Q.ActT - H < MoveT) Q.Pos += Q.DiveDir * Q.A.KeeperReach / MoveT * H;
+			// v0.17 -pfgkdive2: along the take's ground path (= the match, FPFMatch::Dive2Pos)
+			const FPFAnim* DA = Dive2Begin(Q);
+			FVector2D& VP = DA ? Q.DiveVPos : Q.Pos;
+			if (Q.ActT - H < MoveT) VP += Q.DiveDir * Q.A.KeeperReach / MoveT * H;
+			if (DA && Q.ActT - H <= FlT) Q.Pos = Dive2Pos(Q, *DA);
+			// test only (gkdive2_check.py M6): his first dive tick as the game has him (the films are drawn every few ticks)
+			if (DA && Q.Index == GKReelWho && Q.ActT - H < 1e-4f) UE_LOG(LogPF, Display, TEXT("PFGKD2T pose %s pos %.3f %.3f t %.3f"), *PoseFor(Q).ToString(), Q.Pos.X, Q.Pos.Y, Q.ActT);
 			if (Q.ActT - H < FlT && Q.ActT >= FlT) SpawnDust(Q.Pos, Q.DiveDir, 10, 2.5f);
 			Q.Vel = FVector2D::ZeroVector;
 		}
@@ -441,9 +447,23 @@ bool FPFMatch::GKReel(float Dt)
 				const bool bHigh = Z.Kind == EK::Dive && Z.Take.ToString().StartsWith(TEXT("gk_dive_high"));
 				if (At(Td))
 				{
+					Dive2Stance(K);   // v0.17 -pfgkdive2: the stance he dives from (= the match)
 					StartClip(K, bHigh ? (Z.Side > 0 ? TEXT("gk_dive_high_L") : TEXT("gk_dive_high_R")) : (Z.Side > 0 ? TEXT("gk_dive_low_L") : TEXT("gk_dive_low_R")));
 					K.Act = EPFAct::Dive; K.DiveDir = FVector2D(0.f, Z.Side * (Z.Kind == EK::Getup ? 0.85f : Z.Frac)); K.ReactWait = 0.f; K.Facing = FVector2D(In, 0.f);
+					K.DiveZ = Target.Z;   // v0.17 -pfgkdive2: the height he dives for
 					K.KickAnim = Z.Kind == EK::Dive ? Z.Take : (Sets[K.SpriteSet].Anims.Contains(TEXT("gk_dive_low_16")) ? FName(TEXT("gk_dive_low_16")) : FName(TEXT("gk_dive_low_04")));
+				}
+				// v0.17 -pfgkdive2: a dive pushed out of the net (DivePush) lands further out; the shot is re-aimed by the same
+				// amount so the glove still meets the ball (once, on his first dive tick)
+				if (Z.Kind == EK::Dive && !bReaim && K.Act == EPFAct::Dive && K.DiveP0N == K.ActN)
+				{
+					bReaim = true;
+					if (!K.DivePush.IsNearlyZero() && Tc - T > 0.05f)
+					{
+						const float FlR = bHigh ? 0.45f : 0.29f;
+						Launch(Ball.Pos, Target + FVector(K.DivePush * FMath::Min(1.f, (Tc - Td) / FlR), 0.f), Tc - T);
+						UE_LOG(LogPF, Display, TEXT("PFGKREEL push %d %.3f %.3f"), Sc, K.DivePush.X, K.DivePush.Y);
+					}
 				}
 				if (Z.Kind == EK::Dive && At(Tc) && K.Act == EPFAct::Dive)
 				{

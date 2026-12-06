@@ -534,7 +534,7 @@ void PFAnimTests()
 	// v0.17 candidate -pfgkdive2: both keeper sets of every nation carry a redrawn frame for each side of every dive and get-up frame
 	if (PFGkDive2::On())
 	{
-		int32 D2 = 0, D2Bad = 0;
+		int32 D2 = 0, D2Bad = 0, Mir = 0, MirBad = 0, Paths = 0, PathBad = 0, Hand = 0, HandBad = 0; float HandRaw = 0.f;
 		for (const FPFClub& Nt : N)
 			for (const TCHAR* Kd : { TEXT("keeper"), TEXT("keeperback") })
 			{
@@ -543,13 +543,45 @@ void PFAnimTests()
 				for (const TCHAR* Ac : { TEXT("gk_dive_low"), TEXT("gk_dive_high"), TEXT("gk_getup") })
 					if (const TArray<FName>* Tk = S.AnimTakes.Find(FName(Ac)))
 						for (const FName& T : *Tk)
+						{
 							for (int32 i = 0; i < S.Anims[T].N; ++i)
+							{
 								for (const TCHAR* Sd : { TEXT("_dl"), TEXT("_dr") })
 								{
 									const FName Pz(*(FPFSpriteSet::AnimFrame(T, i).ToString() + Sd)); ++D2;
 									if (!S.Has(Pz) || !S.Get(EPFDir::S, Pz).bValid || !S.Get(EPFDir::S, Pz).bRect) { if (++D2Bad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2 %s %s: no %s"), *Nt.Id, Kd, *Pz.ToString()); }
 								}
+								// the dive mirror (owner, 2026-12-05): screen-right is the screen-left frame mirrored about his feet
+								const FName PL(*(FPFSpriteSet::AnimFrame(T, i).ToString() + TEXT("_dl"))), PR(*(FPFSpriteSet::AnimFrame(T, i).ToString() + TEXT("_dr")));
+								if (!S.Has(PL) || !S.Has(PR)) continue;
+								const FPFFrame& FL = S.Get(EPFDir::S, PL); const FPFFrame& FR = S.Get(EPFDir::S, PR); ++Mir;
+								if (FL.UV0 != FR.UV0 || FL.Px != FR.Px || FL.bFlip == FR.bFlip || !FMath::IsNearlyEqual(FR.Off.X, -(FL.Off.X + FL.Px.X), 0.05) || !FMath::IsNearlyEqual(FR.Off.Y, FL.Off.Y, 0.05))
+									if (++MirBad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2 %s %s: %s is not %s mirrored"), *Nt.Id, Kd, *PR.ToString(), *PL.ToString());
+							}
+							// each dive carries its ground path (the game moves him along it, his shadow under him)
+							const FPFAnim& A = S.Anims[T];
+							if (FCString::Strcmp(Ac, TEXT("gk_getup")) != 0) { if (A.Ground[1] > A.Ground[0] && A.D2Path.Num() == A.Ground[1] - A.Ground[0] + 1) ++Paths; else ++PathBad; }
+							// set -> take-off (FPFMatch::Dive2Begin): from every set / ready stance frame the take-off starts where the stance
+							// left him, so the hand-over is known for each pair (feet data for both) and within the 1.5 m the game moves him
+							if (FCString::Strcmp(Ac, TEXT("gk_getup")) != 0 && A.Ground[0] >= 0)
+								for (const TCHAR* Sd : { TEXT("_dl"), TEXT("_dr") })
+								{
+									const FName TO(*(FPFSpriteSet::AnimFrame(T, A.Ground[0]).ToString() + Sd));
+									TArray<FName> St; if (const TArray<FName>* Sk = S.AnimTakes.Find(TEXT("gk_set"))) St = *Sk; St.Add(TEXT("gk_ready"));
+									for (const FName& Sn : St) if (const FPFAnim* SA = S.Anims.Find(Sn))
+										for (int32 i = 0; i < SA->N; ++i)
+										{
+											FVector2D Tex; ++Hand;
+											if (!S.D2Handover(FPFSpriteSet::AnimFrame(Sn, i), TO, Tex) || Tex.Size() > 120.f) { if (++HandBad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2 %s %s: no hand-over %s_f%02d > %s"), *Nt.Id, Kd, *Sn.ToString(), i, *TO.ToString()); }
+											else HandRaw = FMath::Max(HandRaw, float(Tex.Size()));
+										}
+								}
+						}
 			}
+		Check(Hand > 0 && HandBad == 0, FString::Printf(TEXT("gkdive2: the take-off carries on from every set / ready stance frame (%d hand-overs, %d without; art jump before the blend up to %.1f texels)"), Hand, HandBad, HandRaw));
+		Check(Mir > 0 && MirBad == 0, FString::Printf(TEXT("gkdive2: every screen-right frame is its screen-left frame mirrored (%d, %d not)"), Mir, MirBad));
+		Check(Paths > 0 && PathBad == 0, FString::Printf(TEXT("gkdive2: every dive take carries its ground path (%d, %d without)"), Paths, PathBad));
+		UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2: %d mirrored pairs (%d not), %d dive takes with a ground path (%d without)"), Mir, MirBad, Paths, PathBad);
 		Check(D2 > 0 && D2Bad == 0, FString::Printf(TEXT("gkdive2: %d redrawn dive frames resolve (%d missing)"), D2, D2Bad));
 		UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2: %d redrawn frames checked, %d missing"), D2, D2Bad);
 	}

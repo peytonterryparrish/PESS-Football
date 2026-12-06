@@ -52,6 +52,15 @@ struct FPFAnim
 	TArray<int32> OffAt;
 	int32 Ground[3] = { -1, -1, -1 };   // v0.14.1: a dive's take-off, landing and last frames (W98A: found from the drawings)
 	FName Cat;                          // v0.16: the drawing's own move ("src" without side, view, number: gk_dramatic, gk_long, gk_short ...)
+	// v0.17 -pfgkdive2 (Tools/coupe/gkdive2.py anchor_pass, "gkdive2_path"): the ground point under his body, frame by frame from
+	// the take-off (Ground[0]) to the landing (Ground[1]), in sprite texels from the take-off feet, as drawn to screen-left; the
+	// drawings are anchored on it, so the game moves him (and his shadow) along it. D2Ext: four ground points of the lying body,
+	// texels from the landing's: furthest toward / away from the net (by world x) to screen-left, then to screen-right.
+	// D2MeetR: screen-right only, where the ball is met (gkdive2.py --meet): screen texels he is moved over the flight so his
+	// glove is no more than 4 texels further from the ball at the save than today's screen-right (0 for most takes)
+	TArray<FVector2D> D2Path;
+	FVector2D D2Ext[4] = { FVector2D(0, 0), FVector2D(0, 0), FVector2D(0, 0), FVector2D(0, 0) };
+	FVector2D D2MeetR = FVector2D::ZeroVector;
 };
 
 struct FPFSpriteSet
@@ -80,6 +89,14 @@ struct FPFSpriteSet
 	TMap<FName, TArray<uint8>> ResolvedSlot; // pose -> the slot that key's direction sits in
 	float DirStep = 45.f;         // degrees between the directions this set is drawn in (45 or 30)
 	TMap<FName, FPFAnim> Anims;   // v0.9.9: approved animations by name ("run", "header_02", ...)
+	// v0.17 -pfgkdive2 ("gkdive2_feet", Tools/coupe/gkdive2.py --feet): where each set / ready stance frame and each dive
+	// take-off frame stands, in texels from the feet point as drawn: his lowest row, the body's centre, standing (on his feet,
+	// 72+ texels tall), and the planted foot's columns (the runs of columns drawn within 3 rows of the lowest)
+	struct FFeet { float Bottom = 0.f; FVector2D Cen = FVector2D::ZeroVector; bool bStand = false; TArray<float, TInlineAllocator<4>> Cx; };
+	TMap<FName, FFeet> D2Feet;
+	// the hand-over from drawing From to drawing To, both drawn from the same feet point: To's planted foot less From's (the
+	// nearest pair) when both stand, else To's centre less From's (texels, screen x right, y down); false without both entries
+	bool D2Handover(FName From, FName To, FVector2D& OutTex) const;
 	TMap<FName, TArray<FName>> AnimTakes;   // several approved takes of one action: "header" -> header_02, header_16
 
 	bool bLegacy = true;          // v0.10.1: an atlas built before per-direction contact frames (the v0.10.0 copy for the A/B)

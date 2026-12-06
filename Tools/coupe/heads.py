@@ -477,6 +477,17 @@ def base_role(role):
     return role
 
 
+# v0.17 dive mirror: a -pfgkdive2 set's redrawn dives are now its screen-left drawings only (screen-right is their mirror).
+# From behind their erased heads are smaller than before (D8 0.933 at 1.025, under the gate), so the three back-set
+# -pfgkdive2 sets draw the head at 1.012: D8 0.957 on their dives, 1.128 on their approved standing frames (gate 0.95 ..
+# 1.15; the self test wants a keeper's scale over 1.01). Every other set keeps its base role's scale.
+HEAD_SCALE_SET = {r: 1.012 for r in DIVE2 if r.startswith("keeper_back")}
+
+
+def head_scale(role):
+    return HEAD_SCALE_SET.get(role, HEAD_SCALE[base_role(role)])
+
+
 def load_role(role):
     js = json.load(open(os.path.join(W98A, role + ".json")))
     a = np.asarray(Image.open(os.path.join(W98A, role + ".png")).convert("RGBA"))
@@ -1099,7 +1110,7 @@ def write_role(role):
         crop, hmc = a[y:y + h, x:x + w], hm[y:y + h, x:x + w]
         o = erase_ops(crop, hmc, v, T[v["dir"]])
         fl = head_flags(crop, hmc, o, v, T[v["dir"]])
-        o, np_ = plug_holes(crop, o, v, fl, HEAD_SCALE[br]); n_plug += np_
+        o, np_ = plug_holes(crop, o, v, fl, head_scale(role)); n_plug += np_
         op, dx, dy = o
         m = op > 0; n_px += int(m.sum())
         sub = ops[y:y + h, x:x + w]
@@ -1125,7 +1136,7 @@ def write_role(role):
         fl, ob = info[rk]
         ob = ob or (0, 0, 0, 0, 0, 0)
         frames[k] = [DIRS8.index(f["dir"]), int(round(f["ang"])), round(f["P"][0] + .5, 2), round(f["P"][1] + .5, 2), fl] + list(ob)
-    json.dump({"role": role, "dirs": DIRS8, "scale": HEAD_SCALE[br], "orig": [ORIG_W, OH], "frames": frames},
+    json.dump({"role": role, "dirs": DIRS8, "scale": head_scale(role), "orig": [ORIG_W, OH], "frames": frames},
               open(os.path.join(W98A, role + "_heads.json"), "w"), separators=(",", ":"))
     nf = {}
     for v in info.values(): nf[v[0] & 5] = nf.get(v[0] & 5, 0) + 1

@@ -362,6 +362,87 @@ def lay(src, tk, view):
                     f["deg_r"] += 19 - a
 
 
+MIRROR_R = True   # 11 (owner, 2026-12-05): every screen-right dive is the exact mirror of its screen-left dive
+# world x per screen texel direction (PFCore.h FPFProjection: Ax = (21.889, -1.9595), Ay = (-10.298, -8.840) per m; the
+# inverse's x row is (0.04137, -0.04819) per screen unit); only the direction matters here (which end of him is nearest the net)
+WX = (0.04137, -0.04819)
+
+
+def flip_entry(e):
+    """a frame entry mirrored about the feet: the same atlas rectangle, the flip bit turned, the offset mirrored"""
+    return [e[0], e[1], 0 if e[2] > .5 else 1, e[3], e[4], round(-(e[5] + e[3]), 2), e[6]]
+
+
+def body(out, e):
+    """a frame as drawn (flip applied): centroid x, centroid y, lowest row (bottom edge), the bottom contour (per column
+    the lowest opaque texel's bottom edge), in texels from its anchor"""
+    c = out[e[1]:e[1] + e[4], e[0]:e[0] + e[3]]
+    if e[2] > .5: c = c[:, ::-1]
+    ys, xs = np.nonzero(c[..., 3] > 96)
+    if not len(xs): return None
+    bot = np.full(c.shape[1], -1); np.maximum.at(bot, xs, ys)
+    cols = np.nonzero(bot >= 0)[0]
+    return dict(cx=float(xs.mean() + .5 + e[5]), cy=float(ys.mean() + .5 + e[6]), ylow=float(ys.max() + 1 + e[6]),
+                cont=np.stack([cols + .5 + e[5], bot[cols] + 1. + e[6]], 1))
+
+
+def anchor_pass(js, frames, out, takes):
+    """12 / 13 (owner: "show shadows on the ground", "he's landing too high", "not sliding everywhere or teleporting"):
+    every screen-left frame of a dive is anchored on the ground point under his body, so the game's shadow (drawn at the
+    feet) is under him for the whole dive and the game can move him there (PFMatch Dive2Pos). The picture stays where it
+    was: the game adds the same offset to where he stands. Screen-right is then mirrored from it.
+      take-off frame (ground[0]): as it is. Flight (to ground[1]): the anchor follows his body's centre across and moves
+      down to the landing's ground line in step. Landing and after (ground[1] .. the last frame): each frame's centre is
+      on the anchor and its lowest texel on the anchor's line, so he lies on his shadow and does not slide (the game holds
+      him still from the landing). Get-ups: the lying frames likewise, easing back to the drawing's own place once he is
+      on his feet, so the get-up starts where the dive left him (same centre, same ground line).
+    -> {take: {"a": [[x, y] per frame ground[0] .. ground[1]], "ext": four ground points of the lying body}} (texels;
+    "ext": of the lying frames' bottom outline, the points furthest toward / away from the net (by world x) for
+    screen-left, then screen-right), "gkdive2_path" in the json"""
+    path = {}
+    def shift(key, dx, dy):
+        e = list(frames[key + "_dl"]); e[5] = round(e[5] - dx, 2); e[6] = round(e[6] - dy, 2); frames[key + "_dl"] = e
+    for tk in takes:
+        A = js["anims"][tk["name"]]; n = A["n"]
+        fr = {f["i"]: f for f in tk["frames"]}
+        B = {i: body(out, frames[f["key"] + "_dl"]) for i, f in fr.items()}
+        if tk["fam"] == "gk_getup":
+            low = [i for i in sorted(B) if B[i] and B[i]["ylow"] > 4]
+            k = max(low) if low else -1
+            for i, f in fr.items():
+                if not B[i]: continue
+                lam = 1. if i <= k else max(0., (n - 1 - i) / max(1, n - 1 - k))
+                shift(f["key"], B[i]["cx"] * lam, B[i]["ylow"] * lam)
+            continue
+        g = A.get("ground")
+        if not g or g[1] < 0 or g[0] not in B or g[1] not in B or not B[g[0]] or not B[g[1]]: continue
+        S, L, _ = g
+        cS, yL = B[S]["cx"], B[L]["ylow"]
+        a, pts = [], []
+        for i in sorted(fr):
+            b = B[i]
+            if i < S or not b: continue
+            if i < L:
+                u = (i - S) / max(1, L - S)
+                d = (b["cx"] - (1 - u) * cS, u * yL)
+            else:
+                d = (b["cx"], b["ylow"])
+                q = b["cont"] - np.array(d)
+                pts.append(q)   # his whole bottom outline (conservative: a raised arm counts as if it lay on the grass)
+            if i <= L: a.append([round(d[0], 2), round(d[1], 2)])
+            shift(fr[i]["key"], *d)
+        P = np.concatenate(pts) if pts else np.zeros((1, 2))
+        ext = []
+        for sx in (1, -1):
+            Q = P * np.array([sx, 1.]); w = Q[:, 0] * WX[0] + Q[:, 1] * WX[1]
+            ext += [[round(float(Q[np.argmax(w), 0]), 1), round(float(Q[np.argmax(w), 1]), 1)], [round(float(Q[np.argmin(w), 0]), 1), round(float(Q[np.argmin(w), 1]), 1)]]
+        path[tk["name"]] = {"a": a, "ext": ext}
+    # screen-right: the screen-left frame mirrored (again, now that it moved)
+    for k in [k for k in frames if k.endswith("_dr")]:
+        if k[:-1] + "l" in frames: frames[k] = flip_entry(frames[k[:-1] + "l"])
+    return path
+
+
 def measured(img):
     """the head direction of a redrawn drawing, as Tools/coupe/gkdive2_check.py measures it in the atlas"""
     import kit_parts as kp
@@ -369,14 +450,14 @@ def measured(img):
     return chk.head_dir(img, m)
 
 
-def remeasure(src, takes, view, done):
+def remeasure(src, takes, view, done, sides="lr"):
     """D12 / D13 on the redrawn frames of every take-side; a failing one gets its turned frames turned again (by the
     lying frames' median off the line, times each frame's weight; on the front set's screen-right an airborne frame left
     pointing at the net is turned off it) -> the new redraw jobs"""
     redo = {}
     for tk in takes:
         if tk["fam"] == "gk_getup": continue
-        for d in "lr":
+        for d in sides:
             seq, fs = [], []
             for f in tk["frames"]:
                 j = f["job_" + d]
@@ -407,7 +488,7 @@ def remeasure(src, takes, view, done):
     return redo
 
 
-def contact_moves(src, takes, view, role):
+def contact_moves(src, takes, view, role, sides="lr"):
     """the move T per take-side that puts the save's nearest glove pixel back where today's drawing has it (section 8)"""
     con = json.load(open(chk.CONTACT))
     old = "keeper_back" if view == "back" else "keeper"
@@ -415,7 +496,7 @@ def contact_moves(src, takes, view, role):
     moves = {}
     for tk in takes:
         if tk["fam"] == "gk_getup": continue
-        for d in "lr":
+        for d in sides:
             c = con.get("%s/%s_%s" % (view, tk["name"], d.upper()))
             if not c: continue
             i = int(c["pose"].rsplit("_f", 1)[1])
@@ -480,6 +561,7 @@ def build(only=None, sheet=None, roles=("keeper", "keeper_back")):
                     mx, my = round(T[0] * f["wd_" + d], 2), round(T[1] * f["wd_" + d], 2)
                     if abs(deg) < .5: mx = my = 0.
                     f["mv_" + d] = (mx, my)
+                    if d == "r" and MIRROR_R: continue   # 11: screen-right is the screen-left drawing mirrored (no drawing of its own)
                     if abs(deg) >= .5:
                         f["job_" + d] = (f["rel"], f["flip"], d, deg, round(f["piv_" + d][0], 1), round(f["piv_" + d][1], 1), mx, my)
                         jobs.setdefault(f["job_" + d], (f, d, deg, mx, my))
@@ -489,7 +571,7 @@ def build(only=None, sheet=None, roles=("keeper", "keeper_back")):
         # whose head mask and outline RotSprite changes. A take-side the redrawn frames still fail is turned again by what
         # they measure, and redrawn (twice at most)
         for _ in range(2):
-            redo = remeasure(src, takes, view, done)
+            redo = remeasure(src, takes, view, done, "l" if MIRROR_R else "lr")
             if not redo: break
             with ThreadPoolExecutor(8) as ex:
                 done.update(zip(redo.keys(), ex.map(lambda j: redraw(src, *j), redo.values())))
@@ -512,6 +594,10 @@ def build(only=None, sheet=None, roles=("keeper", "keeper_back")):
             for f in tk["frames"]:
                 e = f["e"]
                 for d in "lr":
+                    if d == "r" and MIRROR_R:
+                        # 11: the screen-left frame mirrored about his feet (the same atlas rectangle, the flip bit turned)
+                        frames[f"{f['key']}_dr"] = flip_entry(frames[f"{f['key']}_dl"]); xf[f"{f['key']}_dr"] = xf[f"{f['key']}_dl"]
+                        continue
                     if f["job_" + d] is None:
                         # standing: the approved frame, mirrored for the screen-right dive
                         ne = list(e) if d == "l" else [e[0], e[1], 0 if e[2] > .5 else 1, e[3], e[4], round(-(e[5] + e[3]), 2), e[6]]
@@ -522,6 +608,7 @@ def build(only=None, sheet=None, roles=("keeper", "keeper_back")):
                         M, mir = xform(src, f, d, f["deg_" + d], *f["mv_" + d], r)
                         xf[f"{f['key']}_d{d}"] = [f["key"], mir, f["deg_" + d], M]
                     frames[f"{f['key']}_d{d}"] = ne
+        path = anchor_pass(js, frames, out, takes) if MIRROR_R else {}
         out_role = role + "_gkdive2"
         nj = dict(js); nj["frames"] = frames; nj["size"] = [ba.ATLAS_W, H2]; nj["atlas"] = f"GameData/Sprites/W98A/{out_role}.png"
         nj["id"] = "W98A/" + out_role
@@ -530,6 +617,11 @@ def build(only=None, sheet=None, roles=("keeper", "keeper_back")):
                                       "w_l": [round(f["wd_l"], 3) for f in tk["frames"]], "w_r": [round(f["wd_r"], 3) for f in tk["frames"]],
                                       "move_l": moves.get((tk["name"], "l")), "move_r": moves.get((tk["name"], "r"))} for tk in takes}
         nj["gkdive2_xf"] = xf
+        if MIRROR_R:
+            for tk in takes:
+                m = nj["gkdive2"][tk["name"]]
+                m["mirror_r"] = True; m["deg_r"] = [-x for x in m["deg_l"]]; m["w_r"] = m["w_l"]; m["move_r"] = None
+            nj["gkdive2_path"] = path
         report[role] = dict(takes=len(takes), drawings=len(done), atlas=[ba.ATLAS_W, H2], used_h=used)
         print(role, report[role])
         if sheet:
@@ -598,6 +690,68 @@ def sheets(outdir, role, takes, frames, atlas, H0, z=3):
         for r in range(1, 4): dr.line([(0, r * ch * z), (img.width, r * ch * z)], fill=(20, 20, 20, 255), width=2)
         img.save(os.path.join(outdir, f"{role}_{tk['name']}.png"))
 
+
+def meet_r(margin=4.0, dry=False):
+    """screen-right: where the ball is met (the coordinator on the dive mirror: keep the save, D14 no more than 10 texels
+    worse than today, "move where the ball is met in front of the line if needed"). Screen-right is screen-left mirrored,
+    so its glove is as far from the ball as screen-left's; today's screen-right was nearer than today's screen-left on some
+    takes (the old dive's path was not mirrored). From the mirrored dives' films (gkdive2_check.CONTACT_M), each filmed
+    screen-right take-side more than `margin` texels worse than today's screen-right gets the screen move that brings its
+    nearest glove pixel to `margin` worse: gkdive2_path[take]["meet_r"], texels at the landing (the game applies it over
+    the flight, PFMatch Dive2Pos; at the save it is the move). The move is added to the take's meet_r, so run this once
+    per filming (the films must be made with the meet_r now in the sets). All three sets of a view get it."""
+    con0 = json.load(open(chk.CONTACT)); conm = json.load(open(chk.CONTACT_M))
+    out = {}
+    for view, base in (("front", "keeper"), ("back", "keeper_back")):
+        role = base + "_gkdive2"; sh = "north" if view == "back" else "south"
+        js = json.load(open(os.path.join(W98, role + ".json"))); js0 = json.load(open(os.path.join(W98, base + ".json")))
+        old = {t: d.get("meet_r", [0., 0.]) for t, d in js["gkdive2_path"].items()}
+        add = {}
+        for key, cm in sorted(conm.items()):
+            v, ts = key.split("/"); take, side = ts.rsplit("_", 1)
+            c0 = con0.get(key)
+            if v != view or side != "R" or not c0: continue
+            e0 = js0["frames"].get("%s/%s" % (sh, c0["pose"])); e1 = js["frames"].get("%s/%s_dr" % (sh, cm["pose"]))
+            if not e0 or not e1: continue
+            cc0, _, ox0, oy0 = chk.crop(base, e0, bool(c0["right"])); _, gl0 = chk.ball_dist(cc0, ox0, oy0, c0["ball"])
+            cc1, _, ox1, oy1 = chk.crop(role, e1); _, gl1 = chk.ball_dist(cc1, ox1, oy1, cm["ball"])
+            if gl1 - gl0 <= margin: continue
+            b = np.array(cm["ball"], float); g = np.array(nearest_glove(cc1, ox1, oy1, b))
+            d = b - g; delta = d * (1 - (gl0 + margin) / float(np.hypot(*d)))
+            k = min(1., max(.3, cm["t"] / (0.45 if take.startswith("gk_dive_high") else 0.29)))
+            add[take] = delta / k
+            print("%-5s %-17s glove today %.1f, mirrored %.1f -> %.1f: moved %.1f texels" % (view, take, gl0, gl1, gl0 + margin, float(np.hypot(*delta))))
+        new = {t: [round(float(old[t][0] + add[t][0]), 2), round(float(old[t][1] + add[t][1]), 2)] for t in add}
+        for suf in ("_gkdive2", "_gkhold_a_gkdive2", "_gkhold_c_gkdive2"):
+            p = os.path.join(W98, base + suf + ".json"); j = json.load(open(p))
+            for t, m in new.items(): j["gkdive2_path"][t]["meet_r"] = m
+            if not dry: json.dump(j, open(p, "w"), separators=(",", ":"))
+        out[view] = new
+        print(view, "screen-right takes moved toward the ball:", len(new))
+    return out
+
+
+def feet():
+    """set -> take-off (coordinator, 2026-12-05: "the hand-over from the set/ready stance into the dive takeoff jumps"):
+    where each set / ready stance frame and each dive take-off frame (both sides) stands, measured from the atlas as
+    v017-anim-moves measures a hand-over (gkdive2_check.foot: planted foot, body centre, standing) -> "gkdive2_feet" in
+    each of the six dive sets' JSON. The game (PFMatch Dive2Begin) starts the take-off where the stance left him from it.
+    Measured per set: the chained gkhold sets carry their own stance drawings. Run after every build of the sets."""
+    for suf in ("_gkdive2", "_gkhold_a_gkdive2", "_gkhold_c_gkdive2"):
+        for base, sh in (("keeper", "south"), ("keeper_back", "north")):
+            role = base + suf; p = os.path.join(W98, role + ".json")
+            js = json.load(open(p)); js["gkdive2_feet"] = chk.feet_table(js, role, sh)
+            json.dump(js, open(p, "w"), separators=(",", ":"))
+            print(role, "feet:", len(js["gkdive2_feet"]), "frames")
+
+
+if __name__ == "__main__" and "--meet" in sys.argv:
+    meet_r(dry="--dry" in sys.argv)
+    sys.exit(0)
+
+if __name__ == "__main__" and "--feet" in sys.argv:
+    feet()
+    sys.exit(0)
 
 if __name__ == "__main__":
     only = None; sheet = None; roles = ("keeper", "keeper_back")

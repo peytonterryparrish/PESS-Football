@@ -340,6 +340,31 @@ bool FPFSpriteSet::Load(const FString& InId)
 			}
 			if (A.N > 0) Anims.Add(FName(*KV.Key), A);
 		}
+	// v0.17 -pfgkdive2: each dive's ground path (FPFAnim::D2Path)
+	if (J->HasField(TEXT("gkdive2_path")))
+		for (const auto& KV : J->GetObjectField(TEXT("gkdive2_path"))->Values)
+		{
+			FPFAnim* A = Anims.Find(FName(*KV.Key));
+			const TSharedPtr<FJsonObject> O = KV.Value->AsObject();
+			if (!A || !O) continue;
+			const TArray<TSharedPtr<FJsonValue>>* Pa; const TArray<TSharedPtr<FJsonValue>>* Ex;
+			if (O->TryGetArrayField(TEXT("a"), Pa))
+				for (const TSharedPtr<FJsonValue>& V : *Pa) { const TArray<TSharedPtr<FJsonValue>>& Q = V->AsArray(); if (Q.Num() >= 2) A->D2Path.Add(FVector2D(Q[0]->AsNumber(), Q[1]->AsNumber())); }
+			if (O->TryGetArrayField(TEXT("ext"), Ex) && Ex->Num() >= 4)
+				for (int32 k = 0; k < 4; ++k) { const TArray<TSharedPtr<FJsonValue>>& Q = (*Ex)[k]->AsArray(); if (Q.Num() >= 2) A->D2Ext[k] = FVector2D(Q[0]->AsNumber(), Q[1]->AsNumber()); }
+			const TArray<TSharedPtr<FJsonValue>>* Mr;
+			if (O->TryGetArrayField(TEXT("meet_r"), Mr) && Mr->Num() >= 2) A->D2MeetR = FVector2D((*Mr)[0]->AsNumber(), (*Mr)[1]->AsNumber());
+		}
+	// v0.17 -pfgkdive2: where the stance and take-off frames stand ([bottom, centre x, centre y, standing, foot x ...])
+	if (J->HasField(TEXT("gkdive2_feet")))
+		for (const auto& KV : J->GetObjectField(TEXT("gkdive2_feet"))->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Q = KV.Value->AsArray();
+			if (Q.Num() < 4) continue;
+			FFeet& Ft = D2Feet.Add(FName(*KV.Key));
+			Ft.Bottom = Q[0]->AsNumber(); Ft.Cen = FVector2D(Q[1]->AsNumber(), Q[2]->AsNumber()); Ft.bStand = Q[3]->AsNumber() > 0.5;
+			for (int32 i = 4; i < Q.Num(); ++i) Ft.Cx.Add(Q[i]->AsNumber());
+		}
 	for (const auto& KV : Anims)
 	{
 		// "header_02" with no plain "header": a take of the action "header"
@@ -400,6 +425,24 @@ bool FPFSpriteSet::Load(const FString& InId)
 		Atlas->AddToRoot(); if (HeadOrig) HeadOrig->AddToRoot(); Made.Add(InId, *this); MadeOrder.Add(InId);
 		while (MadeOrder.Num() > 6) { if (FPFSpriteSet* Old = Made.Find(MadeOrder[0])) { if (Old->Atlas) Old->Atlas->RemoveFromRoot(); if (Old->HeadOrig) Old->HeadOrig->RemoveFromRoot(); Made.Remove(MadeOrder[0]); } MadeOrder.RemoveAt(0); }
 	}
+	return true;
+}
+
+bool FPFSpriteSet::D2Handover(FName From, FName To, FVector2D& OutTex) const
+{
+	const FFeet* A = D2Feet.Find(From); const FFeet* B = D2Feet.Find(To);
+	if (!A || !B) return false;
+	if (A->bStand && B->bStand && A->Cx.Num() && B->Cx.Num())
+	{
+		float Best = 1e9f;
+		for (float Xa : A->Cx) for (float Xb : B->Cx)
+		{
+			const FVector2D D(Xb - Xa, B->Bottom - A->Bottom);
+			if (D.Size() < Best) { Best = D.Size(); OutTex = D; }
+		}
+		return true;
+	}
+	OutTex = B->Cen - A->Cen;
 	return true;
 }
 
