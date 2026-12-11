@@ -117,6 +117,7 @@ void UPFFlow::Begin(UWorld* World)
 	int32 TestMatches = 0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("pfsimtest="), TestMatches)) { RunMatchTest(TestMatches); return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfnationtest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->SelfTest(); QuitAt = Time + 0.5f; return; }   // v0.12: packs, odds, kit clashes
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfstickertest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->StickerTest(); QuitAt = Time + 0.5f; return; }   // v0.19: the sticker layouts against every head
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfchemtest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->ChemTest(); QuitAt = Time + 0.5f; return; }   // v0.16: chemistry and the living crowd, headless
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfedittest"))) { PFEdit::SelfTest(); QuitAt = Time + 0.5f; return; }   // v0.13
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfcuptest"))) { if (UPFCup* Cu = UPFCup::Get(this)) Cu->SelfTest(); QuitAt = Time + 0.5f; return; }
@@ -1276,6 +1277,10 @@ void UPFFlow::MenuShotsTick(float Dt)
 		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"), TEXT("nation_store"), TEXT("nation_store_wall"), TEXT("nation_store_counter"), TEXT("nation_store_promo"), TEXT("nation_open_promo"), TEXT("intcup_start"), TEXT("intcup_groups"),
 		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("pause"), TEXT("result"), TEXT("nation_zoom_grey") };   // v0.18: a man's prints not found yet, in grey
 	const int32 N = UE_ARRAY_COUNT(Names);
+	// v0.19 -pfstickers=0,1,..: the shots again for each sticker layout (file names end _s<layout>), one run for the board
+	static TArray<int32> Sty; static int32 StyAt = 0; static bool bSty = false;
+	if (!bSty) { bSty = true; FString V; if (FParse::Value(FCommandLine::Get(), TEXT("pfstickers="), V, false)) { TArray<FString> Pp; V.ParseIntoArray(Pp, TEXT(","), true); for (const FString& Q : Pp) Sty.Add(FCString::Atoi(*Q)); } if (Sty.Num()) UPFNation::SetStickerStyle(Sty[0]); }
+	if (MenuShot >= N && StyAt + 1 < Sty.Num()) { UPFNation::SetStickerStyle(Sty[++StyAt]); MenuShot = 1; MenuShotT = 0.f; return; }
 	if (MenuShot >= N) { if (QuitAt < 0) QuitAt = Time + 1.5f; return; }
 	const FString Nm = Names[MenuShot];
 	{ static FString Only; static bool bRead = false; if (!bRead) { bRead = true; FParse::Value(FCommandLine::Get(), TEXT("pfmenuonly="), Only, false); }   // v0.14: -pfmenuonly=a,b shoots only those
@@ -1400,7 +1405,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 	if (Nm == TEXT("nation_open") && MenuShotT > 0.f) { if (UPFNation* Nb = UPFNation::Get(this)) if (Nb->Shown < 3 && Nb->FlipT < 0.f && MenuShotT > 1.f) { FPFPadState Pe; Pe.pA = true; Nb->Tick(0.f, Pe); } }
 	const bool bMatch = Nm.StartsWith(TEXT("prematch")) || Nm == TEXT("pause") || Nm == TEXT("result");
 	const float Wait = Nm == TEXT("prematch") ? 2.4f : bMatch ? 4.f : 1.6f;
-	if (MenuShotT >= Wait && MenuShotT - Dt < Wait) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("menu_%02d_%s.png"), MenuShot, *Nm), false, false);
+	if (MenuShotT >= Wait && MenuShotT - Dt < Wait) FScreenshotRequest::RequestScreenshot(Sty.Num() ? FString::Printf(TEXT("menu_%02d_%s_s%02d.png"), MenuShot, *Nm, UPFNation::StickerStyle()) : FString::Printf(TEXT("menu_%02d_%s.png"), MenuShot, *Nm), false, false);
 	if (MenuShotT >= Wait + 0.6f) { MenuShot++; MenuShotT = 0.f; }
 }
 

@@ -541,31 +541,39 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	const int32 Vi = Venues().IndexOfByPredicate([&S](const FPFVenue& V) { return V.Id == S.Venue; });
 	CHead(C, Vi >= 0 ? Venues()[Vi].Town : FString(TEXT("MATCH DAY")), PlaceLine(S), S.bWatchOnly ? TEXT("CPU V CPU") : TEXT("KICK-OFF"), TEXT("MATCH DAY"));
 	UPFNation* Na = UPFNation::Get(this);
+	// v0.19 -pfkickmid (owner: "the home and away brackets are too low on the screen. They need to be centered perfectly"):
+	// the two panels, tab to foot (Y - 18 .. Y + 594, 612 tall), centred in the room between the top bar (its stripes end at
+	// 101) and the bottom bar (its stripes start at 1017): 152 above and 152 below, at any screen size (all in design units).
+	// Everything in the panels and the VS move with them. Off by default until the owner approves it on the board.
+	static const bool bKickMid = FParse::Param(FCommandLine::Get(), TEXT("pfkickmid"));
+	const float Py = bKickMid ? 101.f + (1017.f - 101.f - 612.f) * 0.5f + 18.f : 408.f, Dy = Py - 408.f;
 	for (int32 t = 0; t < 2; ++t)
 	{
 		const FPFTeamSetup& T = t ? S.Away : S.Home; const float X = t ? 1032 : 48, W = 840;
-		CWin(C, X, 408, W, 594, t ? TEXT("AWAY") : TEXT("HOME"), T.bHuman);
+		CWin(C, X, Py, W, 594, t ? TEXT("AWAY") : TEXT("HOME"), T.bHuman);
 		const FString Fig = T.Figure.IsEmpty() ? FString(TEXT("france")) : T.Figure;
 		const bool bNat = !T.BadgePath.Contains(TEXT("cocarde"));
-		if (bNat) CFlag(C, Fig, X + 30, 466, 150, 100, true); else DTex(C, COUPE("cocarde"), X + 44, 456, 120, 120);
-		CPx(C, T.Name, X + 206, 470, 3.f, EPFAlign::Left, true, UI2() ? W - 350 : W - 240);
-		CTxV(C, FString::Printf(TEXT("%s     OVERALL %d"), T.bHuman ? TEXT("1 PLAYER") : TEXT("CPU"), M.TeamOverall(t)), X + 206, 538, 34, 30, PFHex(0xFFD23C));
+		if (bNat) CFlag(C, Fig, X + 30, 466 + Dy, 150, 100, true); else DTex(C, COUPE("cocarde"), X + 44, 456 + Dy, 120, 120);
+		CPx(C, T.Name, X + 206, 470 + Dy, 3.f, EPFAlign::Left, true, UI2() ? W - 350 : W - 240);
+		CTxV(C, FString::Printf(TEXT("%s     OVERALL %d"), T.bHuman ? TEXT("1 PLAYER") : TEXT("CPU"), M.TeamOverall(t)), X + 206, 538 + Dy, 34, 30, PFHex(0xFFD23C));
 		// his two best outfield men as stickers, and the kit
 		if (Na)
 		{
 			TArray<int32> Bst; for (int32 i = 0; i < T.XI.Num(); ++i) if (T.XI[i].Role != EPFRole::GK) Bst.Add(i);
 			Bst.Sort([&T](int32 a, int32 b) { return T.XI[a].Stats.Overall(false) > T.XI[b].Stats.Overall(false); });
-			for (int32 k = 0; k < FMath::Min(2, Bst.Num()); ++k) { const int32 Pn = Na->FindPerson(T.XI[Bst[k]].Portrait); if (Pn >= 0) Na->DrawSticker(C, Pn, 0, X + 28 + k * 180, 596, 168); }
+			for (int32 k = 0; k < FMath::Min(2, Bst.Num()); ++k) { const int32 Pn = Na->FindPerson(T.XI[Bst[k]].Portrait); if (Pn >= 0) Na->DrawSticker(C, Pn, 0, X + 28 + k * 180, 596 + Dy, 168); }
 		}
-		if (UI2()) { CCrest(C, T.Figure, X + W - 126, 448, 104); CKitArt(C, T.Figure, T.Kit, X + 150, 832, 150); } else CKitPic(C, T.Kit, X + 140, 836, 140);
+		if (UI2()) { CCrest(C, T.Figure, X + W - 126, 448 + Dy, 104); CKitArt(C, T.Figure, T.Kit, X + 150, 832 + Dy, 150); } else CKitPic(C, T.Kit, X + 140, 836 + Dy, 140);
 		for (int32 i = 0; i < T.XI.Num(); ++i)
 		{
-			const FPFPlayerSetup& P = T.XI[i]; const float Y = 584 + i * 36;
+			const FPFPlayerSetup& P = T.XI[i]; const float Y = 584 + Dy + i * 36;
 			CTag(C, int32(P.Role), X + 408, Y + 3, 28); CTxV(C, FString::FromInt(P.Number), X + 496, Y, 34, 28, PFHex(0xA9B0D0), EPFAlign::Right); CTxV(C, P.Name, X + 514, Y, 34, 29, FLinearColor::White, EPFAlign::Left, false, 236);
 			CTxV(C, FString::FromInt(P.Stats.Overall(P.Role == EPFRole::GK)), X + W - 30, Y, 34, 29, PFHex(0xFFD23C), EPFAlign::Right);
 		}
 	}
-	CPx(C, TEXT("VS"), 960, 640, 5.f, EPFAlign::Center);
+	// the VS: with -pfkickmid its letters' middle on the panels' middle (Py + 297); the pixel font's capitals are 17 units a
+	// size step tall from the top it is given (CPx)
+	CPx(C, TEXT("VS"), 960, bKickMid ? Py + 297.f - 17.f * 5.f * 0.5f : 640.f, 5.f, EPFAlign::Center);
 	// v0.18 (owner: "if we want to back out, allow us to back out. Right now it just says kickoff"): B or Esc goes back
 	static const bool bKickBack = PF::Ship(TEXT("kickback"));
 	if (bKickBack && ShotsLeft <= 0) CHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") }); else CHints(C, { TEXT("A:KICK OFF") });

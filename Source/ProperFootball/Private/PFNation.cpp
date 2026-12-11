@@ -783,6 +783,7 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 {
 	UPFFlow* Fl = F(); Load();
 	if (!Fl || !People.IsValidIndex(Person) || W < 8.f) return;
+	if (const int32 Sty = StickerStyle()) { DrawSticker19(C, Person, FMath::Clamp(Tier, 0, 7), X, Y, W, A, Sq, Rated, GGreyCard, Sty); return; }   // v0.19 board layouts
 	const FPerson& P = People[Person]; const FPFClub& N = PFWorld::Nations()[P.Nation];
 	Tier = FMath::Clamp(Tier, 0, 7);
 	const int32 Pr = P.St.Frame >= 0 ? P.St.Frame : Tier;          // the print he is drawn in (an edit can fix it)

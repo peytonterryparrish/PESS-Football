@@ -61,6 +61,12 @@ public:
 	// W is the sticker's width in design units (its height is 4/3 of that)
 	void DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A = 1.f, float Squash = 1.f, int32 Rated = 0);   // Rated 1: the price dot; 2 (v0.16, pulled from a pack): his rating printed on the picture
 	void DrawFace(UCanvas* C, const FString& Key, float X, float Y, float W, float H, float A);   // his head, cut from his portrait
+	// v0.19 (owner: "the overalls, and their age and position and their nationality flags need to be better placed on the
+	// card ... It needs to fit better on the stickers and their heads ... All has to work geometrically"): ten sticker
+	// layouts for the owner's board, -pfsticker=1..10 (PFSticker19.cpp); 0 (the default) is the v0.18 sticker
+	static int32 StickerStyle();
+	static void SetStickerStyle(int32 S);
+	void StickerTest();                         // -pfstickertest: every layout's boxes against every man's head (his portrait's pixels)
 	static FLinearColor GroundOf(const FPFClub& N);   // the colour behind a nation's men on their stickers (kit codes)
 	int32 FindPerson(const FString& Key);       // "<nation>_<place>" -> person, -1 none
 	void DrawSlot(UCanvas* C, int32 Person, float X, float Y, float W);     // the album's place for him: his best version, or the empty slot
@@ -109,6 +115,7 @@ private:
 	PF::FRng Rng;
 
 	UPFFlow* F() const;
+	void DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A, float Sq, int32 Rated, bool bGrey, int32 Style);
 	void Load(); void ReadPeople(); void ReadSave(); void Save(); void Start();
 	void Say(const FString& A, const FString& B, EPFNScreen Next) { Msg = A; Msg2 = B; MsgNext = Next; Screen = EPFNScreen::Message; }
 	int32 Best(int32 Person) const;             // best tier owned, -1 none
