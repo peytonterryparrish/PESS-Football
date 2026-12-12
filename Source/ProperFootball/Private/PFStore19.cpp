@@ -28,13 +28,13 @@ namespace PFStore19
 	{
 		if (bRead) return All;
 		bRead = true;
-		if (TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/UI/fx19/fx.json")))
+		if (TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("PakData/fx19/fx.json")))
 		{
 			const TArray<TSharedPtr<FJsonValue>>* A;
 			if (J->TryGetArrayField(TEXT("fx"), A)) for (const TSharedPtr<FJsonValue>& V : *A)
 			{
 				const TSharedPtr<FJsonObject>& O = V->AsObject(); FFx F; double N = 0; const TArray<TSharedPtr<FJsonValue>>* P;
-				F.Tex = FString(TEXT("GameData/UI/fx19/")) + O->GetStringField(TEXT("file")) + TEXT("#n");
+				F.Tex = FString(TEXT("PakData/fx19/")) + O->GetStringField(TEXT("file")) + TEXT("#n");
 				F.W = int32(O->GetNumberField(TEXT("w"))); F.H = int32(O->GetNumberField(TEXT("h"))); F.N = FMath::Max(1, int32(O->GetNumberField(TEXT("frames")))); F.Cols = FMath::Max(1, int32(O->GetNumberField(TEXT("cols"))));
 				if (O->TryGetNumberField(TEXT("fps"), N)) F.Fps = N; if (O->TryGetNumberField(TEXT("px"), N)) F.Px = N; O->TryGetBoolField(TEXT("loop"), F.bLoop); F.bAdd = O->GetStringField(TEXT("blend")) == TEXT("add");
 				F.At = FVector2D(F.W / 2, F.H / 2); if (O->TryGetArrayField(TEXT("anchor_px"), P) && P->Num() == 2) F.At = FVector2D((*P)[0]->AsNumber(), (*P)[1]->AsNumber());

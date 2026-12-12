@@ -17,6 +17,7 @@ ARGS=(BuildCookRun "-project=$(cygpath -w "$REPO/ProperFootball.uproject")" -noP
       $([ -n "${PF_NOBUILD:-}" ] && echo -skipbuild || echo -build) -nocompileeditor -cook -stage -pak -iostore -compressed -prereqs "-stagingdirectory=$(cygpath -w "$OUT.staging")" -nodebuginfo)
 mkdir -p "$REPO/Saved/tmp"; export TMP="$(cygpath -w "$REPO/Saved/tmp")"; export TEMP="$TMP"; T0=$(date +%s)
 while true; do
+    bash "$REPO/Tools/ue/sync_buildid.sh" > /dev/null   # another project may have rebuilt the shared engine: the cook would refuse our module
     MSYS2_ARG_CONV_EXCL="*" timeout 18000 "$UAT" "${ARGS[@]}" > "$LOG" 2>&1
     RC=$?
     if [ $RC -ne 0 ] && grep -a -q -E "ConflictingInstance|conflicting instance of AutomationTool" "$LOG" && [ $(( $(date +%s) - T0 )) -lt 14400 ]; then echo "UBT busy, retrying in 60 s"; sleep 60; continue; fi

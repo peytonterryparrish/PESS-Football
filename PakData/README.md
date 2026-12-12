@@ -1,0 +1,1 @@
+Pictures that may only ship inside the pak file (StagedFileType.UFS in ProperFootball.Build.cs), never as loose files and never in this repository: effect sheets made from bought packs. Only this note is in git.
