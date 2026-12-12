@@ -14,7 +14,10 @@
 
 namespace PFArt
 {
-	uint32 Hash(int32 X, int32 Y, int32 S)
+	// v0.19: never inlined. Inlined into a tile's paint loop, the optimiser put its tests on y (y <= 1, y < 0) onto
+	// y * 668265263, which wraps every 6.43 rows: half the rows of the wall, roof, tarmac, paving, run-off and perspex
+	// tiles were thrown away by Set as "above the tile" and stayed clear, so what lay behind showed through in stripes
+	FORCENOINLINE uint32 Hash(int32 X, int32 Y, int32 S)
 	{
 		uint32 H = uint32(X) * 374761393u + uint32(Y) * 668265263u + uint32(S) * 2246822519u + 0x9E3779B9u;
 		H = (H ^ (H >> 13)) * 1274126177u;
