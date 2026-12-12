@@ -120,7 +120,7 @@ public:
 	void Tex(UCanvas* C, const FString& Path, float X, float Y, float W, float H, FLinearColor Tint = FLinearColor::White);
 	void Box(UCanvas* C, float X, float Y, float W, float H, FLinearColor Col);
 	// v0.19.4 the small match display (PFHud19.cpp; candidate, off)
-	static bool Hud19(); void HudScore19(UCanvas* C, const FPFMatch& M, float A, const FString& Clock, const FString& Under); void HudPlate19(UCanvas* C, const FPFMatch& M, int32 Idx, bool bLeft, float A); void HudCross19(UCanvas* C, const FPFMatch& M);
+	void DrawOpening(UCanvas* C, const FPFMatch& M); static bool Hud19(); void HudScore19(UCanvas* C, const FPFMatch& M, float A, const FString& Clock, const FString& Under); void HudPlate19(UCanvas* C, const FPFMatch& M, int32 Idx, bool bLeft, float A); void HudCross19(UCanvas* C, const FPFMatch& M);
 	UTexture2D* GetTex(const FString& Path);
 	// v0.11 ISS Deluxe menu kit (PFMenuKit.cpp). Design space: a 1920x1080 grid centred on the screen (any 16:9 size;
 	// other aspects are letter/pillar-boxed for the layout, the backdrop fills the screen). All D* calls take design units.
@@ -264,6 +264,8 @@ public:
 	bool bPause = false;
 	int32 PauseSel = 0;
 	int32 FriendlyHome = 0, FriendlyAway = 1, FriendlySide = 0, FriendlyStage = 0, FriendlyLen = 1, CameraOpt = 0;
+	bool PreTactics() const;   // v0.19.4: the kick-off screen may open the tactics (a side of mine in an ordinary match)
+	int32 RateOpt = 0;    // v0.19.4 NUMBERS over the men in a match: 0 all (the owner's wish of v0.11.4), 1 the man on the ball, the pad's man and those within 12 m, 2 none
 	int32 SpeedOpt = 1;   // v0.10 GAME SPEED: 0 slow, 1 normal (FPFMatch::NormalSpeed), 2 fast (the v0.9.9 pace)   // v0.9.2: WIDE (owner's pick)
 	int32 SizeOpt = 0;   // v0.9.5 PLAYER SIZE; v0.9.6 removed the option (always the v0.9.1 size), kept only so old option files still load
 	TFunction<void(const FPFMatch&)> MatchDone;

@@ -97,26 +97,14 @@ namespace
 		for (int32 y = 0; y < H; ++y) for (int32 x = 0; x < W; ++x)
 		{
 			// fine and even: a dusting the mown stripes show through, thin in drifts a few metres long
-			const float V = 0.20f * Value(x * 0.5f, y, 64, W, H, 2141) + 0.26f * Value(x, y, 12, W, H, 2142) + 0.30f * Value(x, y, 4, W, H, 2144) + 0.24f * N(x, y, 2143);
-			const float Cut = Kind ? 0.36f : 0.525f;
+			// (on the pitch: drifts with clean edges, hardly any loose flecks, or a white shirt is lost in it)
+			const float V = Kind ? 0.20f * Value(x * 0.5f, y, 64, W, H, 2141) + 0.26f * Value(x, y, 12, W, H, 2142) + 0.30f * Value(x, y, 4, W, H, 2144) + 0.24f * N(x, y, 2143)
+				: 0.44f * Value(x * 0.5f, y, 64, W, H, 2141) + 0.34f * Value(x * 0.5f, y, 24, W, H, 2142) + 0.16f * Value(x, y, 6, W, H, 2144) + 0.06f * N(x, y, 2143);
+			const float Cut = Kind ? 0.36f : 0.52f;
 			if (V + 0.05f * (Bayer(x, y) - 0.5f) < Cut) continue;
 			const float L = (V - Cut) * (Kind ? 4.f : 6.f) + 0.25f; P[y * W + x] = S[FMath::Clamp(int32(L * 3.f + Bayer(x, y)), 0, Kind ? 3 : 1)];   // on the pitch blue-grey only: the ball is the whitest thing there
 		}
 		return T[Kind] = Make(W, H, P);
-	}
-	// what the brooms left along a line: a ragged ridge, its shadow on the near side
-	UTexture2D* RidgeTex()
-	{
-		static UTexture2D* T = nullptr; if (T) return T;
-		const int32 W = 512, H = 24; TArray<FColor> P; P.Init(Clear, W * H);
-		for (int32 x = 0; x < W; ++x)
-		{
-			const int32 Top = 3 + int32(6.f * Value(x, 0, 16, W, 16, 2151) + 4.f * Value(x, 0, 4, W, 16, 2152)), Bot = 13 + int32(6.f * Value(x, 0, 12, W, 16, 2153));
-			if (Value(x, 3, 32, W, 64, 2154) < 0.22f) continue;
-			for (int32 y = Top; y < Bot; ++y) { const float V = float(y - Top) / (Bot - Top); P[y * W + x] = V < 0.2f ? FColor(252, 254, 255) : V < 0.6f ? (Bayer(x, y) > V ? FColor(246, 249, 254) : FColor(226, 234, 244)) : FColor(196, 208, 226); }
-			P[Bot * W + x] = FColor(40, 62, 70, 150);
-		}
-		return T = Make(W, H, P);
 	}
 	// standing water: the sky in it, a lighter far rim, a dark near edge. Three shapes side by side, 160 x 72 each
 	UTexture2D* PuddleTex()
@@ -246,7 +234,7 @@ namespace PFWeather19
 		if (V.Weather == 2)
 		{
 			P.Box(0, 0, P.SW, P.SH, Hx(0xBCD0E4, 0.12f));
-			const FLinearColor A(1, 1, 1, bNight ? 0.62f : 0.78f), Ap(1, 1, 1, bNight ? 0.5f : 0.58f);
+			const FLinearColor A(1, 1, 1, bNight ? 0.62f : 0.78f), Ap(1, 1, 1, bNight ? 0.38f : 0.44f);
 			// deep round the pitch, thin on it
 			for (const FVector4f& R : { FVector4f(-60.f, 34.5f, 60.f, 37.f), FVector4f(-60.f, -39.f, 60.f, -34.5f), FVector4f(-60.f, -34.5f, -53.f, 34.5f), FVector4f(53.f, -34.5f, 60.f, 34.5f) }) P.Lay(Tr, R.X, R.Y, R.Z, R.W, 32.f, 16.f, A);
 			P.Flush(Tr, LieTex(1));
@@ -277,37 +265,6 @@ namespace PFWeather19
 				for (int32 k = 0; k < 9; ++k) P.Px(Tr, X - Hw[k] * Q, Y + (k - 6) * 2 * Q, 2 * Hw[k] * Q, 2 * Q, Hx(0x1E4A1C, 0.5f));
 				P.Flush(Tr, nullptr);
 			}
-			// a swept ridge along the far side of every line (the line itself stays clear)
-			auto Along = [&](float X0, float X1, float Y) { for (float X = X0; X < X1 - 0.01f; X += 16.f) { const float E = FMath::Min(X + 16.f, X1); P.Ground(Tr, X, Y + 0.06f, E, Y + 0.06f + 0.62f, FVector2D(X / 16.f, 0), FVector2D(E / 16.f, 1), FLinearColor(1, 1, 1, 0.8f)); } };
-			auto Across = [&](float X, float Y0, float Y1)
-			{
-				for (float Y = Y0; Y < Y1 - 0.01f; Y += 12.f)
-				{
-					const float E = FMath::Min(Y + 12.f, Y1); const float Xa = X + 0.07f, Xb = X + 0.55f;
-					const FVector2D A0 = P.S(FVector2D(Xb, Y)), B0 = P.S(FVector2D(Xb, E)), C0 = P.S(FVector2D(Xa, E)), D0 = P.S(FVector2D(Xa, Y));
-					if (FMath::Max(A0.X, D0.X) < 0 || FMath::Min(B0.X, C0.X) > P.SW || FMath::Max(A0.Y, D0.Y) < 0 || FMath::Min(B0.Y, C0.Y) > P.SH) continue;
-					FCanvasUVTri Q; Q.V0_Color = Q.V1_Color = Q.V2_Color = FLinearColor(1, 1, 1, 0.95f);
-					Q.V0_Pos = A0; Q.V1_Pos = B0; Q.V2_Pos = C0; Q.V0_UV = FVector2D(Y / 12.f, 0); Q.V1_UV = FVector2D(E / 12.f, 0); Q.V2_UV = FVector2D(E / 12.f, 1); Tr.Add(Q);
-					Q.V1_Pos = C0; Q.V2_Pos = D0; Q.V1_UV = FVector2D(E / 12.f, 1); Q.V2_UV = FVector2D(Y / 12.f, 1); Tr.Add(Q);
-				}
-			};
-			Along(-52.5f, 52.5f, 34.f); Along(-52.5f, 52.5f, -34.f); Across(-52.5f, -34.f, 34.f); Across(52.5f, -34.f, 34.f); Across(0.f, -34.f, 34.f);
-			for (float Sg : { -1.f, 1.f })
-			{
-				Across(Sg * 36.f, -20.16f, 20.16f); Across(Sg * 47.f, -9.16f, 9.16f);
-				const float X0 = Sg < 0 ? -52.5f : 36.f, X1 = Sg < 0 ? -36.f : 52.5f, X2 = Sg < 0 ? -52.5f : 47.f, X3 = Sg < 0 ? -47.f : 52.5f;
-				Along(X0, X1, 20.16f); Along(X0, X1, -20.16f); Along(X2, X3, 9.16f); Along(X2, X3, -9.16f);
-			}
-			// and round the centre circle, in short straight pieces on its far half
-			for (int32 k = 0; k < 24; ++k)
-			{
-				const float A0 = k * PI / 24.f - 0.2f, A1 = (k + 1) * PI / 24.f - 0.2f, Ra = 9.2f, Rb = 9.75f;
-				const FVector2D a = P.S(FVector2D(FMath::Cos(A0), FMath::Sin(A0)) * Rb), b = P.S(FVector2D(FMath::Cos(A1), FMath::Sin(A1)) * Rb), c = P.S(FVector2D(FMath::Cos(A1), FMath::Sin(A1)) * Ra), d = P.S(FVector2D(FMath::Cos(A0), FMath::Sin(A0)) * Ra);
-				FCanvasUVTri Q; Q.V0_Color = Q.V1_Color = Q.V2_Color = FLinearColor(1, 1, 1, 0.95f); const float U0 = k * 0.075f, U1 = (k + 1) * 0.075f;
-				Q.V0_Pos = a; Q.V1_Pos = b; Q.V2_Pos = c; Q.V0_UV = FVector2D(U0, 0); Q.V1_UV = FVector2D(U1, 0); Q.V2_UV = FVector2D(U1, 1); Tr.Add(Q);
-				Q.V1_Pos = c; Q.V2_Pos = d; Q.V1_UV = FVector2D(U1, 1); Q.V2_UV = FVector2D(U0, 1); Tr.Add(Q);
-			}
-			P.Flush(Tr, RidgeTex());
 			return;
 		}
 		// ---- rain: the light goes, the far-off lightning comes through under everybody, so they stand out against it

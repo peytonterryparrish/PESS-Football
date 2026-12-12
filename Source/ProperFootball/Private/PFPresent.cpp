@@ -143,6 +143,8 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	CheckTables();
 	const float Spd = Pl.Vel.Size();
 	auto Frame = [&](FName Anim, int32 I) { bHandled = true; return FPFSpriteSet::AnimFrame(Anim, I); };
+	// v0.19.4: hopping a tackler's leg: his stride held in the air
+	if (Pl.HopT > 0.f && Pl.Act == EPFAct::None) if (const FPFAnim* A = S.Anims.Find(TEXT("run"))) return Frame(TEXT("run"), FMath::Clamp(int32(FMath::Frac(Pl.Gait) * A->N), 0, A->N - 1));
 	// the goal show: run off, then the approved celebration takes (each man his own); the beaten side's heads go down
 	if (Pl.Act == EPFAct::Celebrate)
 	{
@@ -349,7 +351,10 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 						// landing's ground point, gkdive2_check.py M5; a later frame is not), picked against the frame he lies in
 						const FName LieN = FPFSpriteSet::AnimFrame(Take, FMath::Max(0, G->GetUp - 1)), LieD(*(LieN.ToString() + TEXT("_dl")));
 						const bool bD2 = Dive2Take(Pl) != nullptr && S.Has(LieD);
-						GT = GkGetupFor(S, S.Get(EPFDir::S, bD2 ? LieD : LieN), bD2 ? nullptr : &F0);
+						static const bool bEnd = PF::Ship(TEXT("getup194"));   // v0.19.4: the head stays at its end (GkGetupFor), from the frame that matches
+						Pl.RiseDrop = 0.f; float Dp = 0.f;
+						GT = GkGetupFor(S, S.Get(EPFDir::S, bD2 ? LieD : LieN), bD2 && !bEnd ? nullptr : &F0, nullptr, bD2 && bEnd, &Dp);
+						if (bD2 && bEnd) Pl.RiseDrop = Dp * (1.f - FMath::Clamp((T - GetUp0) / FMath::Max(0.05f, RUp * 0.7f), 0.f, 1.f));
 						if (const FPFAnim* GA = GT.IsNone() ? nullptr : S.Anims.Find(GT)) return Frame(GT, Spread(F0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, RUp)));
 					}
 					if (bDive && (!Pl.bRestAdded || bPK)) if (const FPFAnim* GA = S.FindAnim(TEXT("gk_getup"), bPK ? (bHeld || Take == TEXT("gk_dive_low_00") ? 1 : 0) : Pl.Index, &GT))

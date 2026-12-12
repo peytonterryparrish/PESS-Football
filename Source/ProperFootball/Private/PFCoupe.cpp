@@ -393,6 +393,8 @@ TArray<FPFMenuItem> UPFFlow::CItems(EPFScreen S)
 		Add(TEXT("HALF LENGTH"), TEXT(""), [this]() { return FString(LenL[FriendlyLen % 4]); }, [this](int32 D) { FriendlyLen = (FriendlyLen + D + 4) % 4; SaveOptions(); }, nullptr);
 		Add(TEXT("CAMERA"), TEXT(""), [this]() { return FString(CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }, [this](int32 D) { CameraOpt = (CameraOpt + D + NumCameras) % NumCameras; SaveOptions(); ApplyCamera(); }, nullptr);
 		Add(TEXT("GAME SPEED"), TEXT(""), [this]() { return FString(SpL[FMath::Clamp(SpeedOpt, 0, 2)]); }, [this](int32 D) { SpeedOpt = (SpeedOpt + D + 3) % 3; SaveOptions(); }, nullptr);
+		static const TCHAR* NmL[] = { TEXT("EVERY PLAYER"), TEXT("NEAR THE BALL"), TEXT("OFF") };
+		Add(TEXT("RATINGS IN PLAY"), TEXT(""), [this]() { return FString(NmL[FMath::Clamp(RateOpt, 0, 2)]); }, [this](int32 D) { RateOpt = (RateOpt + D + 3) % 3; SaveOptions(); }, nullptr);   // v0.19.4
 		Add(TEXT("BACK"), TEXT(""), nullptr, nullptr, [this]() { Go(EPFScreen::Main); Sel = 5; });
 	}
 	return I;
@@ -526,13 +528,14 @@ void UPFFlow::CDrawOptions(UCanvas* C)
 	CBg(C, U2(TEXT("2041"), TEXT("ui2/15_tactics_blue")), UI2() ? 0.2f : 0.45f);
 	CHead(C, TEXT("OPTIONS"), TEXT("SETTINGS"), FString(), PFVersion());
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Options);
-	CWin(C, 420, 250, 1080, 590, TEXT("OPTIONS"), true); CList(C, Items, &Sel, 460, 300, 1000, 74, 12, 6);
+	CWin(C, 420, 214, 1080, 676, TEXT("OPTIONS"), true); CList(C, Items, &Sel, 460, 264, 1000, 74, 12, 7);
 	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:SELECT"), TEXT("B:BACK") });
 }
 
 void UPFFlow::CDrawPreMatch(UCanvas* C)
 {
 	if (!MatchActor) return;
+	if (Tac.bOpen) { TacDraw(C); return; }   // v0.19.4
 	const FPFMatch& M = MatchActor->Match; const FPFMatchSetup& S = M.Setup;
 	// the tunnel first, then the ground itself
 	const bool bGround = PreMatchT > 3.2f;
@@ -555,7 +558,11 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		const bool bNat = !T.BadgePath.Contains(TEXT("cocarde"));
 		if (bNat) CFlag(C, Fig, X + 30, 466 + Dy, 150, 100, true); else DTex(C, COUPE("cocarde"), X + 44, 456 + Dy, 120, 120);
 		CPx(C, T.Name, X + 206, 470 + Dy, 3.f, EPFAlign::Left, true, UI2() ? W - 350 : W - 240);
-		CTxV(C, FString::Printf(TEXT("%s     OVERALL %d     %s"), T.bHuman ? TEXT("1 PLAYER") : TEXT("CPU"), M.TeamOverall(t), *(S.bTraining ? FString() : T.Formation)), X + 206, 538 + Dy, 34, 30, PFHex(0xFFD23C), EPFAlign::Left, false, W - 350);   // v0.19.3: and how they line up
+		{
+			// v0.19.4: and the style
+			const TArray<PFTactics::FStyle>& Ss = PFTactics::Styles(); const FString Sn = T.Tac.Style == 254 ? FString(TEXT("AS IN 1998")) : T.Tac.Style < Ss.Num() ? FString(Ss[T.Tac.Style].Name) : FString(TEXT("OWN MIX"));
+			CTxV(C, FString::Printf(TEXT("%s    OVERALL %d    %s"), T.bHuman ? TEXT("1 PLAYER") : TEXT("CPU"), M.TeamOverall(t), *(S.bTraining ? FString() : T.Formation + TEXT("    ") + Sn)), X + 206, 538 + Dy, 34, 30, PFHex(0xFFD23C), EPFAlign::Left, false, W - 350);
+		}   // v0.19.3: and how they line up
 		// his two best outfield men as stickers, and the kit
 		if (Na)
 		{
@@ -576,7 +583,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	CPx(C, TEXT("VS"), 960, bKickMid ? Py + 297.f - 17.f * 5.f * 0.5f : 640.f, 5.f, EPFAlign::Center);
 	// v0.18 (owner: "if we want to back out, allow us to back out. Right now it just says kickoff"): B or Esc goes back
 	static const bool bKickBack = PF::Ship(TEXT("kickback"));
-	if (bKickBack && ShotsLeft <= 0) CHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") }); else CHints(C, { TEXT("A:KICK OFF") });
+	if (bKickBack && ShotsLeft <= 0) { if (PreTactics()) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), TEXT("B:BACK") }); else CHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") }); } else CHints(C, { TEXT("A:KICK OFF") });
 }
 
 void UPFFlow::CDrawPause(UCanvas* C)

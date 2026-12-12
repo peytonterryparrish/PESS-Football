@@ -26,7 +26,9 @@ void UPFFlow::HudScore19(UCanvas* C, const FPFMatch& M, float A, const FString& 
 	Flag(M.Setup.Home.BadgePath, X + 12); Flag(M.Setup.Away.BadgePath, X + 246);
 	CTxV(C, M.Setup.Home.Short, X + 86, Y, H, 23, Wt, EPFAlign::Center, true, 54, 2);
 	CTxV(C, M.Setup.Away.Short, X + 214, Y, H, 23, Wt, EPFAlign::Center, true, 54, 2);
-	CPx(C, FString::Printf(TEXT("%d-%d"), M.Score[0], M.Score[1]), X + 151, Y + 11, 1.5f, EPFAlign::Center, false, 76, A);
+	// the score: the clock's lettering, bigger than anything else on the board (v0.19.4 play test: the pixel digits only come in whole
+	// steps, so 1-0 was twice the size of 0-0 and hung below it)
+	CTxV(C, FString::Printf(TEXT("%d-%d"), M.Score[0], M.Score[1]), X + 150, Y, H, 37, PFHex(0xFFD23C, A), EPFAlign::Center, true, 76, 2);
 	CTxV(C, Clock, X + 353, Y, H, 27, PFHex(0xFFD23C, A), EPFAlign::Center, true, 92, 2);
 	if (!Under.IsEmpty()) { CNine(C, TEXT("slot"), X + 304, Y + H + 4, 104, 28, A, 2.f); CTxV(C, Under, X + 356, Y + H + 4, 28, 19, PFHex(0xFFD23C, A), EPFAlign::Center, true, 92); }
 }
@@ -39,7 +41,10 @@ void UPFFlow::HudPlate19(UCanvas* C, const FPFMatch& M, int32 Idx, bool bLeft, f
 	// the strip behind: name over legs
 	const float Sx = bLeft ? X0 + Fs - 8 : X0, Sw = Pw - Fs + 8, Tx = bLeft ? Sx + 18 : Sx + 14;
 	CNine(C, TEXT("row"), Sx, Y0, Sw, H, A, 2.f);
-	CTxV(C, PFWorld::ShirtName(Q.Setup.Name, Q.Setup.Shirt), Tx, Y0 + 4, 27, 24, FLinearColor(1, 1, 1, A), EPFAlign::Left, true, Sw - 72, 2);
+	// his number in gold before his name (v0.19.4: it sat in a box over his chin and the frame)
+	const FString No = FString::FromInt(Q.Setup.Number); const float Nw = No.Len() > 1 ? 34.f : 22.f;
+	CTxV(C, No, Tx, Y0 + 4, 27, 24, PFHex(0xFFD23C, A), EPFAlign::Left, true, Nw, 2);
+	CTxV(C, PFWorld::ShirtName(Q.Setup.Name, Q.Setup.Shirt), Tx + Nw, Y0 + 4, 27, 24, FLinearColor(1, 1, 1, A), EPFAlign::Left, true, Sw - 72 - Nw, 2);
 	const int32 Rt = Q.Setup.Stats.Overall(Q.bKeeper);
 	CTxV(C, FString::FromInt(Rt), Sx + Sw - 14, Y0 + 4, 27, 24, RateCol19(Rt, A), EPFAlign::Right, true, 40, 2);
 	const float Bw = Sw - 34;
@@ -50,8 +55,6 @@ void UPFFlow::HudPlate19(UCanvas* C, const FPFMatch& M, int32 Idx, bool bLeft, f
 	DBox(C, Fx, Fy, Fs, Fs, PFHex(0x0A1030, A)); DBox(C, Fx + 2, Fy + 2, Fs - 4, Fs - 4, PFHex(0xF2C23C, A)); DBox(C, Fx + 5, Fy + 5, Fs - 10, Fs - 10, PFHex(0x14235C, A));
 	{ const FVector2D F = DP(Fx + 5, Fy + 5); BadgeFit(C, T.BadgePath, F.X, F.Y, (Fs - 10) * MU, (Fs - 10) * 0.66f * MU, FLinearColor(1, 1, 1, A)); }
 	if (UPFNation* Na = UPFNation::Get(this)) Na->DrawFace(C, Q.Setup.Portrait, Fx + 5, Fy + 5, Fs - 10, Fs - 10, A);
-	// his number on the corner of the frame
-	const float Nx = bLeft ? Fx + Fs - 30 : Fx; DBox(C, Nx, Bot - 24, 30, 24, PFHex(0x0A1030, A)); CTxV(C, FString::FromInt(Q.Setup.Number), Nx + 15, Bot - 24, 24, 19, PFHex(0xFFD23C, A), EPFAlign::Center, true, 26);
 }
 
 void UPFFlow::HudCross19(UCanvas* C, const FPFMatch& M)

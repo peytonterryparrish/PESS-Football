@@ -197,7 +197,7 @@ namespace PFTactics
 		{ TEXT("spain"), 7, 3, 3, 3, 0, 2, 3, 0, 1, TEXT("e31 f21"), TEXT("The ball is theirs. So is most of the pitch.") },
 		{ TEXT("nigeria"), 3, 3, 3, 3, 2, 4, 4, 0, 0, TEXT("s21 f21 t21"), TEXT("Everybody goes, and worry about it later.") },
 		{ TEXT("paraguay"), 2, 0, 1, 1, 3, 1, 0, 0, 0, TEXT("c12 f01 t31"), TEXT("The hardest side in the world to get through.") },
-		{ TEXT("bulgaria"), 6, 1, 1, 3, 3, 2, 1, 0, 0, TEXT("e21"), TEXT("Wait, then find the left foot.") },
+		{ TEXT("bulgaria"), 6, 1, 1, 3, 3, 2, 1, 0, 0, TEXT("e21"), TEXT("Sit in, win it, and give it to the playmaker on the left.") },
 		{ TEXT("netherlands"), 1, 4, 4, 4, 1, 3, 4, 1, 1, TEXT("f21 s31 c21"), TEXT("High line, whole pitch, everybody plays.") },
 		{ TEXT("belgium"), 6, 3, 2, 2, 2, 2, 1, 1, 0, TEXT("m21"), TEXT("A flat line, a raised arm, and away.") },
 		{ TEXT("south-korea"), 4, 2, 4, 3, 2, 4, 3, 0, 1, TEXT("m12 t12 f21"), TEXT("They never stop running.") },

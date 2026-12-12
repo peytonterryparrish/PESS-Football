@@ -194,6 +194,8 @@ struct FPFPlayer
 	// v0.18 match-keepers: the drawn glove the ball is in for frame GkHandPose (texels from his feet point, the frame before the
 	// game's mirror; PFGkCatch.cpp GkGlovePre: the hand it was in stays the hand it is in)
 	FVector2D GkHand = FVector2D::ZeroVector; FName GkHandPose; bool bGkHand = false;
+	float HopT = 0.f;   // v0.19.4: seconds left of his hop over the leg of a man who slid the ball off him (drawing only)
+	mutable float RiseDrop = 0.f;   // v0.19.4: texels his get-up is drawn lower, so it starts where he lay (eases out)
 	float GkLineHold = 0.f;   // v0.17 fix2b: metres his drawing is held short of his goal line (at least what keeps his feet out; let go at 2.5 m/s)
 	// v0.18 match-ball (PFBallPlay.cpp): a strike timed so its contact frame meets the ball - its kick (EPFKick; 0 none), the clip it
 	// belongs to (ActN), the button that asked for it (0 B, 1 A, 2 Y, 3 X, 4 none: an AI or unasked header)
@@ -413,6 +415,10 @@ public:
 	// answer to the score and the clock (TacticsTick, twice a second)
 	const FPFTactics& TacOf(int32 Team) const { return bTacLive ? TacLive[Team] : Team == 0 ? Setup.Home.Tac : Setup.Away.Tac; }
 	FPFTactics TacLive[2]; bool bTacLive = false; float TacT = 0.f;
+	// v0.19.4 the opening shot (PFOpen19.cpp, switch opening19)
+	void ReKickoff() { if (Phase == EPFPhase::PreKick) PlaceForKickoff(KickoffTeam); }   // v0.19.4: the tactics changed on the kick-off screen
+	float SpZoom = 1.f;   // v0.19.4: the camera pulls back a fifth while a corner is taken, and eases in again
+	float OpenT = -1.f; bool OpeningNow() const; void OpeningStart(); bool OpeningStep(float Dt, const FPFPadInput& Pad); bool OpeningCam(FVector2D& Cam, float& Zoom, float ScreenH) const;
 	int8 Mood[2] = { 0, 0 }; float MoodToast = 0.f;                  // -2 everybody back .. +2 everybody up; the HUD says so for a moment
 	void TacticsTick(float Dt);
 	void Push(int32 Team, int32 D);                                  // the d-pad in play
@@ -784,7 +790,7 @@ public:
 	int32 GkMotionTest();   // -pfanimtest: slides, snaps and the net through the real game; failed checks
 	void GkSettle(FPFPlayer& K, float Dt = 1.f / 60.f);   // PresentTick: a hand-over starts where the last take left him; an in-place take's planted foot holds
 	float GkGetUpLen(const FPFPlayer& K, float Def) const;   // v0.18 -pfgkgetball (PFGkCatch.cpp): a held dive's get-up, as long as its take needs
-	FName GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From = nullptr, const TArray<FName>* Pool = nullptr) const;   // the get-up take that starts the way this dive lies (From: at its best frame)
+	FName GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From = nullptr, const TArray<FName>* Pool = nullptr, bool bSide = false, float* Drop = nullptr) const;   // the get-up take that starts the way this dive lies (From: at its best frame)
 	float GkRiseTime(const FPFPlayer& Pl) const;   // a standing tip or parry drawn ending on the grass: the get-up it needs after it (s)
 	FVector2D GkDrawPos(const FPFPlayer& K) const;   // where a keeper is drawn: his position and the pin (sprite and shadow)
 	FVector2D GkShadowPos(const FPFPlayer& K) const;   // his shadow: under his body as an in-place take steps it (a punt's stride)

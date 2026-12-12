@@ -135,7 +135,7 @@ void UPFNation::StoreEnter()
 {
 	Load(); StoreLoad(); PromoRefresh();
 	StoreX = StoreX0 + 120.f; StoreTarget = -1.f; StoreFace = 1; StoreWalk = 0.f; bWallPick = false; bCounterMenu = false; StoreT = 0.f; TapT = -1.f; TapWhat = -1;
-	TalkLine = TEXT("WHAT CAN I HELP YOU WITH?"); TalkT = 3.5f;
+	TalkLine = TEXT("WHAT CAN I HELP YOU WITH?"); TalkT = 0.f;   // v0.19.4: he speaks when one comes to the counter, not from beyond the edge of the picture
 	// your man, in your kit (the match's recoloured set, kept for the next time)
 	if (!Walker.IsValid() || WalkerKit != KitNation)
 	{
@@ -235,7 +235,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 	if (StoreNear < 0 && FMath::Abs(StoreX - StorePromo.GetCenter().X) < 64.f) StoreNear = 7;   // v0.15.1 the promo stand
 	static int32 WasNear = -1;
 	if (StoreNear == 6 && WasNear != 6) { ClerkPlay(TEXT("greet")); TalkLine = TEXT("WHAT CAN I HELP YOU WITH?"); TalkT = 3.f; }
-	if (StoreNear == 7 && WasNear != 7) { TalkLine = PromoLeft() > 0 ? FString::Printf(TEXT("THIS WEEK'S PROMO: %s! FIVE PACKS A CUSTOMER."), *PromoGroupName()) : FString(TEXT("NO MORE PROMO FOR YOU THIS WEEK. A NEW GROUP ON MONDAY!")); TalkT = 3.5f; }
+	if (StoreNear == 7 && WasNear != 7 && PromoLeft() <= 0) { TalkLine = PromoLeft() > 0 ? FString::Printf(TEXT("THIS WEEK'S PROMO: %s! FIVE PACKS A CUSTOMER."), *PromoGroupName()) : FString(TEXT("NO MORE PROMO FOR YOU THIS WEEK. A NEW GROUP ON MONDAY!")); TalkT = 3.5f; }   // v0.19.4: the strip at the top has the promo already
 	WasNear = StoreNear;
 	if (Pad.pA && Mx == 0.f)
 	{

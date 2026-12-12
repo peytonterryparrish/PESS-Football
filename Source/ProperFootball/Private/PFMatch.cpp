@@ -451,7 +451,7 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 	Half = 1; HalfT = 0; MatchClock = 0;
 	KickoffTeam = Rng.Int(2);
 	FirstKickoffTeam = KickoffTeam;
-	PlaceForKickoff(KickoffTeam);
+	PlaceForKickoff(KickoffTeam); OpeningStart();
 	CamCenter = Proj.GroundToAtlas(FVector2D::ZeroVector);
 }
 
@@ -993,6 +993,24 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		}
 		Target.Y -= CamBiasY * 540.f / Zp0;
 	}
+	// v0.19.4 (play test: a corner was aimed at a box that was off the screen): between the flag and the penalty spot, the taker
+	// still in the picture; a free kick in range leans a third of the way to the goal
+	static const bool bSpCam = PF::Ship(TEXT("spcam194"));
+	{
+		// in again only once the ball has come down (or somebody has it)
+		const bool bWide = bSpCam && !bOldAtmos && !bCamLock && CamZoom > 1.4f && Restart == EPFRestart::Corner && (Phase == EPFPhase::Restart || (Phase == EPFPhase::Play && SpZoom < 0.99f && Ball.Owner < 0 && Ball.Pos.Z > 0.4f));
+		const float Wz = bWide ? 0.8f : 1.f; SpZoom = Phase == EPFPhase::Restart && PhaseT < 0.05f ? Wz : FMath::FInterpConstantTo(SpZoom, Wz, Dt, bWide ? 1.f : 0.22f);
+	}
+	if (bSpCam && !bOldAtmos && !bCamLock && Phase == EPFPhase::Restart && (Restart == EPFRestart::Corner || Restart == EPFRestart::FreeKick) && (RestartTeam == 0 || RestartTeam == 1))
+	{
+		const FVector2D B2 = V2(Ball.Pos), Spot(AttackDir(RestartTeam) * (HalfLen - 9.f), 0.f); const bool bCk = Restart == EPFRestart::Corner;
+		if (bCk || FVector2D::Distance(B2, Spot) < 24.f)
+		{
+			const FVector2D Ta = Proj.ToAtlas(FVector(B2.X, B2.Y, 0)); const float Zq = FMath::Max(0.5f, CamZoom * SpZoom), Hx = 960.f / Zq, Hy = 540.f / Zq;
+			const FVector2D G2 = FMath::Lerp(B2, Spot, bCk ? 0.62f : 0.34f); Target = Proj.ToAtlas(FVector(G2.X, G2.Y, 0));
+			Target.X = FMath::Clamp(Target.X, Ta.X - 0.78f * Hx, Ta.X + 0.78f * Hx); Target.Y = FMath::Clamp(Target.Y, Ta.Y - 0.62f * Hy, Ta.Y + 0.70f * Hy);
+		}
+	}
 	if (bSPAim && Phase == EPFPhase::Restart && Restart == EPFRestart::ThrowIn) Target =Proj.ToAtlas(FVector(FMath::Lerp(V2(Ball.Pos), SPLand, 0.4f), 0));   // v0.10: the throw-in's line and its man in view
 	{
 		// test hook: -pfcamx=X -pfcamy=Y holds the camera on a ground point (screenshots of the stands)
@@ -1143,6 +1161,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 	switch (Phase)
 	{
 	case EPFPhase::PreKick:
+		if (OpeningStep(Dt, Pad)) return;   // v0.19.4: the opening shot
 		// kickoff: the taker plays it back after a beat (the human can play it immediately)
 		if (RestartTaker >= 0)
 		{
@@ -3663,6 +3682,7 @@ void FPFMatch::MovePlayers(float Dt)
 	for (FPFPlayer& Pl : P)
 	{
 		if (Pl.bSentOff) continue;
+		Pl.HopT = FMath::Max(0.f, Pl.HopT - Dt);
 		// actions
 		if (Pl.Act != EPFAct::None)
 		{
@@ -3699,7 +3719,7 @@ void FPFMatch::MovePlayers(float Dt)
 						FoulX = 0; FoulXT = 0.f; Foul(Pl, O); return;
 					}
 					Pl.bWonBallThisSlide = true;
-					if (Ball.Owner >= 0) { P[Ball.Owner].NoTouch = 0.6f; }
+					if (Ball.Owner >= 0) { FPFPlayer& Bo = P[Ball.Owner]; Bo.NoTouch = 0.6f; if (!Bo.bKeeper && Bo.Vel.Size() > 1.5f) Bo.HopT = 0.36f; }   // v0.19.4: he hops the tackler's leg (he stood bolt upright)
 					Ball.Owner = -1; Ball.Vel = FVector(SafeN(Pl.Facing + FVector2D(Rng.Range(-0.4f, 0.4f), Rng.Range(-0.4f, 0.4f))) * Rng.Range(5.f, 9.f), 0.5f);
 					Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Pl.NoTouch = 0.4f;
 				}
@@ -5631,7 +5651,9 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	// Camera: CamZoom screen pixels per stadium pixel at 1080p (2.5 = about 35 m of pitch across, close to the owner's
 	// kickoff reference framing). Sprites are drawn at true size: the 64 px figure is PlayerHeightM tall in the
 	// stadium's own projection (Az = atlas pixels per metre of height), so players and pitch share one scale.
-	const float Zoom = FPFStadium3D::TourZoom(FMath::Max(1.f, SH / 1080.f * CamZoom), SH);   // -pfstadzoom / -pfstadzooms test hooks
+	float Zoom = FPFStadium3D::TourZoom(FMath::Max(1.f, SH / 1080.f * CamZoom), SH);   // -pfstadzoom / -pfstadzooms test hooks
+	if (!InReplay()) Zoom *= SpZoom;
+	FVector2D OpenCam = FVector2D::ZeroVector; const bool bOpening = OpeningCam(OpenCam, Zoom, SH);   // v0.19.4
 	HeadScreen.Init(FVector2D(-1e9f, 0), P.Num());
 	FPFProjection Pv = Proj;                 // drawing projection: heights scaled (HeightScale), ground unchanged
 	Pv.Az *= HeightScale;
@@ -5641,7 +5663,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	const FVector2D View(SW / Zoom, SH / Zoom);
 	FVector2D Cam = CamCenter;
 	// test hook (v0.9.8): -pfstadtour=S tours the stadium for -pfshots captures (PFStadium3D.cpp)
-	const bool bStadOverview = FPFStadium3D::TourCam(Cam, Proj);
+	const bool bStadOverview = FPFStadium3D::TourCam(Cam, Proj) || bOpening; if (bOpening) Cam = OpenCam;
 	if (!bStadOverview) Cam.X = FMath::Clamp(Cam.X, View.X * 0.5f, Proj.AtlasSize.X - View.X * 0.5f);
 	if (!bStadOverview) Cam.Y = FMath::Clamp(Cam.Y, View.Y * 0.5f, Proj.AtlasSize.Y - View.Y * 0.5f);
 	// v0.9.2 (owner: "the corners, especially south side ... a large lump of cement"): the art has no near-side stand,
@@ -6041,7 +6063,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		const int32 Frame = int32(Ball.Roll / 0.35f) % 5;
 		const float Px = FMath::Max(5.f, FMath::RoundToFloat(16.f * SpriteScale * BallDrawK - (bHeld ? SpriteScale : 0.f)));
 		FCanvasTileItem T(FVector2D(FMath::RoundToFloat(S.X - Px * 0.5f), FMath::RoundToFloat(S.Y - Px * 0.5f)), BallTex->GetResource(), FVector2D(Px, Px),
-			FVector2D(Frame / 5.f, 0), FVector2D((Frame + 1) / 5.f, 1), FLinearColor::White);
+			FVector2D(Frame / 5.f, 0), FVector2D((Frame + 1) / 5.f, 1), Setup.Weather == 2 && PFWeather19::On() ? FLinearColor(1.f, 0.36f, 0.05f) : FLinearColor::White);   // v0.19.4: the orange ball for snow
 		T.BlendMode = SE_BLEND_Masked;
 		C->DrawItem(T);
 	};
@@ -6179,8 +6201,9 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		const float SpS = SpriteScale / Set.Texels;   // v0.12: screen pixels per atlas texel
 		const bool bHolds = It.Kind == 0 && HeldBy == Pl.Index;
 		const bool bAway = uint8(DrawDir) >= uint8(EPFDir::NE) && uint8(DrawDir) <= uint8(EPFDir::NW);
-		const FVector2D Feet = ToScreen(Proj.GroundToAtlas(It.Kind == 0 && (Pl.bKeeper || !Pl.GkPin.IsZero()) ? GkDrawPos(Pl) : Pl.Pos));   // v0.17: a keeper's in-place take holds his planted foot (GkPin; and the overhead kick's get-up)
+		FVector2D Feet = ToScreen(Proj.GroundToAtlas(It.Kind == 0 && (Pl.bKeeper || !Pl.GkPin.IsZero()) ? GkDrawPos(Pl) : Pl.Pos));   // v0.17: a keeper's in-place take holds his planted foot (GkPin; and the overhead kick's get-up)
 		if (It.Kind == 0 && HeadScreen.IsValidIndex(It.Idx)) HeadScreen[It.Idx] = FVector2D(Feet.X, Feet.Y - 66.f * SpriteScale);
+		if (It.Kind == 0 && Pl.HopT > 0.f && Pl.Act == EPFAct::None) Feet.Y -= 15.f * SpriteScale * FMath::Sin(PI * Pl.HopT / 0.36f);   // v0.19.4: the shadow stays on the grass
 		const FVector2D Size(Set.Cell * SpS, Set.Cell * SpS);
 		// v0.10.3 (play test S08): a locomotion frame drawn with its feet above the pivot is lowered onto the ground (shadow)
 		const FVector2D Pos(FMath::RoundToFloat(Feet.X - Set.Pivot.X * SpS), FMath::RoundToFloat(Feet.Y - (Set.Pivot.Y - F.Lift) * SpS));   // whole pixels: no sub-texel bleed (v0.8 audit)
@@ -6281,6 +6304,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 						const FPFFrame& RF = Set.Get(EPFDir::S, RP);
 						if (RF.bValid)
 						{
+							if (Pose.ToString().StartsWith(TEXT("gk_getup"))) Feet.Y += Pl.RiseDrop * SpS;   // v0.19.4
 							FCanvasTileItem RT = TileF(RF, false);
 							DrawHead(RF, false, false);   // -pfheads: the redrawn frame carries its own neck point
 							C->DrawItem(RT);

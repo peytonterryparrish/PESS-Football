@@ -299,12 +299,15 @@ const FPFFrame* FPFMatch::GkDrawnFrame(const FPFPlayer& Pl, bool& bMir, FName& P
 // over two ways, and their mirrors): the best overlap of the two silhouettes, centres together. With From, any frame of
 // the get-ups may start it (a save drawn ending on one knee rises from the get-up's kneeling frame): *From = that frame
 // (v0.18 anim-new: Pool, the takes to pick from instead of the gk_getup takes: -pfgkgetball's get-ups with the ball)
-FName FPFMatch::GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From, const TArray<FName>* Pool) const
+// (v0.19.4 bSide: Lie is a dive drawn along the goal line, so it is held against the get-ups drawn along it too, and his head
+// must be at the same end: the flat get-ups it was held against before lay the other way round on 192 of 220 dives, and he
+// stood on his head for a frame. Drop: how much lower, in texels, the lying drawing's lowest row is than the get-up frame's)
+FName FPFMatch::GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* From, const TArray<FName>* Pool, bool bSide, float* Drop) const
 {
 	using namespace PFGkMotion;
-	struct FHit { FName T; int32 F = 0; };
+	struct FHit { FName T; int32 F = 0; float Drop = 0.f; };
 	static TMap<TTuple<const FPFFrame*, const FPFSpriteSet*, bool, const TArray<FName>*>, FHit> Cache; static int32 Gen = 0; Fresh(Cache, Gen);
-	if (const FHit* Hit = Cache.Find(MakeTuple(&Lie, &S, From != nullptr, Pool))) { if (From) *From = Hit->F; return Hit->T; }
+	if (const FHit* Hit = Cache.Find(MakeTuple(&Lie, &S, From != nullptr, Pool))) { if (From) *From = Hit->F; if (Drop) *Drop = Hit->Drop; return Hit->T; }
 	FHit Best;
 	const TArray<FName>* Takes = Pool ? Pool : S.AnimTakes.Find(TEXT("gk_getup"));
 	const TArray<uint8>* Al = AlphaOf(S);
@@ -318,14 +321,16 @@ FName FPFMatch::GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* Fr
 			return (*Al)[Y * AW + X] > 96;
 		};
 		const FFoot& L = FootOf(S, Lie);
-		double BestIoU = -1.0;
+		double BestIoU = -9.0;
 		for (const FName& T : *Takes)
 		{
 			const FPFAnim* GA = S.Anims.Find(T);
 			const int32 KMax = From && GA ? FMath::Max(0, GA->N - 4) : 0;
 			for (int32 k = 0; k <= KMax; ++k)
 			{
-				const FPFFrame& G = S.Get(EPFDir::S, FPFSpriteSet::AnimFrame(T, k));
+				const FName Fn = FPFSpriteSet::AnimFrame(T, k), Fs(*(Fn.ToString() + TEXT("_dl")));
+				if (bSide && !S.Has(Fs)) continue;
+				const FPFFrame& G = S.Get(EPFDir::S, bSide ? Fs : Fn);
 				if (!G.bValid || !G.bRect) continue;
 				const FFoot& Gf = FootOf(S, G);
 				if (!Gf.bOk || !L.bOk) continue;
@@ -336,13 +341,20 @@ FName FPFMatch::GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* Fr
 					for (int32 c = 0; c < int32(G.Px.X); ++c) { const bool a = At(G, c, r), b = At(Lie, c + Dx, r + Dy); Both += a && b; Any += a || b; }
 				for (int32 r = 0; r < int32(Lie.Px.Y); ++r)
 					for (int32 c = 0; c < int32(Lie.Px.X); ++c) if (At(Lie, c, r) && !At(G, c - Dx, r - Dy)) ++Any;
-				const double IoU = Any ? double(Both) / Any : 0.0;
-				if (IoU > BestIoU + 1e-9) { BestIoU = IoU; Best.T = T; Best.F = k; }
+				double IoU = Any ? double(Both) / Any : 0.0;
+				if (bSide && G.HeadDir >= 0 && Lie.HeadDir >= 0)
+				{
+					auto Head = [](const FPFFrame& F, const FFoot& Ft) { return FVector2D((F.bFlip ? F.Px.X - F.HeadP.X : F.HeadP.X) + F.Off.X - Ft.Cen.X, F.HeadP.Y + F.Off.Y - Ft.Cen.Y); };
+					const FVector2D Hg = Head(G, Gf); if (Hg.Y > 8.0) continue;   // never head down
+					IoU -= 0.008 * FVector2D::Distance(Hg, Head(Lie, L));
+				}
+				if (IoU > BestIoU + 1e-9) { BestIoU = IoU; Best.T = T; Best.F = k; Best.Drop = L.Bottom - Gf.Bottom; }
 			}
 		}
 	}
 	Cache.Add(MakeTuple(&Lie, &S, From != nullptr, Pool), Best);
 	if (From) *From = Best.F;
+	if (Drop) *Drop = Best.Drop;
 	return Best.T;
 }
 

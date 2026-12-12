@@ -172,7 +172,7 @@ void UPFFlow::TacDraw(UCanvas* C)
 			for (int32 k = 0; k <= Mx; ++k) { const float Qx = X + W * 0.385f + k * (Pw1 + Pg), Qy = Y + Rh * 0.5f - 9; DBox(C, Qx - 2, Qy - 2, Pw1 + 4, 22, PFHex(0x050A1E, 0.85f)); DBox(C, Qx, Qy, Pw1, 18, k == Vv ? PFHex(0xFFD23C) : PFHex(0x3A4A86)); if (k == Vv) DBox(C, Qx, Qy, Pw1, 6, FLinearColor(1, 1, 1, 0.35f)); }
 		}
 	}
-	const FString Help = Tac.Row == 0 ? (bNat ? PFTactics::NationNote(Tac.Nation) : bOwn ? FString(TEXT("Dials of your own. Left and right take a ready-made style again.")) : FString(St[Tac.T.Style].Note)) : Tac.Row == 1 ? FString(TEXT("LB and RB change it from anywhere on this screen.")) : FString(PFTactics::DialHelp(Tac.Row - 2));
+	const FString Help = Tac.bMen ? FString(TEXT("Pick a man on the pitch, then what he does with the ball and without it.")) : Tac.Row == 0 ? (bNat ? PFTactics::NationNote(Tac.Nation) : bOwn ? FString(TEXT("Dials of your own. Left and right take a ready-made style again.")) : FString(St[Tac.T.Style].Note)) : Tac.Row == 1 ? FString(TEXT("LB and RB change it from anywhere on this screen.")) : FString(PFTactics::DialHelp(Tac.Row - 2));
 	DBox(C, Lx + 26, 928, Lw - 52, 48, PFHex(0x050A1E, 0.55f));
 	CTxV(C, Help, Lx + Lw * 0.5f, 928, 48, 25, Soft, EPFAlign::Center, false, Lw - 84);
 	// ---- right: the eleven and what each is told
@@ -187,7 +187,12 @@ void UPFFlow::TacDraw(UCanvas* C)
 	// where the back line stands when the ball is on halfway (the dial), a dashed line with its word
 	{
 		const float L = 0.31f + 0.045f * (int32(Tac.T.Line) - 2), Yl = Py + Ph * (1.f - L) + 26; const FLinearColor Lc = PFHex(0xFFD23C, 0.8f);
-		for (float x = Px + 14; x < Px + Pw - 24; x += 24) DBox(C, x, Yl, 12, 4, Lc);
+		for (float x = Px + 14; x < Px + Pw - 24; x += 24)
+		{
+			// v0.19.4: not through a man or his name
+			bool bOn = false; const float Hw = PlateOf(*F) * 0.5f + 8; for (int32 i = 0; i < 11 && !bOn; ++i) { const FVector2D Q = Spot(F->Slots[i]); bOn = x + 12 > Q.X - Hw && x < Q.X + Hw && Yl > Q.Y - 40 && Yl < Q.Y + 62; }
+			if (!bOn) DBox(C, x, Yl, 12, 4, Lc);
+		}
 	}
 	auto Arrow = [&](FVector2D A, FVector2D Dir, float Len, const FLinearColor& Col)
 	{
@@ -218,7 +223,7 @@ void UPFFlow::TacDraw(UCanvas* C)
 		CKitPic(C, i == 0 ? Tac.KeeperKit : Tac.Kit, P.X - Sh * 0.5f + 8, P.Y - Sh * 0.62f, Sh);   // the socks stand to the right of the shirt in the picture: the shirt over the name
 		const float Yp = P.Y + Sh * 0.5f;
 		if (bSel) DBox(C, P.X - Pwd * 0.5f - 4, Yp - 4, Pwd + 8, 34, PFHex(0xFFD23C));
-		DBox(C, P.X - Pwd * 0.5f, Yp, Pwd, 26, bSel ? PFHex(0x1F3FB8) : PFHex(0x0B1440, 0.88f));
+		DBox(C, P.X - Pwd * 0.5f, Yp, Pwd, 26, bSel ? PFHex(0x1F3FB8) : PFHex(0x0B1440));   // v0.19.4: solid, the pitch lines showed through the names
 		CTxV(C, Tac.Names[i].IsEmpty() ? FString(PFTactics::PlaceName(PFTactics::PlaceOf(F->Roles[i], F->Slots[i]))) : Tac.Names[i], P.X, Yp, 26, 19, bSel ? Wt : bTold ? PFHex(0xFFD23C) : Cream, EPFAlign::Center, false, Pwd - 26);
 		// v0.19.3: a gold mark before the name: told something with the ball; a blue one after it: without the ball
 		if (O.Att != 1) DBox(C, P.X - Pwd * 0.5f + 3, Yp + 8, 8, 10, PFHex(0xFFD23C)); if (O.Def != 1) DBox(C, P.X + Pwd * 0.5f - 11, Yp + 8, 8, 10, PFHex(0x7FC4FF));
@@ -253,7 +258,13 @@ void UPFFlow::TacOpenMatch()
 	{
 		FPFMatch& Mm = MatchActor->Match; Mm.ApplyTactics(Tm, E.Form, E.T, E.O); int32 Wh[11]; Mm.SlotMen(Tm, Wh);
 		for (int32 i = 0; i < 11; ++i) { const FPFPlayerSetup& Ps = Mm.P[Wh[i]].Setup; E.Names[i] = PFWorld::ShirtName(Ps.Name, Ps.Shirt); E.Nos[i] = Ps.Number; E.Faces[i] = Ps.Portrait; }
-	}, [this, Tm](FPFTacEdit& E) { MatchActor->Match.ApplyTactics(Tm, E.Form, E.T, E.O); });
+	}, [this, Tm](FPFTacEdit& E) { MatchActor->Match.ApplyTactics(Tm, E.Form, E.T, E.O); if (Screen == EPFScreen::PreMatch) MatchActor->Match.ReKickoff(); });
+}
+
+bool UPFFlow::PreTactics() const
+{
+	if (!MatchActor || !PF::Ship(TEXT("pretac194"))) return false; const FPFMatchSetup& S = MatchActor->Match.Setup;
+	return !S.bTraining && !S.bWatchOnly && (S.Home.bHuman || S.Away.bHuman) && MatchActor->Match.P.Num() >= 22;
 }
 
 // -pftacticstest: the screen driven by a pad, every row and man, and what it does to a side (nothing is saved)
