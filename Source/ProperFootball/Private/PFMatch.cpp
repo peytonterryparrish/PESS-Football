@@ -376,6 +376,7 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 	if (bStadium3D)
 	{
 		FPFProjection Pv = Proj; Pv.Az *= HeightScale;
+		Stadium3D.SetPlace(Setup.Venue, Setup.Weather);   // v0.19: the town's own ground and city (switches grounds19, city19)
 		Stadium3D.Build(Pv, PFFanSheet(Setup.Home.ClubSlug.IsEmpty() ? Setup.StadiumSlug : Setup.Home.ClubSlug, Setup.Away.ClubSlug, Stadium3D), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.Venue.IsEmpty() ? Setup.StadiumSlug : Setup.Venue));
 	}
 
