@@ -1,4 +1,6 @@
 #include "PFMatch.h"
+#include "PFWeather19.h"
+#include "PFFans19.h"
 #include "PFMoves.h"
 #include "PFAnim18.h"
 #include "UnrealClient.h"
@@ -5597,6 +5599,15 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		FCanvasTileItem T(FVector2D(0, 0), PitchMid->GetRenderProxy(), FVector2D(SW, SH), FVector2D(0, 0), FVector2D(1, 1));
 		C->DrawItem(T);
 	}
+	// v0.19 (switch weather19): the weather in the ground: what lies on the grass here, what falls after the near side
+	PFWeather19::FView Wx19;
+	if (PFWeather19::On())
+	{
+		Wx19 = { C, &Pv, TL, Zoom, SpriteScale, Setup.Weather, Setup.Stage, AtmosTime, {}, Ball.Pos };
+		for (const FPFPlayer& Pl : P) Wx19.Feet.Add(Pl.bSentOff ? FVector2D(999, 999) : Pl.Pos);
+		for (const FPFPlayer& Pl : Officials) Wx19.Feet.Add(Pl.Pos);
+		PFWeather19::Under(Wx19);
+	}
 	// v0.9.8: the 3D stands (far side and both ends) over the grass's edge, behind everyone on the pitch
 	FPFCrowdView CrowdV;
 	if (bStadium3D)
@@ -6224,6 +6235,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	// v0.10 set pieces: the orange arrow at the ball / the throw-in's dotted line and rings, over the taker (PFSetPiece.cpp)
 	DrawSetPiece(C, [&](float X, float Y, float Z) { return W2S(X, Y, Z); }, SpriteScale);
 	if (bStadium3D) Stadium3D.DrawNear(C, TL, Zoom, SpriteScale, CrowdV);
+	if (PFWeather19::On()) PFWeather19::Over(Wx19);   // v0.19
 	// turf and dust (slides, keeper landings): chunky sprite-pixel flecks, grass green and earth brown, fading out
 	for (const FDust& D : Dust)
 	{

@@ -349,7 +349,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	const FVector V((Pv.Az.X * Pv.Ay.Y - Pv.Ay.X * Pv.Az.Y) / Det, (Pv.Ax.X * Pv.Az.Y - Pv.Az.X * Pv.Ax.Y) / Det, -1.0);
 	const FVector Sun = FVector(-0.35, -0.5, 0.8).GetSafeNormal();   // from the upper left, like the players' shadows
 	// the ground under its floodlights at night, the town round it in the dark; a warm low sun in the evening
-	const FLinearColor StandTint = bNight ? FLinearColor(0.70f, 0.72f, 0.86f) : bSunset ? FLinearColor(1.0f, 0.86f, 0.74f) : FLinearColor::White;
+	const FLinearColor StandTint = (bNight ? FLinearColor(0.70f, 0.72f, 0.86f) : bSunset ? FLinearColor(1.0f, 0.86f, 0.74f) : FLinearColor::White) * WeatherLight();
 	const FLinearColor TownTint = bNight ? FLinearColor(0.26f, 0.28f, 0.40f) : StandTint;
 	const FLinearColor ConcourseTint = bNight ? FLinearColor(0.42f, 0.44f, 0.56f) : StandTint;
 	FLinearColor Tint = StandTint;
@@ -1325,11 +1325,18 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 
 // v0.19: what the new looks add to the crowd this frame: the wave in a quiet spell (14 s round the ground, every 80 s),
 // umbrellas in the rain
+FLinearColor FPFStadium3D::WeatherLight() const
+{
+	static const bool bWx = PF::NewLook(TEXT("weather19"));
+	static const FLinearColor L[5] = { FLinearColor::White, FLinearColor(0.66f, 0.72f, 0.84f), FLinearColor(0.88f, 0.94f, 1.04f), FLinearColor(0.84f, 0.88f, 0.92f), FLinearColor(0.80f, 0.83f, 0.88f) };
+	return bWx ? L[FMath::Clamp(Weather, 0, 4)] : FLinearColor::White;
+}
 FPFCrowdView FPFStadium3D::Live19(const FPFCrowdView& In) const
 {
 	FPFCrowdView V = In;
 	static const bool bWx = PF::NewLook(TEXT("weather19"));
 	V.bRain = bWx && Weather == 1;
+	V.Light *= WeatherLight(); V.Light.A = 1.f;
 	static const float Every = [] { float E = 80.f; FParse::Value(FCommandLine::Get(), TEXT("pfwave="), E); return FMath::Max(16.f, E); }();
 	const float T = FMath::Fmod(V.Time, Every) - (Every - 15.f);
 	if (PFFans19::On() && T >= 0.f && V.Mood == 0 && !V.bGoal && V.Heat < 0.9f) V.Wave = T / 14.f;

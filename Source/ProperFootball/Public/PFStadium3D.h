@@ -157,6 +157,7 @@ private:
 
 	bool BuildSheet(const FString& FanSheetRel, const FColor& Seat, const FColor& SeatTrim, bool bNight, bool bSunset);
 	void PaintMaterials(TArray<FColor>& Px, const FColor& Seat, const FColor& SeatTrim, bool bNight, bool bSunset);
+	FLinearColor WeatherLight() const;       // weather19: how the sky dims the stands and the fans
 	FPFCrowdView Live19(const FPFCrowdView& In) const;
 	void DrawLive(const FLive& L, const FVector2f& T0, float Zoom, float FanScale, const FPFCrowdView& Crowd, float Now, TArray<struct FCanvasUVTri>& Tris) const;
 	void DrawGlow(UCanvas* C, const FGlow& G, const FVector2f& T0, float Zoom) const;
