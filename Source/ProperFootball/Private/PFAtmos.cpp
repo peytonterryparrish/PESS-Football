@@ -37,6 +37,8 @@ float FPFMatch::HalfLenNow() const
 	// ISS (v1 footage): the clock sits at 0:00 for 33-170 s while play goes on. Ours: +3 s a goal, +2 a booking, +1.5 any
 	// other foul, held to 6-25 s for a 150 s half, plus 0-6 s nobody can predict
 	const float K = Setup.HalfSeconds / 150.f;
+	// v0.19.3: one to four minutes, as a referee of 1998 gave them (it ran to +9: 13 s is four minutes of a 150 s half)
+	if (BallOn()) return Setup.HalfSeconds + FMath::Clamp(AddedT * 0.5f, 2.5f * K, 10.f * K) + AddedRoll * 0.5f * K;
 	return Setup.HalfSeconds + FMath::Clamp(AddedT, 6.f * K, 25.f * K) + AddedRoll * K;
 }
 

@@ -119,6 +119,8 @@ public:
 	void Text(UCanvas* C, const FString& S, float X, float Y, float Scale = 1, FLinearColor Col = FLinearColor::White, EPFAlign Align = EPFAlign::Left, bool bSquad = false);
 	void Tex(UCanvas* C, const FString& Path, float X, float Y, float W, float H, FLinearColor Tint = FLinearColor::White);
 	void Box(UCanvas* C, float X, float Y, float W, float H, FLinearColor Col);
+	// v0.19.4 the small match display (PFHud19.cpp; candidate, off)
+	static bool Hud19(); void HudScore19(UCanvas* C, const FPFMatch& M, float A, const FString& Clock, const FString& Under); void HudPlate19(UCanvas* C, const FPFMatch& M, int32 Idx, bool bLeft, float A); void HudCross19(UCanvas* C, const FPFMatch& M);
 	UTexture2D* GetTex(const FString& Path);
 	// v0.11 ISS Deluxe menu kit (PFMenuKit.cpp). Design space: a 1920x1080 grid centred on the screen (any 16:9 size;
 	// other aspects are letter/pillar-boxed for the layout, the backdrop fills the screen). All D* calls take design units.

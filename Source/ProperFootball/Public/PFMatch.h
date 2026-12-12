@@ -140,6 +140,10 @@ struct FPFPlayer
 	FName PresClip; float PresT = 9.f;   // the kick that just ended: its follow-through finishes drawing while he stands or jogs
 	float PresT0 = 0.f;                  // v0.10.1: PresT when the kick's lock ended (the follow-through draws at any speed for 0.15 s)
 	uint8 LocoBand = 255; float BandT = 0.f;   // v0.10.1 (P8): the locomotion take drawn (0 walk, 1 run, 2 sprint, 3 dribble) and how long, with hysteresis
+	// v0.19.3 (switch smooth193), drawing only: the pace he is drawn at (0 still, 1 walk, 2 jog, 3 run, 4 sprint, 5 dribble; 255
+	// the old way), the one he wants and for how long; and the view he is seen from, which turns one drawn view at a time
+	uint8 MoveSt = 255, MoveWant = 255; float MoveWantT = 0.f, MoveT = 9.f;
+	uint8 LookDir = 255, LookPrev = 255; float LookT = 0.f;
 	float PlantT = 0.f, PrevSpeed = 0.f; // a brake / plant pose after a fast run stops (PrevSpeed: his recent top speed, decaying)
 	// v0.10.2 (round 3 picks): which approved kick take a clip draws (pass_short, pass_long, through_ball, cross, corner;
 	// chosen on the clip's first tick, kept through the follow-through; "-" = the clip's own), and the turn-back
@@ -193,7 +197,7 @@ struct FPFPlayer
 	float GkLineHold = 0.f;   // v0.17 fix2b: metres his drawing is held short of his goal line (at least what keeps his feet out; let go at 2.5 m/s)
 	// v0.18 match-ball (PFBallPlay.cpp): a strike timed so its contact frame meets the ball - its kick (EPFKick; 0 none), the clip it
 	// belongs to (ActN), the button that asked for it (0 B, 1 A, 2 Y, 3 X, 4 none: an AI or unasked header)
-	uint8 Strike = 0, StrikeBtn = 4; int32 StrikeN = -1;
+	uint8 Strike = 0, StrikeBtn = 4; int32 StrikeN = -1; int32 FtN = -1;   // FtN: the kick he last thought of hitting first time
 };
 
 struct FPFBall
@@ -209,6 +213,7 @@ struct FPFBall
 	float GuideV = 0;   // its steady speed while guided (m/s)
 	int32 Guide = -1; // v0.8 assisted pass: the team-mate it is being steered onto (-1 = free ball)
 	FVector2D GuideDir0 = FVector2D(1, 0);   // v0.9.8: the line it was struck on (the steering stays within 6 deg of it)
+	bool bSaved = false;   // v0.19.3: a shot the keeper has read and gets to (PFOnBall.cpp)
 	bool bBeatsKeeper = false;   // v0.9.6: a well-struck pad shot the keeper will not get a hand to (rolled when struck)
 	FVector2D ThroughAim = FVector2D::ZeroVector;   // v0.9.4: the space a through ball was played into
 	float ThroughT = 0;                             // seconds since it was played
@@ -710,6 +715,15 @@ public:
 	void StrikeFire(FPFPlayer& Pl);
 	void StrikeCancel(FPFPlayer& Pl);
 	void PlanHeaders(float Dt);
+	// v0.19.3 on the ball (PFOnBall.cpp)
+	static bool BallOn(); static int64 BallDiag[24]; int32 KickN = 0; bool bSaveBig = false; float TopSlowT = 0.f, TopSlowCool = 0.f;
+	float SaveRoom(const FPFPlayer& K, float T) const;
+	bool AimShot(FPFPlayer& Pl, const FVector2D& From, const FVector2D& Target, float Power, FVector& V, float& OutCurl, FVector2D& OutOff);
+	bool AimHeader(FPFPlayer& Pl, const FVector2D& From, const FVector2D& Target, int32 Receiver, FVector& V);
+	FLinearColor SideColour(int32 Team) const;   // v0.19.3: the radar's dots: the shirt he wears, told apart from the other side's
+	void RivalJumps(const FPFPlayer& Pl, FVector2D At); bool TripFoul(FPFPlayer& Off, FPFPlayer& Vic); bool bSoftFoul = false;
+	void PoseAudit(const FPFPlayer& Pl, FName Pose, uint8 Dir, int32 N);   // test only: -pfposeaudit
+	void HeadTarget(FPFPlayer& Pl); void PlanFirstTime(); bool SaveBehind(const FPFPlayer& K);
 	bool CrossBall() const;                                  // a lofted ball in flight (a cross, a corner, a lob)
 	FVector2D CrossMeet(const FPFPlayer& R, float* OutT = nullptr) const;   // where he meets it at head height (else lower)
 	FVector2D ReceiveAt(const FPFPlayer& R) const;           // TeamAI: where the man a ball is meant for goes to meet it

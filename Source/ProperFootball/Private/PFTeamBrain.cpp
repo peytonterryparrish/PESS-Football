@@ -562,10 +562,21 @@ bool FPFMatch::BrainCarry(FPFPlayer& Pl, float Near)
 	}
 	const float Drib = DribbleSkill(Pl.Setup.Stats);
 	const float Keep = FMath::Clamp((Near > 4.5f ? 0.97f : Near > 2.5f ? 0.86f : 0.62f + 0.22f * Drib) - 0.10f * FMath::Max(0, Men - 1), 0.3f, 0.98f);
+	// v0.19.3: the pad's man coming at him at full tilt: he gives it before he gets there, or keeps it out of his reach
+	// (the computer lost two attacks in five off its man's foot to him)
+	float PadIn = 0.f;
+	if (BallOn() && !Setup.bWatchOnly && P.IsValidIndex(Human) && P[Human].Team != Tm)
+	{
+		const FPFPlayer& Hm = P[Human]; const FVector2D R = Pl.Pos - Hm.Pos; const float Dh = R.Size();
+		const float Cl = FVector2D::DotProduct(Hm.Vel - Pl.Vel, SafeN(R));   // how fast he closes
+		if (Dh < 5.f) PadIn = FMath::Clamp((5.f - Dh) / 3.f, 0.f, 1.f) * FMath::Clamp(0.35f + Cl / 5.f, 0.f, 1.f);
+	}
 	const FVector2D To = Pl.Pos + Fw * FMath::Clamp(Ahead, 1.f, 9.f);
 	float Carry = Keep * (ThreatAt(Tm, To) + 0.010f) - (1.f - Keep) * LoseHere * 1.1f;
 	// he has had it a while: give it (QUICK sooner, PATIENT later)
 	Carry -= 0.0045f * FMath::Max(0.f, CarryAge - (1.6f - 0.7f * Tem));
+	static const float PadInK = []() { float V = 0.05f; FParse::Value(FCommandLine::Get(), TEXT("pfbpadin="), V); return V; }();
+	Carry -= PadInK * PadIn;
 	if (Near > 5.f && Ahead > 9.f) Carry += 0.006f;   // grass ahead: drive into it
 	(void)Here;
 	if (Best < 0 || BestS <= Carry) { DefDiag[22]++; return false; }

@@ -17,7 +17,7 @@
 namespace PFGkCatchFilmN
 {
 	constexpr float FrameDt = 1.f / 15.f, RG = 13.f;
-	struct FCatchScene { int32 View = 0; float Side = 1.f; };
+	struct FCatchScene { int32 View = 0; float Side = 1.f; float W = -1.f, Z = 0.4f, Spd = 0.f; };   // v0.19.3 -pfsavefilm: W across, Z high, at Spd (a shot he reads: PFOnBall.cpp)
 }
 
 // -pfmovefilm (with -pfmatch -pfwatch -pfnopad, off screen; the film hands the man to the pad): the free movement. The pad's man with the ball, the stick swept round a
@@ -115,7 +115,8 @@ bool FPFMatch::GkCatchFilm(float Dt)
 	using namespace PFGkCatchFilmN;
 	if (FreeMoveFilm(Dt)) return true;
 	static int32 On = -1;
-	if (On < 0) On = FParse::Param(FCommandLine::Get(), TEXT("pfcatchfilm")) ? 1 : 0;
+	static const bool bSave = FParse::Param(FCommandLine::Get(), TEXT("pfsavefilm"));
+	if (On < 0) On = bSave || FParse::Param(FCommandLine::Get(), TEXT("pfcatchfilm")) ? 1 : 0;
 	if (!On || P.Num() < 22) return false;
 	static TArray<FCatchScene> Scenes;
 	static int32 Sc = -1, Fr = 0, Parity = 0, Who = -1, Sh = -1;
@@ -126,7 +127,8 @@ bool FPFMatch::GkCatchFilm(float Dt)
 	static TArray<FVector2D> Hold;
 	if (Scenes.Num() == 0)
 	{
-		for (int32 View = 0; View < 2; ++View) { Scenes.Add({ View, 1.f }); Scenes.Add({ View, -1.f }); }
+		if (bSave) for (int32 View = 0; View < 2; ++View) for (float Sd : { 1.f, -1.f }) { Scenes.Add({ View, Sd, 3.0f, 1.95f, 25.f }); Scenes.Add({ View, Sd, 3.2f, 0.4f, 26.f }); Scenes.Add({ View, Sd, 2.3f, 2.1f, 22.f }); Scenes.Add({ View, Sd, 2.2f, 1.0f, 27.f }); }
+		else for (int32 View = 0; View < 2; ++View) { Scenes.Add({ View, 1.f }); Scenes.Add({ View, -1.f }); }
 		Z0 = CamZoom; Phase = EPFPhase::Play; SetBanner(TEXT(""), 0);
 		UE_LOG(LogPF, Display, TEXT("PFHOLD %d scenes, variant %s"), Scenes.Num(), PFGkCatch::On() ? TEXT("gloves") : TEXT("v017"));
 	}
@@ -158,10 +160,10 @@ bool FPFMatch::GkCatchFilm(float Dt)
 		}
 		bKeeperHands = false; HoldT = 0.f; Ball = FPFBall(); Dust.Reset(); GoalT = -1.f; Highlight = 0.f; SetBanner(TEXT(""), 0); SaveTagT = 0.f; Phase = EPFPhase::Play; PhaseT = 5.f;
 		FPFPlayer& K = P[Who];
-		K.Setup.Stats.Keeping = 99; K.Setup.Stats.Reactions = 99; K.AIThink = 0.f;
+		K.Setup.Stats.Keeping = bSave ? 85 : 99; K.Setup.Stats.Reactions = bSave ? 85 : 99; K.AIThink = 0.f; LastDiveTake[K.Team & 1] = NAME_None;
 		const float Gx = GoalCentre(K.Team, false).X, In = Gx < 0.f ? 1.f : -1.f;
 		K.Pos = FVector2D(Gx + In * 0.8f, 0.f); K.Facing = FVector2D(In, 0.f);
-		P[Sh].Pos = FVector2D(Gx + In * 14.f, -Z.Side * 2.f); P[Sh].Facing = FVector2D(-In, 0.f);
+		P[Sh].Pos = FVector2D(Gx + In * (bSave ? 18.f : 14.f), -Z.Side * 2.f); P[Sh].Facing = FVector2D(-In, 0.f);
 		// the others where they stand now, held there (only the two men in the scene move); none in the keeper's way
 		Hold.SetNum(P.Num());
 		for (FPFPlayer& Q : P)
@@ -189,10 +191,10 @@ bool FPFMatch::GkCatchFilm(float Dt)
 		{
 			// a soft low one, 1.5 m (-pfcatchside=) to his side, 1.0 s in the air
 			bShot = true;
-			const FVector From = Ball.Pos, To(Gx, Z.Side * Wide, 0.4f);
-			const float Tt = 1.0f;
+			const FVector From = Ball.Pos, To(Gx, Z.Side * (Z.W > 0.f ? Z.W : Wide), Z.Z);
+			const float Tt = Z.Spd > 0.f ? float(FVector::Distance(From, To)) / Z.Spd : 1.0f;
 			FVector V = (To - From) / Tt; V.Z = (To.Z - From.Z) / Tt + 0.5f * RG * Tt;
-			Ball.Owner = -1; Ball.Vel = V; Ball.LastKind = int32(EPFKick::Shot); Ball.LastTeam = P[Sh].Team; Ball.LastTouch = Sh; Ball.bBeatsKeeper = false; Ball.Spin = 0.f; Ball.Curl = 0.f;
+			Ball.Owner = -1; Ball.Vel = V; Ball.LastKind = int32(EPFKick::Shot); Ball.LastTeam = P[Sh].Team; Ball.LastTouch = Sh; Ball.bBeatsKeeper = false; Ball.bSaved = bSave; Ball.Spin = 0.f; Ball.Curl = 0.f;
 			P[Sh].NoTouch = 9.f;
 		}
 		if (T < 0.f) { Ball.Pos = FVector(P[Sh].Pos + FVector2D((Gx < 0.f ? -1.f : 1.f) * 0.6f, 0.f), 0.11f); Ball.Vel = FVector::ZeroVector; }

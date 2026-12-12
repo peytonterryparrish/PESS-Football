@@ -541,6 +541,35 @@ void FPFMatch::PresentTick(float Dt)
 			const uint8 B = Pl.LocoBand; const float Top = Pl.A.MaxSpeed;
 			const bool bOwn = Ball.Owner == Pl.Index;
 			uint8 NB;
+			// v0.19.3: the pace he is drawn at follows his speed only once it has settled: a man who pulls up from a jog went
+			// through a run, a walk and a stand in three or four frames, and one at a threshold went to and fro (the audit:
+			// some 25 such flashes a minute for each man)
+			static const bool bSmooth = PF::Ship(TEXT("smooth193"));
+			if (bSmooth && !Pl.bKeeper)
+			{
+				const uint8 M = Pl.MoveSt;
+				uint8 W;
+				if (M == 0 ? S < 0.6f : S < 0.35f) W = 0;
+				else if (M <= 1 ? S < 2.5f : S < 1.9f) W = 1;
+				else if (bOwn && (M == 5 ? S < 5.8f : S < 5.2f)) W = 5;
+				else if (Pl.bSprint && S > Top * (M == 4 ? 0.80f : 0.90f)) W = 4;
+				else if (M <= 2 ? S < 5.f : S < 4.2f) W = 2;
+				else W = 3;
+				Pl.MoveT += Ds;
+				if (W != Pl.MoveWant) { Pl.MoveWant = W; Pl.MoveWantT = 0.f; } else Pl.MoveWantT += Ds;
+				if (M == 255 || Pl.Act != EPFAct::None) { Pl.MoveSt = W; Pl.MoveT = 9.f; }
+				else if (W != M)
+				{
+					// off the mark at once once he is really going; a change of pace after it has held for a moment
+					const bool bGo = M == 0 && S > 2.2f, bTouch = W == 5 || M == 5;
+					const float Need = bGo ? 0.f : bTouch ? 0.05f : M >= 2 && W == 1 ? 0.14f : 0.1f;
+					if (Pl.MoveWantT >= Need && (bGo || Pl.MoveT > 0.22f || (W == 0 && S < 0.1f && Pl.MoveT > 0.12f))) { Pl.MoveSt = W; Pl.MoveT = 0.f; }
+				}
+				static const uint8 BandOf[6] = { 0, 0, 1, 1, 2, 3 };
+				NB = BandOf[Pl.MoveSt]; Pl.bJog = Pl.MoveSt == 2;
+				if (NB != B) { Pl.LocoBand = NB; Pl.BandT = 0.f; } else Pl.BandT += Ds;
+				continue;
+			}
 			if (B == 0 ? S < 2.5f : S < 1.9f) NB = 0;
 			else if (bOwn && (B == 3 ? S < 5.8f : S < 5.2f)) NB = 3;
 			else NB = (!Pl.bKeeper && Pl.bSprint && S > Top * (B == 2 ? 0.80f : 0.90f)) ? 2 : 1;

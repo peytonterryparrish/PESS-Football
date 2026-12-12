@@ -461,6 +461,7 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 		}
 		BufPass = BufLob = BufThrough = BufShoot = 0.f; PassPick = -1; bPassCharging = false;
 		H.Strike = uint8(EPFKick::Header);
+		if (BallOn()) RivalJumps(H, At);
 	}
 	else
 	{
@@ -546,6 +547,7 @@ void FPFMatch::StrikeStep(float Dt)
 		StrikeCancel(Pl);
 	}
 	PlanHeaders(Dt);
+	PlanFirstTime();   // v0.19.3 (PFOnBall.cpp)
 }
 
 void FPFMatch::StrikeFire(FPFPlayer& Pl)
@@ -615,8 +617,17 @@ static bool CrossManHasIt(const TArray<FPFPlayer>& P, const FPFBall& Ball, const
 void FPFMatch::PlanHeaders(float Dt)
 {
 	if (Ball.Owner >= 0 || Phase != EPFPhase::Play || Ball.Pos.Z < 0.8f) return;
-	for (FPFPlayer& Pl : P)
+	// v0.19.3: the best man in the air goes up first (it went by the team sheet: the home side's men always had the first try)
+	TArray<int32, TInlineAllocator<32>> Order; for (const FPFPlayer& Q : P) Order.Add(Q.Index);
+	if (BallOn())
 	{
+		TArray<float, TInlineAllocator<32>> Sc; Sc.SetNumZeroed(P.Num());
+		for (const FPFPlayer& Q : P) Sc[Q.Index] = FVector2D::Distance(Q.Pos, V2(Ball.Pos)) > 6.f ? 0.f : 1.f + 0.7f * T01(Q.Setup.Stats.Heading) + 0.6f * Rng.Unit();
+		Order.StableSort([&](int32 X, int32 Y) { return Sc[X] > Sc[Y]; });
+	}
+	for (const int32 Oi : Order)
+	{
+		FPFPlayer& Pl = P[Oi];
 		if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0.f || Pl.Act != EPFAct::None || Pl.Strike != 0) continue;
 		{ bool bMate = false; for (const FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Strike != 0) { bMate = true; break; } if (bMate) continue; }   // a team-mate already goes for it
 		if (Pl.Index == Human && !Setup.bWatchOnly && (bPreShot || BufPass > 0.f || BufThrough > 0.f || BufLob > 0.f || BufShoot > 0.f)) continue;   // the pad asked for something (PlanStrike)
@@ -633,8 +644,11 @@ void FPFMatch::PlanHeaders(float Dt)
 		const float AimY = PFBallPlay::CrossHead() ? GoalHalf - 1.3f : 3.f;   // crosshead: inside the posts (was +-3 m, 0.66 m in)
 		if (FVector2D::Distance(Pl.Pos, Goal) < 18.f) Aim = Goal + FVector2D(0.f, Rng.Range(-AimY, AimY));
 		else { const int32 R = BestPassTarget(Pl, FVector2D(AttackDir(Pl.Team), 0.f), false); Aim = R >= 0 ? P[R].Pos : Pl.Pos + FVector2D(AttackDir(Pl.Team) * 15.f, 0.f); }
-		Pl.KickAim = Aim; Pl.KickTarget = -1; Pl.Strike = uint8(EPFKick::Header); Pl.StrikeN = Pl.ActN; Pl.StrikeBtn = 4;
+		Pl.KickAim = Aim; Pl.KickTarget = -1;
+		if (BallOn()) HeadTarget(Pl);   // v0.19.3
+		Pl.Strike = uint8(EPFKick::Header); Pl.StrikeN = Pl.ActN; Pl.StrikeBtn = 4;
 		++GHeadPlanned;
+		if (BallOn()) RivalJumps(Pl, V2(B));
 		return;   // one man goes for it
 	}
 }
@@ -681,6 +695,14 @@ FVector2D FPFMatch::ReceiveAt(const FPFPlayer& R) const
 
 float FPFMatch::AntMaxZ(const FPFPlayer& H) const
 {
+	// v0.19.3: any ball dropping out of the air is met with the head when a button is down, or when a rival is under it too
+	// (he waited for it to come down to his chest, and the other man headed it away in front of him)
+	if (BallOn() && Ball.Owner < 0 && Ball.LastTouch != H.Index && (Ball.Pos.Z > 1.6f || Ball.Vel.Z > 5.f))
+	{
+		if (bPreShot || BufPass > 0.f || BufThrough > 0.f || BufLob > 0.f || BufShoot > 0.f) return 2.35f;
+		FVector2D L = V2(Ball.Pos); for (const FVector& B : PathPos) { L = V2(B); if (B.Z < 1.4f && B.Z < PathPos[0].Z) break; }
+		for (const FPFPlayer& O : P) if (O.Team != H.Team && !O.bKeeper && !O.bSentOff && FVector2D::Distance(O.Pos, L) < 2.2f) return 2.2f;
+	}
 	return (PFBallPlay::CrossHead() && CrossBall() && Ball.LastTeam == H.Team) ? 2.4f : 1.4f;
 }
 

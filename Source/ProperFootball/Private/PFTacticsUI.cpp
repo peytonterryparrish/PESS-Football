@@ -33,7 +33,7 @@ namespace PFTacUI
 	FVector2D Spot(FVector2D Slot)
 	{
 		// the formation on the board: our goal at the foot, the strikers near the top
-		const float D = Slot.X <= 0.06f ? 0.097f : FMath::GetMappedRangeValueClamped(FVector2f(0.12f, 0.74f), FVector2f(0.235f, 0.865f), (float)Slot.X);
+		const float D = Slot.X <= 0.06f ? 0.097f : FMath::GetMappedRangeValueClamped(FVector2f(0.12f, 0.74f), FVector2f(0.252f, 0.865f), (float)Slot.X);
 		return FVector2D(Px + Pw * (0.5f + 0.415f * Slot.Y), Py + Ph * (1.f - D));
 	}
 	// a name plate's width: 150, less where five men stand in a line, so two never touch
@@ -152,7 +152,7 @@ void UPFFlow::TacDraw(UCanvas* C)
 	const TArray<PFTactics::FStyle>& St = PFTactics::Styles(); const PFTactics::FForm* F = PFTactics::FindForm(Tac.Form); if (!F) return;
 	const FLinearColor Wt = FLinearColor::White, Gold = PFHex(0xFFD23C), Soft = PFHex(0xA9B0D0), Cream = PFHex(0xF4F1E6);
 	const bool bNat = Tac.T.Style == 254, bOwn = !bNat && Tac.T.Style >= St.Num();
-	const FString StyleN = bNat ? TEXT("THEIR OWN WAY") : bOwn ? TEXT("YOUR OWN MIX") : St[Tac.T.Style].Name;
+	const FString StyleN = bNat ? TEXT("AS IN 1998") : bOwn ? TEXT("YOUR OWN MIX") : St[Tac.T.Style].Name;
 	if (Screen == EPFScreen::Match) Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x050A1E, 0.80f)); else CBg(C, U2(TEXT("2026"), TEXT("ui2/13_cobalt_broadcast")), UI2() ? 0.35f : 0.6f);
 	CHead(C, TEXT("TACTICS"), Tac.Title, Tac.Form, StyleN);
 	// ---- left: how the side plays
@@ -208,7 +208,7 @@ void UPFFlow::TacDraw(UCanvas* C)
 		using namespace PFTactics;
 		if (Pl != PL_GK && O.Att == 2) { const bool bCut = Pl == PL_WM || Pl == PL_WF; Arrow(P + FVector2D(bCut ? -Sg * 26 : 0, -36), bCut ? FVector2D(-Sg, -1) : FVector2D(0, -1), bCut ? 34 : 30, Ac); }
 		if (Pl != PL_GK && O.Att == 3) Arrow(P + FVector2D(Pl == PL_WM || Pl == PL_WF ? Sg * 34 : 0, Pl == PL_CB ? -36 : Pl == PL_ST ? 40 : -10), Pl == PL_ST ? FVector2D(0, 1) : FVector2D(0, -1), 26, Ac);
-		if (Pl != PL_GK && O.Att == 0) { DBox(C, P.X - 24, P.Y - 42, 48, 8, PFHex(0x050A1E, 0.85f)); DBox(C, P.X - 22, P.Y - 40, 44, 4, Ac); }
+		if (Pl != PL_GK && O.Att == 0) { const float Yb = P.Y + Sh * 0.5f + 28; DBox(C, P.X - 24, Yb - 2, 48, 8, PFHex(0x050A1E, 0.85f)); DBox(C, P.X - 22, Yb, 44, 4, Ac); }   // v0.19.3: under his name (over his head it touched the man in front)
 	}
 	for (int32 i = 0; i < 11; ++i)
 	{
@@ -219,13 +219,15 @@ void UPFFlow::TacDraw(UCanvas* C)
 		const float Yp = P.Y + Sh * 0.5f;
 		if (bSel) DBox(C, P.X - Pwd * 0.5f - 4, Yp - 4, Pwd + 8, 34, PFHex(0xFFD23C));
 		DBox(C, P.X - Pwd * 0.5f, Yp, Pwd, 26, bSel ? PFHex(0x1F3FB8) : PFHex(0x0B1440, 0.88f));
-		CTxV(C, Tac.Names[i].IsEmpty() ? FString(PFTactics::PlaceName(PFTactics::PlaceOf(F->Roles[i], F->Slots[i]))) : Tac.Names[i], P.X, Yp, 26, 19, bSel ? Wt : bTold ? PFHex(0xFFE680) : Cream, EPFAlign::Center, false, Pwd - 10);
+		CTxV(C, Tac.Names[i].IsEmpty() ? FString(PFTactics::PlaceName(PFTactics::PlaceOf(F->Roles[i], F->Slots[i]))) : Tac.Names[i], P.X, Yp, 26, 19, bSel ? Wt : bTold ? PFHex(0xFFD23C) : Cream, EPFAlign::Center, false, Pwd - 26);
+		// v0.19.3: a gold mark before the name: told something with the ball; a blue one after it: without the ball
+		if (O.Att != 1) DBox(C, P.X - Pwd * 0.5f + 3, Yp + 8, 8, 10, PFHex(0xFFD23C)); if (O.Def != 1) DBox(C, P.X + Pwd * 0.5f - 11, Yp + 8, 8, 10, PFHex(0x7FC4FF));
 	}
 	// the man picked out: his place and his two orders
 	{
 		const int32 i = Tac.Man; const PFTactics::EPlace Pl = PFTactics::PlaceOf(F->Roles[i], F->Slots[i]); const FPFOrders O = Tac.O[i]; const float Y = 800, X = 1006, W = 848;
 		DBox(C, X, Y, W, 176, PFHex(0x050A1E, 0.6f));
-		if (!Tac.bMen) { CTxV(C, TEXT("WHAT EACH MAN IS TOLD"), X + W * 0.5f, Y + 22, 60, 34, Cream, EPFAlign::Center, true); CTxV(C, TEXT("Yellow names have orders of their own. The dashed line is your back line."), X + W * 0.5f, Y + 92, 50, 25, Soft, EPFAlign::Center, false, W - 50); }
+		if (!Tac.bMen) { CTxV(C, TEXT("WHAT EACH MAN IS TOLD"), X + W * 0.5f, Y + 22, 60, 34, Cream, EPFAlign::Center, true); CTxV(C, TEXT("Arrow: he goes forward.  Bar under his name: he holds.  Dashed line: your back line."), X + W * 0.5f, Y + 82, 36, 24, Soft, EPFAlign::Center, false, W - 50); CTxV(C, TEXT("Gold mark: an order with the ball.  Blue mark: an order without it."), X + W * 0.5f, Y + 118, 36, 24, Soft, EPFAlign::Center, false, W - 50); }
 		else
 		{
 			CTxV(C, Tac.Names[i].ToUpper(), X + 22, Y + 8, 46, 33, Wt, EPFAlign::Left, true, W * 0.56f); CTxV(C, PFTactics::PlaceName(Pl), X + W - 22, Y + 8, 46, 26, Soft, EPFAlign::Right, false, W * 0.38f);
@@ -247,7 +249,7 @@ void UPFFlow::TacOpenMatch()
 	if (!MatchActor) return; FPFMatch& M = MatchActor->Match; const int32 Tm = M.Setup.Home.bHuman ? 0 : 1;
 	FPFTeamSetup T = Tm == 0 ? M.Setup.Home : M.Setup.Away; int32 Men[11]; M.SlotMen(Tm, Men); T.XI.Reset();
 	for (int32 i = 0; i < 11; ++i) T.XI.Add(M.P.IsValidIndex(Men[i]) ? M.P[Men[i]].Setup : FPFPlayerSetup());
-	TacOpen(T.TacKey, TEXT("CHANGES FOR THIS MATCH AND THE NEXT"), T, [this, Tm](FPFTacEdit& E)
+	TacOpen(T.TacKey, FString::Printf(TEXT("SAVED FOR %s"), *T.Name.ToUpper()), T, [this, Tm](FPFTacEdit& E)
 	{
 		FPFMatch& Mm = MatchActor->Match; Mm.ApplyTactics(Tm, E.Form, E.T, E.O); int32 Wh[11]; Mm.SlotMen(Tm, Wh);
 		for (int32 i = 0; i < 11; ++i) { const FPFPlayerSetup& Ps = Mm.P[Wh[i]].Setup; E.Names[i] = PFWorld::ShirtName(Ps.Name, Ps.Shirt); E.Nos[i] = Ps.Number; E.Faces[i] = Ps.Portrait; }

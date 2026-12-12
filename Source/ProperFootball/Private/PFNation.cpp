@@ -375,7 +375,7 @@ bool UPFNation::BuyPack(int32 Pack, bool bFree)
 		OpenNew[i] = OpenSpecial[i] ? !Special.Contains(K) : !Own.Contains(K);
 		Give(K); if (OpenSpecial[i]) Special.FindOrAdd(K)++;
 	}
-	Shown = 0; OpenT = 0.f; FlipT = -1.f; PickSlot = Pack;
+	Shown = 0; OpenT = 0.f; FlipT = -1.f; TurnT = -1.f; PickSlot = Pack;
 	Save();
 	return true;
 }
@@ -735,10 +735,12 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 		if (FlipT >= 0.f)
 		{
 			const bool bBefore = FlipT < 0.25f; FlipT += Dt;
+			if (bBefore && FlipT >= 0.25f) TurnT = OpenT;
 			if (bBefore && FlipT >= 0.25f) Fl->PlaySfx(OpenCards[Shown] % 8 >= 4 ? TEXT("crowd_goal") : TEXT("ui_select"), 0.8f);
 			if (FlipT > 0.5f) { FlipT = -1.f; Shown++; }
 		}
-		else if (OpenT > 1.2f && Shown < 5 && (Pad.pA || Pad.pStart)) { FlipT = 0.f; Move(); }
+		else if (StoreFxOn() && OpenT < OpenLen()) { if (OpenT > 0.3f && (Pad.pA || Pad.pStart)) OpenT = FMath::Max(OpenT, 1.75f); }   // v0.19.5: A hurries the opening
+		else if (OpenT > OpenReady() && Shown < 5 && (Pad.pA || Pad.pStart)) { FlipT = 0.f; Move(); }
 		else if (Shown >= 5 && (Pad.pA || Pad.pB)) { Screen = EPFNScreen::Store; Sel = 0; }
 		break;
 	case EPFNScreen::Album:
@@ -1014,6 +1016,7 @@ void UPFNation::Draw(UCanvas* C)
 		// v0.16 (owner: "make the stadium look and feel alive ... dramatic lighting ... volumetric"): the living stadium -
 		// the fans move, the floodlights' shafts breathe in the haze - and the chemistry lines glowing on the grass
 		const FPFClub* Kn = PFWorld::FindNation(KitNation);
+		if (Fl->OX > 2.f || Fl->OY > 2.f) Fl->CBg(C, TEXT("2068"), 0.72f);   // v0.19.3: a wider screen has the wallpaper beside the stadium, not black bars
 		// v0.18 the eruption's camera: a punch in on the boom (5% at the most, about the formation's middle) and a shake that
 		// dies away, the stadium and the stickers only (the panels stay still). Zoomed a touch more than it shakes, so an edge
 		// never shows
@@ -1275,6 +1278,8 @@ void UPFNation::Draw(UCanvas* C)
 	{
 		Fl->CBg(C, TEXT("2068"), 0.62f);
 		const int32 Ti = Shown < 5 && FlipT >= 0.f ? OpenCards[Shown] % 8 : Shown > 0 ? OpenCards[FMath::Min(Shown, 5) - 1] % 8 : 0;
+		if (StoreFxOn() && OpenT < OpenLen()) { OpenDrawPack(C); break; }   // v0.19.5 the new opening (PFStore19.cpp)
+		OpenDrawFx(C, false);
 		if (OpenT < 1.2f)
 		{
 			const float P = OpenT / 1.2f, Sh = P * P * 16.f, W = 420 + 60 * P, H = W * 600 / 420.f;
@@ -1285,14 +1290,16 @@ void UPFNation::Draw(UCanvas* C)
 		if (FlipT >= 0.f && Ti >= 4) Fl->Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(TierCol[Ti], 0.35f * FMath::Sin(FMath::Clamp(FlipT * 2.f, 0.f, 1.f) * PI)));
 		for (int32 i = 0; i < 5; ++i)
 		{
-			const bool bUp = i < Shown, bNow = i == Shown && FlipT >= 0.f; const float W = 320, X = 66 + i * 366, Y = 280 + (bNow ? -20 * FMath::Sin(FlipT * 2 * PI) : 0);
+			const bool bUp = i < Shown, bNow = i == Shown && FlipT >= 0.f; const float Go = OpenFly(i); if (Go <= 0.f) continue;
+			const float W = 320, X = FMath::RoundToFloat(FMath::Lerp(800.f, 66.f + i * 366, Go)), Y = FMath::RoundToFloat(FMath::Lerp(307.f, 280.f, Go) - 60.f * FMath::Sin(Go * PI)) + (bNow ? -20 * FMath::Sin(FlipT * 2 * PI) : 0);
 			const float Sq = bNow ? FMath::Max(0.03f, FMath::Abs(FMath::Cos(FlipT * 2.f * PI))) : 1.f;
 			if (bUp || (bNow && FlipT >= 0.25f)) DrawSticker(C, OpenCards[i] / 8, OpenCards[i] % 8, X, Y, W, 1.f, Sq, 2);
 			else Fl->DTex(C, COUPE("dos"), X + W * 0.5f * (1 - Sq), Y, W * Sq, W * 4 / 3);
 			if (bUp) Fl->CPx(C, OpenSpecial[i] ? (OpenNew[i] ? TEXT("NEW PROMO!") : TEXT("PROMO")) : OpenNew[i] ? TEXT("NEW!") : TEXT("DOUBLE"), X + W * 0.5f, Y - 54, 2.f, EPFAlign::Center, !OpenNew[i]);
 			if (bUp) Fl->CRibbon(C, TierNames[OpenCards[i] % 8], OpenCards[i] % 8 == 6 ? 1 : OpenCards[i] % 8 == 5 ? 2 : OpenCards[i] % 8 == 3 || OpenCards[i] % 8 == 7 ? 0 : 3, X + W * 0.5f, Y + 446, 320, 1.f, 1.5f);
 		}
-		Fl->Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(1, 1, 1, FMath::Clamp(1.f - (OpenT - 1.2f) * 3.f, 0.f, 1.f)));
+		OpenDrawFx(C, true); if (StoreFxOn()) OpenDrawBurst(C);
+		else Fl->Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(1, 1, 1, FMath::Clamp(1.f - (OpenT - 1.2f) * 3.f, 0.f, 1.f)));
 		Fl->CHead(C, PackTitle(PickSlot), TEXT("OPENING THE PACK"), Purse);
 		Fl->CHints(C, { Shown < 5 ? TEXT("A:TURN THE NEXT STICKER") : TEXT("A:STICK THEM IN THE ALBUM") });
 		break;
@@ -1648,6 +1655,22 @@ bool UPFNation::TeamTest(float T, FPFPadState& Pad)
 			return true;
 		}
 		UE_LOG(LogPF, Display, TEXT("PFTEAM store film done")); return false;
+	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfopenfilm")))
+	{
+		// v0.19.5 -pfteamtest -pfopenfilm [-pfopenpack=2] (with -UseFixedTimeStep -FPS=24): a pack opened and its five stickers
+		// turned, one of each good kind, 12 pictures a second (openfilm_nnn.png)
+		static int32 Fr = 0; if (T < 1.f) return true;
+		if (Fr == 0)
+		{
+			int32 Pk = 2; FParse::Value(FCommandLine::Get(), TEXT("-pfopenpack="), Pk); Francs = 100000; StoreEnter(); if (!BuyPack(Pk, false)) { UE_LOG(LogPF, Error, TEXT("PFTEAM open film: no pack")); return false; }
+			static const int32 Tr[5] = { 2, 3, 5, 6, 7 }; for (int32 i = 0; i < 5; ++i) OpenCards[i] = OpenCards[i] / 8 * 8 + Tr[i];
+			Screen = EPFNScreen::Open;
+		}
+		for (int32 i = 0; i < 5; ++i) if (Fr == 24 * 3 + i * 26) Pad.pA = true;
+		if ((Fr & 1) == 0) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("openfilm_%03d.png"), Fr / 2), false, false);
+		if (++Fr > 24 * 10) { UE_LOG(LogPF, Display, TEXT("PFTEAM open film done")); return false; }
+		return true;
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfswapfilm")))
 	{

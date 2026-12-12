@@ -38,7 +38,7 @@ public:
 	static const int32 PackPrice[NumPacks];
 	static const TCHAR* PackName[NumPacks];
 	static const TCHAR* PackLine[NumPacks];
-	FString PackArt(int32 Pack) const;
+	FString PackArt(int32 Pack) const; FString PackArtAt(int32 Pack, const TCHAR* Size) const;   // v0.19.5: drawn for the size it is shown at
 	FLinearColor PackTint(int32 Pack) const;
 	FString PackTitle(int32 Pack) const;
 	int32 PackNation = 8;                       // the nation of the national pack being bought
@@ -155,7 +155,13 @@ private:
 	// v0.15 the CARD STORE (PFStore.cpp): a side-scrolling pixel shop; your man walks to a shelf and buys
 	void OpenTactics(EPFNScreen From); EPFNScreen TacFrom = EPFNScreen::Hub;   // v0.19
 	void StoreEnter(); void StoreTick(float Dt, const FPFPadState& Pad); void StoreDraw(UCanvas* C); void StoreLoad();
-	struct FStoreLayer { FString Tex; float Par = 1.f, X = 0.f, Y = 0.f; };
+	struct FStoreLayer { FString Tex; float Par = 1.f, X = 0.f, Y = 0.f, Px = 1.f; };   // Px: picture pixels a shop pixel (2 = one a screen pixel)
+	// v0.19.5 the store's new look (PFStore19.cpp; candidates, off)
+	static bool StoreFxOn(); bool StoreFx(UCanvas* C, const TCHAR* Name, float X, float Y, float T, float A = 1.f, float Grow = 1.f); void StoreFxWarm();
+	struct FClerkTake { FString Tex; int32 N = 1, W = 1, H = 1; float Dt = 0.1f; };
+	TMap<FString, FClerkTake> Clerk; FString ClerkTake; float ClerkT = 0.f, ClerkIdle = 0.f, ClerkX = 0.f, ClerkY = 0.f; bool bClerkOpen = false;
+	void ClerkLoad(); bool ClerkPlay(const TCHAR* Take); void ClerkTick(float Dt); void ClerkDraw(UCanvas* C);
+	float TurnT = -1.f; float OpenLen() const; float OpenReady() const; float OpenFly(int32 i) const; void OpenDrawPack(UCanvas* C); void OpenDrawBurst(UCanvas* C); void OpenDrawFx(UCanvas* C, bool bFront);
 	struct FStoreAmb { TArray<FString> Frames; float Dt = 0.15f, X = 0.f, Y = 0.f, Par = 1.f; };
 	TArray<FStoreLayer> StoreLayers; TArray<FStoreAmb> StoreAmb; TArray<FBox2D> StorePack, StoreNat; TArray<FString> KeeperIdle, KeeperTalk;
 	FBox2D StorePromo = FBox2D(FVector2D(282, 222), FVector2D(352, 320));   // v0.15.1 the promo stand in the shop window (store.json "promo")
@@ -170,7 +176,8 @@ private:
 	float TapT = -1.f, TapX = 0.f, TapLift = 0.f, TapDrop = 0.f, TapWalkT = 0.f; int32 TapWhat = -1; bool bTapHit = false;
 	// v0.16 (owner: "make it alive, cars driving by, people walking down the street"): the street through the shop window
 	// (GameData/UI/store/street/street.json, drawn from Tools/wc98/ui/street_life.py): cars, a bus, bikes and walkers
-	struct FStreetKind { FString Tex; int32 N = 1, W = 1, H = 1; float Speed = 20.f, Stride = 2.6f, Wheel = 0.1f, Weight = 1.f; };
+	struct FStreetKind { FString Tex; int32 N = 1, W = 1, H = 1; float Speed = 20.f, Stride = 2.6f, Wheel = 0.1f, Weight = 1.f, Px = 1.f, X = 0.f, Y = 0.f; };   // Px as above; X, Y: where one who stays stands
+	TArray<FStreetKind> StreetStay;
 	struct FStreetLane { float Y = 400.f, Speed = 60.f; int32 Dir = 1, Slots = 6, Kind = 0; };   // Kind 0 walkers, 1 bikes, 2 cars
 	TArray<FStreetKind> StreetCars, StreetBikes, StreetWalk; TArray<FStreetLane> StreetLanes;
 	float StreetFarY = 0.f, StreetPar = 0.5f, StreetL0 = -220.f, StreetL1 = 2140.f; bool bStreet = false;

@@ -100,13 +100,31 @@ void FPFMatch::ShotContest(FPFPlayer& Pl, FVector& V, const FVector2D& From, boo
 	const float Ang = FMath::Atan2(FMath::Abs(float(From.Y - Gc.Y)), FMath::Abs(Dx));
 	// a ball met in the air (a volley, an overhead kick, a header) is struck the instant it arrives: he reads its flight,
 	// not the man's shape (without this the keeper's dive reached nearly every one: 0-11% of them in)
-	const float Extra = bHeader ? PFGkSaveN::K().Head : Ball.Pos.Z > 0.45f ? PFGkSaveN::K().Air : 0.f;
+	static const float AiK = []() { float V = 0.8f; FParse::Value(FCommandLine::Get(), TEXT("pfsaveai="), V); return V; }();   // v0.19.3: the computer aims now, and misses by its aim too: one on target is worth more
+	const float Extra = (BallOn() ? AiK : 0.f) + (bHeader ? PFGkSaveN::K().Head : Ball.Pos.Z > 0.45f ? PFGkSaveN::K().Air : 0.f);
 	const float Beat = PFGkSave::BeatP(Sq, KeeperQ(Pl.Team), Pf, Pace, Q, Dg, Ang, Extra);
 	LastBeatP = Beat;
 	if (Rng.Unit() < Beat)
 	{
 		if (bHeader) K->NoTouch = FMath::Max(K->NoTouch, Tl + 0.15f);   // past his fingertips (a header carries no flag)
 		else Ball.bBeatsKeeper = true;
+		return;
+	}
+	if (BallOn())
+	{
+		// v0.19.3: he reads it and goes to it, as far as the time lets him (SaveRoom), judged where it passes him; only what is
+		// beyond that comes nearer him (the ball used to be bent to within 0.45 of his reach: no save was ever at full stretch)
+		Ball.bSaved = true; BallDiag[15]++;
+		const float Dk = float(K->Pos.X - From.X);
+		if (Dk * Dx > 0.f && FMath::Abs(Dk) > 0.6f)
+		{
+			const float Tk = FMath::Abs(Dk) / FMath::Max(1.f, FMath::Abs(D.X) * Spd), Yk = float(From.Y + D.Y * Dk / D.X), Off = Yk - float(K->Pos.Y), Room = SaveRoom(*K, Tk);
+			if (FMath::Abs(Off) > Room)
+			{
+				const FVector2D Nd = SafeN(FVector2D(K->Pos.X, K->Pos.Y + FMath::Sign(Off) * Room) - From, D);
+				V.X = Nd.X * Spd; V.Y = Nd.Y * Spd; BallDiag[16]++;
+			}
+		}
 		return;
 	}
 	// he reads it: within his dive (the side it was going, nearer him), as the pad's lost contest

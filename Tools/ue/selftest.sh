@@ -6,6 +6,7 @@ NAME="$1"; shift
 bash "$REPO/Tools/ue/sync_buildid.sh" > /dev/null
 LOG="$REPO/Saved/Logs/selftest_$NAME.log"
 mkdir -p "$REPO/Saved/Logs"
-timeout ${PF_TIMEOUT:-1500} "/d/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor.exe" "$(cygpath -w "$REPO/ProperFootball.uproject")" -game -nullrhi -unattended -nosplash -NoSound "$@" -abslog="$(cygpath -w "$LOG")" > /dev/null 2>&1
+mkdir -p "$REPO/Saved/tmp"; export TMP="$(cygpath -w "$REPO/Saved/tmp")"; export TEMP="$TMP"   # its own Build.bat lock: the editor's start-up check waited for other projects' builds
+timeout ${PF_TIMEOUT:-1500} "/d/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor.exe" "$(cygpath -w "$REPO/ProperFootball.uproject")" -game -nullrhi -Multiprocess -unattended -nosplash -NoSound "$@" -abslog="$(cygpath -w "$LOG")" > /dev/null 2>&1
 echo "$NAME exit $?"
 grep -a "self test\|failed\|FAIL\|PF gkhold\|Fatal" "$LOG" | grep -v ZenServer | tail -15

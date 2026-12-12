@@ -555,7 +555,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		const bool bNat = !T.BadgePath.Contains(TEXT("cocarde"));
 		if (bNat) CFlag(C, Fig, X + 30, 466 + Dy, 150, 100, true); else DTex(C, COUPE("cocarde"), X + 44, 456 + Dy, 120, 120);
 		CPx(C, T.Name, X + 206, 470 + Dy, 3.f, EPFAlign::Left, true, UI2() ? W - 350 : W - 240);
-		CTxV(C, FString::Printf(TEXT("%s     OVERALL %d"), T.bHuman ? TEXT("1 PLAYER") : TEXT("CPU"), M.TeamOverall(t)), X + 206, 538 + Dy, 34, 30, PFHex(0xFFD23C));
+		CTxV(C, FString::Printf(TEXT("%s     OVERALL %d     %s"), T.bHuman ? TEXT("1 PLAYER") : TEXT("CPU"), M.TeamOverall(t), *(S.bTraining ? FString() : T.Formation)), X + 206, 538 + Dy, 34, 30, PFHex(0xFFD23C), EPFAlign::Left, false, W - 350);   // v0.19.3: and how they line up
 		// his two best outfield men as stickers, and the kit
 		if (Na)
 		{
@@ -612,7 +612,7 @@ void UPFFlow::DrawMatchStats(UCanvas* C, const FPFMatch& M, const FString& Title
 	for (int32 Tm = 0; Tm < 2; ++Tm)
 	{
 		const int32 N = Ev[Tm].Num(), First = N > 4 ? (int32(Time / 1.5f) % (N - 3)) : 0;   // scrolls a line every 1.5 s
-		for (int32 k = 0; k < 4 && First + k < N; ++k) CTxV(C, Ev[Tm][First + k]->Text, Tm == 0 ? 910 : 1010, 464 + k * 36, 34, 28, PFHex(0xDCE6FF, A), Tm == 0 ? EPFAlign::Right : EPFAlign::Left, false, 560);
+		for (int32 k = 0; k < 4 && First + k < N; ++k) CTxV(C, Ev[Tm][First + k]->Text, Tm == 0 ? 475 : 1445, 464 + k * 36, 34, 28, PFHex(0xDCE6FF, A), EPFAlign::Center, false, 420);   // v0.19.3: each side's under its own flag (they met in the middle, under neither)
 	}
 	if (!M.Events.Num()) CTxV(C, TEXT("NO GOALS, NO CARDS"), 960, 520, 40, 30, PFHex(0xA9B0D0, A), EPFAlign::Center);
 	const float PT = M.PossT[0] + M.PossT[1];
