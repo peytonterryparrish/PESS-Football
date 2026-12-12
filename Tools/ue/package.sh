@@ -32,8 +32,6 @@ cp "$REPO/MODDING.md" "$OUT/MODDING.md"
 mkdir -p "$OUT/Mods/_examples"
 cp -r "$REPO/docs/mod_examples/." "$OUT/Mods/_examples/"
 printf 'The easy way is EDITOR in the main menu. By hand: coupe98.json (pictures in Images\\\\), Nations\\\\, Portraits\\\\, or the club files (clubs.json, leagues.json, Badges\\, Leagues\\, Squads\\). See ..\\MODDING.md.\r\nThe _examples folder is never read: copy what you want out of it.\r\n' > "$OUT/Mods/README.txt"
-# v0.19.3: the looks that wait for the owner's yes are off; this second start file turns them all on (-pfnewlook)
-printf '@echo off\r\nrem The same game with every new look that is still waiting for a yes or a no.\r\nstart "" "%%~dp0ProperFootball.exe" -pfnewlook\r\n' > "$OUT/Play with the NEW LOOKS.bat"
 du -sh "$OUT"
 (cd "$(dirname "$OUT")" && rm -f "$(basename "$OUT").zip" && powershell.exe -NoProfile -Command "Compress-Archive -Path '$(cygpath -w "$OUT")\\*' -DestinationPath '$(cygpath -w "$OUT").zip' -CompressionLevel Optimal")
 ls -la "$OUT.zip"

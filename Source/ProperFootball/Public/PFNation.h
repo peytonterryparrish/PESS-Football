@@ -156,7 +156,7 @@ private:
 	void OpenTactics(EPFNScreen From); EPFNScreen TacFrom = EPFNScreen::Hub;   // v0.19
 	void StoreEnter(); void StoreTick(float Dt, const FPFPadState& Pad); void StoreDraw(UCanvas* C); void StoreLoad();
 	struct FStoreLayer { FString Tex; float Par = 1.f, X = 0.f, Y = 0.f, Px = 1.f; };   // Px: picture pixels a shop pixel (2 = one a screen pixel)
-	// v0.19.5 the store's new look (PFStore19.cpp; candidates, off)
+	// v0.19.5 the store's new look (PFStore19.cpp)
 	static bool StoreFxOn(); bool StoreFx(UCanvas* C, const TCHAR* Name, float X, float Y, float T, float A = 1.f, float Grow = 1.f); void StoreFxWarm();
 	struct FClerkTake { FString Tex; int32 N = 1, W = 1, H = 1; float Dt = 0.1f; };
 	TMap<FString, FClerkTake> Clerk; FString ClerkTake; float ClerkT = 0.f, ClerkIdle = 0.f, ClerkX = 0.f, ClerkY = 0.f; bool bClerkOpen = false;

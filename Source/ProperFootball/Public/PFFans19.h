@@ -27,7 +27,7 @@ namespace PFFans19
 	void Walk(const FColor* In, int32 Si, FColor* Out, int32 So, int32 Frame);
 
 	bool OldEnds();      // -pfoldends
-	bool On();           // NewLook "fans19"
+	bool On();           // Ship "fans19"
 	// the people round the pitch (switch fans19): 0 photographer, 1 ball boy, 2 steward, 3 TV camera; made from the supporters'
 	// own art so they have its light: a bib, a camera, a ball. View: 0 front, 1 back, 2 faces screen-left, 3 faces screen-right
 	void CrewCell(const TArray<FColor>& Sheet, int32 Sw, int32 Fan, int32 Kind, int32 View, FColor* Out, int32 So);

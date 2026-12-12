@@ -418,7 +418,7 @@ void FPFStadium3D::PaintMaterials19(TArray<FColor>& Px, const TFunctionRef<FPFPa
 // costs nothing to draw.
 void FPFStadium3D::DressWeather(TArray<FColor>& Px)
 {
-	static const bool bOn = PF::NewLook(TEXT("weather19"));
+	static const bool bOn = PF::Ship(TEXT("weather19"));
 	if (!bOn || (Weather != 1 && Weather != 2)) return;
 	auto Tile = [&](int32 M) { const FTile& T = Tiles[M]; return FPaint{ Px, SheetW, T.X, T.Y, T.W, T.H }; };
 	if (Weather == 1)

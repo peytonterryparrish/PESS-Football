@@ -213,7 +213,7 @@ namespace
 
 namespace PFWeather19
 {
-	bool On() { static const bool b = PF::NewLook(TEXT("weather19")); return b; }
+	bool On() { static const bool b = PF::Ship(TEXT("weather19")); return b; }
 
 	// its cost on the game thread, both passes together, logged every 600 frames like the stadium's layers
 	struct FCost

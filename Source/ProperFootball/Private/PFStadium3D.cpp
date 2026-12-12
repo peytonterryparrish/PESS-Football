@@ -1382,14 +1382,14 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 // umbrellas in the rain
 FLinearColor FPFStadium3D::WeatherLight() const
 {
-	static const bool bWx = PF::NewLook(TEXT("weather19"));
+	static const bool bWx = PF::Ship(TEXT("weather19"));
 	static const FLinearColor L[5] = { FLinearColor::White, FLinearColor(0.66f, 0.72f, 0.84f), FLinearColor(0.88f, 0.94f, 1.04f), FLinearColor(0.84f, 0.88f, 0.92f), FLinearColor(0.80f, 0.83f, 0.88f) };
 	return bWx ? L[FMath::Clamp(Weather, 0, 4)] : FLinearColor::White;
 }
 FPFCrowdView FPFStadium3D::Live19(const FPFCrowdView& In) const
 {
 	FPFCrowdView V = In;
-	static const bool bWx = PF::NewLook(TEXT("weather19"));
+	static const bool bWx = PF::Ship(TEXT("weather19"));
 	V.bRain = bWx && Weather == 1;
 	V.Light *= WeatherLight(); V.Light.A = 1.f;
 	static const float Every = [] { float E = 80.f; FParse::Value(FCommandLine::Get(), TEXT("pfwave="), E); return FMath::Max(16.f, E); }();

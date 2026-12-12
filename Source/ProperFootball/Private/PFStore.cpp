@@ -73,7 +73,7 @@ void UPFNation::StoreLoad()
 		for (FStoreLayer& L : StoreLayers)
 		{
 			const FString Fn = FPaths::GetBaseFilename(L.Tex); const TCHAR* Nw = nullptr;
-			if (Fn == TEXT("room2") && PF::NewLook(TEXT("storeroom"))) Nw = TEXT("room4s"); else if (Fn == TEXT("near") && PF::NewLook(TEXT("storeroom"))) Nw = TEXT("near4s"); else if (Fn.StartsWith(TEXT("far2")) && PF::NewLook(TEXT("storestreet"))) Nw = TEXT("far4s");
+			if (Fn == TEXT("room2") && PF::Ship(TEXT("storeroom"))) Nw = TEXT("room4s"); else if (Fn == TEXT("near") && PF::Ship(TEXT("storeroom"))) Nw = TEXT("near4s"); else if (Fn.StartsWith(TEXT("far2")) && PF::Ship(TEXT("storestreet"))) Nw = TEXT("far4s");
 			const FString New = FString(PFStoreArt::StoreDir) + (Nw ? Nw : TEXT("")) + TEXT(".png"); if (Nw && FPaths::FileExists(PF::DataPath(New))) { L.Tex = New; L.Px = 2.f; }
 		}
 		ClerkLoad();
@@ -115,7 +115,7 @@ void UPFNation::StoreLoad()
 				UE_LOG(LogPF, Display, TEXT("PFSTORE street2: %d cars, %d bikes, %d walkers (only %d)"), Cars.Num(), Bikes.Num(), Walk.Num(), bOnly ? 1 : 0);
 			}
 		StreetStay.Reset();
-		if (PF::NewLook(TEXT("storestreet")))
+		if (PF::Ship(TEXT("storestreet")))
 			if (TSharedPtr<FJsonObject> J3 = PF::LoadJson(FString(PFStoreArt::StoreDir) + TEXT("street/street19.json")))
 			{
 				if (J3->TryGetArrayField(TEXT("walkers"), A) && A->Num()) { StreetWalk.Reset(); for (const TSharedPtr<FJsonValue>& L : *A) StreetWalk.Add(Kind(L->AsObject())); }
@@ -343,7 +343,7 @@ void UPFNation::StoreDraw(UCanvas* C)
 		const FVector2D Sg = ToD(150, 40); Fl->CPx(C, TEXT("LE COIN DES CARTES"), Sg.X + 300, Sg.Y, 2.f, EPFAlign::Center);
 	}
 	// v0.19.5: before the new houses the neon hangs higher, clear of the cafe's own lettering
-	static const bool bNeonUp = PF::NewLook(TEXT("storestreet"));
+	static const bool bNeonUp = PF::Ship(TEXT("storestreet"));
 	for (const FStoreAmb& Am : StoreAmb) Sprite(Am.Frames[int32(StoreT / FMath::Max(0.03f, Am.Dt)) % Am.Frames.Num()], Am.X, Am.Y - (bNeonUp && Am.Frames[0].Contains(TEXT("neon")) ? 46.f : 0.f), Am.Par);
 	// the shopkeeper: breathing, talking while he has something to say
 	{

@@ -1,4 +1,4 @@
-// Proper Football v0.19.5 - the card store's new look (candidates, all off until the owner has seen them):
+// Proper Football v0.19.5 - the card store's new look (on since v0.20.1; -pfno<name> turns one off):
 //   -pfstoreclerk   the shopkeeper (GameData/UI/store/clerk.json): greets, talks, hands a pack over, counts the till
 //   -pfstorestreet  the houses and people outside the window, one picture pixel a screen pixel (street19.json, far4s.png)
 //   -pfstoreroom    the shop itself at the same fineness (room4s.png, near4s.png)
@@ -47,7 +47,7 @@ namespace PFStore19
 }
 using namespace PFStore19;
 
-bool UPFNation::StoreFxOn() { static const bool b = PF::NewLook(TEXT("storefx")); return b && Fx().Num() > 0; }
+bool UPFNation::StoreFxOn() { static const bool b = PF::Ship(TEXT("storefx")); return b && Fx().Num() > 0; }
 
 // an effect with its anchor at X, Y (design units), T seconds after its start; false once a one-shot is over
 bool UPFNation::StoreFx(UCanvas* C, const TCHAR* Name, float X, float Y, float T, float A, float Grow)
@@ -72,7 +72,7 @@ void UPFNation::StoreFxWarm()
 // the pack's picture drawn for this size ("shelf" 140x196, "wall" 88x124, "list" 37x52, "open" 420x600, "open_top", "open_body")
 FString UPFNation::PackArtAt(int32 Pack, const TCHAR* Size) const
 {
-	static const bool bOn = PF::NewLook(TEXT("storepacks"));
+	static const bool bOn = PF::Ship(TEXT("storepacks"));
 	const FString A = PackArt(Pack); if (!bOn || !A.Contains(TEXT("/UI/packs/"))) return A;
 	static TMap<FString, FString> Seen; const FString Key = FString(Size) + TEXT("/") + FPaths::GetCleanFilename(A);
 	if (const FString* S = Seen.Find(Key)) return S->IsEmpty() ? A : *S;
@@ -83,7 +83,7 @@ FString UPFNation::PackArtAt(int32 Pack, const TCHAR* Size) const
 // ---- the shopkeeper
 void UPFNation::ClerkLoad()
 {
-	Clerk.Reset(); if (!PF::NewLook(TEXT("storeclerk"))) return;
+	Clerk.Reset(); if (!PF::Ship(TEXT("storeclerk"))) return;
 	TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/UI/store/clerk.json")); const TSharedPtr<FJsonObject>* Cs; if (!J || !J->TryGetObjectField(TEXT("clerks"), Cs)) return;
 	FString Who = TEXT("a"); FParse::Value(FCommandLine::Get(), TEXT("-pfclerk="), Who);
 	const TSharedPtr<FJsonObject>* Me; if (!(*Cs)->TryGetObjectField(Who, Me) && !(*Cs)->TryGetObjectField(TEXT("a"), Me)) return;

@@ -17,7 +17,7 @@ namespace PFFans19
 	static float Lum(const FColor& C) { return C.R * 0.3f + C.G * 0.59f + C.B * 0.11f; }
 
 	bool OldEnds() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("pfoldends")); return b; }
-	bool On() { static const bool b = PF::NewLook(TEXT("fans19")); return b; }
+	bool On() { static const bool b = PF::Ship(TEXT("fans19")); return b; }
 
 	void Turn(const FColor* F, int32 Sf, const FColor* B, int32 Sb, FColor* Out, int32 So, float Deg, bool bLeft, bool bSeated)
 	{

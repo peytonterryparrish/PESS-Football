@@ -18,7 +18,7 @@ namespace
 	const float ShotA = 2.4f, ShotB = 1.9f;   // over the town; along the stand
 	bool OpenOn()
 	{
-		static const bool b = PF::NewLook(TEXT("opening19")) && !FString(FCommandLine::Get()).Contains(TEXT("pfsimtest")) && !FParse::Param(FCommandLine::Get(), TEXT("pfcamsweep")) && !FParse::Param(FCommandLine::Get(), TEXT("pfgkreel")) && !FParse::Param(FCommandLine::Get(), TEXT("pfreel")) && !FString(FCommandLine::Get()).Contains(TEXT("pfstad"));
+		static const bool b = PF::Ship(TEXT("opening19")) && !FString(FCommandLine::Get()).Contains(TEXT("pfsimtest")) && !FParse::Param(FCommandLine::Get(), TEXT("pfcamsweep")) && !FParse::Param(FCommandLine::Get(), TEXT("pfgkreel")) && !FParse::Param(FCommandLine::Get(), TEXT("pfreel")) && !FString(FCommandLine::Get()).Contains(TEXT("pfstad"));
 		return b;
 	}
 }

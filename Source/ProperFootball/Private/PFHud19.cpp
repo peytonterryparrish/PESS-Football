@@ -12,7 +12,7 @@
 #include "PFWorld.h"
 #include "Engine/Canvas.h"
 
-bool UPFFlow::Hud19() { static const bool b = PF::NewLook(TEXT("hud19")); return b; }
+bool UPFFlow::Hud19() { static const bool b = PF::Ship(TEXT("hud19")); return b; }
 
 static FLinearColor RateCol19(int32 R, float A) { FLinearColor C = R >= 80 ? PFHex(0xFFD23C) : R >= 70 ? PFHex(0x7CF07C) : R >= 55 ? PFHex(0xFFCC4C) : PFHex(0xFF6152); C.A = A; return C; }
 

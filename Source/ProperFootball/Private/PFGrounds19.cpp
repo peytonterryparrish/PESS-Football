@@ -20,9 +20,9 @@
 
 namespace
 {
-	bool Grounds19() { static const bool b = PF::NewLook(TEXT("grounds19")); return b; }
-	bool City19() { static const bool b = PF::NewLook(TEXT("city19")); return b; }
-	bool Weather19On() { static const bool b = PF::NewLook(TEXT("weather19")); return b; }
+	bool Grounds19() { static const bool b = PF::Ship(TEXT("grounds19")); return b; }
+	bool City19() { static const bool b = PF::Ship(TEXT("city19")); return b; }
+	bool Weather19On() { static const bool b = PF::Ship(TEXT("weather19")); return b; }
 }
 
 void FPFStadium3D::SetPlace(const FString& InVenue, int32 InWeather)
