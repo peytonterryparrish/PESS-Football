@@ -151,6 +151,7 @@ private:
 	void CityFar(struct FPFStadKit& K);      // north and east of the ground (before the stands)
 	void CityWest(struct FPFStadKit& K);     // after the west end
 	void CityNear(struct FPFStadKit& K);     // after the near side
+	int32 CityProtos[4] = { -1, -1, -1, -1 };   // the cars and the bus, made by CityFar, driven on the other sides too
 	int32 AddProto(struct FPFStadKit& K, const TFunctionRef<void()>& Make);
 	void AddLive(int32 InLayer, const FLive& L, float PadL, float PadT, float PadR, float PadB);
 	void MakeChunks();
