@@ -158,6 +158,7 @@ void UPFNation::OpenDrawFx(UCanvas* C, bool bFront)
 	auto Mid = [](int32 i) { return FVector2D(66 + i * 366 + 160, 280 + 213); };
 	if (!bFront)
 	{
+		for (int32 i = 0; i < FMath::Min(5, Shown); ++i) if (OpenCards[i] % 8 == 7) { const FVector2D M = Mid(i); StoreFx(C, TEXT("legend_fire"), M.X, M.Y, OpenT + i * 0.37f); }
 		if (Now >= 0 && Now < 5 && (FlipT < 0.f || FlipT >= 0.25f))
 		{
 			const int32 Tr = OpenCards[Now] % 8; const bool bSp = OpenSpecial[Now]; const FVector2D M = Mid(Now); const float Al = FMath::Clamp(Td * 4.f, 0.f, 1.f);
@@ -170,7 +171,7 @@ void UPFNation::OpenDrawFx(UCanvas* C, bool bFront)
 	{
 		if (i >= Shown) break;
 		const int32 Tr = OpenCards[i] % 8; const bool bSp = OpenSpecial[i]; const FVector2D M = Mid(i); const float Tt = OpenT + i * 0.37f;
-		if (Tr == 7) { StoreFx(C, TEXT("legend_fire"), M.X, M.Y, Tt); StoreFx(C, TEXT("legend_embers"), M.X, M.Y, Tt); }
+		if (Tr == 7) StoreFx(C, TEXT("legend_embers"), M.X, M.Y, Tt, 0.7f);   // v0.19.5: the fire burns behind the sticker (below), his flag and name stay clear
 		else if (Tr >= 5 || bSp) StoreFx(C, TEXT("edge_holo"), M.X, M.Y, Tt); else if (Tr == 3) StoreFx(C, TEXT("edge_gold"), M.X, M.Y, Tt);
 		if (Tr >= 2)
 		{

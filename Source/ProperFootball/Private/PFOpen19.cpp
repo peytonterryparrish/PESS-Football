@@ -18,7 +18,7 @@ namespace
 	const float ShotA = 2.4f, ShotB = 1.9f;   // over the town; along the stand
 	bool OpenOn()
 	{
-		static const bool b = PF::NewLook(TEXT("opening19")) && !FString(FCommandLine::Get()).Contains(TEXT("pfsimtest")) && !FParse::Param(FCommandLine::Get(), TEXT("pfcamsweep")) && !FString(FCommandLine::Get()).Contains(TEXT("pfstad"));
+		static const bool b = PF::NewLook(TEXT("opening19")) && !FString(FCommandLine::Get()).Contains(TEXT("pfsimtest")) && !FParse::Param(FCommandLine::Get(), TEXT("pfcamsweep")) && !FParse::Param(FCommandLine::Get(), TEXT("pfgkreel")) && !FParse::Param(FCommandLine::Get(), TEXT("pfreel")) && !FString(FCommandLine::Get()).Contains(TEXT("pfstad"));
 		return b;
 	}
 }
@@ -42,8 +42,10 @@ bool FPFMatch::OpeningCam(FVector2D& Cam, float& Zoom, float ScreenH) const
 	const float K = ScreenH / 1080.f; const bool bA = OpenT < ShotA;
 	const float T = bA ? OpenT / ShotA : (OpenT - ShotA) / ShotB, E = T * T * (3.f - 2.f * T);
 	// whole steps of the stadium's own pixels (a half, then one and a half), so nothing shimmers on the way
-	Zoom = (bA ? 0.5f : 1.5f) * K;
-	const FVector2D G = bA ? FMath::Lerp(FVector2D(-46.f, 40.f), FVector2D(6.f, 4.f), E) : FMath::Lerp(FVector2D(26.f, 27.f), FVector2D(6.f, 20.f), T);
+	// (v0.19.5 play test: from that far out the town's last street and the bare plain behind it were in the picture: now from the
+	// roofs over the far stand down to the centre circle, at whole pixels)
+	Zoom = (bA ? 1.f : 1.5f) * K;
+	const FVector2D G = bA ? FMath::Lerp(FVector2D(-10.f, 41.f), FVector2D(4.f, 6.f), E) : FMath::Lerp(FVector2D(26.f, 27.f), FVector2D(6.f, 20.f), T);
 	Cam = Proj.ToAtlas(FVector(G.X, G.Y, 0.f));
 	return true;
 }

@@ -19,7 +19,7 @@ static FLinearColor RateCol19(int32 R, float A) { FLinearColor C = R >= 80 ? PFH
 void UPFFlow::HudScore19(UCanvas* C, const FPFMatch& M, float A, const FString& Clock, const FString& Under)
 {
 	const FLinearColor Wt(1, 1, 1, A);
-	const float X = 28, Y = 20, H = 46;
+	const float X = 28 - OX / FMath::Max(0.01f, MU), Y = 20, H = 46;   // (v0.19.5: the screen's own corner on a wide screen)
 	CNine(C, TEXT("row"), X, Y, 408, H, A, 2.f);
 	DBox(C, X + 300, Y + 6, 2, H - 12, PFHex(0x3C58C8, A));
 	auto Flag = [&](const FString& Path, float Fx) { DBox(C, Fx - 2, Y + 8, 46, 30, PFHex(0x050A1E, 0.9f * A)); const FVector2D F = DP(Fx, Y + 10); BadgeFit(C, Path, F.X, F.Y, 42 * MU, 26 * MU, Wt); };
@@ -37,14 +37,14 @@ void UPFFlow::HudPlate19(UCanvas* C, const FPFMatch& M, int32 Idx, bool bLeft, f
 {
 	if (!M.P.IsValidIndex(Idx)) return;
 	const FPFPlayer& Q = M.P[Idx]; const FPFTeamSetup& T = Q.Team == 0 ? M.Setup.Home : M.Setup.Away;
-	const float Fs = 72, Pw = 296, H = 54, Bot = 1056, X0 = bLeft ? 28.f : 1920 - 28 - Pw, Fx = bLeft ? X0 : X0 + Pw - Fs, Y0 = Bot - H;
+	const float Fs = 72, Pw = 296, H = 54, Bot = 1056, X0 = bLeft ? 28.f - OX / FMath::Max(0.01f, MU) : 1920 - 28 - Pw + OX / FMath::Max(0.01f, MU), Fx = bLeft ? X0 : X0 + Pw - Fs, Y0 = Bot - H;
 	// the strip behind: name over legs
 	const float Sx = bLeft ? X0 + Fs - 8 : X0, Sw = Pw - Fs + 8, Tx = bLeft ? Sx + 18 : Sx + 14;
 	CNine(C, TEXT("row"), Sx, Y0, Sw, H, A, 2.f);
 	// his number in gold before his name (v0.19.4: it sat in a box over his chin and the frame)
 	const FString No = FString::FromInt(Q.Setup.Number); const float Nw = No.Len() > 1 ? 34.f : 22.f;
 	CTxV(C, No, Tx, Y0 + 4, 27, 24, PFHex(0xFFD23C, A), EPFAlign::Left, true, Nw, 2);
-	CTxV(C, PFWorld::ShirtName(Q.Setup.Name, Q.Setup.Shirt), Tx + Nw, Y0 + 4, 27, 24, FLinearColor(1, 1, 1, A), EPFAlign::Left, true, Sw - 72 - Nw, 2);
+	CTxV(C, PFWorld::FitName(PFWorld::ShirtName(Q.Setup.Name, Q.Setup.Shirt), 15), Tx + Nw, Y0 + 4, 27, 24, FLinearColor(1, 1, 1, A), EPFAlign::Left, true, Sw - 72 - Nw, 2);
 	const int32 Rt = Q.Setup.Stats.Overall(Q.bKeeper);
 	CTxV(C, FString::FromInt(Rt), Sx + Sw - 14, Y0 + 4, 27, 24, RateCol19(Rt, A), EPFAlign::Right, true, 40, 2);
 	const float Bw = Sw - 34;
@@ -61,7 +61,7 @@ void UPFFlow::HudCross19(UCanvas* C, const FPFMatch& M)
 {
 	if (M.FoulX <= 0 && M.FoulXT <= 0.f) return;
 	const bool bFlash = M.FoulXT > 0.f && FMath::Fmod(M.FoulXT, 0.3f) < 0.15f;
-	const float X0 = 108, Y0 = 968;
+	const float X0 = 108 - OX / FMath::Max(0.01f, MU), Y0 = 968;
 	CNine(C, TEXT("row"), X0, Y0, M.FoulX >= 3 ? 196 : 148, 30, 1.f, 2.f);
 	CTxV(C, M.FoulX >= 3 ? TEXT("NEXT = FOUL") : TEXT("SLIDES"), X0 + 10, Y0, 30, 17, PFHex(M.FoulX >= 3 ? 0xFF6A5A : 0xA9B0D0), EPFAlign::Left, true, M.FoulX >= 3 ? 110 : 60);
 	for (int32 k = 0; k < 3; ++k) CTxV(C, TEXT("X"), X0 + (M.FoulX >= 3 ? 136 : 88) + k * 20, Y0, 30, 22, k < M.FoulX ? (bFlash && k == M.FoulX - 1 ? FLinearColor::White : PFHex(0xFF2A2A)) : PFHex(0x4A5378), EPFAlign::Center, true);

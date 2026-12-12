@@ -128,10 +128,18 @@ void UPFFlow::CBg(UCanvas* C, const FString& Scene, float Scrim)
 void UPFFlow::CBack(UCanvas* C, bool bAlbum, bool) { CBg(C, bAlbum ? TEXT("album") : TEXT("2003"), bAlbum ? 0.f : 0.5f); }
 
 // ------------------------------------------------------------------------------------------------ kits
-void UPFFlow::CKitPic(UCanvas* C, const FPFKit& K, float X, float Y, float H, float A)
+void UPFFlow::CKitPic(UCanvas* C, const FPFKit& K, float X, float Y, float H, float A, bool bShirt)
 {
 	UTexture2D* T = GetTex(Ic98(TEXT("kit_shirt"))); if (!T) return;
 	const float W = H * T->GetSizeX() / T->GetSizeY();
+	if (bShirt)   // v0.19.5: the shirt alone (H: its height), for a man on the tactics board
+	{
+		const float S = H / 146.f; const FVector2D Q0 = DP(X, Y);
+		auto Q = [&](const TCHAR* N, const FLinearColor& Col) { if (UTexture2D* Tq = GetTex(Ic98(N))) TexUV(C, Tq, Q0.X, Q0.Y, 206 * S * MU, H * MU, 12, 23, 218, 169, Col); };
+		Q(TEXT("kit_shirt"), PFKitCol(K.Shirt, A)); if (K.Pattern > 0) Q(K.Pattern == 1 ? TEXT("kit_stripes") : K.Pattern == 2 ? TEXT("kit_hoops") : TEXT("kit_halves"), PFKitCol(K.Trim, A));
+		Q(TEXT("kit_trim"), PFKitCol(K.Trim, A)); Q(TEXT("kit_line"), FLinearColor(1, 1, 1, A));
+		return;
+	}
 	auto P = [&](const TCHAR* N, const FLinearColor& Col) { DTex(C, Ic98(N), X, Y, W, H, PFKitCol(Col, A)); };
 	P(TEXT("kit_shirt"), K.Shirt);
 	if (K.Pattern > 0) P(K.Pattern == 1 ? TEXT("kit_stripes") : K.Pattern == 2 ? TEXT("kit_hoops") : TEXT("kit_halves"), K.Trim);
@@ -149,7 +157,7 @@ void UPFFlow::CShirtBack(UCanvas* C, const FPFKit& K, const FString& Name, int32
 	if (UTexture2D* L = GetTex(Ic98(TEXT("kit_line")))) TexUV(C, L, P0.X, P0.Y, P1.X - P0.X, P1.Y - P0.Y, 0, 0, U1, V1, FLinearColor::White);
 	const float Ls = K.Shirt.R * 0.3f + K.Shirt.G * 0.59f + K.Shirt.B * 0.11f; const FLinearColor Ink = K.Pattern == 0 && FMath::Abs(Ls - (K.Trim.R * 0.3f + K.Trim.G * 0.59f + K.Trim.B * 0.11f)) > 0.3f ? PFKitCol(K.Trim) : Ls > 0.55f ? PFHex(0x0A1230) : FLinearColor::White;
 	const float Cx = X + W * 115.f / U1;
-	CTxV(C, Name.ToUpper(), Cx, Y + H * 0.30f, H * 0.15f, H * 0.15f, Ink, EPFAlign::Center, false, W * 0.40f, K.Pattern ? 2.f : 0.f);
+	CTxV(C, PFWorld::FitName(Name.ToUpper(), 15), Cx, Y + H * 0.30f, H * 0.15f, H * 0.15f, Ink, EPFAlign::Center, false, W * 0.40f, K.Pattern ? 2.f : 0.f);
 	CTxV(C, FString::FromInt(No), Cx, Y + H * 0.47f, H * 0.36f, H * 0.46f, Ink, EPFAlign::Center, true, W * 0.40f, K.Pattern ? 3.f : 0.f);
 }
 

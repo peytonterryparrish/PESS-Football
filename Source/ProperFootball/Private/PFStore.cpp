@@ -341,7 +341,9 @@ void UPFNation::StoreDraw(UCanvas* C)
 		{ const FVector2D P = ToD(KeeperX - 140, 330); Fl->DBox(C, P.X, P.Y, 320 * S, (StoreFloor - 330) * S, PFHex(0x4A2614)); Fl->DBox(C, P.X, P.Y, 320 * S, 12 * S, PFHex(0x8A5030)); }
 		const FVector2D Sg = ToD(150, 40); Fl->CPx(C, TEXT("LE COIN DES CARTES"), Sg.X + 300, Sg.Y, 2.f, EPFAlign::Center);
 	}
-	for (const FStoreAmb& Am : StoreAmb) Sprite(Am.Frames[int32(StoreT / FMath::Max(0.03f, Am.Dt)) % Am.Frames.Num()], Am.X, Am.Y, Am.Par);
+	// v0.19.5: before the new houses the neon hangs higher, clear of the cafe's own lettering
+	static const bool bNeonUp = PF::NewLook(TEXT("storestreet"));
+	for (const FStoreAmb& Am : StoreAmb) Sprite(Am.Frames[int32(StoreT / FMath::Max(0.03f, Am.Dt)) % Am.Frames.Num()], Am.X, Am.Y - (bNeonUp && Am.Frames[0].Contains(TEXT("neon")) ? 46.f : 0.f), Am.Par);
 	// the shopkeeper: breathing, talking while he has something to say
 	{
 		const TArray<FString>& Fr = TalkT > 0.f && KeeperTalk.Num() ? KeeperTalk : KeeperIdle;
@@ -441,17 +443,34 @@ void UPFNation::StoreDraw(UCanvas* C)
 		const float Tt = TapT - TapHitT, Al = FMath::Clamp(1.f - Tt / 0.45f, 0.f, 1.f); const FVector2D O = ToD(TapX, B.Max.Y - 10.f + TapDip);
 		if (Al > 0.f) for (int32 i = 0; i < 10; ++i) { const float An = i * 0.628f + 0.3f, R = 10.f + Tt * 260.f; Fl->DBox(C, FMath::RoundToFloat(O.X + FMath::Cos(An) * R) - 3, FMath::RoundToFloat(O.Y + FMath::Sin(An) * R * 0.8f) - 3, 6, 6, PFHex(i % 2 ? 0xFFD86A : 0xFFFFFF, Al)); }
 	}
-	if (bStoreArt) for (const FStoreLayer& L : StoreLayers) if (L.Par > 1.f) Layer(L);
+	// v0.19.5: what stands at the front (the plant, the ball basket, the card stand, the cat) turns see-through, as a whole,
+	// while your man is behind it, so he is never lost
+	static const bool bSee = PF::Ship(TEXT("storesee"));
+	static const float Things[6][2] = { { 0, 173 }, { 1319, 1391 }, { 1442, 1519 }, { 2148, 2254 }, { 2755, 2801 }, { 3230, 3300 } }; static float ThA[6] = { 1, 1, 1, 1, 1, 1 };
+	if (bStoreArt) for (const FStoreLayer& L : StoreLayers) if (L.Par > 1.f)
+	{
+		UTexture2D* T = Fl->GetTex(L.Tex + TEXT("#n")); if (!T) continue;
+		if (!bSee || FMath::Abs(T->GetSizeX() / L.Px - 3360.f) > 1.f) { Layer(L); continue; }
+		for (int32 i = 0; i < 6; ++i)
+		{
+			const float X0 = L.X + Things[i][0] - Cam * L.Par, X1 = L.X + Things[i][1] - Cam * L.Par, Me = StoreX - Cam;   // on the screen, in shop pixels
+			const bool bBehind = Me + 24.f > X0 && Me - 24.f < X1;
+			ThA[i] = FMath::FInterpConstantTo(ThA[i], bBehind ? 0.28f : 1.f, FMath::Min(0.05f, GWorld ? GWorld->GetDeltaSeconds() : 0.016f), 4.f);
+			const FVector2D A = Fl->DP(X0 * S, L.Y * S), B = Fl->DP(X1 * S, (L.Y + T->GetSizeY() / L.Px) * S); if (B.X < -8.f || A.X > C->ClipX + 8.f) continue;
+			Fl->TexUV(C, T, A.X, A.Y, B.X - A.X, B.Y - A.Y, Things[i][0] * L.Px, 0, Things[i][1] * L.Px, T->GetSizeY(), FLinearColor(1, 1, 1, ThA[i]));
+		}
+	}
 	// v0.19.5 dust in the light
 	if (StoreFxOn()) { const float Dx = FMath::Fmod(Cam * 1.1f * S, 960.f); for (int32 x = 0; x < 3; ++x) for (int32 y = 0; y < 2; ++y) StoreFx(C, TEXT("dust"), x * 960.f - Dx + 480.f, y * 540.f + 270.f, StoreT, 0.5f); }
 	// the shopkeeper's words
 	if (TalkT > 0.f && !TalkLine.IsEmpty())
 	{
-		const FVector2D K = ToD(KeeperX, KeeperY); const float Bw = FMath::Min(760.f, Fl->CMeasure(TalkLine, 30) + 60.f);
+		// v0.19.5: the tail points at the head of the clerk who is drawn (the new one stands elsewhere than the old one did)
+		const FClerkTake* Ck = Clerk.Find(ClerkTake); const FVector2D K = Ck ? FVector2D((ClerkX - Cam) * S + Ck->W * 0.5f - 10.f, ClerkY * S + 20.f) : ToD(KeeperX, KeeperY); const float Bw = FMath::Min(760.f, Fl->CMeasure(TalkLine, 30, true) + 60.f);
 		// over his head; while the counter's list is open, left of it; when he is off screen, from the edge he is beyond
-		const bool bOff = K.X < -40.f || K.X > 1960.f;
+		const bool bOff = K.X < -40.f || K.X > 1960.f; static const bool bLow = PF::Ship(TEXT("storelow"));   // v0.19.5: heard from afar, his words stand over the hints, not over the headings
 		const float Left = bCounterMenu ? 790.f : 20.f, Right = 1900.f;
-		const float Bx0 = bOff ? (K.X < 0.f ? Left : Right - Bw) : FMath::Clamp(K.X - Bw * 0.5f, Left, Right - Bw), By0 = bOff ? 160.f : FMath::Max(160.f, K.Y - 110.f);
+		const float Bx0 = bOff ? (bLow ? 960.f - Bw * 0.5f : K.X < 0.f ? Left : Right - Bw) : FMath::Clamp(K.X - Bw * 0.5f, Left, Right - Bw), By0 = bOff ? (bLow ? 920.f : 160.f) : FMath::Max(160.f, K.Y - 110.f);
 		Fl->DBox(C, Bx0 - 4, By0 - 4, Bw + 8, 72, PFHex(0x050A1E)); Fl->DBox(C, Bx0, By0, Bw, 64, PFHex(0xFBF8EE));
 		if (!bOff) Fl->DBox(C, FMath::Clamp(K.X, Bx0 + 20, Bx0 + Bw - 40), By0 + 64, 20, 18, PFHex(0xFBF8EE));
 		Fl->CTxV(C, TalkLine, Bx0 + Bw * 0.5f, By0, 64, 30, PFHex(0x0B1638), EPFAlign::Center, true, Bw - 20);
@@ -487,7 +506,7 @@ void UPFNation::StoreDraw(UCanvas* C)
 			}
 			else Fl->CTxV(C, FString::Printf(TEXT("SELL YOUR DOUBLES  +%lld F"), SellDoubles(false)), 100, Y, 58, 26, Wt, EPFAlign::Left, true, 600);
 		}
-		Fl->CTxV(C, CounterSel < NumPacks ? FString(PackLine[CounterSel]) : FString(TEXT("ONE OF EACH STAYS IN YOUR ALBUM")), 400, 790, 30, 22, Soft, EPFAlign::Center, false, 680);
+		Fl->CTxV(C, CounterSel < NumPacks ? FString(PackLine[CounterSel]) : FString(TEXT("ONE OF EACH STAYS IN YOUR ALBUM")), 400, 784, 36, 28, Wt, EPFAlign::Center, false, 660);
 		if (CounterSel == PackNationIdx) Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("LR:NATION"), TEXT("A:BUY"), TEXT("B:BACK") }); else Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("A:BUY"), TEXT("B:BACK") });
 		return;
 	}

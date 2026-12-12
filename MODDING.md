@@ -87,7 +87,7 @@ Coupe98\
 ```
 
 - Nation ids are the file names in `GameData\Nations\squads`; players and stickers go by squad place, 1 to 22.
-- `name` up to 24 characters, `short` 2 to 4, `shirt` up to 14, `number` 1 to 99, ratings 1 to 99 (pace, accel, agility, control, passing, shooting, heading, tackling, positioning, reactions, stamina, keeping), `position` GK, DEF, MID or FWD, `pattern` solid, vertical, hoops or halves, `frame` 0 (White) to 7 (Legend) or -1 for each version's own.
+- `name` up to 32 characters (a nation's up to 24), `short` 2 to 4, `shirt` up to 30, `number` 1 to 99, ratings 1 to 99 (pace, accel, agility, control, passing, shooting, heading, tackling, positioning, reactions, stamina, keeping), `position` GK, DEF, MID or FWD, `pattern` solid, vertical, hoops or halves, `frame` 0 (White) to 7 (Legend) or -1 for each version's own.
 - Pictures are plain file names in the Images folder beside the file. Paths, drives and web addresses are refused. A portrait looks best at 280 x 420 pixels or the same shape, transparent, head in the middle.
 - A bad value is left out and logged; a broken file or picture is ignored. Neither stops the game.
 
@@ -192,7 +192,7 @@ A squad file is the whole squad of one club. Copy the shipped one and edit it:
 | Field | What it is | Allowed |
 |---|---|---|
 | `formation` | the club's formation | `4-4-2`, `4-3-3`, `5-3-2` |
-| `name` | as shown in the game (the short form `J. Bloggs` fits best) | 1 to 24 characters (required) |
+| `name` | as shown in the game (the short form `J. Bloggs` fits best) | 1 to 32 characters (required) |
 | `position` | `GK`, `DEF`, `MID` or `FWD` (also `ST`, `CB`, `CM`, ...) | required |
 | `age` | age at the start of the career | 15 to 45 |
 | `number` | shirt number (0 or missing = the next free number) | 0 to 99 |

@@ -333,8 +333,9 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 					{
 						const FName LieN = FPFSpriteSet::AnimFrame(Take, FMath::Max(0, G->GetUp - 1)), LieD(*(LieN.ToString() + TEXT("_dl")));
 						const bool bD2 = Dive2Take(Pl) != nullptr && S.Has(LieD);
-						const FName GB = GkGetupFor(S, S.Get(EPFDir::S, bD2 ? LieD : LieN), nullptr, GBPool);
-						if (const FPFAnim* GA = GB.IsNone() ? nullptr : S.Anims.Find(GB)) return Frame(GB, Spread(0, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, RUp)));
+						int32 Fb = 0; static const bool bHe = PF::Ship(TEXT("heldend"));   // v0.19.5: from the frame that matches how he lies, his head at its end
+						const FName GB = GkGetupFor(S, S.Get(EPFDir::S, bD2 ? LieD : LieN), bHe ? &Fb : nullptr, GBPool); Fb = FMath::Min(Fb, 5);
+						if (const FPFAnim* GA = GB.IsNone() ? nullptr : S.Anims.Find(GB)) return Frame(GB, Spread(Fb, GA->N - 1, (T - GetUp0) / FMath::Max(0.05f, RUp)));
 					}
 					// v0.11.4, round 5: after a held ball or a collapse he rises from the curled lie, else from the flat one; after a
 					// parried dive too (the character-1 dives end lying down)
@@ -500,6 +501,18 @@ void FPFMatch::OnDiveTouch(FPFPlayer& K, bool bHeld)
 	// v0.18 -pfgkgetball candidate: his get-up with the ball takes GetBallRise (PresentPose), so the dive is as much longer
 	if (bHeld && K.bKeeper && !GkOldMotion() && Sets.IsValidIndex(K.SpriteSet) && Sets[K.SpriteSet].Id != TEXT("PK1") && PFAnim18::GetBallPool(Sets[K.SpriteSet], K.Clip.ToString().Contains(TEXT("high")))) K.ActLen += FMath::Max(0.f, PFAnim18::GetBallRise - R.GetUp);
 	K.bRestAdded = !bHeld;
+	// v0.19.5 test only (-pfglovelog): at the save, how far the ball is drawn from his gloves, in sprite texels
+	static const bool bGl = FParse::Param(FCommandLine::Get(), TEXT("pfglovelog"));
+	if (bGl && K.bKeeper && Sets.IsValidIndex(K.SpriteSet))
+	{
+		bool bM = false; FName Ps; uint8 Sl = 0; const FPFSpriteSet& S = Sets[K.SpriteSet];
+		if (GkDrawnFrame(K, bM, Ps, &Sl))
+		{
+			const float Tex = Proj.Az.Size() * HeightScale * PlayerHeightM / 64.f / FMath::Max(0.25f, S.Texels); FPFProjection Pv = Proj; Pv.Az *= HeightScale;
+			const FVector2D Bo = (Pv.ToAtlas(Ball.Pos) - Proj.GroundToAtlas(GkDrawPos(K))) / Tex, Go = GkHoldAt(S, Ps, EPFDir(Sl), bM, &K) - FVector2D(0.f, DiveLiftNow(K));
+			UE_LOG(LogPF, Display, TEXT("PFGLOVE %s %s side %d ball %.0f %.0f glove %.0f %.0f off %.0f z %.2f t %.2f lift %.0f meet %.2f %.2f at %.2f"), bHeld ? TEXT("held") : TEXT("parried"), *Ps.ToString(), Proj.DirToScreen(K.DiveDir).X >= 0 ? 1 : -1, Bo.X, Bo.Y, Go.X, Go.Y, FVector2D::Distance(Bo, Go), Ball.Pos.Z, K.ActT, K.DiveLift, K.DiveMeet.X, K.DiveMeet.Y, K.DiveMeetT);
+		}
+	}
 	// v0.10.3 (fable_iss_advice_v3 P1.4): a diving save is an event - a beat's freeze; a parry keeps the crowd up while the
 	// rebound is live, a catch gets a round of applause (and the crowd settles as he holds it)
 	if (!bOldAtmos)

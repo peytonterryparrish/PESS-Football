@@ -388,6 +388,25 @@ bool FPFSpriteSet::Load(const FString& InId)
 			AnimTakes.FindOrAdd(FName(*Base)).Add(KV.Key);
 	}
 	for (auto& KV : AnimTakes) KV.Value.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
+	// v0.19.5 (the jitter check of all takes): a runner's whole figure went 14-16 texels up and down in one stride (a man is 90
+	// high), most of it between two frames; 45% of that is taken out, so his head runs level. A low dive no longer starts
+	// with a hop: the push-off frame stands on the ground.
+	static const bool bLevel = PF::Ship(TEXT("level195"));
+	if (bRects && bLevel)
+		for (const auto& An : Anims)
+		{
+			const FString Nm = An.Key.ToString(); const bool bRun = Nm.StartsWith(TEXT("run")) || Nm.StartsWith(TEXT("sprint")) || Nm.StartsWith(TEXT("jog")), bLow = Nm.StartsWith(TEXT("gk_dive_low"));
+			if (!bRun && !bLow) continue;
+			for (int32 Sl = 0; Sl < 24; ++Sl) for (const TCHAR* Sfx : { TEXT(""), TEXT("_dl"), TEXT("_dr") })
+			{
+				if (bRun && *Sfx) continue;
+				TArray<FPFFrame*> L; float Sum = 0.f;
+				for (int32 i = 0; i < An.Value.N; ++i) if (FPFFrame* Q = Frames.Find(FName(*FString::Printf(TEXT("%s/%s_f%02d%s"), DirName(EPFDir(Sl)), *Nm, i, Sfx)))) { L.Add(Q); Sum += Q->Off.Y + (Q->HeadDir >= 0 ? Q->HeadP.Y : 0.f); }
+				if (L.Num() < 4) continue;
+				if (bRun) { const float Mean = Sum / L.Num(); for (FPFFrame* Q : L) Q->Off.Y -= FMath::RoundToFloat(0.45f * (Q->Off.Y + (Q->HeadDir >= 0 ? Q->HeadP.Y : 0.f) - Mean)); }
+				else for (int32 i = 1; i < L.Num() - 1; ++i) { const float B = L[i]->Off.Y + L[i]->Px.Y; if (B < 3.f) L[i]->Off.Y += FMath::Min(8.f, FMath::RoundToFloat(3.f - B)); }
+			}
+		}
 	// v0.9.8: resolve every pose's 24 slots to the nearest direction drawn (8- or 12-direction art, or a mix)
 	TMap<FName, TArray<int32>> Have;
 	TSet<int32> AllSlots;

@@ -474,7 +474,7 @@ bool FPFMatch::GKReel(float Dt)
 			const float FlT = Q.Clip.ToString().Contains(TEXT("high")) ? 0.45f : 0.29f, MoveT = FlT + 0.08f;
 			// v0.17 -pfgkdive2: along the take's ground path (= the match, FPFMatch::Dive2Pos)
 			const FPFAnim* DA = Dive2Begin(Q);
-			FVector2D& VP = DA ? Q.DiveVPos : Q.Pos;
+			FVector2D& VP = DA ? Q.DiveVPos : Q.Pos; if (DA && Q.Index == GKReelWho) DiveMeetBall(Q, *DA);
 			if (Q.ActT - H < MoveT) VP += Q.DiveDir * Q.A.KeeperReach / MoveT * H;
 			if (DA && Q.ActT - H <= FlT) Q.Pos = Dive2Pos(Q, *DA);
 			// test only (gkdive2_check.py M6): his first dive tick as the game has him (the films are drawn every few ticks)

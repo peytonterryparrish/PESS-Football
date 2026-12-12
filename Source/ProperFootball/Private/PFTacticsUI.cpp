@@ -154,7 +154,7 @@ void UPFFlow::TacDraw(UCanvas* C)
 	const bool bNat = Tac.T.Style == 254, bOwn = !bNat && Tac.T.Style >= St.Num();
 	const FString StyleN = bNat ? TEXT("AS IN 1998") : bOwn ? TEXT("YOUR OWN MIX") : St[Tac.T.Style].Name;
 	if (Screen == EPFScreen::Match) Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x050A1E, 0.80f)); else CBg(C, U2(TEXT("2026"), TEXT("ui2/13_cobalt_broadcast")), UI2() ? 0.35f : 0.6f);
-	CHead(C, TEXT("TACTICS"), Tac.Title, Tac.Form, StyleN);
+	CHead(C, TEXT("TACTICS"), Tac.Title.ToUpper(), Tac.Form, StyleN);
 	// ---- left: how the side plays
 	const float Lx = 40, Lw = 920, Rh = 66, Gp = 8, Ry0 = 170;
 	CWin(C, Lx, 146, Lw, 848, TEXT("THE TEAM"), !Tac.bMen);
@@ -189,9 +189,7 @@ void UPFFlow::TacDraw(UCanvas* C)
 		const float L = 0.31f + 0.045f * (int32(Tac.T.Line) - 2), Yl = Py + Ph * (1.f - L) + 26; const FLinearColor Lc = PFHex(0xFFD23C, 0.8f);
 		for (float x = Px + 14; x < Px + Pw - 24; x += 24)
 		{
-			// v0.19.4: not through a man or his name
-			bool bOn = false; const float Hw = PlateOf(*F) * 0.5f + 8; for (int32 i = 0; i < 11 && !bOn; ++i) { const FVector2D Q = Spot(F->Slots[i]); bOn = x + 12 > Q.X - Hw && x < Q.X + Hw && Yl > Q.Y - 40 && Yl < Q.Y + 62; }
-			if (!bOn) DBox(C, x, Yl, 12, 4, Lc);
+			DBox(C, x, Yl, 12, 4, Lc);   // v0.19.5: behind the men and their plates, right across (left out round them, it was two ticks)
 		}
 	}
 	auto Arrow = [&](FVector2D A, FVector2D Dir, float Len, const FLinearColor& Col)
@@ -220,11 +218,11 @@ void UPFFlow::TacDraw(UCanvas* C)
 		const FVector2D P = Spot(F->Slots[i]); const bool bSel = Tac.bMen && Tac.Man == i; const FPFOrders O = Tac.O[i]; const bool bTold = !(O == FPFOrders());
 		if (Tac.bMen) Hot(P.X - 60, P.Y - 40, 120, 96, &Tac.Man, i, '-');
 		DBox(C, P.X - 22, P.Y + Sh * 0.5f - 6, 44, 8, PFHex(0x050A1E, 0.35f));
-		CKitPic(C, i == 0 ? Tac.KeeperKit : Tac.Kit, P.X - Sh * 0.5f + 8, P.Y - Sh * 0.62f, Sh);   // the socks stand to the right of the shirt in the picture: the shirt over the name
+		CKitPic(C, i == 0 ? Tac.KeeperKit : Tac.Kit, P.X - 31, P.Y - 20, 44, 1.f, true);   // the socks stand to the right of the shirt in the picture: the shirt over the name
 		const float Yp = P.Y + Sh * 0.5f;
 		if (bSel) DBox(C, P.X - Pwd * 0.5f - 4, Yp - 4, Pwd + 8, 34, PFHex(0xFFD23C));
 		DBox(C, P.X - Pwd * 0.5f, Yp, Pwd, 26, bSel ? PFHex(0x1F3FB8) : PFHex(0x0B1440));   // v0.19.4: solid, the pitch lines showed through the names
-		CTxV(C, Tac.Names[i].IsEmpty() ? FString(PFTactics::PlaceName(PFTactics::PlaceOf(F->Roles[i], F->Slots[i]))) : Tac.Names[i], P.X, Yp, 26, 19, bSel ? Wt : bTold ? PFHex(0xFFD23C) : Cream, EPFAlign::Center, false, Pwd - 26);
+		CTxV(C, Tac.Names[i].IsEmpty() ? FString(PFTactics::PlaceName(PFTactics::PlaceOf(F->Roles[i], F->Slots[i]))) : PFWorld::FitName(Tac.Names[i], 14), P.X, Yp, 26, 19, bSel ? Wt : bTold ? PFHex(0xFFD23C) : Cream, EPFAlign::Center, false, Pwd - 26);
 		// v0.19.3: a gold mark before the name: told something with the ball; a blue one after it: without the ball
 		if (O.Att != 1) DBox(C, P.X - Pwd * 0.5f + 3, Yp + 8, 8, 10, PFHex(0xFFD23C)); if (O.Def != 1) DBox(C, P.X + Pwd * 0.5f - 11, Yp + 8, 8, 10, PFHex(0x7FC4FF));
 	}

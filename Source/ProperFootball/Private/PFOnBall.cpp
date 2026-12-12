@@ -331,6 +331,20 @@ FLinearColor FPFMatch::SideColour(int32 Team) const
 	// dark shirts lifted: they sit on the radar's dark blue
 	auto Lift = [&](FLinearColor C) { const float L = Lum(C); if (L < 0.34f) { const float Mx = FMath::Max3(C.R, C.G, C.B); C = Mx > 0.25f ? C * (0.9f / Mx) + FLinearColor(0.16f, 0.16f, 0.16f, 0.f) : FLinearColor(0.45f, 0.47f, 0.52f); } C.A = 1.f; return C.GetClamped(); };
 	const FPFKit &K0 = Setup.Home.Kit, &K1 = Setup.Away.Kit;
+	// v0.19.5: worked out in the colours the eye sees (the lift above is done in light, so France's blue came out as pale as a
+	// white shirt); team 2 is the ball: white, or orange beside a white side, or a side near it
+	static const bool bDots = PF::Ship(TEXT("dots195"));
+	if (bDots)
+	{
+		auto See = [](const FLinearColor& X) { const FColor Q = X.ToFColor(true); return FLinearColor(Q.R / 255.f, Q.G / 255.f, Q.B / 255.f, 1.f); };
+		auto Back = [](const FLinearColor& X) { return FLinearColor(FColor(uint8(X.R * 255.f), uint8(X.G * 255.f), uint8(X.B * 255.f))); };
+		auto Up = [&](const FLinearColor& X) { FLinearColor Q = See(X); if (Lum(Q) < 0.42f) { const float Mx = FMath::Max3(Q.R, Q.G, Q.B), Mn = FMath::Min3(Q.R, Q.G, Q.B); if (Mx - Mn < 0.12f) Q = FLinearColor(0.56f, 0.58f, 0.64f); else { Q = Q * (1.f / Mx); Q = Q + (FLinearColor::White - Q) * 0.20f; } } Q.A = 1.f; return Q.GetClamped(); };
+		const FLinearColor Sa = Up(K0.Shirt); FLinearColor Sb = Up(K1.Shirt); const float Need = 0.75f;
+		if (D(Sa, Sb) < Need) { const FLinearColor Alt[5] = { Up(K1.Trim), Up(K1.Shorts), FLinearColor(0.97f, 0.96f, 0.92f), FLinearColor(0.95f, 0.28f, 0.28f), FLinearColor(1.f, 0.82f, 0.24f) }; for (const FLinearColor& X : Alt) if (D(Sa, X) >= Need) { Sb = X; break; } }
+		if (Team == 2) { const FLinearColor Bs[3] = { FLinearColor(1.f, 1.f, 1.f), FLinearColor(1.f, 0.55f, 0.1f), FLinearColor(0.3f, 1.f, 0.95f) }; for (const FLinearColor& X : Bs) if (D(X, Sa) >= 0.6f && D(X, Sb) >= 0.6f) return Back(X); return Back(Bs[0]); }
+		return Back(Team == 0 ? Sa : Sb);
+	}
+	if (Team == 2) return FLinearColor::White;
 	const FLinearColor A = Lift(K0.Shirt); FLinearColor B = Lift(K1.Shirt);
 	if (D(A, B) < 0.6f) { const FLinearColor Alt[3] = { Lift(K1.Trim), Lift(K1.Shorts), Lum(A) > 0.55f ? FLinearColor(0.88f, 0.15f, 0.18f) : FLinearColor(0.96f, 0.95f, 0.9f) }; for (const FLinearColor& X : Alt) if (D(A, X) >= 0.6f) { B = X; break; } }
 	return Team == 0 ? A : B;

@@ -308,7 +308,7 @@ FName FPFMatch::GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* Fr
 	struct FHit { FName T; int32 F = 0; float Drop = 0.f; };
 	static TMap<TTuple<const FPFFrame*, const FPFSpriteSet*, bool, const TArray<FName>*>, FHit> Cache; static int32 Gen = 0; Fresh(Cache, Gen);
 	if (const FHit* Hit = Cache.Find(MakeTuple(&Lie, &S, From != nullptr, Pool))) { if (From) *From = Hit->F; if (Drop) *Drop = Hit->Drop; return Hit->T; }
-	FHit Best;
+	FHit Best; static const bool bPoolHead = PF::Ship(TEXT("heldend"));
 	const TArray<FName>* Takes = Pool ? Pool : S.AnimTakes.Find(TEXT("gk_getup"));
 	const TArray<uint8>* Al = AlphaOf(S);
 	if (Takes && Takes->Num() && Al && Lie.bRect)
@@ -342,10 +342,11 @@ FName FPFMatch::GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* Fr
 				for (int32 r = 0; r < int32(Lie.Px.Y); ++r)
 					for (int32 c = 0; c < int32(Lie.Px.X); ++c) if (At(Lie, c, r) && !At(G, c - Dx, r - Dy)) ++Any;
 				double IoU = Any ? double(Both) / Any : 0.0;
-				if (bSide && G.HeadDir >= 0 && Lie.HeadDir >= 0)
+				if ((bSide || (Pool && bPoolHead)) && G.HeadDir >= 0 && Lie.HeadDir >= 0)   // v0.19.5: the get-ups with the ball too (he turned end for end as he landed)
 				{
 					auto Head = [](const FPFFrame& F, const FFoot& Ft) { return FVector2D((F.bFlip ? F.Px.X - F.HeadP.X : F.HeadP.X) + F.Off.X - Ft.Cen.X, F.HeadP.Y + F.Off.Y - Ft.Cen.Y); };
-					const FVector2D Hg = Head(G, Gf); if (Hg.Y > 8.0) continue;   // never head down
+					const FVector2D Hg = Head(G, Gf); if (!Pool && Hg.Y > 8.0) continue;   // never head down
+					if (Pool && Hg.X * Head(Lie, L).X < 0.0 && FMath::Abs(Hg.X) > 4.0) continue;   // the head at the end he dived to
 					IoU -= 0.008 * FVector2D::Distance(Hg, Head(Lie, L));
 				}
 				if (IoU > BestIoU + 1e-9) { BestIoU = IoU; Best.T = T; Best.F = k; Best.Drop = L.Bottom - Gf.Bottom; }
@@ -475,6 +476,10 @@ FVector2D FPFMatch::GkShadowPos(const FPFPlayer& K) const
 	const FFoot& A = FootOf(S, *K.GkLastF);
 	if (!A.bOk) return At;
 	const FVector2D Tex(Mx(K.bGkLastMir, A.Cen.X) - K.GkRef.X, A.bAir ? 0.f : A.Bottom - K.GkRef.Y);
+	// v0.19.5: getting up he is drawn from where he lies (the pins), so it is under his body from the first drawing to the last;
+	// it kept the first drawing's offset all the way up and lay half a metre beside him
+	static const bool bUnder = PF::Ship(TEXT("shadow195")); const FString Fa = FamilyOf(K.GkLastPose);
+	if (bUnder && (Fa == TEXT("gk_getup") || Fa == TEXT("gk_getball"))) return At + TexToGround(Proj, At, FVector2D(Mx(K.bGkLastMir, A.Cen.X), FMath::Clamp(0.5f * A.Bottom, -4.f, 4.f)), TexelsPerAtlasPx(Proj, S, HeightScale));
 	return At + TexToGround(Proj, At, Tex, TexelsPerAtlasPx(Proj, S, HeightScale));
 }
 

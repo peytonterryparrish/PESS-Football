@@ -1033,7 +1033,7 @@ void UPFNation::Draw(UCanvas* C)
 		else Fl->CBg(C, TEXT("2038"), 0.55f);
 		PFSquad3D::DrawLight(C, Fl, false);
 		PFSquad3D::DrawErupt(C, Fl, 0);
-		auto Surname = [this](int32 Key) { FString S = People[Key / 8].P.Name, L, R; if (S.Split(TEXT(". "), &L, &R)) S = R; return S.ToUpper(); };
+		auto Surname = [this](int32 Key) { FString S = People[Key / 8].P.Name, L, R; if (S.Split(TEXT(". "), &L, &R)) S = R; return PFWorld::FitName(S.ToUpper(), 16); };
 		const float Tn = Fl->Time;
 		// the eleven, or as they would be if the sticker in the hand went down where it points: the chemistry shows live
 		int32 Ex[11]; FMemory::Memcpy(Ex, XI, sizeof(XI)); bool bPreview = false;
@@ -1278,7 +1278,7 @@ void UPFNation::Draw(UCanvas* C)
 	{
 		Fl->CBg(C, TEXT("2068"), 0.62f);
 		const int32 Ti = Shown < 5 && FlipT >= 0.f ? OpenCards[Shown] % 8 : Shown > 0 ? OpenCards[FMath::Min(Shown, 5) - 1] % 8 : 0;
-		if (StoreFxOn() && OpenT < OpenLen()) { OpenDrawPack(C); break; }   // v0.19.5 the new opening (PFStore19.cpp)
+		if (StoreFxOn() && OpenT < OpenLen()) { OpenDrawPack(C); Fl->CHead(C, PackTitle(PickSlot), TEXT("OPENING THE PACK"), Purse); break; }   // v0.19.5 the new opening (PFStore19.cpp)
 		OpenDrawFx(C, false);
 		if (OpenT < 1.2f)
 		{
@@ -1296,7 +1296,7 @@ void UPFNation::Draw(UCanvas* C)
 			if (bUp || (bNow && FlipT >= 0.25f)) DrawSticker(C, OpenCards[i] / 8, OpenCards[i] % 8, X, Y, W, 1.f, Sq, 2);
 			else Fl->DTex(C, COUPE("dos"), X + W * 0.5f * (1 - Sq), Y, W * Sq, W * 4 / 3);
 			if (bUp) Fl->CPx(C, OpenSpecial[i] ? (OpenNew[i] ? TEXT("NEW PROMO!") : TEXT("PROMO")) : OpenNew[i] ? TEXT("NEW!") : TEXT("DOUBLE"), X + W * 0.5f, Y - 54, 2.f, EPFAlign::Center, !OpenNew[i]);
-			if (bUp) Fl->CRibbon(C, TierNames[OpenCards[i] % 8], OpenCards[i] % 8 == 6 ? 1 : OpenCards[i] % 8 == 5 ? 2 : OpenCards[i] % 8 == 3 || OpenCards[i] % 8 == 7 ? 0 : 3, X + W * 0.5f, Y + 446, 320, 1.f, 1.5f);
+			if (bUp) Fl->CRibbon(C, TierNames[OpenCards[i] % 8], OpenCards[i] % 8 == 6 ? 1 : OpenCards[i] % 8 == 5 ? 2 : OpenCards[i] % 8 == 3 || OpenCards[i] % 8 == 7 ? 0 : 3, X + W * 0.5f, Y + 446, 250, 1.f, 1.5f);
 		}
 		OpenDrawFx(C, true); if (StoreFxOn()) OpenDrawBurst(C);
 		else Fl->Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(1, 1, 1, FMath::Clamp(1.f - (OpenT - 1.2f) * 3.f, 0.f, 1.f)));

@@ -268,9 +268,9 @@ void UPFCup::DrawPens(UCanvas* C)
 	for (int32 t = 0; t < 2; ++t)
 	{
 		const float X = t ? 1152 : 168; const FPFClub& Nt = N[t ? PB : PA]; const int32 Ni = t ? PB : PA;
-		Fl->CWin(C, X, 140, 600, 180, FString(), Turn == t && !bOver); Fl->CFlag(C, Nt.Id, X + 30, 170, 114, 76, false); Fl->CPx(C, Nm(Ni), X + 166, 188, 2.f, EPFAlign::Left, true, 320); Fl->CPx(C, FString::FromInt(t ? Wb : Wa), X + 560, 174, 4.f, EPFAlign::Right);
+		Fl->CWin(C, X, 140, 600, 180, FString(), Turn == t && !bOver); Fl->CFlag(C, Nt.Id, X + 34, 162, 108, 72, false); Fl->CPx(C, Nm(Ni), X + 166, 180, 2.f, EPFAlign::Left, true, 320); Fl->CPx(C, FString::FromInt(t ? Wb : Wa), X + 560, 164, 4.f, EPFAlign::Right);
 		const int32 Nk = FMath::Max(5, Kick[t].Num()), F0 = FMath::Max(0, Nk - 8);
-		for (int32 i = F0; i < Nk; ++i) { const float Dx = X + 34 + (i - F0) * 60; Fl->CNine(C, TEXT("slot"), Dx, 262, 42, 42); if (Kick[t].IsValidIndex(i)) { Fl->DBox(C, Dx + 9, 271, 24, 24, PFHex(Kick[t][i] ? 0x37D050 : 0xE0262E)); Fl->DBox(C, Dx + 9, 271, 24, 8, FLinearColor(1, 1, 1, 0.3f)); } }
+		for (int32 i = F0; i < Nk; ++i) { const float Dx = X + 34 + (i - F0) * 60; Fl->CNine(C, TEXT("slot"), Dx, 246, 42, 42); if (Kick[t].IsValidIndex(i)) { Fl->DBox(C, Dx + 9, 255, 24, 24, PFHex(Kick[t][i] ? 0x37D050 : 0xE0262E)); Fl->DBox(C, Dx + 9, 255, 24, 8, FLinearColor(1, 1, 1, 0.3f)); } }
 	}
 	// the goal
 	const float Gx = 560, Gy = 400, Gw = 800, Gh = 330; const FLinearColor Post = PFHex(0xF4F1E6);

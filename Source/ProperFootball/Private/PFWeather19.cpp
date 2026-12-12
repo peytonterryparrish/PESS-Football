@@ -100,9 +100,9 @@ namespace
 			// (on the pitch: drifts with clean edges, hardly any loose flecks, or a white shirt is lost in it)
 			const float V = Kind ? 0.20f * Value(x * 0.5f, y, 64, W, H, 2141) + 0.26f * Value(x, y, 12, W, H, 2142) + 0.30f * Value(x, y, 4, W, H, 2144) + 0.24f * N(x, y, 2143)
 				: 0.44f * Value(x * 0.5f, y, 64, W, H, 2141) + 0.34f * Value(x * 0.5f, y, 24, W, H, 2142) + 0.16f * Value(x, y, 6, W, H, 2144) + 0.06f * N(x, y, 2143);
-			const float Cut = Kind ? 0.36f : 0.52f;
+			const float Cut = Kind ? 0.36f : 0.575f;   // v0.19.5: fewer, and thicker (they read as grey mould)
 			if (V + 0.05f * (Bayer(x, y) - 0.5f) < Cut) continue;
-			const float L = (V - Cut) * (Kind ? 4.f : 6.f) + 0.25f; P[y * W + x] = S[FMath::Clamp(int32(L * 3.f + Bayer(x, y)), 0, Kind ? 3 : 1)];   // on the pitch blue-grey only: the ball is the whitest thing there
+			const float L = (V - Cut) * (Kind ? 4.f : 6.f) + 0.25f; P[y * W + x] = S[FMath::Clamp(int32(L * (Kind ? 3.f : 4.f) + Bayer(x, y)), 0, Kind ? 3 : 2)];   // (v0.19.5: white in the middle, blue at the edge; the ball is orange)
 		}
 		return T[Kind] = Make(W, H, P);
 	}
@@ -110,15 +110,18 @@ namespace
 	UTexture2D* PuddleTex()
 	{
 		static UTexture2D* T = nullptr; if (T) return T;
-		const int32 W = 480, H = 72; TArray<FColor> P; P.Init(Clear, W * H);
-		auto In = [](int32 s, int32 x, int32 y) { const float dx = (x - 79.5f) / 74.f, dy = (y - 35.5f) / 31.f; return dx * dx + dy * dy + 0.75f * (Value(x, y, 24, 160, 72, 2160 + s) - 0.5f) + 0.2f * (Value(x, y, 8, 160, 72, 2170 + s) - 0.5f) < 0.78f; };
-		for (int32 s = 0; s < 3; ++s) for (int32 y = 0; y < H; ++y) for (int32 x = 0; x < 160; ++x)
+		const int32 W = 960, H = 72; TArray<FColor> P; P.Init(Clear, W * H);
+		// (v0.19.5: six outlines instead of three, each with its own length, width and bite out of the side; the edge soaks into the grass)
+		static const float Sh[6][5] = { { 74, 31, 0, 0, 0 }, { 60, 33, 46, -20, 30 }, { 76, 22, -40, 16, 24 }, { 52, 34, 10, 30, 22 }, { 72, 28, 30, 22, 26 }, { 64, 25, -52, -14, 28 } };
+		auto In = [](int32 s, int32 x, int32 y) { const float dx = (x - 79.5f) / Sh[s][0], dy = (y - 35.5f) / Sh[s][1]; if (Sh[s][4] > 0.f && FMath::Square((x - 79.5f - Sh[s][2]) / Sh[s][4]) + FMath::Square((y - 35.5f - Sh[s][3]) / (Sh[s][4] * 0.55f)) < 1.f) return false; return dx * dx + dy * dy + 0.75f * (Value(x, y, 24, 160, 72, 2160 + s) - 0.5f) + 0.2f * (Value(x, y, 8, 160, 72, 2170 + s) - 0.5f) < 0.78f; };
+		for (int32 s = 0; s < 6; ++s) for (int32 y = 0; y < H; ++y) for (int32 x = 0; x < 160; ++x)
 		{
 			if (!In(s, x, y)) continue;
 			const float V = 0.30f + 0.9f * (Value(x * 0.5f, y * 3.f, 12, 160, 216, 2180 + s) - 0.5f) + 0.3f * (1.f - y / 72.f);
 			FColor C = Ramp({ FColor(34, 50, 66), FColor(52, 74, 94), FColor(82, 108, 130), FColor(134, 160, 184), FColor(196, 214, 230) }, V, x, y);
 			if (!In(s, x, y - 1) || !In(s, x, y - 2)) C = FColor(34, 40, 26); else if (!In(s, x, y + 1) || !In(s, x, y + 2)) C = FColor(168, 190, 202);
-			C.A = 165; P[y * W + s * 160 + x] = C;   // the pitch's lines show through: they are part of the play
+			C.A = 165; if (!In(s, x - 4, y) || !In(s, x + 4, y) || !In(s, x, y - 3) || !In(s, x, y + 3)) C.A = Bayer(x, y) > 0.35f ? 120 : 46;
+			P[y * W + s * 160 + x] = C;   // the pitch's lines show through: they are part of the play
 		}
 		return T = Make(W, H, P);
 	}
@@ -165,8 +168,8 @@ namespace
 	};
 	// the puddles: where a pitch wears: both goalmouths, the middle, the touchlines, the corners
 	struct FPuddle { float X, Y, Sc; int32 Shape; };
-	const FPuddle Puddles[] = { { -46.f, 3.4f, 0.9f, 0 }, { -49.2f, -4.2f, 0.75f, 1 }, { 47.f, -2.6f, 0.95f, 2 }, { 50.f, 5.f, 0.7f, 0 }, { -2.6f, 4.4f, 0.8f, 1 }, { 5.f, -5.2f, 0.9f, 2 }, { -24.f, 24.f, 1.f, 0 },
-		{ 18.f, 28.5f, 0.85f, 1 }, { 36.f, 16.f, 0.75f, 2 }, { -35.f, -19.f, 0.95f, 2 }, { 27.f, -26.f, 1.f, 0 }, { -14.f, -30.f, 0.85f, 1 }, { 12.f, 12.f, 0.65f, 1 }, { -30.f, 5.f, 0.65f, 2 }, { 50.f, -31.f, 0.7f, 1 }, { -50.5f, 31.f, 0.75f, 2 } };
+	const FPuddle Puddles[] = { { -43.6f, 6.4f, 0.9f, 0 }, { -44.2f, -12.2f, 0.75f, 1 }, { 43.4f, -5.6f, 0.95f, 2 }, { 44.f, 13.f, 0.7f, 3 }, { -2.6f, 4.4f, 0.8f, 4 }, { 5.f, -5.2f, 1.05f, 5 }, { -24.f, 24.f, 1.2f, 0 },
+		{ 18.f, 28.5f, 0.85f, 1 }, { 34.f, 18.f, 0.6f, 5 }, { -35.f, -22.f, 1.1f, 2 }, { 27.f, -26.f, 1.f, 3 }, { -14.f, -30.f, 0.7f, 4 }, { 14.f, 12.f, 0.5f, 1 }, { -28.f, 3.f, 0.6f, 5 }, { 50.f, -31.f, 0.7f, 4 }, { -50.5f, 31.f, 0.75f, 3 } };   // v0.19.5: none in a six-yard box, sizes further apart
 	constexpr float PudW = 5.f, PudH = 3.f;
 	const FPuddle* InPuddle(const FVector2D& G) { for (const FPuddle& P : Puddles) if (FMath::Square((G.X - P.X) / (PudW * 0.40f * P.Sc)) + FMath::Square((G.Y - P.Y) / (PudH * 0.36f * P.Sc)) < 1.f) return &P; return nullptr; }
 
@@ -234,12 +237,38 @@ namespace PFWeather19
 		if (V.Weather == 2)
 		{
 			P.Box(0, 0, P.SW, P.SH, Hx(0xBCD0E4, 0.12f));
-			const FLinearColor A(1, 1, 1, bNight ? 0.62f : 0.78f), Ap(1, 1, 1, bNight ? 0.38f : 0.44f);
+			const FLinearColor A(1, 1, 1, bNight ? 0.62f : 0.78f), Ap(1, 1, 1, bNight ? 0.66f : 0.80f);   // (v0.19.5: thick enough to be snow; was 0.44)
 			// deep round the pitch, thin on it
 			for (const FVector4f& R : { FVector4f(-60.f, 34.5f, 60.f, 37.f), FVector4f(-60.f, -39.f, 60.f, -34.5f), FVector4f(-60.f, -34.5f, -53.f, 34.5f), FVector4f(53.f, -34.5f, 60.f, 34.5f) }) P.Lay(Tr, R.X, R.Y, R.Z, R.W, 32.f, 16.f, A);
 			P.Flush(Tr, LieTex(1));
 			P.Lay(Tr, -53.f, -34.5f, 53.f, 34.5f, 32.f, 16.f, Ap);
 			P.Flush(Tr, LieTex(0));
+			// v0.19.5: the ground staff have swept the lines (they were lost under the drifts): a strip of grass, the line on it
+			for (int32 Ps = 0; Ps < 2; ++Ps)
+			{
+				const float Hw = Ps ? 0.07f : 0.34f; const FLinearColor Lc = Ps ? Hx(0xF2F6FA, bNight ? 0.75f : 0.92f) : Hx(0x2E6B24, bNight ? 0.5f : 0.62f);
+				auto Ln = [&](float X0, float Y0, float X1, float Y1) { P.Ground(Tr, FMath::Min(X0, X1) - Hw, FMath::Min(Y0, Y1) - Hw, FMath::Max(X0, X1) + Hw, FMath::Max(Y0, Y1) + Hw, FVector2D(0.5, 0.5), FVector2D(0.5, 0.5), Lc); };
+				// (in pieces of 5 m: a piece off the screen is left out)
+				auto Run = [&](float X0, float Y0, float X1, float Y1) { const int32 N = FMath::Max(1, FMath::CeilToInt(FMath::Max(FMath::Abs(X1 - X0), FMath::Abs(Y1 - Y0)) / 5.f)); for (int32 k = 0; k < N; ++k) { const float A0 = float(k) / N, A1 = float(k + 1) / N; const bool bX = FMath::Abs(X1 - X0) > FMath::Abs(Y1 - Y0); const float T0 = k ? Hw : 0.f; Ln(FMath::Lerp(X0, X1, A0) + (bX ? 2 * T0 : 0.f), FMath::Lerp(Y0, Y1, A0) + (bX ? 0.f : 2 * T0), FMath::Lerp(X0, X1, A1), FMath::Lerp(Y0, Y1, A1)); } };
+				Run(-52.5f, 34.f, 52.5f, 34.f); Run(-52.5f, -34.f, 52.5f, -34.f); Run(-52.5f, -34.f, -52.5f, 34.f); Run(52.5f, -34.f, 52.5f, 34.f); Run(0.f, -34.f, 0.f, 34.f);
+				for (const float Sd : { -1.f, 1.f })
+				{
+					Run(FMath::Min(Sd * 36.f, Sd * 52.5f), 20.16f, FMath::Max(Sd * 36.f, Sd * 52.5f), 20.16f); Run(FMath::Min(Sd * 36.f, Sd * 52.5f), -20.16f, FMath::Max(Sd * 36.f, Sd * 52.5f), -20.16f); Run(Sd * 36.f, -20.16f, Sd * 36.f, 20.16f);
+					Run(FMath::Min(Sd * 47.f, Sd * 52.5f), 9.16f, FMath::Max(Sd * 47.f, Sd * 52.5f), 9.16f); Run(FMath::Min(Sd * 47.f, Sd * 52.5f), -9.16f, FMath::Max(Sd * 47.f, Sd * 52.5f), -9.16f); Run(Sd * 47.f, -9.16f, Sd * 47.f, 9.16f);
+				}
+				auto Arc = [&](float Cx, float A0, float A1, int32 N)
+				{
+					for (int32 k = 0; k < N; ++k)
+					{
+						const float a = FMath::Lerp(A0, A1, float(k) / N), b = FMath::Lerp(A0, A1, float(k + 1) / N), Ri = 9.15f - Hw, Ro = 9.15f + Hw;
+						auto Pt = [&](float An, float R) { return P.S(FVector2D(Cx + R * FMath::Cos(An), R * FMath::Sin(An))); };
+						FCanvasUVTri T3; T3.V0_UV = T3.V1_UV = T3.V2_UV = FVector2D(0.5, 0.5); T3.V0_Color = T3.V1_Color = T3.V2_Color = Lc;
+						T3.V0_Pos = Pt(a, Ri); T3.V1_Pos = Pt(a, Ro); T3.V2_Pos = Pt(b, Ro); Tr.Add(T3); T3.V1_Pos = Pt(b, Ro); T3.V2_Pos = Pt(b, Ri); Tr.Add(T3);
+					}
+				};
+				Arc(0.f, 0.f, 2.f * PI, 48); { const float Ha = FMath::Acos(5.5f / 9.15f); Arc(41.5f, PI - Ha, PI + Ha, 14); Arc(-41.5f, -Ha, Ha, 14); }
+				P.Flush(Tr, nullptr);
+			}
 			// the prints of everybody on it
 			if (Prints.Num() < 900) Prints.SetNumZeroed(900);
 			if (LastFeet.Num() != V.Feet.Num()) LastFeet = V.Feet;
@@ -271,7 +300,7 @@ namespace PFWeather19
 		P.Box(0, 0, P.SW, P.SH, Hx(0x0C1A30, 0.20f));
 		if (const float F = Flash(T)) P.Box(0, 0, P.SW, P.SH, Hx(0xB4C8F0, 0.16f * F));
 		for (const FPuddle& D : Puddles)
-			P.Ground(Tr, D.X - PudW * 0.5f * D.Sc, D.Y - PudH * 0.5f * D.Sc, D.X + PudW * 0.5f * D.Sc, D.Y + PudH * 0.5f * D.Sc, FVector2D(D.Shape / 3.f, 0), FVector2D((D.Shape + 1) / 3.f, 1), bNight ? FLinearColor(0.72f, 0.8f, 1.f, 0.8f) : FLinearColor(1, 1, 1, 0.78f));
+			P.Ground(Tr, D.X - PudW * 0.5f * D.Sc, D.Y - PudH * 0.5f * D.Sc, D.X + PudW * 0.5f * D.Sc, D.Y + PudH * 0.5f * D.Sc, FVector2D(D.Shape / 6.f, 0), FVector2D((D.Shape + 1) / 6.f, 1), bNight ? FLinearColor(0.72f, 0.8f, 1.f, 0.8f) : FLinearColor(1, 1, 1, 0.78f));
 		P.Flush(Tr, PuddleTex());
 		// the water goes dark under a man in it, and rings run out from his boots
 		for (int32 i = 0; i < V.Feet.Num(); ++i)

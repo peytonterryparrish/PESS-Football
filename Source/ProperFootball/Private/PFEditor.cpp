@@ -89,8 +89,8 @@ TArray<FPFMenuItem> UPFEditor::Items()
 		FPFSquadFile Sq; PFWorld::LoadNationSquad(N.Id, Sq); if (!Sq.Players.IsValidIndex(Player)) break;
 		const FPFSquadPlayer Pl = Sq.Players[Player]; const FString P = PPath(); static const TCHAR* Rn[4] = { TEXT("GOALKEEPER"), TEXT("DEFENDER"), TEXT("MIDFIELDER"), TEXT("FORWARD") }; static const TCHAR* Rk[4] = { TEXT("GK"), TEXT("DEF"), TEXT("MID"), TEXT("FWD") };
 		Add(TEXT("HIS STICKER"), nullptr, nullptr, [this]() { Screen = EPFEdScreen::Sticker; Sel = 0; });
-		Add(TEXT("NAME"), [Pl]() { return Pl.Name; }, nullptr, Text(P, TEXT("name"), TEXT("PLAYER'S NAME"), Pl.Name, 24));
-		Add(TEXT("NAME ON THE SHIRT"), [Pl]() { return PFWorld::ShirtName(Pl.Name, Pl.Shirt); }, nullptr, Text(P, TEXT("shirt"), TEXT("NAME ON THE SHIRT"), PFWorld::ShirtName(Pl.Name, Pl.Shirt), 14, 0));
+		Add(TEXT("NAME"), [Pl]() { return Pl.Name; }, nullptr, Text(P, TEXT("name"), TEXT("PLAYER'S NAME"), Pl.Name, 32));
+		Add(TEXT("NAME ON THE SHIRT"), [Pl]() { return PFWorld::ShirtName(Pl.Name, Pl.Shirt); }, nullptr, Text(P, TEXT("shirt"), TEXT("NAME ON THE SHIRT"), PFWorld::ShirtName(Pl.Name, Pl.Shirt), 30, 0));
 		Add(TEXT("NUMBER"), [Pl]() { return FString::FromInt(Pl.Number); }, [P, Pl](int32 D) { PFEdit::Set(P, TEXT("number"), (Pl.Number - 1 + D + 99) % 99 + 1); }, nullptr);
 		Add(TEXT("POSITION"), [Pl]() { return FString(Rn[int32(Pl.Role)]); }, [P, Pl](int32 D) { PFEdit::Set(P, TEXT("position"), FString(Rk[(int32(Pl.Role) + D + 4) % 4])); }, nullptr);
 		Add(TEXT("AGE"), [Pl]() { return FString::FromInt(Pl.Age); }, [P, Pl](int32 D) { PFEdit::Set(P, TEXT("age"), FMath::Clamp(Pl.Age + D, 15, 45)); }, nullptr);
@@ -109,7 +109,7 @@ TArray<FPFMenuItem> UPFEditor::Items()
 		const PFEdit::FSticker S = PFEdit::Sticker(N.Id, Player + 1); const FString P = SPath();
 		FPFSquadFile Sq; PFWorld::LoadNationSquad(N.Id, Sq); const FString Def = Sq.Players.IsValidIndex(Player) ? PFWorld::ShirtName(Sq.Players[Player].Name, FString()) : FString();
 		Add(TEXT("PICTURE"), [S]() { return S.Picture.IsEmpty() ? FString(TEXT("HIS PORTRAIT")) : FPaths::GetCleanFilename(S.Picture); }, [this, P, S](int32 D) { Cycle(P, TEXT("picture"), S.Picture, D); }, nullptr);
-		Add(TEXT("TEXT"), [S, Def]() { return S.Caption.IsEmpty() ? Def : S.Caption; }, nullptr, Text(P, TEXT("caption"), TEXT("TEXT ON THE STICKER"), S.Caption.IsEmpty() ? Def : S.Caption, 24, 0));
+		Add(TEXT("TEXT"), [S, Def]() { return S.Caption.IsEmpty() ? Def : S.Caption; }, nullptr, Text(P, TEXT("caption"), TEXT("TEXT ON THE STICKER"), S.Caption.IsEmpty() ? Def : S.Caption, 30, 0));
 		Add(TEXT("PRINT"), [S]() { return S.Frame < 0 ? FString(TEXT("EACH VERSION'S OWN")) : FString(UPFNation::TierName(S.Frame)); }, [P, S](int32 D) { PFEdit::Set(P, TEXT("frame"), (S.Frame + 1 + D + 9) % 9 - 1); }, nullptr);
 		Colour(TEXT("BACKGROUND"), P, TEXT("back"), S.Back.IsEmpty() ? UPFNation::GroundOf(N) : PFWorld::Hex(S.Back.StartsWith(TEXT("#")) ? S.Back.Mid(1) : S.Back));
 		ResetRow(TEXT("RESET THIS STICKER"), P);

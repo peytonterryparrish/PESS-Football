@@ -69,24 +69,26 @@ const FPFFont& UPFFlow::FontOf(EPFFont F) const
 	}
 }
 
-void UPFFlow::TextFont(UCanvas* C, const FPFFont& F, const FString& S, float X, float Y, float ScaleU, FLinearColor Col, EPFAlign Align)
+TArray<FString>* UPFFlow::UiRec = nullptr;
+void UPFFlow::TextFont(UCanvas* C, const FPFFont& F, const FString& S, float X, float Y, float ScaleU, FLinearColor Col, EPFAlign Align, float Xk)
 {
 	if (!F.Tex) { C->SetDrawColor(Col.ToFColor(true)); C->DrawText(GEngine->GetMediumFont(), S, X, Y, ScaleU, ScaleU); return; }
 	const float Sc = QScale(F, ScaleU);
-	const float W = F.Measure(S, Sc);
+	const float W = F.Measure(S, Sc) * Xk;
 	float Cx = Align == EPFAlign::Center ? X - W * 0.5f : Align == EPFAlign::Right ? X - W : X;
 	Cx = FMath::RoundToFloat(Cx); Y = FMath::RoundToFloat(Y);
+	if (UiRec && Col.A > 0.15f && !S.TrimStartAndEnd().IsEmpty()) UiRec->Add(FString::Printf(TEXT("t\t%.1f\t%.1f\t%.1f\t%.1f\t%d\t%.2f\t%.2f\t%d\t%s"), Cx, Y + F.Line * Sc * (F.Pixel > 0 ? 0.1f : 0.19f), Cx + W, Y + F.Line * Sc * (F.Pixel > 0 ? 0.75f : 0.80f), (int32)Align, Sc / FMath::Max(0.01f, ScaleU), Xk, F.Pixel, *S));
 	for (TCHAR Ch : S)
 	{
-		if (Ch == ' ') { Cx += F.Space * Sc; continue; }
+		if (Ch == ' ') { Cx += F.Space * Sc * Xk; continue; }
 		const FPFFont::FGlyph* G = F.Glyphs.Find((int32)Ch);
 		if (!G) G = F.Glyphs.Find((int32)FChar::ToUpper(Ch));
-		if (!G) { Cx += F.Space * Sc; continue; }
-		FCanvasTileItem T(FVector2D(Cx - G->InkX * Sc, Y), F.Tex->GetResource(), FVector2D(G->W * Sc, G->H * Sc),
+		if (!G) { Cx += F.Space * Sc * Xk; continue; }
+		FCanvasTileItem T(FVector2D(Cx - G->InkX * Sc * Xk, Y), F.Tex->GetResource(), FVector2D(G->W * Sc * Xk, G->H * Sc),
 			FVector2D(G->X / F.Sheet.X, G->Y / F.Sheet.Y), FVector2D((G->X + G->W) / F.Sheet.X, (G->Y + G->H) / F.Sheet.Y), Col);
 		T.BlendMode = SE_BLEND_Translucent;
 		C->DrawItem(T);
-		Cx += (G->Adv + 1) * Sc;
+		Cx += (G->Adv + 1) * Sc * Xk;
 	}
 }
 
@@ -186,6 +188,7 @@ void UPFFlow::DNine(UCanvas* C, const FString& Name, float X, float Y, float W, 
 {
 	UTexture2D* T = GetTex(KitPath(Name));
 	if (!T) return;
+	if (UiRec && Tint.A > 0.15f) { const FVector2D R0 = DP(X, Y), R1 = DP(X + W, Y + H); UiRec->Add(FString::Printf(TEXT("n\t%.1f\t%.1f\t%.1f\t%.1f\t%s"), R0.X, R0.Y, R1.X, R1.Y, *Name)); }
 	const FPFNine* N = Nine(Name);
 	const float TW = T->GetSizeX(), TH = T->GetSizeY();
 	const FVector2D P0 = DP(X, Y), P1 = DP(X + W, Y + H);

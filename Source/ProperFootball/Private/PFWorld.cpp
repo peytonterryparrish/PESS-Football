@@ -257,6 +257,25 @@ namespace PFWorld
 		if (!Shirt.IsEmpty()) return Shirt.ToUpper();
 		FString A, B; return (Name.Len() > 3 && Name[1] == '.' && Name.Split(TEXT(" "), &A, &B) ? B : Name).ToUpper();
 	}
+	FString FitName(const FString& Name, int32 Max)
+	{
+		static const bool bOn = PF::Ship(TEXT("fitname"));
+		if (!bOn || Name.Len() <= Max) return Name;
+		TArray<FString> W; FString Cur; for (TCHAR Ch : Name) { if (Ch == ' ' || Ch == '-') { if (Cur.Len()) W.Add(Cur); Cur.Reset(); } else Cur.AppendChar(Ch); } if (Cur.Len()) W.Add(Cur);
+		for (int32 k = 1; k < W.Num(); ++k)   // the first k parts become initials
+		{
+			FString S; for (int32 i = 0; i < k; ++i) { S.AppendChar(W[i][0]); S.AppendChar('.'); }
+			for (int32 i = k; i < W.Num(); ++i) { S += TEXT(" "); S += W[i]; }
+			if (S.Len() <= Max || k == W.Num() - 1) return S.Len() <= Max + 2 ? S : S.Left(Max - 1) + TEXT(".");
+		}
+		return Name.Left(Max - 1) + TEXT(".");
+	}
+	bool TwoLines(const FString& Name, FString& A, FString& B)
+	{
+		int32 Best = -1; for (int32 i = 2; i < Name.Len() - 2; ++i) if ((Name[i] == ' ' || Name[i] == '-') && (Best < 0 || FMath::Abs(i * 2 - Name.Len()) < FMath::Abs(Best * 2 - Name.Len()))) Best = i;
+		if (Best < 0) return false;
+		A = Name.Left(Name[Best] == '-' ? Best + 1 : Best); B = Name.Mid(Best + 1); return true;
+	}
 	struct FPFStatKey { const TCHAR* Key; uint8 FPFStats::* M; };
 	static const FPFStatKey StatKeys[NumStats] = { { TEXT("pace"), &FPFStats::Pace }, { TEXT("accel"), &FPFStats::Accel }, { TEXT("agility"), &FPFStats::Agility }, { TEXT("control"), &FPFStats::Control }, { TEXT("passing"), &FPFStats::Passing }, { TEXT("shooting"), &FPFStats::Shooting },
 		{ TEXT("heading"), &FPFStats::Heading }, { TEXT("tackling"), &FPFStats::Tackling }, { TEXT("positioning"), &FPFStats::Positioning }, { TEXT("reactions"), &FPFStats::Reactions }, { TEXT("stamina"), &FPFStats::Stamina }, { TEXT("keeping"), &FPFStats::Keeping } };
@@ -396,7 +415,7 @@ namespace PFWorld
 			FPFSquadPlayer P;
 			FString Pos;
 			(*O)->TryGetStringField(TEXT("name"), P.Name); P.Name.TrimStartAndEndInline();
-			if (P.Name.IsEmpty() || P.Name.Len() > 24) { UE_LOG(LogPF, Warning, TEXT("PF squad %s player %d: name must be 1 to 24 characters - skipped"), *ClubId, i + 1); Skipped++; continue; }
+			if (P.Name.IsEmpty() || P.Name.Len() > 32) { UE_LOG(LogPF, Warning, TEXT("PF squad %s player %d: name must be 1 to 32 characters - skipped"), *ClubId, i + 1); Skipped++; continue; }
 			if (!(*O)->TryGetStringField(TEXT("position"), Pos) || !ParseRole(Pos, P.Role)) { UE_LOG(LogPF, Warning, TEXT("PF squad %s %s: position \"%s\" must be GK, DEF, MID or FWD - skipped"), *ClubId, *P.Name, *Pos); Skipped++; continue; }
 			double D = 0;
 			if ((*O)->TryGetNumberField(TEXT("age"), D)) P.Age = FMath::Clamp(FMath::RoundToInt(D), 15, 45);
@@ -443,7 +462,22 @@ namespace PFWorld
 		return false;
 	}
 
-	bool LoadNationSquad(const FString& Id, FPFSquadFile& Out)
+	// v0.19.5 -pflongnames=N (a test): every man gets a name of N letters, to see that stickers, boxes and shirts hold it
+	static void TestNames(FPFSquadFile& Out)
+	{
+		static int32 Nl = -1; if (Nl < 0) { Nl = 0; FParse::Value(FCommandLine::Get(), TEXT("pflongnames="), Nl); }
+		if (Nl < 1) return;
+		static const TCHAR* Parts[] = { TEXT("Montgomery"), TEXT("Wolfeschlegel"), TEXT("Hautefeuille"), TEXT("Brandenburg"), TEXT("Ximenez"), TEXT("Kwiatkowski"), TEXT("Van Der Meer"), TEXT("Pontevecchio") };
+		for (int32 i = 0; i < Out.Players.Num(); ++i)
+		{
+			FString S; for (int32 k = 0; S.Len() < Nl; ++k) { if (k) S += (i % 2) ? TEXT("-") : TEXT(" "); S += Parts[(i + k * 3) % UE_ARRAY_COUNT(Parts)]; }
+			S = S.Left(Nl).TrimEnd(); while (S.Len() < Nl) S += TEXT("w");
+			Out.Players[i].Name = FString::Printf(TEXT("%c. %s"), TEXT('A') + i % 26, *S); Out.Players[i].Shirt.Reset();
+		}
+	}
+	static bool LoadNationSquad0(const FString& Id, FPFSquadFile& Out);
+	bool LoadNationSquad(const FString& Id, FPFSquadFile& Out) { const bool b = LoadNationSquad0(Id, Out); if (b) TestNames(Out); return b; }
+	static bool LoadNationSquad0(const FString& Id, FPFSquadFile& Out)
 	{
 		const FPFClub* N = FindNation(Id);
 		const int32 Ovr = N ? N->Rating : 70;

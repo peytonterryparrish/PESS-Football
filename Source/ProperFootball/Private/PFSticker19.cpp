@@ -237,6 +237,7 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 	const bool bRated = !bGrey && (Rated == 1 || Rated == 2 || (Rated == 3 && Style == 2));   // 3: one of your own (the album, the close-up, the team screen's panel)
 	const bool bInfo = !bGrey && (Rated == 2 || Best(Person) >= 0);
 	FLay L = Lay(Style, bInfo, bSmall, bTiny, bRated); if (bGrey) L.Pos = FR();   // not found yet: no place, no age
+	if (Rated == 4) { L.Age = FR(); L.AgeL = FR(); }   // v0.19.5: before a kick-off, nobody's age (only your own men have one)
 	auto Px = [&](float V) { return Cx + (V - 150.f) * K * Sq; };
 	auto Gc = [bGrey](const FLinearColor& c) { if (!bGrey) return c; const float Lm = (c.R * 0.30f + c.G * 0.59f + c.B * 0.11f) * 0.40f; return FLinearColor(Lm * 0.96f, Lm * 0.98f, Lm * 1.08f, c.A); };
 	auto Hx = [&Gc](uint32 Hc, float Al) { return Gc(PFHex(Hc, Al)); };
@@ -361,17 +362,25 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 	{
 		const FLinearColor NameCol = CapInk;   // every layout's name sits on a strip in the print's colour
 		const bool bOne = bSmall || !L.Nat.Ok();
-		Tx(L.Name, Cap, L.NamePx > 0.f ? L.NamePx : bOne ? FMath::Min(40.f, L.Name.H() * 0.8f) : 32.f, NameCol, EPFAlign::Left, false, 0.f);
+		// v0.19.5: a name of more than 15 letters takes two lines (the flag beside it already says the nation); on a small
+		// sticker its first parts are initials
+		static const bool bTwo = PF::Ship(TEXT("fitname")); FString Ca, Cb; const bool bLong = bTwo && Cap.Len() > 15 && !bOne && !bSpec && L.Nat.Y0 >= L.Name.Y1 - 1 && L.Nat.X0 <= L.Name.X0 + 1 && PFWorld::TwoLines(Cap, Ca, Cb);
+		if (bLong)
+		{
+			const float Hl = (L.Nat.Y1 - L.Name.Y0) * 0.5f, Lw = FMath::Max(Fl->CMeasure(Ca, 23.f), Fl->CMeasure(Cb, 23.f)) * 0.72f, Lp = 23.f * FMath::Min(1.f, L.Name.W() / FMath::Max(1.f, Lw));   // both lines at one height
+			Tx(FR(L.Name.X0, L.Name.Y0, L.Name.X1, L.Name.Y0 + Hl), Ca, Lp, NameCol, EPFAlign::Left, false); Tx(FR(L.Name.X0, L.Name.Y0 + Hl, L.Name.X1, L.Nat.Y1), Cb, Lp, NameCol, EPFAlign::Left, false);
+		}
+		else Tx(L.Name, bTwo && bSmall ? PFWorld::FitName(Cap, 14) : Cap, L.NamePx > 0.f ? L.NamePx : bOne ? FMath::Min(40.f, L.Name.H() * 0.8f) : 32.f, NameCol, EPFAlign::Left, false, 0.f);
 		const FLinearColor Soft(CapInk.R, CapInk.G, CapInk.B, A * 0.75f);
 		const FLinearColor DarkRowSoft = PFHex(0xA9B0D0, A);
 		const bool bNatOnDark = L.Cap2.Ok() && L.Nat.Y0 >= L.Cap2.Y0;
-		if (L.Nat.Ok())
+		if (L.Nat.Ok() && !bLong)
 		{
 			if (bSpec) { Br(L.Nat, Hx(0x8E0E26, A)); Tx(L.Nat, N.Group.IsEmpty() ? FString(TEXT("PROMO")) : TEXT("PROMO ") + N.Group.ToUpper(), 18.f, Hx(0xFFD86A, A), EPFAlign::Center, true, 2.f); }
 			else Tx(L.Nat, N.Name.ToUpper(), 18.f, bNatOnDark ? DarkRowSoft : Soft, bNatOnDark ? EPFAlign::Center : EPFAlign::Left, false);
 		}
 		if (L.NoL.Ok()) { if (!bTiny) Ti(L.NoL, TEXT("No"), 22.f, PFHex(0xA9B0D0, A), false, 40.f); Ti(L.No, FString::FromInt(N.FirstSticker + P.Idx), 36.f, bGrey ? PFHex(0xC9CEDA, A) : Wt, false, 41.f); }
-		else if (L.No.Ok() && !L.bTable) Tx(L.No, FString::Printf(TEXT("No %d"), N.FirstSticker + P.Idx), 18.f, bNatOnDark ? DarkRowSoft : Soft, EPFAlign::Right, false);
+		else if (L.No.Ok() && !L.bTable && !bLong) Tx(L.No, FString::Printf(TEXT("No %d"), N.FirstSticker + P.Idx), 18.f, bNatOnDark ? DarkRowSoft : Soft, EPFAlign::Right, false);
 	}
 	// the rating (or, unrated, his shirt number)
 	if (L.Ovr.Ok())

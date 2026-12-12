@@ -172,7 +172,7 @@ namespace PFEdit
 				const FString Path = FString::Printf(TEXT("nations/%s/players/%d"), *Id, i + 1);
 				TSharedPtr<FJsonObject> O = Node(L, Path); if (!O.IsValid()) continue;
 				FPFSquadPlayer& P = S.Players[i]; const FString Ctx = FString::Printf(TEXT("%s player %d"), *Id, i + 1);
-				Txt(O, TEXT("name"), P.Name, 1, 24, Ctx); Txt(O, TEXT("shirt"), P.Shirt, 0, 14, Ctx);
+				Txt(O, TEXT("name"), P.Name, 1, 32, Ctx); Txt(O, TEXT("shirt"), P.Shirt, 0, 30, Ctx);   // v0.19.5: names up to 30 letters (they were 24 and 14)
 				int32 V = 0; if (Num(O, TEXT("number"), 1, 99, V)) P.Number = V;
 				if (Num(O, TEXT("age"), 15, 45, V)) P.Age = V;
 				FString Pos; if (O->TryGetStringField(TEXT("position"), Pos) && !PFWorld::ParseRole(Pos, P.Role)) { UE_LOG(LogPF, Warning, TEXT("PF mod %s: position %s unknown"), *Ctx, *Pos); }
@@ -201,7 +201,7 @@ namespace PFEdit
 		{
 			TSharedPtr<FJsonObject> O = Node(L, FString::Printf(TEXT("stickers/%s_%d"), *Id, Place)); if (!O.IsValid()) continue;
 			const FString Ctx = FString::Printf(TEXT("sticker %s_%d"), *Id, Place);
-			Txt(O, TEXT("caption"), S.Caption, 0, 24, Ctx); Num(O, TEXT("frame"), -1, 7, S.Frame);
+			Txt(O, TEXT("caption"), S.Caption, 0, 30, Ctx); Num(O, TEXT("frame"), -1, 7, S.Frame);
 			FString F; if (O->TryGetStringField(TEXT("picture"), F)) { const FString P = Pic(L, F); if (!P.IsEmpty() || F.IsEmpty()) S.Picture = P; }
 			FLinearColor Cc; if (O->TryGetStringField(TEXT("back"), F) && PFWorld::ParseHex(F, Cc)) S.Back = F;
 		}

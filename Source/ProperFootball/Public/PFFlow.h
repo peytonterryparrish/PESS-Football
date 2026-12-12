@@ -127,7 +127,9 @@ public:
 	float MU = 1, OX = 0, OY = 0;
 	void BeginLayout(UCanvas* C);
 	FVector2D DP(float X, float Y) const { return FVector2D(FMath::RoundToFloat(OX + X * MU), FMath::RoundToFloat(OY + Y * MU)); }
-	void TextFont(UCanvas* C, const FPFFont& F, const FString& S, float X, float Y, float ScaleU, FLinearColor Col, EPFAlign Align);
+	void TextFont(UCanvas* C, const FPFFont& F, const FString& S, float X, float Y, float ScaleU, FLinearColor Col, EPFAlign Align, float Xk = 1.f);   // Xk (0.19.5): letters narrower than tall
+	FString AuditShot;
+	static TArray<FString>* UiRec;   // v0.19.5 -pfuiaudit: every text, box and picture of one frame, for Tools' overlap check
 	float QScale(const FPFFont& F, float ScaleU) const;
 	const FPFFont& FontOf(EPFFont F) const;
 	void DText(UCanvas* C, const FString& S, float X, float Y, float Size, FLinearColor Col = FLinearColor::White, EPFAlign Align = EPFAlign::Left, EPFFont F = EPFFont::Pix);
@@ -175,7 +177,7 @@ public:
 	void CPart(UCanvas* C, const TCHAR* Part, float X, float Y, float S = 3.f, FLinearColor Tint = FLinearColor::White);   // a px part, S units a pixel
 	void CIcon(UCanvas* C, const TCHAR* Icon, float X, float Y, float W, float H, float A = 1.f);                          // an ic picture fitted into the box
 	void CBg(UCanvas* C, const FString& Scene, float Scrim = 0.f);    // a painted scene; "" = the workshop grid, "album" = the album desk
-	void CKitPic(UCanvas* C, const FPFKit& K, float X, float Y, float H, float A = 1.f);
+	void CKitPic(UCanvas* C, const FPFKit& K, float X, float Y, float H, float A = 1.f, bool bShirt = false);
 	// ---- v0.17 candidate, -pfui2 only (PFUI2.cpp): the owner's second 1998 drop, cut by Tools/ui2/build_ui2.py into GameData/UI/c98/ui2
 	static bool UI2();
 	FString U2(const TCHAR* Old, const TCHAR* New) const { return UI2() ? FString(New) : FString(Old); }   // a scene, the new one under -pfui2

@@ -162,6 +162,7 @@ struct FPFPlayer
 	// DiveStance: the stance drawn when the dive was started (for the dive of ActN DiveStanceN); DiveBlend: where the take-off
 	// starts against the take's own place, so it carries on from that stance (eased out over the first half of the flight)
 	FVector2D DivePos0 = FVector2D::ZeroVector, DiveVPos = FVector2D::ZeroVector, DivePush = FVector2D::ZeroVector, DiveBlend = FVector2D::ZeroVector;
+	FVector2D DiveMeet = FVector2D::ZeroVector; float DiveMeetT = 0.f, DiveLift = 0.f;   // v0.19.5 (DiveMeetBall): how much further his path goes (metres) and how much higher he flies (texels) so that his gloves are on the ball as it reaches him, DiveMeetT into the dive
 	float DiveZ = 0.f; int32 DiveP0N = -1, DiveStanceN = -1; FName DiveStance;
 	float SetT = 0.f, SkillT = 0.f, SkillLen = 0.6f; FName SkillAnim; bool bSkillTurn = false, bJog = false;
 	float AIThink = 0;
@@ -543,6 +544,7 @@ public:
 	const FPFAnim* Dive2Take(const FPFPlayer& Pl, FName* OutTake = nullptr) const;
 	const FPFAnim* Dive2Begin(FPFPlayer& Pl);
 	void Dive2Stance(FPFPlayer& K) const;   // at the dive's start, before StartClip: the stance he is drawn in now
+	void DiveMeetBall(FPFPlayer& K, const FPFAnim& A) const; float DiveLiftNow(const FPFPlayer& K) const;   // v0.19.5
 	FVector2D Dive2Pos(const FPFPlayer& Pl, const FPFAnim& A, bool bRaw = false) const;   // bRaw: without the goal line's hold
 	FVector2D Dive2Ground(const FPFPlayer& Pl, const FVector2D& Tex) const;
 	FName LastDiveTake[2];

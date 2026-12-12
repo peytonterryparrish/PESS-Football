@@ -56,6 +56,10 @@ namespace PFWorld
 	void ReloadNations();                                         // v0.13: after an edit (PFEdit)
 	FString FlagPath(const FString& Id);
 	FString ShirtName(const FString& Name, const FString& Shirt); // "J. Bloggs" -> "BLOGGS"
+	// v0.19.5 long names: FitName makes the first parts initials until it has at most Max letters ("W.X. PONTEVECCHIO");
+	// TwoLines breaks one at the space or hyphen nearest its middle (false: there is none)
+	FString FitName(const FString& Name, int32 Max);
+	bool TwoLines(const FString& Name, FString& A, FString& B);
 	bool ParseHex(const FString& In, FLinearColor& Out);
 	bool ParseRole(const FString& In, EPFRole& R);
 	void MergeKit(FPFKit& K, const TSharedPtr<class FJsonObject>& O, const FString& Ctx);

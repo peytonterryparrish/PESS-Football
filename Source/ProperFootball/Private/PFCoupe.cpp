@@ -38,10 +38,13 @@ void UPFFlow::CTx(UCanvas* C, const FString& S, float X, float Y, float Px, FLin
 	const FPFFont& F = bDisp ? FontDisp : FontCond;
 	if (!F.Tex) { DText(C, S, X, Y, Px / 40.f, Col, Al); return; }
 	float Sc = Px * EmK / F.Line * MU;
-	if (MaxW > 0.f) { const float W = F.Measure(S, Sc); if (W > MaxW * MU) Sc *= MaxW * MU / W; }
+	// v0.19.5: a text too long for its place first gets narrower letters (down to 72%), then smaller ones, so a row of names
+	// keeps one height and a name of 20 or 30 letters can still be read
+	float Xk = 1.f;
+	if (MaxW > 0.f) { const float W = F.Measure(S, Sc), R = W > 0.f ? MaxW * MU / W : 1.f; if (R < 1.f) { static const bool bNarrow = PF::Ship(TEXT("narrow195")); Xk = bNarrow ? FMath::Max(R, 0.72f) : 1.f; Sc *= R / Xk; } }
 	const float Yy = OY + Y * MU + (Px * EmK * MU - F.Line * Sc) * 0.5f;
-	if (Shadow > 0.f) TextFont(C, F, S, OX + X * MU + Shadow * MU, Yy + Shadow * MU, Sc, PFHex(0x040A34, 0.75f * Col.A), Al);
-	TextFont(C, F, S, OX + X * MU, Yy, Sc, Col, Al);
+	if (Shadow > 0.f) TextFont(C, F, S, OX + X * MU + Shadow * MU, Yy + Shadow * MU, Sc, PFHex(0x040A34, 0.75f * Col.A), Al, Xk);
+	TextFont(C, F, S, OX + X * MU, Yy, Sc, Col, Al, Xk);
 }
 
 void UPFFlow::CTxV(UCanvas* C, const FString& S, float X, float Y, float H, float Px, FLinearColor Col, EPFAlign Al, bool bDisp, float MaxW, float Shadow)
@@ -568,7 +571,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		{
 			TArray<int32> Bst; for (int32 i = 0; i < T.XI.Num(); ++i) if (T.XI[i].Role != EPFRole::GK) Bst.Add(i);
 			Bst.Sort([&T](int32 a, int32 b) { return T.XI[a].Stats.Overall(false) > T.XI[b].Stats.Overall(false); });
-			for (int32 k = 0; k < FMath::Min(2, Bst.Num()); ++k) { const int32 Pn = Na->FindPerson(T.XI[Bst[k]].Portrait); if (Pn >= 0) Na->DrawSticker(C, Pn, 0, X + 28 + k * 180, 596 + Dy, 168); }
+			for (int32 k = 0; k < FMath::Min(2, Bst.Num()); ++k) { const int32 Pn = Na->FindPerson(T.XI[Bst[k]].Portrait); if (Pn >= 0) Na->DrawSticker(C, Pn, 0, X + 28 + k * 180, 596 + Dy, 168, 1.f, 1.f, 4); }
 		}
 		if (UI2()) { CCrest(C, T.Figure, X + W - 126, 448 + Dy, 104); CKitArt(C, T.Figure, T.Kit, X + 150, 832 + Dy, 150); } else CKitPic(C, T.Kit, X + 140, 836 + Dy, 140);
 		for (int32 i = 0; i < T.XI.Num(); ++i)

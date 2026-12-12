@@ -995,11 +995,14 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	}
 	// v0.19.4 (play test: a corner was aimed at a box that was off the screen): between the flag and the penalty spot, the taker
 	// still in the picture; a free kick in range leans a third of the way to the goal
-	static const bool bSpCam = PF::Ship(TEXT("spcam194"));
+	static const bool bSpCam = PF::Ship(TEXT("spcam194")), bSp195 = PF::Ship(TEXT("spcam195"));
 	{
 		// in again only once the ball has come down (or somebody has it)
 		const bool bWide = bSpCam && !bOldAtmos && !bCamLock && CamZoom > 1.4f && Restart == EPFRestart::Corner && (Phase == EPFPhase::Restart || (Phase == EPFPhase::Play && SpZoom < 0.99f && Ball.Owner < 0 && Ball.Pos.Z > 0.4f));
-		const float Wz = bWide ? 0.8f : 1.f; SpZoom = Phase == EPFPhase::Restart && PhaseT < 0.05f ? Wz : FMath::FInterpConstantTo(SpZoom, Wz, Dt, bWide ? 1.f : 0.22f);
+		// v0.19.5: a corner on the far side is further out still: the taker at the top, the box clear of the radar; a free kick near the box, the goal in it
+		const bool bFar = bSp195 && bWide && AttackDir(0) != 0 && Proj.ToAtlas(FVector(0, RestartSpot.Y, 0)).Y < Proj.ToAtlas(FVector::ZeroVector).Y;
+		const bool bNearFk = bSp195 && bSpCam && !bOldAtmos && !bCamLock && CamZoom > 1.4f && Restart == EPFRestart::FreeKick && (RestartTeam == 0 || RestartTeam == 1) && (Phase == EPFPhase::Restart || (Phase == EPFPhase::Play && SpZoom < 0.99f && Ball.Owner < 0 && Ball.Pos.Z > 0.4f)) && FVector2D::Distance(RestartSpot, FVector2D(AttackDir(RestartTeam) * HalfLen, 0.f)) < 32.f;
+		const float Wz = bFar ? 0.70f : bWide ? (bSp195 ? 0.74f : 0.8f) : bNearFk ? 0.82f : 1.f; SpZoom = Phase == EPFPhase::Restart && PhaseT < 0.05f ? Wz : FMath::FInterpConstantTo(SpZoom, Wz, Dt, bWide || bNearFk ? 1.f : 0.22f);
 	}
 	if (bSpCam && !bOldAtmos && !bCamLock && Phase == EPFPhase::Restart && (Restart == EPFRestart::Corner || Restart == EPFRestart::FreeKick) && (RestartTeam == 0 || RestartTeam == 1))
 	{
@@ -1007,8 +1010,8 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		if (bCk || FVector2D::Distance(B2, Spot) < 24.f)
 		{
 			const FVector2D Ta = Proj.ToAtlas(FVector(B2.X, B2.Y, 0)); const float Zq = FMath::Max(0.5f, CamZoom * SpZoom), Hx = 960.f / Zq, Hy = 540.f / Zq;
-			const FVector2D G2 = FMath::Lerp(B2, Spot, bCk ? 0.62f : 0.34f); Target = Proj.ToAtlas(FVector(G2.X, G2.Y, 0));
-			Target.X = FMath::Clamp(Target.X, Ta.X - 0.78f * Hx, Ta.X + 0.78f * Hx); Target.Y = FMath::Clamp(Target.Y, Ta.Y - 0.62f * Hy, Ta.Y + 0.70f * Hy);
+			const FVector2D G2 = FMath::Lerp(B2, Spot, bCk ? 0.62f : bSp195 ? 0.62f : 0.34f); Target = Proj.ToAtlas(FVector(G2.X, G2.Y, 0));
+			Target.X = FMath::Clamp(Target.X, Ta.X - 0.78f * Hx, Ta.X + 0.78f * Hx); Target.Y = FMath::Clamp(Target.Y, Ta.Y - 0.62f * Hy, Ta.Y + (bSp195 ? 0.62f : 0.70f) * Hy);
 		}
 	}
 	if (bSPAim && Phase == EPFPhase::Restart && Restart == EPFRestart::ThrowIn) Target =Proj.ToAtlas(FVector(FMath::Lerp(V2(Ball.Pos), SPLand, 0.4f), 0));   // v0.10: the throw-in's line and its man in view
@@ -3398,6 +3401,7 @@ FVector2D FPFMatch::Dive2Pos(const FPFPlayer& Pl, const FPFAnim& A, bool bRaw) c
 		}
 		// set -> take-off (Dive2Begin): from the stance's place onto the take's own, eased (smoothstep) over the first half of the flight
 		const float Bt = FMath::Clamp(T / (0.5f * Fl), 0.f, 1.f);
+		if (Pl.DiveMeetT > 0.f) W += Pl.DiveMeet * FMath::Min(1.f, T / Pl.DiveMeetT);   // v0.19.5: the gloves on the ball
 		return W + Pl.DivePush * (T / Fl) + Pl.DiveBlend * (1.f - Bt * Bt * (3.f - 2.f * Bt));
 	};
 	const FVector2D W = At(Pl.ActT);
@@ -3414,11 +3418,82 @@ FVector2D FPFMatch::Dive2Pos(const FPFPlayer& Pl, const FPFAnim& A, bool bRaw) c
 	return Ov > 0.f ? W - FVector2D(Sg * Ov, 0.f) : W;
 }
 
+// v0.19.5 (play test: "the ball goes past his legs while the gloves reach the other way"; measured over the matches: his gloves
+// were drawn 40 to 97 texels from the ball as he saved it, and a man is 90 tall). The save is judged where it always was; what
+// changes is the path he is drawn on: where the ball will be as it crosses him is known all through the flight, and so is the
+// drawing he will be in then, so he goes that much less or more along his line, and that much higher off the grass, and his
+// gloves are there when the ball is. One that beats him passes just beyond his fingers.
+void FPFMatch::DiveMeetBall(FPFPlayer& K, const FPFAnim& A) const
+{
+	static const bool bOn = PF::Ship(TEXT("meet195"));
+	if (!bOn || bOldAtmos || Ball.Owner >= 0 || Ball.LastTeam == K.Team || !Sets.IsValidIndex(K.SpriteSet)) return;
+	const float Vx = Ball.Vel.X, Fl = DiveFlightFor(K), MoveT = DiveMoveFor(K);
+	const bool bPast = Ball.bBeatsKeeper && Ball.LastKind == int32(EPFKick::Shot);
+	// when: the save's own rule (TickPlayers) run ahead on the ball's flight and his judged dive; a ball that beats him: as it crosses him
+	float Tr = -1.f;
+	if (!bPast)
+	{
+		const FVector2D Lead = K.DiveDir.X == 0.f ? SafeN(K.DiveDir) : K.DiveDir;
+		const float R = Ball.bSaved ? 0.95f : 0.66f, Rz = K.Clip.ToString().Contains(TEXT("high")) ? 2.6f : 1.4f, Sp = V2(Ball.Vel).Size();
+		FVector2D Vp = K.DiveVPos;
+		for (float T = 0.f; T < 0.9f; T += 1.f / 120.f)
+		{
+			const float Pg = FMath::Clamp((K.ActT + T) / MoveT, 0.f, 1.f);
+			const FVector2D Bo = Vp + Lead * 0.5f * Pg, Bp(Ball.Pos.X + Ball.Vel.X * T, Ball.Pos.Y + Ball.Vel.Y * T);
+			const float Z = Ball.Pos.Z + Ball.Vel.Z * T - 0.5f * G * T * T, D = FVector2D::Distance(Bo, Bp);
+			if (D < R && Z < Rz && (D < 0.28f || FVector2D::DotProduct(V2(Ball.Vel), Bo - Bp) <= Sp * 0.12f)) { Tr = T; break; }
+			if (Pg < 1.f) Vp += K.DiveDir * K.A.KeeperReach / MoveT / 120.f;
+		}
+	}
+	if (Tr < 0.f)
+	{
+		const float Dx = K.DiveVPos.X - Ball.Pos.X;
+		if (FMath::Abs(Vx) < 3.f || Dx * Vx <= 0.f) return;   // past him, or not coming: what was worked out stands
+		Tr = Dx / Vx;
+	}
+	const float Tc = K.ActT + Tr;
+	if (Tr > 0.8f || Tc > Fl + 0.30f || Tc < 0.05f) return;
+	const float Cap = Tc > Fl + 0.10f ? 0.f : 120.f;   // how high: to the top corner; not at all for one that comes when he is down
+	const FVector Bc(Ball.Pos.X + Vx * Tr, Ball.Pos.Y + Ball.Vel.Y * Tr, FMath::Max(0.11f, float(Ball.Pos.Z + Ball.Vel.Z * Tr) - 0.5f * G * Tr * Tr));
+	FName Take; if (!Dive2Take(K, &Take)) return;
+	const FPFSpriteSet& S = Sets[K.SpriteSet]; const bool bRight = Proj.DirToScreen(K.DiveDir).X >= 0.f;
+	const int32 N = A.D2Path.Num(), Fk = FMath::Clamp(int32(Tc / Fl * N), 0, N - 1);
+	const FName Ps(*(FPFSpriteSet::AnimFrame(Take, A.Ground[0] + Fk).ToString() + (bRight ? TEXT("_dr") : TEXT("_dl"))));
+	if (!S.Has(Ps)) return;
+	FPFPlayer Q = K; Q.ActT = FMath::Min(Tc, Fl); Q.DiveMeet = FVector2D::ZeroVector; Q.DiveMeetT = 0.f;
+	const FVector2D Wq = Dive2Pos(Q, A);
+	FPFProjection Pv = Proj; Pv.Az *= HeightScale; const float Tex = Pv.Az.Size() * PlayerHeightM / 64.f / FMath::Max(0.25f, S.Texels);
+	FVector2D E = (Pv.ToAtlas(Bc) - Proj.GroundToAtlas(Wq)) / Tex - GkHoldAt(S, Ps, EPFDir::S, false);
+	if (bPast) E.X -= bRight ? 20.f : -20.f;   // a glove short
+	if (E.Size() > 130.f) E *= 130.f / E.Size();
+	// along his goal line as far as puts the gloves under the ball, and the rest of it up off the grass; if that would put him
+	// in the ground, he goes there over the grass instead
+	const FVector2D Ln = (Proj.GroundToAtlas(FVector2D(Wq.X, Wq.Y + 1.f)) - Proj.GroundToAtlas(Wq)) / Tex;
+	const float Al = FMath::Abs(Ln.X) > 1e-3f ? E.X / Ln.X : 0.f, Rest = E.Y - Ln.Y * Al;
+	K.DiveMeetT = FMath::Min(Tc, Fl);
+	if (Rest <= 0.f && -Rest <= Cap) { K.DiveLift = -Rest; K.DiveMeet = FVector2D(0.f, Al); }
+	else if (Rest <= 0.f) { K.DiveLift = Cap; K.DiveMeet = Dive2Ground(K, E + FVector2D(0.f, Cap)); }
+	else { K.DiveLift = 0.f; K.DiveMeet = Dive2Ground(K, E); }
+	// once more with it on: the goal line holds his path (Dive2Pos), so some of it may have gone
+	Q.DiveMeet = K.DiveMeet; Q.DiveMeetT = K.DiveMeetT;
+	const FVector2D E2 = E - (Proj.GroundToAtlas(Dive2Pos(Q, A)) - Proj.GroundToAtlas(Wq)) / Tex + FVector2D(0.f, K.DiveLift);
+	if (E2.Size() > 2.f && FMath::Abs(Ln.X) > 1e-3f) { const float A2 = FMath::Clamp(E2.X / Ln.X, -1.5f, 1.5f); K.DiveMeet.Y += A2; K.DiveLift = FMath::Clamp(K.DiveLift - (E2.Y - Ln.Y * A2), 0.f, Cap); }
+}
+
+// how high off his path he is drawn now: up to the ball as it comes, then down under his own weight
+float FPFMatch::DiveLiftNow(const FPFPlayer& K) const
+{
+	if (K.Act != EPFAct::Dive || K.DiveLift <= 0.f || K.DiveMeetT <= 0.f || K.DiveP0N != K.ActN) return 0.f;
+	if (K.ActT <= K.DiveMeetT) return K.DiveLift * FMath::Sin(0.5f * PI * K.ActT / K.DiveMeetT);
+	const float Fall = FMath::Clamp(FMath::Sqrt(K.DiveLift * 0.0027f), 0.14f, 0.30f);   // (a texel is some 2 cm of him)
+	return K.DiveLift * FMath::Max(0.f, 1.f - FMath::Square((K.ActT - K.DiveMeetT) / Fall));
+}
+
 const FPFAnim* FPFMatch::Dive2Begin(FPFPlayer& Pl)
 {
 	const FPFAnim* A = Dive2Take(Pl);
 	if (!A || Pl.DiveP0N == Pl.ActN) return A;
-	Pl.DiveP0N = Pl.ActN; Pl.DivePos0 = Pl.DiveVPos = Pl.Pos; Pl.DivePush = FVector2D::ZeroVector;
+	Pl.DiveP0N = Pl.ActN; Pl.DivePos0 = Pl.DiveVPos = Pl.Pos; Pl.DivePush = FVector2D::ZeroVector; Pl.DiveMeet = FVector2D::ZeroVector; Pl.DiveMeetT = Pl.DiveLift = 0.f;
 	// where he will lie, and the end of him nearest the net (its ground point, the take's D2Ext): kept 0.1 m out of the goal
 	FPFPlayer Q = Pl; Q.ActT = DiveFlightFor(Pl);
 	const FVector2D Land = Dive2Pos(Q, *A, true);   // (the line's hold, Dive2Pos, only moves him further out)
@@ -3754,7 +3829,7 @@ void FPFMatch::MovePlayers(float Dt)
 				const FVector2D Lead = (Pl.DiveDir.X == 0.f && !Pl.DiveDir.IsZero()) ? SafeN(Pl.DiveDir) : Pl.DiveDir;   // v0.9.5: a side dive's length is in DiveDir; the hands still lead by half a metre
 				// v0.17 -pfgkdive2: he is drawn (and stands) on his take's ground path (Dive2Pos); the save is judged where the old dive has him
 				const FPFAnim* D2 = Dive2Begin(Pl);
-				FVector2D& VP = D2 ? Pl.DiveVPos : Pl.Pos;
+				FVector2D& VP = D2 ? Pl.DiveVPos : Pl.Pos; if (D2) DiveMeetBall(Pl, *D2);
 				const FVector2D Body = VP + Lead * 0.5f * Prog;
 				(void)Prog;
 				const float ReachZ = (Pl.Clip.ToString().Contains(TEXT("high")) || Pl.Clip == TEXT("gk_catch_high")) ? 2.6f : 1.4f;
@@ -6204,6 +6279,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		FVector2D Feet = ToScreen(Proj.GroundToAtlas(It.Kind == 0 && (Pl.bKeeper || !Pl.GkPin.IsZero()) ? GkDrawPos(Pl) : Pl.Pos));   // v0.17: a keeper's in-place take holds his planted foot (GkPin; and the overhead kick's get-up)
 		if (It.Kind == 0 && HeadScreen.IsValidIndex(It.Idx)) HeadScreen[It.Idx] = FVector2D(Feet.X, Feet.Y - 66.f * SpriteScale);
 		if (It.Kind == 0 && Pl.HopT > 0.f && Pl.Act == EPFAct::None) Feet.Y -= 15.f * SpriteScale * FMath::Sin(PI * Pl.HopT / 0.36f);   // v0.19.4: the shadow stays on the grass
+		if (It.Kind == 0 && Pl.bKeeper && Pl.DiveLift > 0.f) Feet.Y -= DiveLiftNow(Pl) * SpS;   // v0.19.5: his shadow stays on the grass
 		const FVector2D Size(Set.Cell * SpS, Set.Cell * SpS);
 		// v0.10.3 (play test S08): a locomotion frame drawn with its feet above the pivot is lowered onto the ground (shadow)
 		const FVector2D Pos(FMath::RoundToFloat(Feet.X - Set.Pivot.X * SpS), FMath::RoundToFloat(Feet.Y - (Set.Pivot.Y - F.Lift) * SpS));   // whole pixels: no sub-texel bleed (v0.8 audit)

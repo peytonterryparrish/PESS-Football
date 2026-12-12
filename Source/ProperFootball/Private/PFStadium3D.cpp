@@ -545,12 +545,49 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 			const int32 k = S.bBack ? i : NR - 1 - i;
 			const FRow& R = S.Rows[k];
 			const float Lit = R.Shade;
-			for (int32 s = Segs.Num() - 1; s >= 0; --s)
+			// v0.19.5 (fans19; play test: "two bare grey slabs break the crowd"): the ways in are built: where the row is cut by one
+			TArray<FVector2f, TInlineAllocator<6>> Ways;
+			if (bFans19 && S.DarkAt)
+				for (float U = S.U0, A = 0.f, bIn = 0.f; U <= S.U1 + 0.1f; U += 0.1f)
+				{
+					const bool bNow = U <= S.U1 && S.DarkAt(k, U);
+					if (bNow && bIn == 0.f) { A = U; bIn = 1.f; }
+					else if (!bNow && bIn > 0.f) { if (U - A > 0.8f) Ways.Add(FVector2f(A, U - 0.1f)); bIn = 0.f; }
+				}
+			TArray<FSeg, TInlineAllocator<64>> RowSegs;
+			for (const FSeg& Sg : Segs)
 			{
-				FSeg G = Segs[s];
-				if (S.RowU) { const FVector2f Ru = S.RowU(k); G.A = FMath::Max(G.A, Ru.X); G.B = FMath::Min(G.B, Ru.Y); if (s == 0) G.A = Ru.X; if (s == Segs.Num() - 1) G.B = Ru.Y; if (G.B - G.A < 0.02f) continue; }
+				FSeg G = Sg;
+				for (const FVector2f& Wy : Ways) if (Wy.Y > G.A && Wy.X < G.B) { if (Wy.X > G.A + 0.02f) RowSegs.Add({ G.A, Wy.X, G.bAisle }); G.A = FMath::Min(Wy.Y, G.B); }
+				if (G.B > G.A + 0.02f) RowSegs.Add(G);
+			}
+			auto WayIn = [&](const FVector2f& Wy)
+			{
+				const float Uc = (Wy.X + Wy.Y) * 0.5f;
+				int32 k0 = k, k1 = k;
+				while (k0 > 0 && S.DarkAt(k0 - 1, Uc)) --k0;
+				while (k1 + 1 < NR && S.DarkAt(k1 + 1, Uc)) ++k1;
+				const float Zf = S.Rows[k0].Z, Top = S.Rows[k1].Z + 0.55f, We = R.W + R.D;
+				const FLinearColor Conc(0.80f, 0.79f, 0.76f), Dusk(0.50f, 0.50f, 0.54f);
+				if (k == k1)
+				{
+					// the wall it comes out of, the doorway in it and the rail over it
+					VT(F, We, Wy.X, Wy.Y, Zf, Top, NToPitch, MRiser, 0, Conc, Lit);
+					VT(F, We, Wy.X + 0.30f, Wy.Y - 0.30f, Zf, FMath::Min(Zf + 2.0f, Top - 0.22f), NToPitch, MTunnel, FitS | FitT, One, Lit);
+					VT(F, We, Wy.X, Wy.Y, Top + 0.30f, Top + 0.38f, NToPitch, MSteel, FitS | FitT, One, Lit);
+				}
+				HT(F, Zf, Wy.X, Wy.Y, R.W, We, S.bTerrace ? MTerraceStep : MTread, 0, k == k0 ? FLinearColor(0.78f, 0.78f, 0.80f) : Dusk, Lit);
+				// a low wall each side, level with the knees of the row beside it
+				Box(F, Wy.Y - 0.14f, Wy.Y, R.W, We, Zf, R.Z + 0.55f, MRiser, MRiser, MTread, 0, 0, 0, Conc);
+				Box(F, Wy.X, Wy.X + 0.14f, R.W, We, Zf, R.Z + 0.55f, MRiser, MRiser, MTread, 0, 0, 0, Conc);
+			};
+			for (int32 w = Ways.Num() - 1; w >= 0 && !S.bBack; --w) WayIn(Ways[w]);
+			for (int32 s = RowSegs.Num() - 1; s >= 0; --s)
+			{
+				FSeg G = RowSegs[s];
+				if (S.RowU) { const FVector2f Ru = S.RowU(k); G.A = FMath::Max(G.A, Ru.X); G.B = FMath::Min(G.B, Ru.Y); if (s == 0) G.A = Ru.X; if (s == RowSegs.Num() - 1) G.B = Ru.Y; if (G.B - G.A < 0.02f) continue; }
 				const float Mid = (G.A + G.B) * 0.5f;
-				const bool bDark = S.DarkAt && S.DarkAt(k, Mid);
+				const bool bDark = !bFans19 && S.DarkAt && S.DarkAt(k, Mid);
 				if (bDark)
 				{
 					// a vomitory: the passage's dark mouth in the riser, its floor going down into shadow
@@ -562,6 +599,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 				else VT(F, R.W, G.A, G.B, R.Z - R.Rise, R.Z, NToPitch, MRiser, 0, One, Lit);
 				HT(F, R.Z, G.A, G.B, R.W, R.W + R.D, G.bAisle ? MAisle : S.bTerrace ? MTerraceStep : MTread, 0, One, Lit);
 			}
+			if (S.bBack) for (const FVector2f& Wy : Ways) WayIn(Wy);
 			const float Rf = float(k) / FMath::Max(1, NR - 1);
 			for (int32 j = Seats.Num() - 1; j >= 0; --j)
 			{
