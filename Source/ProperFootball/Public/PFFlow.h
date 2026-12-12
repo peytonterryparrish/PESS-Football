@@ -23,7 +23,7 @@ struct FPFFont
 	FVector2D Sheet = FVector2D(1, 1);
 	int32 Pixel = 0;      // v0.11: a pixel font: screen pixels per texel = round(scale * Pixel) (crisp at any resolution)
 	bool bSmooth = false; // v0.11: drawn at any scale with bilinear filtering (the gold title glyphs)
-	struct FGlyph { int32 X, Y, W, H, InkX, Adv; };
+	struct FGlyph { int32 X, Y, W, H, InkX, Adv; int32 InkL = 0, InkR = -1; };   // InkL..InkR (v0.18.4, smooth fonts): the columns of its cell that are seen
 	TMap<int32, FGlyph> Glyphs;
 	bool Load(const FString& Name);
 	float Measure(const FString& S, float Scale) const;
@@ -154,7 +154,7 @@ public:
 	int32 CWrap(UCanvas* C, const FString& S, float X, float Y, float W, float Px, FLinearColor Col);
 	void CPan(UCanvas* C, const TCHAR* Style, float X, float Y, float W, float H, float A = 1.f);
 	void CFlag(UCanvas* C, const FString& Nation, float X, float Y, float W, float H, bool bWave, float A = 1.f);
-	void CFlagPx(UCanvas* C, const FString& Nation, float X, float Y, float W, float H, float A = 1.f, bool bGrey = false);   // v0.18 the album's flags: hard pixels from a small master
+	void CFlagPx(UCanvas* C, const FString& Nation, float X, float Y, float W, float H, float A = 1.f, bool bGrey = false, float Edge = 3.f);   // v0.18 the album's flags: hard pixels from a small master
 	void CTier(UCanvas* C, int32 N, float X, float Y, float H);
 	void CBack(UCanvas* C, bool bAlbum = false, bool bSky = true);
 	// ---- v0.13 the 1998 kit (GameData/UI/c98, cut from the owner's sheets by Tools/wc98/ui/build_ui98.py)

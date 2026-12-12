@@ -127,7 +127,7 @@ void UPFFlow::CFlag(UCanvas* C, const FString& Nation, float X, float Y, float W
 // master pixel the average of its patch of the 240 x 160 flag), drawn nearest pixel at whole screen pixels: no blur, the 1998
 // pixel look. A flag pixel is about a 48th of the flag's width (at least 2 screen pixels); a tiny flag (under 40 pixels, on
 // a small sticker) is kept at one, still crisp. bGrey: in grey, for a sticker not found yet.
-void UPFFlow::CFlagPx(UCanvas* C, const FString& Nation, float X, float Y, float W, float H, float A, bool bGrey)
+void UPFFlow::CFlagPx(UCanvas* C, const FString& Nation, float X, float Y, float W, float H, float A, bool bGrey, float Edge)
 {
 	const FString Path = PFWorld::FlagPath(Nation);
 	const FVector2D P0 = DP(X, Y), P1 = DP(X + W, Y + H);
@@ -157,7 +157,7 @@ void UPFFlow::CFlagPx(UCanvas* C, const FString& Nation, float X, float Y, float
 	UTexture2D* T = GetTex(Key); if (!T) { CFlag(C, Nation, X, Y, W, H, false, A); return; }
 	// whole screen pixels, centred on the box asked for
 	const float Dw = Gw * Pz, Dh = Gh * Pz, Sx = FMath::RoundToFloat(P0.X + (Ws - Dw) * 0.5f), Sy = FMath::RoundToFloat(P0.Y + (Hs - Dh) * 0.5f);
-	const float B = 3.f * MU; Box(C, Sx - B, Sy - B, Dw + 2 * B, Dh + 2 * B, PFHex(0x050A1E, A));
+	const float B = Edge == 3.f ? 3.f * MU : FMath::Max(1.f, FMath::RoundToFloat(Edge * MU)); Box(C, Sx - B, Sy - B, Dw + 2 * B, Dh + 2 * B, PFHex(0x050A1E, A));
 	TexUV(C, T, Sx, Sy, Dw, Dh, 0, 0, Gw, Gh, bGrey ? FLinearColor(0.42f, 0.43f, 0.46f, A) : FLinearColor(1, 1, 1, A));
 }
 
@@ -541,11 +541,11 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	const int32 Vi = Venues().IndexOfByPredicate([&S](const FPFVenue& V) { return V.Id == S.Venue; });
 	CHead(C, Vi >= 0 ? Venues()[Vi].Town : FString(TEXT("MATCH DAY")), PlaceLine(S), S.bWatchOnly ? TEXT("CPU V CPU") : TEXT("KICK-OFF"), TEXT("MATCH DAY"));
 	UPFNation* Na = UPFNation::Get(this);
-	// v0.19 -pfkickmid (owner: "the home and away brackets are too low on the screen. They need to be centered perfectly"):
+	// v0.18.4 kickmid (owner: "the home and away brackets are too low on the screen. They need to be centered perfectly"):
 	// the two panels, tab to foot (Y - 18 .. Y + 594, 612 tall), centred in the room between the top bar (its stripes end at
 	// 101) and the bottom bar (its stripes start at 1017): 152 above and 152 below, at any screen size (all in design units).
-	// Everything in the panels and the VS move with them. Off by default until the owner approves it on the board.
-	static const bool bKickMid = FParse::Param(FCommandLine::Get(), TEXT("pfkickmid"));
+	// Everything in the panels and the VS move with them. The owner marked it BEST (v0.18.4); -pfnokickmid: as v0.18.
+	static const bool bKickMid = PF::Ship(TEXT("kickmid"));
 	const float Py = bKickMid ? 101.f + (1017.f - 101.f - 612.f) * 0.5f + 18.f : 408.f, Dy = Py - 408.f;
 	for (int32 t = 0; t < 2; ++t)
 	{
@@ -571,7 +571,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 			CTxV(C, FString::FromInt(P.Stats.Overall(P.Role == EPFRole::GK)), X + W - 30, Y, 34, 29, PFHex(0xFFD23C), EPFAlign::Right);
 		}
 	}
-	// the VS: with -pfkickmid its letters' middle on the panels' middle (Py + 297); the pixel font's capitals are 17 units a
+	// the VS: with kickmid its letters' middle on the panels' middle (Py + 297); the pixel font's capitals are 17 units a
 	// size step tall from the top it is given (CPx)
 	CPx(C, TEXT("VS"), 960, bKickMid ? Py + 297.f - 17.f * 5.f * 0.5f : 640.f, 5.f, EPFAlign::Center);
 	// v0.18 (owner: "if we want to back out, allow us to back out. Right now it just says kickoff"): B or Esc goes back

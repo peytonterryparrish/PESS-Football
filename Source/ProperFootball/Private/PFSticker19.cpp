@@ -1,7 +1,7 @@
 // v0.19 the sticker's ten layouts for the owner's board (owner: "the cards, the overalls, and their age and position and
 // their nationality flags need to be better placed on the card ... It needs to fit better on the stickers and their heads
-// and all that. All has to work geometrically"). -pfsticker=1..10 picks one (off by default: 0 is the v0.18 sticker in
-// PFNation.cpp). Every layout is a table of boxes on the sticker's own grid (300 x 400 units, a 4-unit step, a 16-unit
+// and all that. All has to work geometrically"). He marked 2, the left rail, BEST (2026-12-11), with changes: it is the game's
+// sticker from v0.18.4. -pfsticker=1..10 picks another (0 is the v0.18 sticker in PFNation.cpp). Every layout is a table of boxes on the sticker's own grid (300 x 400 units, a 4-unit step, a 16-unit
 // paper border), and the same table is drawn and checked: -pfstickertest puts every box that lies over the picture against
 // every man's head (the opaque pixels of his portrait above the neck) and counts the heads touched and the heads cut.
 //
@@ -45,11 +45,12 @@ namespace
 	{
 		FR Pic; float Sc = 268.f / 280.f, TopV = 8.f, Cx = 150.f;      // sticker units a portrait pixel; the portrait row at the window's top; where its middle (x 140) goes
 		FR Cap, Cap2, CapTop;                                          // the print-coloured caption (under), a dark second row, a caption on top
-		FR Ovr, Pos, Age, AgeL, Flag, Name, Nat, No, Shirt;            // the things
+		FR Ovr, Pos, Age, AgeL, Flag, Name, Nat, No, NoL, Shirt;       // the things (NoL: the word over the album number, on a rail)
 		TArray<FDeco> Deco; TArray<FR> Over;
 		bool bOvrInk = false, bPosText = false, bAgeNum = false, bOutline = false, bTable = false, bLabels = true;
 		float OvrPx = 48.f, AgePx = 28.f, NamePx = 0.f;          // type sizes (sticker units); NamePx 0: 32, or one big line
 		bool bAgeOnPaper = false;
+		bool bInkMid = false;                                        // numbers centred on what is seen of them, not on the font's spacing
 		void D(const FR& R, EDeco K) { Deco.Add({ R, K }); if (R.Hits(Pic)) Over.Add(R); }
 		void O(const FR& R) { if (R.Hits(Pic)) Over.Add(R); }
 	};
@@ -67,7 +68,7 @@ namespace
 	{
 		for (float y = Cy - R; y < Cy + R - 0.5f; y += 4.f)
 		{
-			const float M = y + 2.f - Cy, Hw = FMath::FloorToFloat(FMath::Sqrt(FMath::Max(0.f, R * R - M * M)) / 4.f + 0.5f) * 4.f;
+			const float M = y + 2.f - Cy, Hw = FMath::Min(FMath::FloorToFloat(FMath::Sqrt(FMath::Max(0.f, R * R - M * M)) / 4.f + 0.5f), FMath::FloorToFloat(R / 4.f)) * 4.f;   // never wider than R: no notch at the sides
 			if (Hw > 0.f) L.D(FR(Cx - Hw, y, Cx + Hw, y + 4.f), K);
 		}
 	}
@@ -102,13 +103,21 @@ namespace
 			if (bInfo) { L.Pos = FR(24, 346, 72, 378); L.Age = FR(80, 340, 200, 384); L.AgePx = 30.f; L.bAgeOnPaper = true; }   // no album number: his age needs the room
 			else if (!bSmall) { L.Nat = FR(24, 340, 140, 384); L.No = FR(140, 340, 200, 384); }
 			break;
-		case 2:   // LEFT RAIL: a dark rail down the left, the picture beside it (the portrait at 0.78, so the widest hair fits)
-			L.Pic = FR(68, 16, 284, 330); L.Sc = 0.78f; L.TopV = 0.f; L.Cx = 176.f;
-			L.D(FR(16, 16, 68, 330), DPanel); L.D(FR(64, 16, 68, 330), DRule);
-			L.Ovr = FR(16, 20, 64, 68); L.OvrPx = 50.f; L.D(FR(22, 72, 58, 76), DRule);
-			if (bInfo) { L.Pos = FR(16, 84, 64, 116); L.Age = FR(16, 124, 64, 160); L.AgePx = 40.f; L.bAgeNum = true; if (!bSmall) L.AgeL = FR(16, 160, 64, 174); }
-			L.Flag = FR(19, 296, 61, 324);
-			CapStd(L, false, bSmall);
+		case 2:   // LEFT RAIL, as the owner marked it (BEST, with a note: "make the overall show like 04 Medal, and make sure the
+			      // information on the left rail is a bit smaller and perfectly centered on that left rail ... the numbers look heavier
+			      // on the right side of the rail. move the flag to the bottom right and a bit bigger and then make the No. of the
+			      // card where the flag used to be and fill that area more with the No."): a dark rail down the left, 48 wide about x 40
+			      // with the same ink line each side; the medal at its head, the place and age under it, the album number at its foot;
+			      // the flag at the caption's right end. The picture beside it has the portrait at 0.78, so the widest hair fits
+			L.Pic = FR(70, 16, 284, 330); L.Sc = 0.78f; L.TopV = 0.f; L.Cx = 177.f; L.bInkMid = true;
+			L.D(FR(14, 14, 70, 332), DInk); L.D(FR(16, 16, 64, 330), DPanel); L.D(FR(66, 16, 70, 330), DRule);
+			{ const float Rd = bSmall ? 44.f : 36.f; Disc(L, 40, 40, Rd, DInk); Disc(L, 40, 40, Rd - 4, DRim); Disc(L, 40, 40, Rd - 10, DSeal); }   // on a small sticker the medal comes out over the paper's corner, so its number reads
+			L.Ovr = FR(14, 20, 66, 60); L.OvrPx = bSmall ? 50.f : 38.f;
+			if (!bTiny) L.Pos = bSmall ? FR(16, 92, 64, 120) : FR(16, 88, 64, 116);
+			if (bInfo) { L.Age = bSmall ? FR(16, 128, 64, 158) : FR(16, 126, 64, 152); L.AgePx = bSmall ? 36.f : 34.f; L.bAgeNum = true; if (!bSmall) L.AgeL = FR(16, 154, 64, 168); }
+			L.NoL = FR(16, 268, 64, 290); L.No = FR(16, 290, 64, 326);
+			L.Cap = FR(16, 334, 284, 384); L.Flag = FR(219, 339, 279, 379);
+			if (bSmall) L.Name = FR(24, 334, 209, 384); else { L.Name = FR(24, 336, 209, 364); L.Nat = FR(24, 364, 209, 382); }
 			break;
 		case 3:   // TOP BAR: one dark bar over the picture holds the rating, the place, the age and the flag
 			L.Pic = FR(16, 64, 284, 330); L.TopV = 16.f;
@@ -193,11 +202,26 @@ namespace
 		else { L.O(FR(-8, -8, 84, 84)); L.O(FR(8, 78, 68, 118)); L.O(FR(8, 120, 68, 154)); L.O(FR(24, 24, 136, 58)); }
 		return L;
 	}
+	// what is seen of a line of text, from its pen start, in the font's own texels (FPFFont's InkL..InkR). The font's digits
+	// lean, so their spacing is not their middle: "18" sits 7% of its size right of it
+	bool InkSpan(const FPFFont& Fo, const FString& S, float& Lo, float& Hi)
+	{
+		float Pen = 0.f; bool bAny = false;
+		for (TCHAR Ch : S)
+		{
+			const FPFFont::FGlyph* G = Fo.Glyphs.Find(int32(Ch)); if (!G) G = Fo.Glyphs.Find(int32(FChar::ToUpper(Ch)));
+			if (Ch == ' ' || !G) { Pen += Fo.Space; continue; }
+			if (G->InkR > G->InkL) { const float a = Pen + G->InkL - G->InkX, b = Pen + G->InkR - G->InkX; Lo = bAny ? FMath::Min(Lo, a) : a; Hi = bAny ? FMath::Max(Hi, b) : b; bAny = true; }
+			Pen += G->Adv + 1;
+		}
+		return bAny;
+	}
 }
 
 int32 UPFNation::StickerStyle()
 {
-	if (GStyle < 0) { int32 S = 0; FParse::Value(FCommandLine::Get(), TEXT("pfsticker="), S); GStyle = FMath::Clamp(S, 0, 10); }
+	// v0.18.4 (the owner's board: 2. Left rail BEST, with his note): the sticker of the game. -pfnosticker19 or -pfsticker=0: v0.18's
+	if (GStyle < 0) { int32 S = PF::Ship(TEXT("sticker19")) ? 2 : 0; FParse::Value(FCommandLine::Get(), TEXT("pfsticker="), S); GStyle = FMath::Clamp(S, 0, 10); }
 	return GStyle;
 }
 void UPFNation::SetStickerStyle(int32 S) { GStyle = FMath::Clamp(S, 0, 10); }
@@ -208,11 +232,11 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 	const FPerson& P = People[Person]; const FPFClub& N = PFWorld::Nations()[P.Nation];
 	const int32 Pr = P.St.Frame >= 0 ? P.St.Frame : Tier;
 	const float K = W / 300.f, T = Fl->Time + Person * 0.37f, Cx = X + W * 0.5f, Ws = W * Fl->MU; const bool bBig = W > 240.f;
-	const bool bTiny = Ws < 120.f, bSmall = Ws < 190.f;
+	const bool bTiny = Ws < (Style == 2 ? 100.f : 120.f), bSmall = Ws < 190.f;   // the rail is read down to 100 pixels: the team screen on a 1707 x 1067 screen is 118
 	const bool bSpec = IsSpecial(Person * 8 + Tier);
-	const bool bRated = Rated > 0 && !bGrey;
+	const bool bRated = !bGrey && (Rated == 1 || Rated == 2 || (Rated == 3 && Style == 2));   // 3: one of your own (the album, the close-up, the team screen's panel)
 	const bool bInfo = !bGrey && (Rated == 2 || Best(Person) >= 0);
-	const FLay L = Lay(Style, bInfo, bSmall, bTiny, bRated);
+	FLay L = Lay(Style, bInfo, bSmall, bTiny, bRated); if (bGrey) L.Pos = FR();   // not found yet: no place, no age
 	auto Px = [&](float V) { return Cx + (V - 150.f) * K * Sq; };
 	auto Gc = [bGrey](const FLinearColor& c) { if (!bGrey) return c; const float Lm = (c.R * 0.30f + c.G * 0.59f + c.B * 0.11f) * 0.40f; return FLinearColor(Lm * 0.96f, Lm * 0.98f, Lm * 1.08f, c.A); };
 	auto Hx = [&Gc](uint32 Hc, float Al) { return Gc(PFHex(Hc, Al)); };
@@ -310,6 +334,17 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 		if (bEdge) for (const FVector2D& o : { FVector2D(-2, 0), FVector2D(2, 0), FVector2D(0, -2), FVector2D(0, 2), FVector2D(2, 2) }) Fl->CTxV(C, S, Px(Ax + o.X), Y + (R.Y0 + o.Y) * K, R.H() * K, Pxs * K, Hx(0x050A1E, 0.9f * Col.A), Al, bDisp, Mw);
 		Fl->CTxV(C, S, Px(Ax), Y + R.Y0 * K, R.H() * K, Pxs * K, Col, Al, bDisp, Mw);
 	};
+	// a word or number whose seen ink is centred in the box as the box lands on whole screen pixels, at most MaxInk units wide
+	auto Ti = [&](const FR& R, const FString& S, float Pxs, FLinearColor Col, bool bDisp, float MaxInk)
+	{
+		if (!R.Ok() || S.IsEmpty()) return;
+		const FPFFont& Fo = bDisp ? Fl->FontDisp : Fl->FontCond; float Lo = 0.f, Hi = 0.f;
+		if (!L.bInkMid || !Fo.Tex || !InkSpan(Fo, S, Lo, Hi)) { Tx(R, S, Pxs, Col, EPFAlign::Center, bDisp); return; }
+		float Sc = Pxs * K * 1.172f / Fo.Line;   // design units a texel (CTx's EmK)
+		const float Fit = MaxInk * K * Sq / FMath::Max(0.01f, (Hi - Lo) * Sc); if (Fit < 1.f) { Sc *= Fit; Pxs *= Fit; }
+		const float E0 = FMath::RoundToFloat(Fl->DP(Px(R.X0), 0).X), E1 = FMath::RoundToFloat(Fl->DP(Px(R.X1), 0).X), Mid = Px(R.Cx()) + ((E0 + E1) * 0.5f - Fl->DP(Px(R.Cx()), 0).X) / Fl->MU;
+		Fl->CTxV(C, S, Mid - (Lo + Hi) * 0.5f * Sc + Fo.Measure(S, Sc) * 0.5f, Y + R.Y0 * K, R.H() * K, Pxs * K, Col, EPFAlign::Center, bDisp);
+	};
 	const FString Cap = (P.St.Caption.IsEmpty() ? PFWorld::ShirtName(P.P.Name, FString()) : P.St.Caption).ToUpper();
 	const FString Num = bRated ? FString::FromInt(Ovr(Person * 8 + Tier)) : FString::FromInt(P.P.Number);
 	const int32 Ag = AgeOf(Person); const bool bLast = LastYear(Person);
@@ -319,7 +354,7 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 	{
 		const FR& R = L.Flag;
 		static const bool bPxFlags = PF::Ship(TEXT("albumflags"));
-		if (bPxFlags && Sq > 0.95f) Fl->CFlagPx(C, N.Id, Px(R.X0), Y + R.Y0 * K, R.W() * K * Sq, R.H() * K, A, bGrey);
+		if (bPxFlags && Sq > 0.95f) Fl->CFlagPx(C, N.Id, Px(R.X0), Y + R.Y0 * K, R.W() * K * Sq, R.H() * K, A, bGrey, Style == 2 ? FMath::Max(1.f / Fl->MU, 2.f * K) : 3.f);   // on the rail's caption the ink line is the picture's (2 units)
 		else Fl->CFlag(C, N.Id, Px(R.X0), Y + R.Y0 * K, R.W() * K * Sq, R.H() * K, false, A);
 	}
 	// his name, the nation (or the PROMO's group), the album number
@@ -335,7 +370,8 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 			if (bSpec) { Br(L.Nat, Hx(0x8E0E26, A)); Tx(L.Nat, N.Group.IsEmpty() ? FString(TEXT("PROMO")) : TEXT("PROMO ") + N.Group.ToUpper(), 18.f, Hx(0xFFD86A, A), EPFAlign::Center, true, 2.f); }
 			else Tx(L.Nat, N.Name.ToUpper(), 18.f, bNatOnDark ? DarkRowSoft : Soft, bNatOnDark ? EPFAlign::Center : EPFAlign::Left, false);
 		}
-		if (L.No.Ok() && !L.bTable) Tx(L.No, FString::Printf(TEXT("No %d"), N.FirstSticker + P.Idx), 18.f, bNatOnDark ? DarkRowSoft : Soft, EPFAlign::Right, false);
+		if (L.NoL.Ok()) { if (!bTiny) Ti(L.NoL, TEXT("No"), 22.f, PFHex(0xA9B0D0, A), false, 40.f); Ti(L.No, FString::FromInt(N.FirstSticker + P.Idx), 36.f, bGrey ? PFHex(0xC9CEDA, A) : Wt, false, 41.f); }
+		else if (L.No.Ok() && !L.bTable) Tx(L.No, FString::Printf(TEXT("No %d"), N.FirstSticker + P.Idx), 18.f, bNatOnDark ? DarkRowSoft : Soft, EPFAlign::Right, false);
 	}
 	// the rating (or, unrated, his shirt number)
 	if (L.Ovr.Ok())
@@ -350,8 +386,8 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 		if (L.bTable) { const float Ly = L.bLabels ? 18.f : 0.f; if (L.bLabels) Tx(FR(L.Ovr.X0, L.Ovr.Y0 + 2, L.Ovr.X1, L.Ovr.Y0 + 18), bRated ? TEXT("OVR") : TEXT("SHIRT"), 14.f, PFHex(0xA9B0D0, A), EPFAlign::Center, false); Tx(FR(L.Ovr.X0, L.Ovr.Y0 + Ly, L.Ovr.X1, L.Ovr.Y1), Num, L.OvrPx, NumCol, EPFAlign::Center, true); }
 		else
 		{
-			const float Hh = L.Ovr.H();
-			(void)Hh; Tx(L.Ovr, Num, L.OvrPx, NumCol, Style == 9 ? EPFAlign::Left : EPFAlign::Center, true, 0.f, L.bOutline);
+			if (L.bInkMid) Ti(L.Ovr, Num, L.OvrPx, NumCol, true, 46.f);
+			else Tx(L.Ovr, Num, L.OvrPx, NumCol, Style == 9 ? EPFAlign::Left : EPFAlign::Center, true, 0.f, L.bOutline);
 		}
 	}
 	// his place
@@ -373,8 +409,8 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 		else if (L.bAgeNum)
 		{
 			const FLinearColor C8 = Style == 8 ? (bLast ? Hx(0xC01828, A) : (bPaperDark ? Wt : Ink)) : AgeCol;
-			Tx(L.Age, FString::FromInt(Ag), L.AgePx, C8, EPFAlign::Center, true);
-			Tx(L.AgeL, bLast ? TEXT("LAST") : TEXT("YRS"), 15.f, Style == 8 ? C8 : PFHex(0xA9B0D0, A), EPFAlign::Center, false);
+			Ti(L.Age, FString::FromInt(Ag), L.AgePx, C8, true, 42.f);
+			Ti(L.AgeL, bLast ? TEXT("LAST") : TEXT("YRS"), 15.f, Style == 8 ? C8 : PFHex(0xA9B0D0, A), false, 42.f);
 		}
 		else
 		{

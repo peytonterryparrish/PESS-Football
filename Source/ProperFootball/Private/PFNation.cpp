@@ -783,7 +783,7 @@ void UPFNation::DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float
 {
 	UPFFlow* Fl = F(); Load();
 	if (!Fl || !People.IsValidIndex(Person) || W < 8.f) return;
-	if (const int32 Sty = StickerStyle()) { DrawSticker19(C, Person, FMath::Clamp(Tier, 0, 7), X, Y, W, A, Sq, Rated, GGreyCard, Sty); return; }   // v0.19 board layouts
+	if (const int32 Sty = StickerStyle()) { DrawSticker19(C, Person, FMath::Clamp(Tier, 0, 7), X, Y, W, A, Sq, Rated, GGreyCard, Sty); return; }   // the owner's board: the left rail (2); the other layouts by -pfsticker=N
 	const FPerson& P = People[Person]; const FPFClub& N = PFWorld::Nations()[P.Nation];
 	Tier = FMath::Clamp(Tier, 0, 7);
 	const int32 Pr = P.St.Frame >= 0 ? P.St.Frame : Tier;          // the print he is drawn in (an edit can fix it)
@@ -909,7 +909,7 @@ void UPFNation::DrawSlot(UCanvas* C, int32 Person, float X, float Y, float W)
 	UPFFlow* Fl = F(); Load();
 	if (!Fl || !People.IsValidIndex(Person)) return;
 	const int32 B = Best(Person);
-	if (B >= 0) { DrawSticker(C, Person, B, X, Y, W); return; }
+	if (B >= 0) { DrawSticker(C, Person, B, X, Y, W, 1.f, 1.f, 3); return; }
 	// v0.18: never found: his card in grey (the WHITE print), until a version of him is pulled; then the best one you own
 	if (AlbumGrey()) { GGreyCard = true; DrawSticker(C, Person, 0, X, Y, W); GGreyCard = false; return; }
 	const FPerson& P = People[Person]; const float K = W / 300.f, H = W * 4 / 3;
@@ -1170,7 +1170,7 @@ void UPFNation::Draw(UCanvas* C)
 		if (Show >= 0)
 		{
 			const int32 Pn = Show / 8; const FPerson& Pp = People[Pn];
-			DrawSticker(C, Pn, Show % 8, 34, 178, 150);
+			DrawSticker(C, Pn, Show % 8, 34, 178, 150, 1.f, 1.f, 3);
 			static const TCHAR* RoleName[4] = { TEXT("GOALKEEPER"), TEXT("DEFENDER"), TEXT("MIDFIELDER"), TEXT("FORWARD") };
 			Fl->CTxV(C, Surname(Show), 200, 178, 40, 30, FLinearColor::White, EPFAlign::Left, true, 330);
 			Fl->CTxV(C, PFWorld::Nations()[Pp.Nation].Name.ToUpper(), 200, 214, 30, 22, PFHex(0xA9B0D0), EPFAlign::Left, false, 330);
@@ -1291,7 +1291,7 @@ void UPFNation::Draw(UCanvas* C)
 		const FPerson& P = People[ZoomPerson]; const int32 Key = ZoomPerson * 8 + ZoomTier; const int32* Cn = Own.Find(Key);
 		Fl->CBg(C, TEXT("album")); Fl->Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x050A1E, 0.72f));
 		Fl->CHead(C, P.P.Name, N[P.Nation].Name.ToUpper(), FString::Printf(TEXT("No %d"), N[P.Nation].FirstSticker + P.Idx), TierNames[ZoomTier]);
-		if (Cn) DrawSticker(C, ZoomPerson, ZoomTier, 130, 152, 600);
+		if (Cn) DrawSticker(C, ZoomPerson, ZoomTier, 130, 152, 600, 1.f, 1.f, 3);
 		else if (AlbumGrey()) { GGreyCard = true; DrawSticker(C, ZoomPerson, ZoomTier, 130, 152, 600); GGreyCard = false; Fl->CRibbon(C, TEXT("NOT FOUND YET"), 1, 430, 470, 520, 1.f, 1.5f); }   // v0.18: the print in grey
 		else { Fl->CNine(C, TEXT("paper"), 130, 152, 600, 800); Fl->CTxV(C, TEXT("NOT FOUND YET"), 430, 480, 60, 54, PFHex(0x0B1638), EPFAlign::Center, true, 540); Fl->CTxV(C, TierNames[ZoomTier], 430, 560, 50, 46, PFHex(0xC01828), EPFAlign::Center, true); }
 		Fl->CWin(C, 800, 152, 1060, 420, FString::Printf(TEXT("%s - %d"), TierNames[ZoomTier], Ovr(Key)), true);
@@ -1302,7 +1302,7 @@ void UPFNation::Draw(UCanvas* C)
 		{
 			const float W = 112, X = 826 + t * 128, Y = 672; Fl->Hot(X, Y, W, 190, &ZoomTier, t, 0);
 			if (t == ZoomTier) Fl->DBox(C, X - 7, Y - 7, W + 14, W * 4 / 3 + 14, PFHex(0xF6B91C));
-			if (Own.Contains(ZoomPerson * 8 + t)) DrawSticker(C, ZoomPerson, t, X, Y, W);
+			if (Own.Contains(ZoomPerson * 8 + t)) DrawSticker(C, ZoomPerson, t, X, Y, W, 1.f, 1.f, 3);
 			else if (AlbumGrey()) { GGreyCard = true; DrawSticker(C, ZoomPerson, t, X, Y, W); GGreyCard = false; }   // v0.18: the prints not found, in grey
 			else { Fl->DTex(C, COUPE("dos"), X, Y, W, W * 4 / 3, FLinearColor(0.35f, 0.35f, 0.45f, 0.9f)); }
 			Fl->CTxV(C, TierNames[t], X + W * 0.5f, Y + 166, 30, 24, t == ZoomTier ? Gold : Wt, EPFAlign::Center, false, 122);

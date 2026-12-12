@@ -59,7 +59,7 @@ public:
 	void Tick(float Dt, const FPFPadState& Pad);
 	void Draw(UCanvas* C);
 	// W is the sticker's width in design units (its height is 4/3 of that)
-	void DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A = 1.f, float Squash = 1.f, int32 Rated = 0);   // Rated 1: the price dot; 2 (v0.16, pulled from a pack): his rating printed on the picture
+	void DrawSticker(UCanvas* C, int32 Person, int32 Tier, float X, float Y, float W, float A = 1.f, float Squash = 1.f, int32 Rated = 0);   // Rated 1: the price dot; 2 (v0.16, pulled from a pack): his rating printed on the picture; 3 (v0.18.4): one of your own, his rating in the medal (as 0 on the v0.18 sticker)
 	void DrawFace(UCanvas* C, const FString& Key, float X, float Y, float W, float H, float A);   // his head, cut from his portrait
 	// v0.19 (owner: "the overalls, and their age and position and their nationality flags need to be better placed on the
 	// card ... It needs to fit better on the stickers and their heads ... All has to work geometrically"): ten sticker

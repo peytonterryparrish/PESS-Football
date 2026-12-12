@@ -42,6 +42,21 @@ bool FPFFont::Load(const FString& Name)
 		const TArray<TSharedPtr<FJsonValue>>& A = KV.Value->AsArray();
 		Glyphs.Add(FCString::Atoi(*KV.Key), { (int32)A[0]->AsNumber(), (int32)A[1]->AsNumber(), (int32)A[2]->AsNumber(), (int32)A[3]->AsNumber(), (int32)A[4]->AsNumber(), (int32)A[5]->AsNumber() });
 	}
+	// v0.18.4 a smooth font's letters as they are seen: the columns of each one's cell (a sticker's numbers are centred on
+	// them), and its cell cut 3 rows under its lowest ink, so small text no longer shows specks of the row below in the sheet
+	TArray<uint8> Raw; int32 Tw = 0, Th = 0;
+	if (bSmooth && PF::LoadPngRaw(FString::Printf(TEXT("GameData/UI/font_%s.png"), *Name), Raw, Tw, Th))
+		for (auto& KV : Glyphs)
+		{
+			FGlyph& G = KV.Value; int32 Low = -1;
+			for (int32 v = 0; v < G.H && G.Y + v < Th; ++v) for (int32 u = 0; u < G.W && G.X + u < Tw; ++u)
+			{
+				const uint8 Al = Raw[((G.Y + v) * Tw + G.X + u) * 4 + 3];
+				if (Al > 8) Low = v;
+				if (Al > 127) { if (G.InkR < 0) { G.InkL = u; G.InkR = u + 1; } else { G.InkL = FMath::Min(G.InkL, u); G.InkR = FMath::Max(G.InkR, u + 1); } }
+			}
+			if (Low >= 0) G.H = FMath::Min(G.H, Low + 4);
+		}
 	return Tex != nullptr;
 }
 
