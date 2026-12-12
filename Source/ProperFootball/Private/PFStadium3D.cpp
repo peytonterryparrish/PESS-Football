@@ -287,6 +287,9 @@ bool FPFStadium3D::BuildSheet(const FString& Rel, const FColor& Seat, const FCol
 		AuditBackCells(Px);
 	}
 
+	// dev hook: -pfsheetdump writes the finished sheet (raw BGRA, SheetW x SheetH) for a look at the tiles
+	if (FString Dump; FParse::Value(FCommandLine::Get(), TEXT("pfsheetdump="), Dump)) FFileHelper::SaveArrayToFile(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Px.GetData()), Px.Num() * 4), *Dump);
+
 	UTexture2D* T = UTexture2D::CreateTransient(SheetW, SheetH, PF_B8G8R8A8);
 	if (!T) return false;
 	T->Filter = TF_Nearest; T->SRGB = true; T->NeverStream = true; T->LODGroup = TEXTUREGROUP_Pixels2D;
