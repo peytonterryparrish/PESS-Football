@@ -156,6 +156,15 @@ void APFPlayerController::PlayerTick(float Dt)
 		N.pFlickL = L.X < -0.7f && Prev.Look.X > -0.45f;
 		N.pFlickR = L.X > 0.7f && Prev.Look.X < 0.45f;
 	}
+	// v0.19: once the left stick has moved the man, the d-pad's up and down are the bench's: push up, pull back (a player who
+	// runs with the d-pad keeps it for running)
+	{
+		static double StickAt = -99.;
+		if (FVector2D(StickX, StickY).SizeSquared() > 0.12f) StickAt = FPlatformTime::Seconds();
+		const bool bStick = FPlatformTime::Seconds() - StickAt < 20.;
+		N.Push = (WasInputKeyJustPressed(EKeys::Two) || (bStick && WasInputKeyJustPressed(EKeys::Gamepad_DPad_Up)) ? 1 : 0) - (WasInputKeyJustPressed(EKeys::One) || (bStick && WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down)) ? 1 : 0);
+		if (bStick && (IsInputKeyDown(EKeys::Gamepad_DPad_Up) || IsInputKeyDown(EKeys::Gamepad_DPad_Down)) && FVector2D(StickX, StickY).SizeSquared() <= 0.03f) N.bBenchPad = true;
+	}
 	// menu navigation with repeat
 	FVector2D Nav(FMath::Abs(M.X) > 0.5f ? FMath::Sign(M.X) : 0.f, FMath::Abs(M.Y) > 0.5f ? FMath::Sign(M.Y) : 0.f);
 	if (Nav != PrevNav) { NavRepeat = 0.38f; if (!Nav.IsZero()) { N.pLeft = Nav.X < 0; N.pRight = Nav.X > 0; N.pUp = Nav.Y < 0; N.pDown = Nav.Y > 0; } }

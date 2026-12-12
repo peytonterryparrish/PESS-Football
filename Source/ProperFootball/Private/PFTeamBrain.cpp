@@ -17,6 +17,7 @@
 // Ship state: PF::Ship("brain19"); -pfnobrain19 is v0.18.4's AI (the simulator's A/B).
 #include "PFMatch.h"
 #include "PFCore.h"
+#include "PFTactics.h"
 
 namespace
 {
@@ -35,6 +36,8 @@ namespace
 }
 
 int64 FPFMatch::DefDiag[32] = {};
+int64 FPFMatch::AttDiag[56] = {}; int64 FPFMatch::SideDiag[2][10] = {};
+bool FPFMatch::AttackOn() { static const bool b = PF::Ship(TEXT("attack192")); return b && BrainOn(); }   // v0.19.2: the box filled, the wings used, a way out
 
 bool FPFMatch::BrainOn() { static const bool b = PF::Ship(TEXT("brain19")); return b; }
 
@@ -45,6 +48,59 @@ void FPFMatch::DefenceStats(int32 Team, float Dt)
 	const int32 D = AttackDir(Team);
 	const float B = Ball.Pos.X * D;
 	const int32 Ow = Ball.Owner >= 0 ? P[Ball.Owner].Team : -1;
+	// a spell on the wing: a wide man or full-back has it past halfway, 17 m or more from the middle: how far he gets, how it ends
+	if (Team == 0)
+	{
+		static int32 Sp = -1; static float SpX = 0.f, SpT = 0.f;
+		if (Sp >= 0 && Ball.Owner != Sp)
+		{
+			if (Ball.Owner < 0 && Ball.LastTouch == Sp) { const int32 K = Ball.LastKind; AttDiag[K == int32(EPFKick::Lob) ? 35 : K == int32(EPFKick::Pass) ? 36 : K == int32(EPFKick::Shot) ? 37 : K == int32(EPFKick::Through) ? 38 : 39]++; }
+			else AttDiag[40]++;
+			AttDiag[33] += int64(SpX * 100.f); AttDiag[34] += int64(SpT * 100.f); if (SpX > 28.5f) AttDiag[41]++; Sp = -1;
+		}
+		if (Sp < 0 && Ball.Owner >= 0)
+		{
+			const FPFPlayer& Q = P[Ball.Owner]; const EAtkKind K = AtkKindOf(Q);
+			if ((K == AK_WM || K == AK_WF || K == AK_FB || K == AK_WB) && Q.Pos.X * AttackDir(Q.Team) > 0.f && FMath::Abs(Q.Pos.Y) > 17.f) { Sp = Q.Index; SpX = -99.f; SpT = 0.f; AttDiag[32]++; }
+		}
+		if (Sp >= 0) { SpT += Dt; SpX = FMath::Max(SpX, (float)P[Sp].Pos.X * AttackDir(P[Sp].Team)); }
+	}
+	if (Ow >= 0 && !(P[Ball.Owner].bKeeper && bKeeperHands))
+	{
+		// v0.19.2: where the ball is in the two end quarters, the men in the box with it near, the way out when it is at ours
+		if (Ow == Team && B > 26.25f) { AttDiag[0]++; if (FMath::Abs(Ball.Pos.Y) < 10.f) AttDiag[1]++; if (FMath::Abs(Ball.Pos.Y) > 22.f) AttDiag[2]++; }
+		if (Ow == Team && B > 22.5f)
+		{
+			AttDiag[3]++;
+			for (const FPFPlayer& Pl : P) if (Pl.Team == Team && !Pl.bKeeper && !Pl.bSentOff)
+			{
+				const float X = Pl.Pos.X * D;
+				if (X > HalfLen - 16.5f && FMath::Abs(Pl.Pos.Y) < 20.16f) AttDiag[4]++;
+				if (FVector2D::Distance(Pl.Pos, GoalCentre(Team, true)) < 35.f) AttDiag[5]++;
+				if (X < 0.f) AttDiag[6]++;
+				if (X > 15.f && FMath::Abs(Pl.Pos.Y) > 22.f) AttDiag[7]++;
+			}
+		}
+		if (Ow == Team && B > -15.f)
+			for (const FPFPlayer& Pl : P) if (Pl.Team == Team && !Pl.bSentOff && Pl.Index != Ball.Owner && (AtkKindOf(Pl) == AK_WM || AtkKindOf(Pl) == AK_WF))
+			{
+				const int32 k = B > 22.5f ? 22 : 16; float Mk = 20.f; for (const FPFPlayer& O : P) if (O.Team != Team && !O.bSentOff) Mk = FMath::Min(Mk, (float)FVector2D::Distance(O.Pos, Pl.Pos));
+				AttDiag[k]++; AttDiag[k + 1] += int64(FMath::Abs(Pl.Pos.Y) * 100.f); AttDiag[k + 2] += int64((Pl.Pos.X * D - B) * 100.f); if (Mk > 4.f) AttDiag[k + 3]++; if (Pl.AtkRun != AR_None) AttDiag[k + 4]++; float Ur; AttDiag[k + 5] += int64(FMath::Abs(AttackSpot(Pl, Ur).Y) * 100.f);
+			}
+		if (Ow == Team && Ball.Owner != AttDiag[28]) { AttDiag[28] = Ball.Owner; const EAtkKind K = AtkKindOf(P[Ball.Owner]); AttDiag[29]++; if (K == AK_WM || K == AK_WF) AttDiag[30]++; if (K == AK_FB || K == AK_WB) AttDiag[31]++; }
+		if (Ow == 1 - Team && B < -22.5f)
+		{
+			AttDiag[8]++; float Hi = -99.f;
+			for (const FPFPlayer& Pl : P) if (Pl.Team == Team && !Pl.bKeeper && !Pl.bSentOff) { const float X = Pl.Pos.X * D; Hi = FMath::Max(Hi, X); if (X > -7.5f) AttDiag[9]++; }
+			AttDiag[10] += int64((Hi + HalfLen) * 100.f);
+		}
+		// one line: how far the deepest of the back line stands behind the rest, the ball in the middle of the pitch
+		if (Ow == 1 - Team && FMath::Abs(B) < 20.f)
+		{
+			float X1 = 99.f, X2 = 99.f; for (const FPFPlayer& Pl : P) if (Pl.Team == Team && !Pl.bSentOff && Pl.Setup.Role == EPFRole::DEF) { const float X = Pl.Pos.X * D; if (X < X1) { X2 = X1; X1 = X; } else X2 = FMath::Min(X2, X); }
+			AttDiag[11]++; if (X2 - X1 > 8.f) AttDiag[12]++;
+		}
+	}
 	// full-backs: past the ball in their half while we have it, and how long they take to get back goal-side after losing it
 	if (Ow == Team)
 	{
@@ -86,6 +142,86 @@ void FPFMatch::DefenceStats(int32 Team, float Dt)
 	}
 }
 
+// ------------------------------------------------------------------------------------------------ what it was told, and now
+const TCHAR* FPFMatch::MoodName(int32 M)
+{
+	static const TCHAR* N[] = { TEXT("EVERYBODY BACK"), TEXT("HOLD WHAT WE HAVE"), TEXT("AS WE SET OUT"), TEXT("PUSH UP"), TEXT("EVERYBODY UP") };
+	return N[FMath::Clamp(M + 2, 0, 4)];
+}
+
+void FPFMatch::Push(int32 Team, int32 D)
+{
+	Mood[Team] = int8(FMath::Clamp(int32(Mood[Team]) + D, -2, 2)); MoodToast = 2.2f; TacT = 0.f;
+}
+
+void FPFMatch::TacticsTick(float Dt)
+{
+	MoodToast = FMath::Max(0.f, MoodToast - Dt);
+	TacT -= Dt; if (TacT > 0.f) return; TacT = 0.5f;
+	for (int32 t = 0; t < 2; ++t)
+	{
+		const FPFTeamSetup& S = t == 0 ? Setup.Home : Setup.Away; FPFTactics T = S.Tac;
+		if (!(S.bHuman && !Setup.bWatchOnly) && Setup.HalfSeconds > 1.f)
+		{
+			// the bench of a computer side: behind in the last half hour it comes out, a step at a time; ahead by one near the
+			// end it sits on it (a side that plays high football never does); ten men play a step deeper
+			const float U = (Half - 1 + FMath::Clamp(HalfT / Setup.HalfSeconds, 0.f, 1.f)) * 45.f; const int32 Df = Score[t] - Score[1 - t];
+			int32 M = 0;
+			if (Df < 0) M = U > 80.f ? 2 : U > (Df < -1 ? 50.f : 62.f) ? 1 : 0;
+			else if (Df > 0 && S.Tac.Bodies < 4) M = Df == 1 ? (U > 80.f ? -2 : U > 70.f ? -1 : 0) : 0;
+			int32 Men = 0; for (const FPFPlayer& Q : P) Men += Q.Team == t && !Q.bSentOff; if (Men < 11 && M > -2 && Df >= 0) M--;
+			Mood[t] = int8(M);
+		}
+		auto Add = [](uint8& V, int32 D) { V = uint8(FMath::Clamp(int32(V) + D, 0, 4)); };
+		const int32 M = Mood[t];
+		Add(T.Line, M); Add(T.Bodies, M); Add(T.Press, M); if (M > 0) Add(T.Tempo, 1); if (M < 0) Add(T.Direct, 1);
+		if (M == 2) T.bCounterPress = true; if (M == -2) { T.bTrap = false; T.bCounterPress = false; }
+		TacLive[t] = T;
+	}
+	bTacLive = true;
+}
+
+void FPFMatch::Assign(const TArray<const FPFPlayerSetup*>& Men, const FString& Form, int32 Who[11])
+{
+	// each place takes the man who suits it best: one of its own kind, then one from the line next to it, on his own side
+	const PFTactics::FForm* F = PFTactics::FindForm(Form); if (!F) F = &PFTactics::Forms()[0];
+	TSet<int32> Used; for (int32 i = 0; i < 11; ++i) Who[i] = -1;
+	TArray<TPair<float, int32>> Pr;
+	for (int32 i = 0; i < 11; ++i) for (int32 k = 0; k < Men.Num() && k < 11; ++k)
+	{
+		const int32 Ra = int32(F->Roles[i]), Rb = int32(Men[k]->Role); if ((Ra == 0) != (Rb == 0)) continue;
+		Pr.Add({ FMath::Abs(Ra - Rb) * 10.f + FMath::Abs(float(F->Slots[i].Y - Men[k]->Slot.Y)) * 3.f + FMath::Abs(float(F->Slots[i].X - Men[k]->Slot.X)) * 4.f, i * 16 + k });
+	}
+	Pr.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key || (A.Key == B.Key && A.Value < B.Value); });
+	for (const TPair<float, int32>& X : Pr) { const int32 i = X.Value / 16, k = X.Value % 16; if (Who[i] < 0 && !Used.Contains(k)) { Who[i] = k; Used.Add(k); } }
+	for (int32 i = 0; i < 11; ++i) if (Who[i] < 0) for (int32 k = 0; k < 11; ++k) if (!Used.Contains(k)) { Who[i] = k; Used.Add(k); break; }
+}
+
+void FPFMatch::Reform(TArray<FPFPlayerSetup>& XI, const FString& Form)
+{
+	const PFTactics::FForm* F = PFTactics::FindForm(Form); if (!F || XI.Num() != 11) return;
+	TArray<const FPFPlayerSetup*> Men; for (const FPFPlayerSetup& P : XI) Men.Add(&P);
+	int32 Who[11]; Assign(Men, Form, Who); const TArray<FPFPlayerSetup> Old = XI;
+	for (int32 i = 0; i < 11; ++i) { XI[i] = Old[Who[i]]; XI[i].Slot = F->Slots[i]; XI[i].Role = F->Roles[i]; XI[i].Orders = FPFOrders(); }
+}
+
+void FPFMatch::SlotMen(int32 Team, int32 Out[11]) const { for (int32 i = 0; i < 11; ++i) Out[i] = SlotMan[Team][i]; }
+
+void FPFMatch::ApplyTactics(int32 Team, const FString& Form, const FPFTactics& T, const FPFOrders O[11])
+{
+	FPFTeamSetup& S = Team == 0 ? Setup.Home : Setup.Away; S.Tac = T; Mood[Team] = 0; TacT = 0.f;
+	if (P.Num() < 22) return;
+	const PFTactics::FForm* F = PFTactics::FindForm(Form);
+	if (F && Form != S.Formation)
+	{
+		TArray<const FPFPlayerSetup*> Men; for (int32 i = 0; i < 11; ++i) Men.Add(&P[Team * 11 + i].Setup);
+		int32 Who[11]; Assign(Men, Form, Who);
+		for (int32 i = 0; i < 11; ++i) { const int32 k = Team * 11 + Who[i]; SlotMan[Team][i] = k; P[k].Setup.Slot = F->Slots[i]; if (i > 0) P[k].Setup.Role = F->Roles[i]; }
+		S.Formation = Form;
+	}
+	for (int32 i = 0; i < 11; ++i) { FPFPlayerSetup& Ps = P[SlotMan[Team][i]].Setup; Ps.Orders = PFTactics::Legal(PFTactics::PlaceOf(Ps.Role, Ps.Slot), O[i]); }
+}
+
 // ------------------------------------------------------------------------------------------------ without the ball
 float FPFMatch::WantLineX(int32 Team) const
 {
@@ -109,6 +245,8 @@ float FPFMatch::WantLineX(int32 Team) const
 	}
 	else if (Ball.Owner < 0 && Ball.LastTeam == Team && Ball.Vel.X * D > 6.f) L += 3.f * Free;   // cleared: out they come
 	if (LastMinuteChase(Team)) L += 5.f * Free;
+	// the trap: up together as he shapes to pass (the men beyond are left to the flag: BrainMark)
+	if (Tc.bTrap && Ball.Owner >= 0 && P[Ball.Owner].Team != Team && P[Ball.Owner].PendingKick != EPFKick::None) L += 4.f * Free;
 	return FMath::Clamp(L, -47.5f, -0.5f);
 }
 
@@ -118,8 +256,14 @@ void FPFMatch::BrainTick(int32 Team, float Dt)
 	{
 		const int32 Ow = Ball.Owner >= 0 ? P[Ball.Owner].Team : -1;
 		for (int32 t = 0; t < 2; ++t) { LostT[t] += Dt; WonT[t] += Dt; }
-		LastPassAge += Dt;
+		LastPassAge += Dt; TacticsTick(Dt);
 		if (Ball.Owner != CarryBy) { CarryBy = Ball.Owner; CarryAge = 0.f; } else if (Ball.Owner >= 0) CarryAge += Dt;
+		// each side's spells with the ball: how long, how far up, how it lost it (off his foot, or a pass that went astray)
+		{
+			static int32 St = -1; static float T = 0.f, X = -99.f; static bool bK = false;
+			if (Ow >= 0 && Ow != St) { if (St >= 0) { int64* Sd = SideDiag[St]; Sd[0]++; Sd[1] += int64(T * 100.f); Sd[2] += int64(X * 100.f); Sd[bK ? 3 : 4]++; if (X > 17.5f) Sd[5]++; if (X < 0.f) Sd[6]++; } St = Ow; T = 0.f; X = -99.f; }
+			if (Ow >= 0) { bK = false; X = FMath::Max(X, (float)Ball.Pos.X * AttackDir(Ow)); T += Dt; } else if (Ball.LastTeam == St && Ball.Vel.Size() > 6.f) bK = true;
+		}
 		if (Ow >= 0 && Ow != LastPossTeam) { if (LastPossTeam >= 0) { LostT[LastPossTeam] = 0.f; WonT[Ow] = 0.f; } LastPossTeam = Ow; }
 	}
 	if (!BrainOn()) return;
@@ -172,11 +316,15 @@ FVector2D FPFMatch::DefenceSpot(const FPFPlayer& Pl) const
 	float X = L, Y = 0.f;
 	switch (K)
 	{
-	case AK_CB: X = L + (Pl.Setup.Orders.Def == 3 ? -4.f : 0.f); Y = Sy * FMath::Lerp(17.f, 13.f, Deep) + BY * 0.42f; break;
+	case AK_CB: X = L + (Pl.Setup.Orders.Def == 3 ? -4.f : 0.f); Y = Sy * FMath::Lerp(FMath::Abs(Sy) > 0.4f ? 21.f : 17.f, 13.f, Deep) + BY * 0.42f; break;
 	case AK_FB: X = L + (bBallSide ? 1.5f : 0.f); Y = Sy * FMath::Lerp(17.f, 13.5f, Deep) + BY * 0.46f; break;
-	case AK_DM: X = L + 7.5f; Y = Sy * 12.f + BY * 0.55f; break;
+	case AK_WB:
+		// a wing-back: the fifth defender when the ball is in our half (always, if told BACK FIVE), a midfielder when it is not
+		X = L + (Pl.Setup.Orders.Def == 2 ? 1.f : Pl.Setup.Orders.Def == 0 ? 14.f : FMath::Lerp(1.f, 10.f, FMath::Clamp((B + 14.f) / 20.f, 0.f, 1.f)) + (bBallSide ? 2.f : 0.f)); Y = Sy * FMath::Lerp(24.f, 17.f, Deep) + BY * 0.4f; break;
+	case AK_DM: X = Pl.Setup.Orders.Def == 3 ? L : L + 7.5f; Y = Sy * (FMath::Abs(Sy) > 0.15f ? 28.f : 12.f) + BY * 0.55f; break;
+	case AK_AM: X = Pl.Setup.Orders.Def == 0 ? FMath::Max(L + 22.f, FMath::Min(B + 2.f, 8.f)) : L + 17.f; Y = BY * 0.6f; break;
 	case AK_CM: X = L + 11.f; Y = Sy * 20.f + BY * 0.5f; break;
-	case AK_WM: X = L + 12.f; Y = Sy * 22.f + BY * 0.4f; break;
+	case AK_WM: X = Pl.Setup.Orders.Def == 0 ? FMath::Max(L + 18.f, FMath::Min(B + 1.f, 10.f)) : Pl.Setup.Orders.Def == 2 ? L + 8.f : L + 12.f; Y = Sy * 22.f + BY * 0.4f; break;
 	case AK_WF: X = Pl.Setup.Orders.Def == 0 ? FMath::Max(L + 14.f, FMath::Min(B + 1.f, 12.f)) : Pl.Setup.Orders.Def == 2 ? L + 12.f : L + 17.f; Y = Sy * 24.f + BY * 0.35f; break;
 	case AK_ST:
 	{
@@ -184,12 +332,17 @@ FVector2D FPFMatch::DefenceSpot(const FPFPlayer& Pl) const
 		int32 Other = -1; for (const FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Index != Pl.Index && !Q.bSentOff && AtkKindOf(Q) == AK_ST) Other = Q.Index;
 		const bool bStay = Pl.Setup.Orders.Def == 0 || (Pl.Setup.Orders.Def != 2 && (Other < 0 || Pl.Index > Other));
 		X = bStay ? FMath::Max(L + 25.f, FMath::Min(B + 6.f, 14.f)) : FMath::Max(L + 18.f, FMath::Min(B + 1.f, 18.f));
+		// v0.19.2 the way out: the ball at our box, he stands on halfway on their last man's shoulder (a side told to bring
+		// everybody back brings him too)
+		if (bStay && AttackOn()) X = FMath::Max(X, (Pl.Setup.Orders.Def == 0 ? 4.f : -1.f) + 9.f * FMath::Min(0.f, FPFTactics::K(TacOf(Pl.Team).Bodies)));
 		Y = Sy * 18.f + BY * (bStay ? 0.2f : 0.5f); break;
 	}
 	default: return FVector2D(-50.f * D, 0.f);
 	}
 	// the midfield gets goal-side of the ball in our half; nobody but the strikers waits beyond it
-	if (K == AK_DM || K == AK_CM || K == AK_WM) X = FMath::Max(FMath::Min(X, B - 1.5f), L + (K == AK_DM ? 3.5f : 5.f));
+	if ((K == AK_DM && Pl.Setup.Orders.Def != 3) || K == AK_CM || (K == AK_WM && Pl.Setup.Orders.Def != 0)) X = FMath::Max(FMath::Min(X, B - 1.5f), L + (K == AK_DM ? 3.5f : 5.f));
+	// WIDTH without the ball: a narrow side stays closer together
+	Y *= 1.f + 0.07f * FPFTactics::K(TacOf(Pl.Team).Width);
 	return FVector2D(FMath::Clamp(X, -48.f, 40.f) * D, FMath::Clamp(Y, -HalfWid + 2.f, HalfWid - 2.f));
 }
 
@@ -215,7 +368,9 @@ bool FPFMatch::BrainMark(FPFPlayer& Pl, FVector2D& Target, float& Urgency)
 		else if (bDef)
 		{
 			const bool bCanPlay = Ball.Owner >= 0 ? FVector2D::Distance(P[Ball.Owner].Pos, A.Pos) < 42.f : true;
-			const bool bRuns = Vx < -2.8f && Ax < L + 7.f && bCanPlay;
+			const bool bTrap = TacOf(Tm).bTrap && L > -34.f && Ball.Owner >= 0;   // the line holds until it is played
+			const bool bOff = AttackOn() && Ball.Owner >= 0 && Ax < L - 3.5f && Ax < B;   // he is beyond the line already: the flag has him
+			const bool bRuns = Vx < -2.8f && Ax < L + 7.f && bCanPlay && !bTrap && !bOff;
 			const float Ys = FMath::Clamp((float)A.Pos.Y + FMath::Sign((float)(Own.Y - A.Pos.Y)) * 0.6f, (float)Spot.Y - 8.f, (float)Spot.Y + 8.f);
 			if (bRuns)
 			{
@@ -247,6 +402,7 @@ bool FPFMatch::BrainMark(FPFPlayer& Pl, FVector2D& Target, float& Urgency)
 	}
 	// back goal-side: nobody jogs home after a lost ball
 	const FVector2D To = Target - Pl.Pos;
+	if (bDef && AttackOn() && To.X * D > 3.f && Pl.AtkRun == AR_None) { Urgency = FMath::Max(Urgency, 0.97f); Pl.bSprint = Pl.bSprint || To.X * D > 6.f; }   // v0.19.2: left behind the others, he is back up with them at once
 	if (To.X * D < -5.f && Pl.Pos.X * D > Target.X * D) { Urgency = FMath::Max(Urgency, 0.98f); Pl.bSprint = Pl.bSprint || To.Size() > 6.f; }
 	else if (To.Size() > 9.f) { Urgency = FMath::Max(Urgency, 0.95f); Pl.bSprint = Pl.bSprint || To.Size() > 14.f; }
 	return true;
@@ -262,7 +418,8 @@ float FPFMatch::PressCost(const FPFPlayer& Pl, float D2) const
 	if (K == AK_CB) M = Gap > 12.f ? 4.f : Gap > 6.f ? 2.f : 1.f;
 	else if (K == AK_FB) M = Gap > 16.f ? 2.5f : 1.f;
 	if (Pl.Setup.Orders.Def == 2 && K != AK_CB && K != AK_FB) M *= 0.6f;                 // HUNT / FIRST TO PRESS
-	if (Pl.Setup.Orders.Def == 0 && (K == AK_ST || K == AK_WF)) M *= 2.5f;                // STAY UP
+	if (Pl.Setup.Orders.Def == 0 && (K == AK_ST || K == AK_WF || K == AK_AM || K == AK_WM || K == AK_WB)) M *= 2.5f;                // STAY UP
+	if (K == AK_WB) M *= Gap > 18.f ? 1.6f : 1.f;
 	return D2 * M;
 }
 
@@ -293,17 +450,17 @@ bool FPFMatch::BrainRuns(int32 Team, const FPFPlayer& C)
 			return true;
 		}
 	// 2. a midfielder arrives late: the ball in their last third, the middle of the box empty
-	if (B > HalfLen - 34.f)
+	if (B > HalfLen - (AttackOn() ? 40.f : 34.f))
 	{
 		int32 In = 0; for (const FPFPlayer& Q : P) if (Q.Team == Team && Q.Pos.X * D > HalfLen - 18.f && FMath::Abs(Q.Pos.Y) < 18.f) In++;
 		if (In < 3)
 			for (FPFPlayer& Q : P)
 			{
 				const EAtkKind K = AtkKindOf(Q);
-				if (!Free(Q) || (K != AK_CM && K != AK_WM) || Q.Setup.Orders.Att == 0) continue;
+				if (!Free(Q) || (K != AK_CM && K != AK_WM && K != AK_AM && K != AK_WB) || Q.Setup.Orders.Att == 0) continue;
 				const float Qx = Q.Pos.X * D;
 				if (Qx < B - 16.f || Qx > HalfLen - 16.f) continue;
-				if (Rng.Unit() > (Q.Setup.Orders.Att >= 2 ? 0.5f : 0.18f) * (1.f + 0.5f * Bod)) continue;
+				if (Rng.Unit() > (Q.Setup.Orders.Att >= 2 ? 0.5f : AttackOn() ? 0.3f : 0.18f) * (1.f + 0.5f * Bod)) continue;
 				StartAtkRun(Q, AR_Third, FVector2D(FMath::Min(HalfLen - 11.f, FMath::Max(Line, B) + 6.f) * D, FMath::Clamp((float)Q.Pos.Y * 0.4f, -8.f, 8.f)), 2.2f);
 				return true;
 			}
@@ -378,13 +535,17 @@ bool FPFMatch::BrainCarry(FPFPlayer& Pl, float Near)
 			if (Pr < 0.2f) continue;
 			const float Rm = k ? RoomA : Room;
 			const float Open = 0.75f + 0.25f * FMath::Clamp((Rm - 1.5f) / 5.f, 0.f, 1.f);
-			static const float Rk = Tune(TEXT("pfbrisk="), 0.8f);
+			static const float Rk = Tune(TEXT("pfbrisk="), 1.05f);
 			float S = Pr * V * Open - (1.f - Pr) * Loss * Rk;
-			static const float Kp = Tune(TEXT("pfbkeep="), 0.006f);
+			static const float Kp = Tune(TEXT("pfbkeep="), 0.011f);
 			S += Pr * Kp;                                                            // keeping it is worth something
 			S += 0.0011f * Dir * FMath::Clamp((float)(Aim.X - Pl.Pos.X) * D, -10.f, 25.f) * Pr;   // DIRECT looks forward, SHORT does not mind
 			if (k) S -= 0.004f * (1.f - Dir);
 			if (FMath::Abs(Aim.Y - Pl.Pos.Y) > 26.f && Rm > 7.f) S += 0.006f;               // the switch to the free side
+			// v0.19.2 the wings: a free man out wide from the middle of their half on is worth more than his distance from goal
+			// says (the cross, the cut-back, the full-back inside out); a WIDE side more so, a NARROW one hardly
+			static const float WingV = Tune(TEXT("pfbwing="), 0.026f);
+			if (AttackOn() && FMath::Abs(Aim.Y) > 19.f && FMath::Abs(Pl.Pos.Y) < 19.f && Aim.X * D > -8.f && Rm > 3.f) S += Pr * WingV * (1.f + 0.8f * FPFTactics::K(Tc.Width)) * FMath::Clamp(((float)Aim.X * D + 12.f) / 20.f, 0.3f, 1.f) * FMath::Clamp(Rm / 8.f, 0.4f, 1.f);
 			if (Q.Index == LastPassFrom && LastPassAge < 2.5f) S -= 0.007f;                 // not straight back to him
 			S += (Rng.Unit() - 0.5f) * 0.030f * (1.f - See);
 			if (S > BestS) { BestS = S; Best = Q.Index; BestP = Pr; bBestLob = k == 1; BestAt = Aim; }

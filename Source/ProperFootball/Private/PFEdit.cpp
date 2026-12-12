@@ -1,4 +1,5 @@
 #include "PFEdit.h"
+#include "PFTactics.h"
 #include "PFWorld.h"
 #include "PFCore.h"
 #include "HAL/FileManager.h"
@@ -165,7 +166,7 @@ namespace PFEdit
 		for (int32 L = 0; L < 2; ++L)
 		{
 			TSharedPtr<FJsonObject> N = Node(L, TEXT("nations/") + Id); if (!N.IsValid()) continue;
-			FString Fm; if (N->TryGetStringField(TEXT("formation"), Fm) && (Fm == TEXT("4-4-2") || Fm == TEXT("4-3-3") || Fm == TEXT("5-3-2"))) S.Formation = Fm;
+			FString Fm; if (N->TryGetStringField(TEXT("formation"), Fm) && PFTactics::FindForm(Fm)) S.Formation = Fm;
 			for (int32 i = 0; i < S.Players.Num(); ++i)
 			{
 				const FString Path = FString::Printf(TEXT("nations/%s/players/%d"), *Id, i + 1);

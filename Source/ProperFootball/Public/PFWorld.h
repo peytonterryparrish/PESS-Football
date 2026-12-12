@@ -37,7 +37,7 @@ struct FPFSquadPlayer
 	int32 Potential = -1;         // -1 = the game decides from age
 	FPFStats Stats;               // complete: missing fields are rolled from "overall" (or the club's level)
 };
-struct FPFSquadFile { FString Formation; TArray<FPFSquadPlayer> Players; FString Source; };
+struct FPFSquadFile { FString Formation; TArray<FPFSquadPlayer> Players; FString Source; bool bShape = false; };   // bShape: the formation is the one it really used in 1998 (PFTactics::ShapeOf)
 
 namespace PFWorld
 {

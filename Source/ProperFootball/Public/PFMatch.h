@@ -78,6 +78,7 @@ struct FPFTeamSetup
 	TArray<FPFPlayerSetup> XI;
 	bool bHuman = false;
 	FPFTactics Tac;           // v0.19: how the side plays (PFTactics.h)
+	FString Formation, TacKey;   // v0.19: the XI is in this formation's order; the line of pf_tactics.txt the player's side is kept under
 	FString BadgePath;
 	bool bGenNames = false;   // v0.10.3 (E03): the names were generated (friendlies): the match may change one to keep surnames unique
 };
@@ -393,6 +394,8 @@ public:
 	// full-back took to get back goal-side after the ball was lost, 16 of them; 17 full-back height in possession (cm) 18 ticks;
 	// 19 goals after a ball over or through the line; 20 runs in behind tracked; 21 carrier passes by the brain, 22 carries
 	static int64 DefDiag[32];
+	static int64 AttDiag[56]; static int64 SideDiag[2][10];   // v0.19.2 the attack as the first advisor measured it: men in the box, the wings, the way out (PFATT in the sim)
+	static bool AttackOn();
 	static bool BrainOn();
 	void DefenceStats(int32 Team, float Dt);
 	struct FDefStat { float LostT = -1.f; bool bFbOut[22] = {}; bool bFbPast[22] = {}; int32 Had = -1; } DefSt[2];
@@ -401,7 +404,19 @@ public:
 	float LostT[2] = { 99.f, 99.f }, WonT[2] = { 99.f, 99.f };   // seconds since the side lost / won the ball
 	int32 LastPossTeam = -1;
 	int32 LastPassFrom = -1; float LastPassAge = 99.f, CarryAge = 0.f; int32 CarryBy = -1;   // the last AI pass, and how long the man on the ball has had it
-	const FPFTactics& TacOf(int32 Team) const { return Team == 0 ? Setup.Home.Tac : Setup.Away.Tac; }
+	// what the side was sent out to do, as it stands now: pushed up or pulled back from the pad, and a computer side's own
+	// answer to the score and the clock (TacticsTick, twice a second)
+	const FPFTactics& TacOf(int32 Team) const { return bTacLive ? TacLive[Team] : Team == 0 ? Setup.Home.Tac : Setup.Away.Tac; }
+	FPFTactics TacLive[2]; bool bTacLive = false; float TacT = 0.f;
+	int8 Mood[2] = { 0, 0 }; float MoodToast = 0.f;                  // -2 everybody back .. +2 everybody up; the HUD says so for a moment
+	void TacticsTick(float Dt);
+	void Push(int32 Team, int32 D);                                  // the d-pad in play
+	static const TCHAR* MoodName(int32 M);
+	static void Assign(const TArray<const FPFPlayerSetup*>& Men, const FString& Form, int32 Who[11]);   // who plays where when the formation changes
+	static void Reform(TArray<FPFPlayerSetup>& XI, const FString& Form);
+	void SlotMen(int32 Team, int32 Out[11]) const;                   // the player (index) at each place of the side's formation
+	void ApplyTactics(int32 Team, const FString& Form, const FPFTactics& T, const FPFOrders O[11]);   // from the pause menu
+	int32 SlotMan[2][11] = { { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, { 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 } };
 	float WantLineX(int32 Team) const;                               // where the line should be for this ball
 	void BrainTick(int32 Team, float Dt);                            // once a step before the side's men move
 	FVector2D DefenceSpot(const FPFPlayer& Pl) const;                // a man's place without the ball
@@ -711,7 +726,7 @@ public:
 private:
 	int32 NearestToBall(int32 Team, bool bOutfieldOnly) const;
 	// v0.10 attacking play: the side's shape on the ball (by role, round the ball and their back line), the runs off it
-	enum EAtkKind : uint8 { AK_GK, AK_CB, AK_FB, AK_DM, AK_CM, AK_WM, AK_ST, AK_WF };
+	enum EAtkKind : uint8 { AK_GK, AK_CB, AK_FB, AK_DM, AK_CM, AK_WM, AK_ST, AK_WF, AK_WB, AK_AM };   // v0.19: wing-backs (3-5-2, 3-4-3) and the man in the hole
 	enum EAtkRun : uint8 { AR_None, AR_Behind, AR_Short, AR_Channel, AR_Overlap, AR_Third, AR_PassGo };
 	EAtkKind AtkKindOf(const FPFPlayer& Pl) const;
 	FVector2D AttackSpot(const FPFPlayer& Pl, float& OutUrgency) const;

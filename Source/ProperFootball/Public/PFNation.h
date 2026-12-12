@@ -16,7 +16,7 @@ struct FPFPadState;
 FLinearColor PFHex(uint32 H, float A = 1.f);                       // an sRGB 0xRRGGBB colour for the canvas
 FLinearColor PFKitCol(const FLinearColor& Kit, float A = 1.f);     // a kit colour (sRGB codes 0..1) for the canvas
 
-enum class EPFNScreen : uint8 { Hub, Opponent, Team, Pick, Packs, Open, Album, Page, Zoom, Club, Message, Store };
+enum class EPFNScreen : uint8 { Hub, Opponent, Team, Pick, Packs, Open, Album, Page, Zoom, Club, Message, Store, Tactics };
 
 UCLASS()
 class PROPERFOOTBALL_API UPFNation : public UGameInstanceSubsystem
@@ -153,6 +153,7 @@ private:
 	void PlayMatch();
 	void DrawStats(UCanvas* C, int32 Key, float X, float Y, float W);
 	// v0.15 the CARD STORE (PFStore.cpp): a side-scrolling pixel shop; your man walks to a shelf and buys
+	void OpenTactics(EPFNScreen From); EPFNScreen TacFrom = EPFNScreen::Hub;   // v0.19
 	void StoreEnter(); void StoreTick(float Dt, const FPFPadState& Pad); void StoreDraw(UCanvas* C); void StoreLoad();
 	struct FStoreLayer { FString Tex; float Par = 1.f, X = 0.f, Y = 0.f; };
 	struct FStoreAmb { TArray<FString> Frames; float Dt = 0.15f, X = 0.f, Y = 0.f, Par = 1.f; };

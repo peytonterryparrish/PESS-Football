@@ -94,6 +94,13 @@ enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Opt
 // v0.13: a host town and its painted scenes (GameData/UI/c98/venues.json)
 struct FPFVenue { FString Id, Town; TArray<FString> Scene[4]; };   // day, evening, floodlights, overcast
 // v0.13: a place on screen the mouse can point at (design units): pointing puts *Sel on Idx, a click presses Key
+// v0.19: what the TACTICS screen is changing
+struct FPFTacEdit
+{
+	bool bOpen = false, bMen = false, bNation = false; FPFTactics NatT; FString Key, Title, Nation, Form = TEXT("4-4-2"); FPFTactics T; FPFOrders O[11]; FString Names[11], Faces[11]; int32 Nos[11] = {};
+	FPFKit Kit, KeeperKit; int32 Row = 0, Man = 9;
+	TFunction<void(FPFTacEdit&)> OnForm, OnClose;   // the formation changed (the names move); closed
+};
 struct FPFHot { FBox2D B; int32* Sel; int32 Idx; TCHAR Key; };
 
 UCLASS()
@@ -273,6 +280,13 @@ public:
 	int32 ShotsLeft = 0, ShotIndex = 0;
 	float ShotGap = 3.f, NextShot = 4.f, QuitAt = -1.f;
 
+private:
+public:
+	// v0.19 the TACTICS screen (PFTacticsUI.cpp)
+	FPFTacEdit Tac; bool bTacNoSave = false;
+	static bool TacLoad(const FString& Key, FString& Form, FPFTactics& T, FPFOrders O[11]); void TacSave(const FString& Key, const FString& Form, const FPFTactics& T, const FPFOrders O[11]);
+	void TacApply(FPFMatchSetup& S); void TacTick(const FPFPadState& Pad); void TacDraw(UCanvas* C); void TacOpenMatch(); void TacTest(); void TacStyle();
+	void TacOpen(const FString& Key, const FString& Title, const FPFTeamSetup& T, TFunction<void(FPFTacEdit&)> OnForm, TFunction<void(FPFTacEdit&)> OnClose);
 private:
 	void CDrawTitle(UCanvas* C); void CDrawMain(UCanvas* C); void CDrawFriendly(UCanvas* C); void CDrawOptions(UCanvas* C); void CDrawPreMatch(UCanvas* C); void CDrawPause(UCanvas* C);
 	void CTickFriendly(const FPFPadState& Pad);

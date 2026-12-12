@@ -324,12 +324,11 @@ void UPFCareer::Tick(float Dt, const FPFPadState& Pad)
 		Nav(3);
 		if (Pad.pB) { Pop(); return; }
 		FPFCareerClub& U = Sim.UserClub();
-		static const TCHAR* Forms[] = { TEXT("4-4-2"), TEXT("4-3-3"), TEXT("5-3-2") };
 		static const TCHAR* Train[] = { TEXT("Balanced"), TEXT("Youth"), TEXT("Fitness") };
 		auto Cycle = [](const FString& Cur, const TCHAR* const* Arr, int32 N, int32 D) { int32 I = 0; for (int32 i = 0; i < N; ++i) if (Cur == Arr[i]) I = i; return FString(Arr[(I + D + N) % N]); };
 		const int32 D = Pad.pLeft ? -1 : (Pad.pRight || Pad.pA) ? 1 : 0;
 		if (D == 0) return;
-		if (Sel == 0) U.Formation = Cycle(U.Formation, Forms, 3, D);
+		if (Sel == 0) U.Formation = PFTactics::NextForm(U.Formation, D);
 		if (Sel == 1) S.Training = Cycle(S.Training, Train, 3, D);
 		if (Sel == 2) HalfLenSetting = (HalfLenSetting + D + 4) % 4;
 		return;

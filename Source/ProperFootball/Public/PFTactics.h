@@ -26,3 +26,27 @@ struct FPFTactics
 	bool bCounterPress = false;   // the nearest men hunt the ball for four seconds after losing it
 	static float K(uint8 V) { return (float(FMath::Min<uint8>(V, 4)) - 2.f) * 0.5f; }   // -1 .. 1
 };
+
+enum class EPFRole : uint8;
+struct FPFTeamSetup;
+
+namespace PFTactics
+{
+	// where a man plays, from his role and his place in the formation (the match's EAtkKind follows it)
+	enum EPlace : uint8 { PL_GK, PL_CB, PL_FB, PL_WB, PL_DM, PL_CM, PL_WM, PL_AM, PL_WF, PL_ST };
+	constexpr int32 NumDials = 8;   // line, press, width, passing, tempo, men forward, trap, win it back
+	struct FStyle { const TCHAR* Name; const TCHAR* Note; FPFTactics T; };
+	struct FForm { const TCHAR* Name; TArray<FVector2D> Slots; TArray<EPFRole> Roles; };
+
+	const TCHAR* DialName(int32 D); const TCHAR* DialWord(int32 D, int32 V); const TCHAR* DialHelp(int32 D);
+	int32 DialMax(int32 D); uint8 DialGet(const FPFTactics& T, int32 D); void DialSet(FPFTactics& T, int32 D, int32 V);
+	const TArray<FStyle>& Styles(); int32 StyleOf(const FPFTactics& T);          // -1: his own mix
+	const TArray<FForm>& Forms(); const FForm* FindForm(const FString& Name); FString NextForm(const FString& Name, int32 D);
+	EPlace PlaceOf(EPFRole Role, FVector2D Slot); const TCHAR* PlaceName(EPlace P);
+	const TCHAR* AttWord(EPlace P, int32 V); const TCHAR* DefWord(EPlace P, int32 V);   // "" = not offered there
+	uint8 NextOrder(EPlace P, bool bAtt, uint8 V, int32 D); FPFOrders Legal(EPlace P, FPFOrders O);
+	void OfNation(const FString& Id, FPFTeamSetup& T); FString NationNote(const FString& Id); int32 NumNations();
+	const TCHAR* ShapeOf(const FString& Id);   // the formation that side really used that summer (nullptr: as its squad file says)
+	FString ToText(const FPFTactics& T, const FPFOrders O[11]); bool FromText(const FString& S, FPFTactics& T, FPFOrders O[11]);
+	void SelfTest();
+}

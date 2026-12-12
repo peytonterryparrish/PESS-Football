@@ -582,16 +582,18 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 void UPFFlow::CDrawPause(UCanvas* C)
 {
 	BeginLayout(C);
+	if (Tac.bOpen) { TacDraw(C); return; }   // v0.19
 	Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x050A1E, 0.62f));
 	const FPFMatch& M = MatchActor->Match;
-	CWin(C, 560, 240, 800, 580, TEXT("PAUSE"), true);
-	CPx(C, FString::Printf(TEXT("%s %d - %d %s"), *M.Setup.Home.Short, M.Score[0], M.Score[1], *M.Setup.Away.Short), 960, 310, 3.f, EPFAlign::Center, true, 660);
-	TArray<FPFMenuItem> Items; Items.SetNum(3);
+	CWin(C, 560, 196, 800, 692, TEXT("PAUSE"), true);
+	CPx(C, FString::Printf(TEXT("%s %d - %d %s"), *M.Setup.Home.Short, M.Score[0], M.Score[1], *M.Setup.Away.Short), 960, 266, 3.f, EPFAlign::Center, true, 660);
+	TArray<FPFMenuItem> Items; Items.SetNum(4);
 	Items[0].Label = TEXT("RESUME"); Items[0].Icon = TEXT("BACK TO THE GAME");
-	Items[1].Label = TEXT("CAMERA"); Items[1].Icon = TEXT("TAB / VIEW CHANGES IT IN PLAY TOO");   // v0.15
-	Items[1].Value = [this]() { return FString(CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }; Items[1].OnChange = [](int32) {};
-	Items[2].Label = TEXT("QUIT MATCH"); Items[2].Icon = TEXT("LEAVE THE MATCH");
-	CMenu(C, Items, PauseSel, 610, 430, 700, 96, 18);
+	Items[1].Label = TEXT("TACTICS"); Items[1].Icon = TEXT("FORMATION, STYLE, WHAT EACH MAN IS TOLD");   // v0.19
+	Items[2].Label = TEXT("CAMERA"); Items[2].Icon = TEXT("TAB / VIEW CHANGES IT IN PLAY TOO");   // v0.15
+	Items[2].Value = [this]() { return FString(CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }; Items[2].OnChange = [](int32) {};
+	Items[3].Label = TEXT("QUIT MATCH"); Items[3].Icon = TEXT("LEAVE THE MATCH");
+	CMenu(C, Items, PauseSel, 610, 388, 700, 96, 18);
 	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CAMERA"), TEXT("A:SELECT"), TEXT("B:RESUME") });
 }
 

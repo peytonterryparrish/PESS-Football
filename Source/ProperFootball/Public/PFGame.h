@@ -26,6 +26,8 @@ struct FPFPadState
 	bool pEsc = false, pClick = false, pRClick = false, bMouse = false, bPadUsed = false, bKeyUsed = false; int32 Wheel = 0;      // v0.13: mouse and keyboard in the menus
 	FVector2D Mouse = FVector2D(-1, -1); bool bLMB = false, rClick = false; TArray<TCHAR> Typed;   // v0.14: left button held / released (dragging)
 	 bool pBackspace = false, pEnter = false;
+	bool bBenchPad = false;   // the d-pad is held for the bench, not for running
+	int32 Push = 0;   // v0.19 in play: +1 the side goes up a step, -1 back (d-pad up / down while the stick is in use; keys 1 / 2)
 	bool pUp = false, pDown = false, pLeft = false, pRight = false;                                                   // menu navigation (stick or d-pad, repeating)
 };
 

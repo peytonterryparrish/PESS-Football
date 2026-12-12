@@ -10,6 +10,7 @@
 #include "PFCup.h"
 #include "PFGame.h"
 #include "PFCore.h"
+#include "PFTactics.h"
 #include "PFEdit.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
@@ -90,7 +91,7 @@ void UPFNation::ReadSave()
 			if (!Ln.Split(TEXT("="), &K, &V)) continue;
 			TArray<FString> Parts; V.ParseIntoArray(Parts, TEXT(","));
 			if (K == TEXT("francs")) Francs = FMath::Max<int64>(0, FCString::Atoi64(*V));
-			else if (K == TEXT("formation")) { if (V == TEXT("4-4-2") || V == TEXT("4-3-3") || V == TEXT("5-3-2")) Formation = V; }
+			else if (K == TEXT("formation")) { if (PFTactics::FindForm(V)) Formation = V; }
 			else if (K == TEXT("kit")) { if (PFWorld::FindNation(V)) KitNation = V; }
 			else if (K == TEXT("name")) NameIdx = FMath::Clamp(FCString::Atoi(*V), 0, 5);
 			else if (K == TEXT("teamname")) CustomName = V.TrimStartAndEnd().Left(20);
@@ -244,7 +245,16 @@ const TArray<FIntPoint>& UPFNation::ChemLinks(const FString& Form)
 	static const TArray<FIntPoint> L433 = { { 0, 2 }, { 0, 3 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 1, 5 }, { 2, 6 }, { 3, 6 }, { 4, 7 }, { 5, 6 }, { 6, 7 }, { 5, 8 }, { 6, 9 }, { 7, 10 }, { 8, 9 }, { 9, 10 } };
 	// 5-3-2: GK LWB LCB CB RCB RWB LCM CM RCM LS RS
 	static const TArray<FIntPoint> L532 = { { 0, 2 }, { 0, 3 }, { 0, 4 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 1, 6 }, { 2, 6 }, { 3, 7 }, { 4, 8 }, { 5, 8 }, { 6, 7 }, { 7, 8 }, { 6, 9 }, { 8, 10 }, { 9, 10 } };
-	return Form == TEXT("4-3-3") ? L433 : Form == TEXT("5-3-2") ? L532 : L442;
+	// v0.19: 3-5-2 (GK LCB CB RCB LWB LCM CM RCM RWB LS RS), 4-5-1 (GK LB LCB RCB RB LM LCM CM RCM RM ST), 4-2-3-1 (GK LB LCB
+	// RCB RB LH RH LM AM RM ST), 4-3-1-2 (GK LB LCB RCB RB LCM CM RCM AM LS RS), 3-4-3 (GK LCB CB RCB LWB LCM RCM RWB LW ST RW),
+	// 5-4-1 (GK LWB LCB CB RCB RWB LM LCM RCM RM ST)
+	static const TArray<FIntPoint> L352 = { { 0, 1 }, { 0, 2 }, { 0, 3 }, { 1, 2 }, { 2, 3 }, { 1, 4 }, { 3, 8 }, { 1, 5 }, { 2, 6 }, { 3, 7 }, { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 8 }, { 5, 9 }, { 7, 10 }, { 9, 10 } };
+	static const TArray<FIntPoint> L451 = { { 0, 2 }, { 0, 3 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 1, 5 }, { 2, 7 }, { 3, 7 }, { 4, 9 }, { 5, 6 }, { 6, 7 }, { 7, 8 }, { 8, 9 }, { 6, 10 }, { 8, 10 } };
+	static const TArray<FIntPoint> L4231 = { { 0, 2 }, { 0, 3 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 1, 7 }, { 2, 5 }, { 3, 6 }, { 4, 9 }, { 5, 6 }, { 5, 8 }, { 6, 8 }, { 7, 8 }, { 8, 9 }, { 8, 10 }, { 7, 10 }, { 9, 10 } };
+	static const TArray<FIntPoint> L4312 = { { 0, 2 }, { 0, 3 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 1, 5 }, { 2, 6 }, { 3, 6 }, { 4, 7 }, { 5, 6 }, { 6, 7 }, { 5, 8 }, { 7, 8 }, { 8, 9 }, { 8, 10 }, { 9, 10 } };
+	static const TArray<FIntPoint> L343 = { { 0, 1 }, { 0, 2 }, { 0, 3 }, { 1, 2 }, { 2, 3 }, { 1, 4 }, { 3, 7 }, { 1, 5 }, { 3, 6 }, { 4, 5 }, { 5, 6 }, { 6, 7 }, { 4, 8 }, { 7, 10 }, { 5, 9 }, { 6, 9 }, { 8, 9 }, { 9, 10 } };
+	static const TArray<FIntPoint> L541 = { { 0, 2 }, { 0, 3 }, { 0, 4 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 1, 6 }, { 2, 7 }, { 4, 8 }, { 5, 9 }, { 6, 7 }, { 7, 8 }, { 8, 9 }, { 7, 10 }, { 8, 10 } };
+	return Form == TEXT("4-3-3") ? L433 : Form == TEXT("5-3-2") ? L532 : Form == TEXT("3-5-2") ? L352 : Form == TEXT("4-5-1") ? L451 : Form == TEXT("4-2-3-1") ? L4231 : Form == TEXT("4-3-1-2") ? L4312 : Form == TEXT("3-4-3") ? L343 : Form == TEXT("5-4-1") ? L541 : L442;
 }
 
 int32 UPFNation::Confed(int32 Nation)
@@ -458,7 +468,14 @@ static const FVector2D* TeamSpots(const FString& Form)
 	static const FVector2D S433[11] = { {1234, 972}, {738, 764}, {1055, 790}, {1413, 790}, {1730, 764}, {997, 540}, {1234, 566}, {1471, 540}, {944, 318}, {1234, 310}, {1524, 318} };
 	static const FVector2D S532[11] = { {1234, 972}, {704, 712}, {976, 744}, {1234, 754}, {1492, 744}, {1764, 712}, {1001, 524}, {1234, 536}, {1467, 524}, {1127, 304}, {1341, 304} };
 	if (PFSquad3D::CardPx() <= 0.f) return nullptr;   // -pfnoteamcam: the v0.17 spots, in perspective
-	return Form == TEXT("4-3-3") ? S433 : Form == TEXT("5-3-2") ? S532 : S442;
+	// v0.19: the six new formations, to the same rule (no sticker or plate within 8 of another: -pfteamtest measures it)
+	static const FVector2D S352[11] = { {1234, 972}, {976, 744}, {1234, 754}, {1492, 744}, {690, 540}, {958, 526}, {1234, 536}, {1510, 526}, {1778, 540}, {1129, 306}, {1339, 306} };
+	static const FVector2D S451[11] = { {1234, 972}, {738, 764}, {1055, 790}, {1413, 790}, {1730, 764}, {760, 530}, {1008, 548}, {1234, 560}, {1460, 548}, {1708, 530}, {1234, 320} };
+	static const FVector2D S4231[11] = { {1234, 972}, {738, 772}, {1030, 790}, {1438, 790}, {1730, 772}, {1124, 566}, {1344, 566}, {830, 520}, {1234, 340}, {1638, 520}, {1452, 300} };
+	static const FVector2D S4312[11] = { {1234, 972}, {738, 764}, {1055, 790}, {1413, 790}, {1730, 764}, {900, 540}, {1234, 578}, {1568, 540}, {1234, 360}, {1010, 304}, {1458, 304} };
+	static const FVector2D S343[11] = { {1234, 972}, {976, 744}, {1234, 754}, {1492, 744}, {752, 540}, {1091, 526}, {1377, 526}, {1716, 540}, {944, 308}, {1234, 304}, {1524, 308} };
+	static const FVector2D S541[11] = { {1234, 972}, {704, 712}, {976, 744}, {1234, 754}, {1492, 744}, {1764, 712}, {838, 490}, {1104, 524}, {1364, 524}, {1630, 490}, {1234, 304} };
+	return Form == TEXT("4-3-3") ? S433 : Form == TEXT("5-3-2") ? S532 : Form == TEXT("3-5-2") ? S352 : Form == TEXT("4-5-1") ? S451 : Form == TEXT("4-2-3-1") ? S4231 : Form == TEXT("4-3-1-2") ? S4312 : Form == TEXT("3-4-3") ? S343 : Form == TEXT("5-4-1") ? S541 : S442;
 }
 
 float UPFNation::PlateW(const FString& Name, float* OutTw)
@@ -512,6 +529,18 @@ int32 UPFNation::HoverSlot() const
 
 int32 UPFNation::KitIndex() { Load(); return FMath::Max(0, PFWorld::Nations().IndexOfByPredicate([this](const FPFClub& X) { return X.Id == KitNation; })); }
 
+void UPFNation::OpenTactics(EPFNScreen From)
+{
+	// v0.19: the TACTICS screen for your own side: the formation picks the eleven again, the rest is kept under "my_team"
+	UPFFlow* Fl = F(); if (!Fl) return; TacFrom = From; Screen = EPFNScreen::Tactics;
+	const FPFClub* Kit = PFWorld::FindNation(KitNation);
+	auto Names = [this](FPFTacEdit& E) { for (int32 i = 0; i < 11; ++i) if (XI[i] >= 0 && People.IsValidIndex(XI[i] / 8)) { const FPerson& P = People[XI[i] / 8]; E.Names[i] = PFWorld::ShirtName(P.P.Name, P.P.Shirt); E.Nos[i] = i + 1; E.Faces[i] = P.Portrait; } else { E.Names[i] = TEXT("NOBODY"); E.Nos[i] = i + 1; E.Faces[i].Reset(); } };
+	FPFTeamSetup T; T.Formation = Formation; T.ClubSlug = KitNation; if (Kit) { T.Kit = Kit->Kits.Home; T.KeeperKit = Kit->Kits.Keeper1; }
+	FString Fm; FPFOrders O[11]; if (UPFFlow::TacLoad(TEXT("my_team"), Fm, T.Tac, O)) T.XI.SetNum(11); for (int32 i = 0; i < T.XI.Num(); ++i) { if (Fm == Formation) T.XI[i].Orders = O[i]; T.XI[i].Name.Reset(); }
+	Fl->TacOpen(TEXT("my_team"), TeamName(), T, [this, Names](FPFTacEdit& E) { if (Formation != E.Form) { Formation = E.Form; Fix(); Save(); RackFor = -2; ChemShown = -1; } Names(E); }, [](FPFTacEdit&) {});
+	Names(Fl->Tac);
+}
+
 bool UPFNation::MySetup(FPFMatchSetup& S, int32 OppNation, FString& Why)
 {
 	Load(); UPFFlow* Fl = F();
@@ -520,7 +549,7 @@ bool UPFNation::MySetup(FPFMatchSetup& S, int32 OppNation, FString& Why)
 	if (!Fl || !Kit || !N.IsValidIndex(OppNation)) { Why = TEXT("No opponent."); return false; }
 	const FPFClub& Opp = N[OppNation];
 	S.Seed = FPlatformTime::Cycles64();
-	S.Home.Name = TeamName(); S.Home.Short = TEXT("YOU"); S.Home.BadgePath = COUPE("cocarde"); S.Home.Figure = KitNation; S.Home.ClubSlug = KitNation; S.Home.bHuman = true;
+	S.Home.Name = TeamName(); S.Home.Short = TEXT("YOU"); S.Home.BadgePath = COUPE("cocarde"); S.Home.Figure = KitNation; S.Home.ClubSlug = KitNation; S.Home.bHuman = true; S.Home.TacKey = TEXT("my_team"); S.Home.Formation = Formation;
 	const TArray<FVector2D> Sl = PFWorld::FormationSlots(Formation); const TArray<EPFRole> R = PFWorld::FormationRoles(Formation);
 	int32 Ch[11]; const int32 TeamChem = Chem(XI, Ch);   // v0.16: chemistry makes them play better (not their cards)
 	for (int32 i = 0; i < 11; ++i)
@@ -597,19 +626,21 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 	switch (Screen)
 	{
 	case EPFNScreen::Hub:
-		if (Pad.pDown) { Sel = (Sel + 1) % 5; Move(); }
-		if (Pad.pUp) { Sel = (Sel + 4) % 5; Move(); }
+		if (Pad.pDown) { Sel = (Sel + 1) % 6; Move(); }
+		if (Pad.pUp) { Sel = (Sel + 5) % 6; Move(); }
 		if (Pad.pA)
 		{
 			Pick();
 			// v0.15: INTERNATIONAL CUP in place of the friendly (PFCup in its International mode), the CARD STORE for the packs
 			if (Sel == 0) { Fix(); if (UPFCup* Cu = UPFCup::Get(this)) { Fl->Go(EPFScreen::Cup); Cu->Enter(true); } bFromMain = false; break; }
-			static const EPFNScreen To[] = { EPFNScreen::Opponent, EPFNScreen::Team, EPFNScreen::Store, EPFNScreen::Album, EPFNScreen::Club };
+			static const EPFNScreen To[] = { EPFNScreen::Opponent, EPFNScreen::Team, EPFNScreen::Tactics, EPFNScreen::Store, EPFNScreen::Album, EPFNScreen::Club };
+			if (Sel == 2) { OpenTactics(EPFNScreen::Hub); break; }   // v0.19
 			Screen = To[Sel]; bFromMain = false; Sel = 0; if (Screen == EPFNScreen::Store) StoreEnter();
 			if (Screen == EPFNScreen::Team) ChemShown = -1;   // v0.18: no eruption for what changed elsewhere (a man retired)
 		}
 		else if (Pad.pB) Fl->Go(EPFScreen::Main);
 		break;
+	case EPFNScreen::Tactics: if (Fl->Tac.bOpen) Fl->TacTick(Pad); else Screen = TacFrom; break;   // v0.19
 	case EPFNScreen::Opponent:
 		Fl->CGridMove(Sel, Pad); Opponent = Sel;
 		if (Pad.pX) { Sel = Opponent = Rng.Int(32); Move(); }
@@ -678,7 +709,8 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 		if (Pad.pA) { if (Held < 0) { Held = Sel; bHeldMouse = Pad.pClick; Pick(); } else Drop(Sel); }
 		else if (bHeldMouse && Pad.rClick) { const int32 To = HoverSlot(); if (To >= 0 && To != Held) Drop(To); else bHeldMouse = false; }   // let go over the same place: it stays in the hand for a second click
 		else if (Pad.pX) { Held = -1; Pick(); PickSlot = Sel; Candidates(Sel); Sel = FMath::Max(0, Cand.Find(XI[PickSlot])); Scroll = 0; Screen = EPFNScreen::Pick; }
-		else if (Pad.pLB || Pad.pRB) { Formation = Formation == TEXT("4-4-2") ? TEXT("4-3-3") : Formation == TEXT("4-3-3") ? TEXT("5-3-2") : TEXT("4-4-2"); Fix(); Save(); Pick(); Held = -1; RackFor = -2; ChemShown = -1; }   // v0.18: a new formation is not a swap (no eruption)
+		else if (Pad.pStart) { Held = -1; Pick(); OpenTactics(EPFNScreen::Team); }   // v0.19
+		else if (Pad.pLB || Pad.pRB) { Formation = PFTactics::NextForm(Formation, Pad.pRB ? 1 : -1); Fix(); Save(); Pick(); Held = -1; RackFor = -2; ChemShown = -1; }   // v0.18: a new formation is not a swap (no eruption)
 		else if (Pad.pY) { AutoPick(); Save(); Pick(); Held = -1; RackFor = -2; }
 		else if (Pad.pB) { if (Held >= 0) Held = -1; else { Screen = EPFNScreen::Hub; Sel = 1; Save(); } }
 		break;
@@ -712,7 +744,7 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 	case EPFNScreen::Album:
 		Fl->CGridMove(Sel, Pad);
 		if (Pad.pA) { Pick(); PageNation = Sel; Sel = 0; Screen = EPFNScreen::Page; }
-		else if (Pad.pB) { if (bFromMain) { Fl->Go(EPFScreen::Main); Fl->Sel = 2; } else { Screen = EPFNScreen::Hub; Sel = 3; } }
+		else if (Pad.pB) { if (bFromMain) { Fl->Go(EPFScreen::Main); Fl->Sel = 2; } else { Screen = EPFNScreen::Hub; Sel = 4; } }
 		break;
 	case EPFNScreen::Page:
 	{
@@ -745,7 +777,7 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 		}
 		// v0.16 (owner: "allow us to add a custom name for our team"): A on the name types your own (on screen or a real keyboard)
 		if (Pad.pA && Sel == 0) { Pick(); Fl->AskText(TEXT("NAME YOUR TEAM"), TeamName(), 20, [this](const FString& T) { if (T.Len()) { CustomName = T.Left(20); Save(); } }); }
-		else if (Pad.pA || Pad.pB) { Save(); Screen = EPFNScreen::Hub; Sel = 4; Pick(); }
+		else if (Pad.pA || Pad.pB) { Save(); Screen = EPFNScreen::Hub; Sel = 5; Pick(); }
 		break;
 	}
 	case EPFNScreen::Message:
@@ -950,9 +982,9 @@ void UPFNation::Draw(UCanvas* C)
 	{
 		Fl->CBg(C, Fl->U2(TEXT("2038"), TEXT("ui2/08_tricolor_boulevard")), Fl->UI2() ? 0.35f : 0.55f);
 		Fl->CHead(C, TEXT("MY NATION"), TEXT("YOUR OWN SQUAD"), Purse, Rec);
-		static const TCHAR* L[][2] = { { TEXT("INTERNATIONAL CUP"), TEXT("GROUPS, KNOCKOUTS, PRIZE MONEY") }, { TEXT("TEAM"), TEXT("PICK YOUR ELEVEN") }, { TEXT("CARD STORE"), TEXT("PACKS FOR YOUR FRANCS") }, { TEXT("STICKER ALBUM"), TEXT("COLLECT ALL 704") }, { TEXT("NAME & KIT"), TEXT("MAKE IT YOURS") } };
-		TArray<FPFMenuItem> I; I.SetNum(5); for (int32 i = 0; i < 5; ++i) { I[i].Label = L[i][0]; I[i].Icon = L[i][1]; }
-		Fl->CMenu(C, I, Sel, 110, 170, 640, 126, 34);
+		static const TCHAR* L[][2] = { { TEXT("INTERNATIONAL CUP"), TEXT("GROUPS, KNOCKOUTS, PRIZE MONEY") }, { TEXT("TEAM"), TEXT("PICK YOUR ELEVEN") }, { TEXT("TACTICS"), TEXT("HOW THEY PLAY, WHAT EACH MAN IS TOLD") }, { TEXT("CARD STORE"), TEXT("PACKS FOR YOUR FRANCS") }, { TEXT("STICKER ALBUM"), TEXT("COLLECT ALL 704") }, { TEXT("NAME & KIT"), TEXT("MAKE IT YOURS") } };
+		TArray<FPFMenuItem> I; I.SetNum(6); for (int32 i = 0; i < 6; ++i) { I[i].Label = L[i][0]; I[i].Icon = L[i][1]; }
+		Fl->CMenu(C, I, Sel, 110, 170, 640, 110, 26);
 		Fl->CWin(C, 860, 170, 1000, 790, TeamName(), true);
 		Fl->CTxV(C, FString::Printf(TEXT("OVERALL %d   -   %s   -   ALBUM %d%%"), TeamOvr(), *Formation, FMath::FloorToInt(AlbumShare() * 100)), 1360, 222, 40, 34, Gold, EPFAlign::Center);
 		TArray<int32> Top; for (int32 K : XI) if (K >= 0) Top.Add(K);
@@ -965,6 +997,7 @@ void UPFNation::Draw(UCanvas* C)
 		Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("A:SELECT"), TEXT("B:MAIN MENU") });
 		break;
 	}
+	case EPFNScreen::Tactics: Fl->TacDraw(C); break;   // v0.19
 	case EPFNScreen::Opponent:
 	{
 		Fl->CBg(C, Fl->U2(TEXT("2026"), TEXT("ui2/13_cobalt_broadcast")), Fl->UI2() ? 0.25f : 0.55f);
@@ -1187,7 +1220,7 @@ void UPFNation::Draw(UCanvas* C)
 					Fl->CTxV(C, TEXT("CHEM"), Cx, 292, 36, 20, PFHex(0xA9B0D0)); Cx += Fl->CMeasure(TEXT("CHEM"), 20, false) + 10.f;
 					for (int32 d = 0; d < 3; ++d) Diamond(Cx + 5.f + d * 14.f, 310, d < Cm, ManC[Cm]);
 					Cx += 48.f;
-					Fl->CTxV(C, Cm > 0 ? FString::Printf(TEXT("+%d IN MATCHES"), Cm * int32(ChemStat)) : FString(TEXT("NO BOOST")), Cx, 292, 36, 20, Cm > 0 ? PFHex(0x5CF07A) : PFHex(0xA9B0D0), EPFAlign::Left, false, FMath::Max(40.f, 530.f - Cx));
+					Fl->CTxV(C, Cm > 0 ? FString::Printf(TEXT("+%d IN MATCHES"), Cm * int32(ChemStat)) : FString(TEXT("NO BOOST")), Cx, 292, 36, 20, Cm > 0 ? PFHex(0x5CF07A) : PFHex(0xA9B0D0), EPFAlign::Left, false, FMath::Max(40.f, 512.f - Cx));
 				}
 			}
 			if (LastYear(Pn)) Fl->CTxV(C, TEXT("LAST YEAR - RETIRES AT 35"), 200, 324, 28, 20, PFHex(0xFF5A5A), EPFAlign::Left, false, 330);
@@ -1465,7 +1498,7 @@ void UPFNation::SelfTest()
 		UE_LOG(LogPF, Display, TEXT("PFNATION %s: %s guarantee missed %d"), PackName[p], *L, Least);
 	}
 	const int64 F0 = Francs, V = SellDoubles(true); int32 Left = 0; for (const auto& KV : Own) Left += KV.Value != 1;
-	for (const TCHAR* Fm : { TEXT("4-3-3"), TEXT("5-3-2"), TEXT("4-4-2") }) { Formation = Fm; Fix(); TSet<int32> U; int32 B2 = 0; for (int32 K : XI) { B2 += K < 0 || U.Contains(K / 8); if (K >= 0) U.Add(K / 8); } UE_LOG(LogPF, Display, TEXT("PFNATION %s: bad places %d"), Fm, B2); }
+	for (const PFTactics::FForm& Fx : PFTactics::Forms()) { const TCHAR* Fm = Fx.Name; Formation = Fm; Fix(); TSet<int32> U; int32 B2 = 0; for (int32 K : XI) { B2 += K < 0 || U.Contains(K / 8); if (K >= 0) U.Add(K / 8); } UE_LOG(LogPF, Display, TEXT("PFNATION %s: bad places %d"), Fm, B2); }
 	AutoPick();
 	UE_LOG(LogPF, Display, TEXT("PFNATION doubles sold for %lld (purse ok %d), doubles left %d, album %.1f%%, best team %d"), V, Francs == F0 + V ? 1 : 0, Left, AlbumShare() * 100.f, TeamOvr());
 	{
@@ -1495,8 +1528,9 @@ void UPFNation::ChemTest()
 	int32 Fails = 0;
 	auto Check = [&Fails](bool bOk, const FString& What) { if (!bOk) Fails++; UE_LOG(LogPF, Display, TEXT("PFCHEM %s %s"), bOk ? TEXT("ok  ") : TEXT("FAIL"), *What); };
 	const FString F0 = Formation; int32 X0[11]; FMemory::Memcpy(X0, XI, sizeof(XI));
-	for (const TCHAR* Fm : { TEXT("4-4-2"), TEXT("4-3-3"), TEXT("5-3-2") })
+	for (const PFTactics::FForm& Fx : PFTactics::Forms())
 	{
+		const TCHAR* Fm = Fx.Name;
 		int32 Deg[11] = {}; for (const FIntPoint& L : ChemLinks(Fm)) { Deg[L.X]++; Deg[L.Y]++; }
 		int32 Least = 99; FString Ds; for (int32 i = 0; i < 11; ++i) { Least = FMath::Min(Least, Deg[i]); Ds += FString::Printf(TEXT("%d "), Deg[i]); }
 		Check(Least >= 2 && PFWorld::FormationSlots(Fm).Num() == 11, FString::Printf(TEXT("%s: %d links, links a place: %s"), Fm, ChemLinks(Fm).Num(), *Ds));
@@ -1684,8 +1718,9 @@ bool UPFNation::TeamTest(float T, FPFPadState& Pad)
 		// sticker or plate, the selection frame's 6 included
 		const FString F0 = Formation; const float Pw = PlateW(TEXT("MMMMMMMMMMMMMMMMMMMM")), Gap = 8.f;
 		auto Near = [Gap](const FBox2D& A, const FBox2D& B) { return A.Min.X < B.Max.X + Gap && B.Min.X < A.Max.X + Gap && A.Min.Y < B.Max.Y + Gap && B.Min.Y < A.Max.Y + Gap; };
-		for (const TCHAR* Fm : { TEXT("4-4-2"), TEXT("4-3-3"), TEXT("5-3-2") })
+		for (const PFTactics::FForm& Fx : PFTactics::Forms())
 		{
+			const TCHAR* Fm = Fx.Name;
 			Formation = Fm; float H0 = 1e9f, H1 = 0.f, X0 = 1e9f, X1 = -1e9f, Y0 = 1e9f, Y1 = -1e9f; FString Hs;
 			TArray<FBox2D> Card, Name; TArray<int32> Who;
 			for (int32 i = 0; i < 11; ++i)

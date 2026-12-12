@@ -1,4 +1,5 @@
 #include "PFFlow.h"
+#include "PFTactics.h"
 #include "PFBallPlay.h"   // v0.18 match-ball
 #include "PFGame.h"
 #include "PFWorld.h"
@@ -131,6 +132,7 @@ void UPFFlow::Begin(UWorld* World)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfmanage"))) { FriendlySide = 2; bManageView = true; }
 	int32 TestMatches = 0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("pfsimtest="), TestMatches)) { RunMatchTest(TestMatches); return; }
+	if (FParse::Param(FCommandLine::Get(), TEXT("pftacticstest"))) { PFTactics::SelfTest(); TacTest(); QuitAt = Time + 0.5f; return; }   // v0.19
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfnationtest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->SelfTest(); QuitAt = Time + 0.5f; return; }   // v0.12: packs, odds, kit clashes
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfstickertest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->StickerTest(); QuitAt = Time + 0.5f; return; }   // v0.19: the sticker layouts against every head
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfchemtest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->ChemTest(); QuitAt = Time + 0.5f; return; }   // v0.16: chemistry and the living crowd, headless
@@ -896,6 +898,13 @@ void UPFFlow::RunMatchTest(int32 N)
 			if (m == 0 && (Ct[0] >= 0 || Ct[1] >= 0)) UE_LOG(LogPF, Display, TEXT("PFSIM cards: home print %d, away print %d (-1 own ratings)"), Ct[0], Ct[1]);
 		}
 		int32 Ov[2] = { 0, 0 }; for (int32 t = 0; t < 2; ++t) { const FPFTeamSetup& Ts = t ? S.Away : S.Home; int32 Sm = 0; for (const FPFPlayerSetup& P : Ts.XI) Sm += P.Stats.Overall(P.Role == EPFRole::GK); Ov[t] = Ts.XI.Num() ? FMath::RoundToInt(Sm / float(Ts.XI.Num())) : 0; }
+		// v0.19.2 -pfsimstyle=<n>: both sides play that ready-made style, -pfsimform=<4-3-3> in that formation (what the tactics screen really does to a match)
+		{
+			static int32 Sty = -1; static FString Fm; static const bool bSt = FParse::Value(FCommandLine::Get(), TEXT("pfsimstyle="), Sty), bFm = FParse::Value(FCommandLine::Get(), TEXT("pfsimform="), Fm);
+			for (FPFTeamSetup* T : { &S.Home, &S.Away }) { if (bFm && PFTactics::FindForm(Fm)) { FPFMatch::Reform(T->XI, Fm); T->Formation = Fm; } if (bSt && PFTactics::Styles().IsValidIndex(Sty)) { T->Tac = PFTactics::Styles()[Sty].T; for (FPFPlayerSetup& Pm : T->XI) Pm.Orders = FPFOrders(); } }
+		}
+		// v0.19.2 -pfsimpad -pfautopad: the home side played by the scripted pad, to see what the computer does to a player's side
+		static const bool bPadSim = FParse::Param(FCommandLine::Get(), TEXT("pfsimpad")); if (bPadSim) { S.bWatchOnly = false; S.Home.bHuman = true; }
 		M.Init(S);
 		int32 Restarts = 0; float BallStill = 0, MaxStill = 0;
 		EPFPhase Prev = M.Phase;
@@ -911,10 +920,13 @@ void UPFFlow::RunMatchTest(int32 N)
 		if (MaxStill > 6.f) Stuck++;
 		(M.Score[0] > M.Score[1] ? Wins : M.Score[0] == M.Score[1] ? Draws : Losses)++;
 		TotGoals += M.Score[0] + M.Score[1]; TotShots += M.Shots[0] + M.Shots[1];
+		static int32 Sd[5] = {}; Sd[0] += M.Score[0]; Sd[1] += M.Score[1]; Sd[2] += M.Shots[0]; Sd[3] += M.Shots[1]; Sd[4] += M.Fouls[0] + M.Fouls[1];
+		if (m == N - 1) UE_LOG(LogPF, Display, TEXT("PFATT sides a match: goals %.2f - %.2f, shots %.1f - %.1f, fouls %.1f"), Sd[0] / float(N), Sd[1] / float(N), Sd[2] / float(N), Sd[3] / float(N), Sd[4] / float(N));
 		GoalHist.FindOrAdd(M.Score[0] + M.Score[1])++;
 		UE_LOG(LogPF, Display, TEXT("PFSIM %2d  %s %d-%d %s  shots %d-%d  fouls %d yel %d red %d  restarts %d  maxstill %.1fs  finished %d  (str %d v %d, ovr %d v %d)"), m, *S.Home.Short, M.Score[0], M.Score[1], *S.Away.Short,
 			M.Shots[0], M.Shots[1], M.Fouls[0] + M.Fouls[1], M.Yellows[0] + M.Yellows[1], M.Reds[0] + M.Reds[1], Restarts, MaxStill, M.bFinished ? 1 : 0, C[H].Tier, C[A].Tier, Ov[0], Ov[1]);
 	}
+	for (int32 t = 0; t < 2; ++t) { const int64* Sd = FPFMatch::SideDiag[t]; const double K = double(FMath::Max<int64>(Sd[0], 1)); UE_LOG(LogPF, Display, TEXT("PFATT %s spells %.1f a match: %.1f s on the ball, got to %+.1f m, into the last third %.0f%%, never out of their half %.0f%%; lost by a pass %.0f%%, off the foot %.0f%%"), t ? TEXT("away") : TEXT("home"), Sd[0] / double(N), Sd[1] / K / 100., Sd[2] / K / 100., 100. * Sd[5] / K, 100. * Sd[6] / K, 100. * Sd[3] / K, 100. * Sd[4] / K); }
 	{
 		const int64* Dg = FPFMatch::Diag; const float Nn = float(FMath::Max(1, N));
 		UE_LOG(LogPF, Display, TEXT("PFSIM diag per match: shots %.1f (avg %.1f m, %.1f inside 12 m), standing saves %.1f, AI tackles %.1f won %.1f, slides %.1f, lost on cut %.1f, passes %.1f"),
@@ -940,6 +952,12 @@ void UPFFlow::RunMatchTest(int32 N)
 				52.5f + Av(1, 0, 100.f), 52.5f + Av(3, 2, 100.f), 52.5f + Av(5, 4, 100.f), 52.5f + Av(7, 6, 100.f), Df[9] ? 100.f * Df[8] / Df[9] : 0.f, Av(10, 0, 100.f), Av(13, 14, 100.f));
 			UE_LOG(LogPF, Display, TEXT("PFDEF full-backs: %.1f runs past the ball in their half a match (%.0f spells of possession), %.1f m from their own goal line while we have it, %.2f s to get back goal-side (%.1f times a match); runs in behind tracked %.1f s a match; carrier decisions: passes %.1f, carries %.1f a match"),
 				Df[11] / Nn, Df[12] / Nn, 52.5f + Av(17, 18, 100.f), Av(15, 16, 1000.f), Df[16] / Nn, Df[20] / 60.f / Nn, Df[21] / Nn, Df[22] / Nn);
+			const int64* At = FPFMatch::AttDiag; auto Pc = [](int64 A, int64 B) { return double(A) / double(FMath::Max<int64>(B, 1)); };
+			UE_LOG(LogPF, Display, TEXT("PFATT ball in the two end quarters: middle 20 m %.0f%%, outer 12 m %.0f%%; with it in their last 30 m: in the box %.2f, within 35 m %.2f, behind halfway %.2f, wide and high %.2f; ball in our last 30 m: beyond 45 m %.2f, highest man at %.1f m; one defender 8 m behind the rest %.1f%%"),
+				100. * Pc(At[1], At[0]), 100. * Pc(At[2], At[0]), Pc(At[4], At[3]), Pc(At[5], At[3]), Pc(At[6], At[3]), Pc(At[7], At[3]), Pc(At[9], At[8]), Pc(At[10], At[8]) / 100., 100. * Pc(At[12], At[11]));
+			for (int32 k : { 16, 22 }) UE_LOG(LogPF, Display, TEXT("PFATT wide men, ball %s: %.1f m from the middle (told %.1f), %.1f m ahead of the ball, free %.0f%%, on a run %.0f%%"), k == 22 ? TEXT("in the last 30 m") : TEXT("in the middle"), Pc(At[k + 1], At[k]) / 100., Pc(At[k + 5], At[k]) / 100., Pc(At[k + 2], At[k]) / 100., 100. * Pc(At[k + 3], At[k]), 100. * Pc(At[k + 4], At[k]));
+			UE_LOG(LogPF, Display, TEXT("PFATT wing spells %.1f a match: %.2f s, got to %.1f m, %.0f%% past 28 m; ended lob %.0f%%, pass %.0f%%, shot %.0f%%, through %.0f%%, other kick %.0f%%, lost it %.0f%%"), At[32] / Nn, Pc(At[34], At[32]) / 100., Pc(At[33], At[32]) / 100., 100. * Pc(At[41], At[32]), 100. * Pc(At[35], At[32]), 100. * Pc(At[36], At[32]), 100. * Pc(At[37], At[32]), 100. * Pc(At[38], At[32]), 100. * Pc(At[39], At[32]), 100. * Pc(At[40], At[32]));
+			UE_LOG(LogPF, Display, TEXT("PFATT who has it: %.0f receptions a match, wide men %.0f%%, full-backs %.0f%%"), At[29] / Nn, 100. * Pc(At[30], At[29]), 100. * Pc(At[31], At[29]));
 			UE_LOG(LogPF, Display, TEXT("PFDEF through balls a match: looked up with a man running %.1f, weighed %.1f, race won by 0.2 s %.1f, level %.1f, lost by under 0.2 s %.1f"), Df[27] / Nn, Df[23] / Nn, Df[24] / Nn, Df[25] / Nn, Df[26] / Nn);
 		}
 		UE_LOG(LogPF, Display, TEXT("PFSIM v0.16 goals from shots %lld: the contest beat the keeper in %lld (of %lld shots it gave), off a rebound %lld (of %lld rebound shots), mean distance %.1f m; of the rest the keeper was diving in %lld, over 4 m out of his goal in %lld"),
@@ -1252,7 +1270,7 @@ void UPFFlow::StartMatch(const FPFMatchSetup& S, TFunction<void(const FPFMatch&)
 	if (!MatchActor && WorldRef.IsValid()) MatchActor = WorldRef->SpawnActor<APFMatchActor>();
 	for (auto It = TexCache.CreateIterator(); It; ++It) if (It.Key().Contains(TEXT("/c98/bg/"))) It.RemoveCurrent();   // v0.13: the painted scenes make room for the ground
 	BgUse.Reset();
-	MatchActor->StartMatch(S);
+	{ static const bool bTac = PF::Ship(TEXT("tactics19")); FPFMatchSetup S2 = S; if (bTac) TacApply(S2); Tac.bOpen = false; MatchActor->StartMatch(S2); }   // v0.19: the player's side as he last set it
 	MatchDone = OnDone; AfterResult = nullptr;
 	// v0.18: B on the kick-off screen goes back here (the friendly's last screen, the cup, My Nation, the career)
 	PreMatchFrom = Screen == EPFScreen::Match || Screen == EPFScreen::Result || Screen == EPFScreen::PreMatch ? EPFScreen::Main : Screen; PreMatchSel = Sel;
@@ -1301,7 +1319,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 	static const TCHAR* Names[] = { TEXT("title"), TEXT("nation_store_street"), TEXT("nation_store_street2"), TEXT("nation_store_tap"), TEXT("nation_store_tap_wall"), TEXT("nation_club_type"), TEXT("main"), TEXT("main_play"), TEXT("main_nation"), TEXT("main_album"), TEXT("main_editor"), TEXT("friendly"), TEXT("friendly_away"), TEXT("friendly_rows"), TEXT("friendly_rain"), TEXT("friendly_snow"), TEXT("friendly_night"), TEXT("options"),
 		TEXT("cup_pick"), TEXT("cup_groups"), TEXT("cup_bracket"), TEXT("cup_pens"), TEXT("cup_trophy"), TEXT("nation_hub"), TEXT("nation_opponent"),
 		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"), TEXT("nation_store"), TEXT("nation_store_wall"), TEXT("nation_store_counter"), TEXT("nation_store_promo"), TEXT("nation_open_promo"), TEXT("intcup_start"), TEXT("intcup_groups"),
-		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("pause"), TEXT("result"), TEXT("nation_zoom_grey") };   // v0.18: a man's prints not found yet, in grey
+		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("pause"), TEXT("pause_tactics"), TEXT("result"), TEXT("nation_zoom_grey"), TEXT("nation_tactics"), TEXT("nation_tactics_men"), TEXT("nation_tactics_men2") };   // v0.18: a man's prints not found yet, in grey
 	const int32 N = UE_ARRAY_COUNT(Names);
 	// v0.19 -pfstickers=0,1,..: the shots again for each sticker layout (file names end _s<layout>), one run for the board
 	static TArray<int32> Sty; static int32 StyAt = 0; static bool bSty = false;
@@ -1333,6 +1351,11 @@ void UPFFlow::MenuShotsTick(float Dt)
 			static const TMap<FString, EPFNScreen> Sc = { { TEXT("nation_hub"), EPFNScreen::Hub }, { TEXT("nation_opponent"), EPFNScreen::Opponent }, { TEXT("nation_team"), EPFNScreen::Team }, { TEXT("nation_pick"), EPFNScreen::Team }, { TEXT("nation_packs"), EPFNScreen::Packs }, { TEXT("nation_open"), EPFNScreen::Packs },
 				{ TEXT("nation_open_done"), EPFNScreen::Open }, { TEXT("nation_album"), EPFNScreen::Album }, { TEXT("nation_page"), EPFNScreen::Page }, { TEXT("nation_zoom"), EPFNScreen::Zoom }, { TEXT("nation_zoom_rubis"), EPFNScreen::Zoom }, { TEXT("nation_zoom_grey"), EPFNScreen::Zoom }, { TEXT("nation_club"), EPFNScreen::Club }, { TEXT("nation_message"), EPFNScreen::Packs }, { TEXT("nation_store"), EPFNScreen::Store }, { TEXT("nation_store_wall"), EPFNScreen::Store }, { TEXT("nation_store_counter"), EPFNScreen::Store }, { TEXT("nation_store_promo"), EPFNScreen::Store }, { TEXT("nation_open_promo"), EPFNScreen::Open } };
 			Na->Screen = Sc.FindRef(Nm);
+			if (Nm.StartsWith(TEXT("nation_tactics")))   // v0.19
+			{
+				bTacNoSave = true; Na->OpenTactics(EPFNScreen::Hub); Tac.Row = 4; Tac.T = PFTactics::Styles()[3].T; Tac.T.Width = 4; Tac.T.Style = 255;
+				if (Nm != TEXT("nation_tactics")) { Tac.bMen = true; Tac.Form = Nm == TEXT("nation_tactics_men") ? TEXT("4-4-2") : TEXT("4-2-3-1"); if (Tac.OnForm) Tac.OnForm(Tac); const PFTactics::FForm* Fm = PFTactics::FindForm(Tac.Form); for (int32 i = 1; i < 11; ++i) Tac.O[i] = PFTactics::Legal(PFTactics::PlaceOf(Fm->Roles[i], Fm->Slots[i]), FPFOrders{ uint8(i % 4), uint8((i + 1) % 4) }); Tac.Man = 9; }
+			}
 			FPFPadState Pd; Pd.pA = true;
 			if (Nm == TEXT("nation_team")) Na->Sel = 9;
 			if (Nm == TEXT("nation_pick")) { Na->Sel = 6; Na->Tick(0.f, Pd); }
@@ -1398,6 +1421,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 		else if (Nm == TEXT("options")) Go(EPFScreen::Options);
 		else if (Nm == TEXT("prematch") || Nm == TEXT("prematch_ground")) { FriendlyStage = 0; FriendlyVenue = 0; StartFriendly(); if (Nm == TEXT("prematch_ground")) PreMatchT = 4.f; }
 		else if (Nm == TEXT("pause")) { Go(EPFScreen::Match); bPause = true; PauseSel = 0; }
+		else if (Nm == TEXT("pause_tactics")) { bTacNoSave = true; Go(EPFScreen::Match); bPause = true; PauseSel = 1; TacOpenMatch(); }
 		else if (Nm == TEXT("result")) { Screen = EPFScreen::Result; ScreenT = 0; bPause = false; }
 		else if (Nm == TEXT("career_entry")) { Go(EPFScreen::Career); if (Car) Car->Enter(); }
 		else if (Car)
@@ -1429,7 +1453,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 	MenuShotT += Dt;
 	if (Nm.StartsWith(TEXT("nation_store_tap")) && MenuShotT >= 1.15f && MenuShotT - Dt < 1.15f) if (UPFNation* Nb = UPFNation::Get(this)) { FPFPadState Pe; Pe.pA = true; Nb->Tick(0.f, Pe); }
 	if (Nm == TEXT("nation_open") && MenuShotT > 0.f) { if (UPFNation* Nb = UPFNation::Get(this)) if (Nb->Shown < 3 && Nb->FlipT < 0.f && MenuShotT > 1.f) { FPFPadState Pe; Pe.pA = true; Nb->Tick(0.f, Pe); } }
-	const bool bMatch = Nm.StartsWith(TEXT("prematch")) || Nm == TEXT("pause") || Nm == TEXT("result");
+	const bool bMatch = Nm.StartsWith(TEXT("prematch")) || Nm.StartsWith(TEXT("pause")) || Nm == TEXT("result");
 	const float Wait = Nm == TEXT("prematch") ? 2.4f : bMatch ? 4.f : 1.6f;
 	if (MenuShotT >= Wait && MenuShotT - Dt < Wait) FScreenshotRequest::RequestScreenshot(Sty.Num() ? FString::Printf(TEXT("menu_%02d_%s_s%02d.png"), MenuShot, *Nm, UPFNation::StickerStyle()) : FString::Printf(TEXT("menu_%02d_%s.png"), MenuShot, *Nm), false, false);
 	if (MenuShotT >= Wait + 0.6f) { MenuShot++; MenuShotT = 0.f; }
@@ -1499,14 +1523,18 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		if (!MatchActor) break;
 		FPFMatch& M = MatchActor->Match;
 		CrowdMix(Dt, M);   // v0.10.3: the crowd bed follows the heat
-		if (Pad.pStart) { bPause = !bPause; PauseSel = 0; }
+		if (Pad.pStart && !(bPause && Tac.bOpen)) { bPause = !bPause; PauseSel = 0; }
+		// v0.19: push the side up or pull it back (the d-pad while the stick plays, or the keys 1 and 2)
+		if (Pad.Push != 0 && !bPause && !M.bFinished && (M.Setup.Home.bHuman || M.Setup.Away.bHuman) && !M.Setup.bWatchOnly) { M.Push(M.Setup.Home.bHuman ? 0 : 1, Pad.Push); PlaySfx(TEXT("ui_move"), 0.5f); }
 		// v0.11.1: Back (Tab / View) cycles the camera presets during play, with a toast naming the new one
 		if (Pad.pBack && !bPause && !bManageView) { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); CamToastT = 2.5f; PlaySfx(TEXT("ui_move"), 0.5f); }
 		CamToastT = FMath::Max(0.f, CamToastT - Dt);
 		if (bPause)
 		{
 			TArray<FPFMenuItem> Items;
+			if (Tac.bOpen) { TacTick(Pad); break; }   // v0.19
 			Items.Add({ TEXT("RESUME"), nullptr, nullptr, [this]() { bPause = false; } });
+			Items.Add({ TEXT("TACTICS"), nullptr, nullptr, [this]() { TacOpenMatch(); } });
 			// v0.15 (owner looked for the camera switch): CAMERA in the pause menu, left/right changes it
 			Items.Add({ TEXT("CAMERA"), nullptr, [this](int32 D) { CameraOpt = (CameraOpt + D + NumCameras) % NumCameras; SaveOptions(); }, [this]() { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); } });
 			Items.Add({ TEXT("QUIT MATCH"), nullptr, nullptr, [this, &M]() { bPause = false; M.bQuit = true; M.bFinished = true; } });
@@ -1515,7 +1543,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 			break;
 		}
 		FPFPadInput In;
-		In.Move = Pad.Move; In.bSprint = Pad.bSprint;
+		In.Move = Pad.bBenchPad ? FVector2D::ZeroVector : Pad.Move; In.bSprint = Pad.bSprint;
 		// v0.7 (owner): A pass, B shoot (hold for power), X cross, Y through ball, LB + B chip, LB on its own switches; right stick flicks = skills
 		In.bPass = Pad.pA; In.bLob = Pad.pX; In.bThrough = Pad.pY; In.bSwitch = Pad.pLB;
 		In.bPassHeld = Pad.bA; In.bThroughHeld = Pad.bY; In.bLobHeld = Pad.bX;   // v0.10: hold X to fill the cross bar   // v0.9.8: hold A / Y to fill the pass power bar
@@ -1942,7 +1970,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		DrawRadar();
 	}
 	// the shot bar over the shooter's head, like the pass bar (fable section 8)
-	if (M.Human >= 0 && !M.Setup.bWatchOnly && M.P.IsValidIndex(M.Human) && (M.P[M.Human].bCharging || M.bPreShot) && M.HeadScreen.IsValidIndex(M.Human) && M.HeadScreen[M.Human].X > -1e8f && !bDotsNow)
+	if (M.Human >= 0 && !M.Setup.bWatchOnly && M.P.IsValidIndex(M.Human) && M.Phase == EPFPhase::Play && (M.P[M.Human].bCharging || M.bPreShot) && M.HeadScreen.IsValidIndex(M.Human) && M.HeadScreen[M.Human].X > -1e8f && !bDotsNow)
 	{
 		const FVector2D Hs = M.HeadScreen[M.Human];
 		const float BW = FMath::RoundToFloat(72 * U), BH = FMath::RoundToFloat(10 * U), Px = FMath::Max(1.f, FMath::RoundToFloat(2 * U));
@@ -2023,6 +2051,13 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (bDotsNow) DrawDots(C, MatchActor->Match);
 			else { MatchActor->Match.Draw(C, SpriteMat); CWeather(C, MatchActor->Match.Setup.Weather); }
 			DrawMatchHUD(C, MatchActor->Match);
+			if (const FPFMatch& Mh = MatchActor->Match; Mh.MoodToast > 0.f && !bPause)
+			{
+				// v0.19: what the bench has just told the side, a small tag under the score
+				const int32 Ht = Mh.Setup.Home.bHuman ? 0 : 1, Md = Mh.Mood[Ht]; const float A = FMath::Clamp(Mh.MoodToast / 0.4f, 0.f, 1.f);
+				CNine(C, TEXT("slot"), 36, 104, 430, 54, A); CTxV(C, FPFMatch::MoodName(Md), 251, 104, 54, 25, Md > 0 ? PFHex(0xFFD23C, A) : Md < 0 ? PFHex(0x7FC4FF, A) : PFHex(0xF4F1E6, A), EPFAlign::Center, true, 320);
+				for (int32 k = 0; k < FMath::Abs(Md); ++k) for (int32 r = 0; r < 4; ++r) { const float W = 4.f + r * 4.f, Yy = Md > 0 ? 124.f + r * 4.f : 136.f - r * 4.f; DBox(C, 62 + k * 22 - W * 0.5f + 4, Yy, W, 4, PFHex(Md > 0 ? 0xFFD23C : 0x7FC4FF, A)); }
+			}
 			if (CamToastT > 0.f && !bPause)
 			{
 				const float A = FMath::Clamp(CamToastT / 0.4f, 0.f, 1.f);

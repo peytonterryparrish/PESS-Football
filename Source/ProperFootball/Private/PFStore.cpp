@@ -227,7 +227,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 		else if (StoreNear == 7) Buy(PackPromoIdx, 7);
 	}
 	else if (Pad.pY) { const int64 V = SellDoubles(true); Pick(); TalkLine = V > 0 ? FString::Printf(TEXT("YOUR DOUBLES? %lld FRANCS. DEAL!"), V) : FString(TEXT("YOU HAVE NO DOUBLES TO SELL.")); TalkT = 3.5f; }
-	else if (Pad.pB) { Screen = EPFNScreen::Hub; Sel = 2; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
+	else if (Pad.pB) { Screen = EPFNScreen::Hub; Sel = 3; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
 }
 
 void UPFNation::StoreDraw(UCanvas* C)

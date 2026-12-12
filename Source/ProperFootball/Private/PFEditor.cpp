@@ -72,7 +72,7 @@ TArray<FPFMenuItem> UPFEditor::Items()
 		Add(TEXT("NAME"), [N]() { return N.Name; }, nullptr, Text(P, TEXT("name"), TEXT("NATION'S NAME"), N.Name, 24));
 		Add(TEXT("CODE"), [N]() { return N.Short; }, nullptr, Text(P, TEXT("short"), TEXT("CODE (2 TO 4 LETTERS)"), N.Short, 4, 2));
 		FPFSquadFile Sq; PFWorld::LoadNationSquad(N.Id, Sq); const FString Fm = Sq.Formation;
-		Add(TEXT("FORMATION"), [Fm]() { return Fm; }, [P, Fm](int32 D) { static const TCHAR* F3[3] = { TEXT("4-4-2"), TEXT("4-3-3"), TEXT("5-3-2") }; int32 k = 0; for (int32 i = 0; i < 3; ++i) if (Fm == F3[i]) k = i; PFEdit::Set(P, TEXT("formation"), FString(F3[(k + D + 3) % 3])); }, nullptr);
+		Add(TEXT("FORMATION"), [Fm]() { return Fm; }, [P, Fm](int32 D) { PFEdit::Set(P, TEXT("formation"), PFTactics::NextForm(Fm, D)); }, nullptr);
 		Add(TEXT("FLAG PICTURE"), [N]() { return FPaths::GetCleanFilename(N.Badge); }, [this, P, N](int32 D) { Cycle(P, TEXT("flag"), N.Badge, D); }, nullptr).Icon = N.Badge;
 		Add(TEXT("CREST PICTURE"), [N]() { return N.Crest.IsEmpty() ? FString(TEXT("NONE")) : FPaths::GetCleanFilename(N.Crest); }, [this, P, N](int32 D) { Cycle(P, TEXT("crest"), N.Crest, D); }, nullptr);
 		for (int32 k = 0; k < 2; ++k)

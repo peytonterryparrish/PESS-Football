@@ -1,5 +1,6 @@
 #include "PFWorld.h"
 #include "PFEdit.h"
+#include "PFTactics.h"
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
@@ -380,8 +381,8 @@ namespace PFWorld
 		if (J->TryGetStringField(TEXT("formation"), Fm))
 		{
 			Fm.TrimStartAndEndInline();
-			if (Fm == TEXT("4-4-2") || Fm == TEXT("4-3-3") || Fm == TEXT("5-3-2")) Out.Formation = Fm;
-			else UE_LOG(LogPF, Warning, TEXT("PF squad %s: formation %s unknown (4-4-2, 4-3-3, 5-3-2)"), *ClubId, *Fm);
+			if (PFTactics::FindForm(Fm)) Out.Formation = Fm;
+			else UE_LOG(LogPF, Warning, TEXT("PF squad %s: formation %s unknown (4-4-2, 4-3-3, 5-3-2, 3-5-2, 4-5-1, 4-2-3-1, 4-3-1-2, 3-4-3, 5-4-1)"), *ClubId, *Fm);
 		}
 		struct FStatKey { const TCHAR* Key; uint8 FPFStats::* M; };
 		static const FStatKey Keys[] = { { TEXT("pace"), &FPFStats::Pace }, { TEXT("accel"), &FPFStats::Accel }, { TEXT("agility"), &FPFStats::Agility }, { TEXT("control"), &FPFStats::Control },
@@ -454,7 +455,10 @@ namespace PFWorld
 			UE_LOG(LogPF, Warning, TEXT("PF mod Nations/%s.json %s - using the shipped squad"), *Id, *Why);
 		}
 		if (!ParseSquad(FString::Printf(TEXT("GameData/Nations/squads/%s.json"), *Id), Id, Ovr, Out, Why)) return false;
-		PFEdit::ApplySquad(Id, Out);
+		// v0.19: the shape it really played in, unless an edit says otherwise
+		static const bool bTac = PF::Ship(TEXT("tactics19")); if (const TCHAR* Sh = bTac ? PFTactics::ShapeOf(Id) : nullptr) { Out.Formation = Sh; Out.bShape = true; }
+		const FString F0 = Out.Formation;
+		PFEdit::ApplySquad(Id, Out); if (Out.Formation != F0) Out.bShape = false;
 		return true;
 	}
 
@@ -465,8 +469,11 @@ namespace PFWorld
 		T.ClubSlug = N.Id; T.Figure = N.Id;
 		FPFSquadFile Sq;
 		if (!LoadNationSquad(N.Id, Sq)) { UE_LOG(LogPF, Warning, TEXT("PF nation %s has no squad"), *N.Id); return T; }
-		const TArray<FVector2D> Slots = FormationSlots(Sq.Formation);
-		const TArray<EPFRole> Roles = FormationRoles(Sq.Formation);
+		// v0.19: three at the back: the wing-backs are its full-backs (picked as a back five, then moved up)
+		const bool bThree = Sq.bShape && Sq.Formation == TEXT("3-5-2"); const FString PickF = bThree ? FString(TEXT("5-3-2")) : Sq.Formation;
+		const TArray<FVector2D> Slots = FormationSlots(PickF);
+		const TArray<EPFRole> Roles = FormationRoles(PickF);
+		T.Formation = Sq.Formation;
 		TSet<int32> Used;
 		for (int32 i = 0; i < 11; ++i)
 		{
@@ -480,6 +487,9 @@ namespace PFWorld
 			P.Name = S.Name; P.Number = S.Number > 0 ? S.Number : i + 1; P.Role = Roles[i]; P.Slot = Slots[i]; P.Stats = S.Stats; P.Sprite = N.Id; P.Shirt = S.Shirt; P.Portrait = FString::Printf(TEXT("%s_%d"), *N.Id, Pick + 1);
 			T.XI.Add(P);
 		}
+		if (bThree) FPFMatch::Reform(T.XI, Sq.Formation);
+		static const bool bTac = PF::Ship(TEXT("tactics19"));
+		if (bTac) PFTactics::OfNation(N.Id, T);   // v0.19: the way they play and what each man is told
 		return T;
 	}
 
@@ -550,23 +560,9 @@ namespace PFWorld
 		return St;
 	}
 
-	TArray<FVector2D> FormationSlots(const FString& F)
-	{
-		// x: 0 own goal .. 1 opposition goal (formation spot depth), y: -1..1 across
-		if (F == TEXT("4-3-3"))
-			return { {0.0, 0}, {0.18, -0.85}, {0.15, -0.3}, {0.15, 0.3}, {0.18, 0.85}, {0.42, -0.5}, {0.38, 0}, {0.42, 0.5}, {0.68, -0.8}, {0.74, 0}, {0.68, 0.8} };
-		if (F == TEXT("5-3-2"))
-			return { {0.0, 0}, {0.22, -0.95}, {0.14, -0.45}, {0.12, 0}, {0.14, 0.45}, {0.22, 0.95}, {0.42, -0.5}, {0.40, 0}, {0.42, 0.5}, {0.72, -0.25}, {0.72, 0.25} };
-		// 4-4-2
-		return { {0.0, 0}, {0.18, -0.85}, {0.15, -0.3}, {0.15, 0.3}, {0.18, 0.85}, {0.44, -0.85}, {0.40, -0.3}, {0.40, 0.3}, {0.44, 0.85}, {0.72, -0.25}, {0.72, 0.25} };
-	}
-
-	TArray<EPFRole> FormationRoles(const FString& F)
-	{
-		if (F == TEXT("4-3-3")) return { EPFRole::GK, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::FWD, EPFRole::FWD, EPFRole::FWD };
-		if (F == TEXT("5-3-2")) return { EPFRole::GK, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::FWD, EPFRole::FWD };
-		return { EPFRole::GK, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::DEF, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::MID, EPFRole::FWD, EPFRole::FWD };
-	}
+	// v0.19: the formations are PFTactics::Forms (nine of them); anything unknown plays 4-4-2
+	TArray<FVector2D> FormationSlots(const FString& F) { const PFTactics::FForm* X = PFTactics::FindForm(F); return X ? X->Slots : PFTactics::Forms()[0].Slots; }
+	TArray<EPFRole> FormationRoles(const FString& F) { const PFTactics::FForm* X = PFTactics::FindForm(F); return X ? X->Roles : PFTactics::Forms()[0].Roles; }
 
 	bool KitsClash(const FPFKit& A, const FPFKit& B)
 	{
@@ -584,6 +580,9 @@ namespace PFWorld
 		static const bool bKits2 = PF::Ship(TEXT("kits2"));
 		auto Shared = [&](const FLinearColor& X, const FLinearColor& Y) { return D(X, Y) < 0.45f && Lum(X) > 0.5f; };
 		if (bKits2 && A.Pattern != 0 && B.Pattern != 0 && (Shared(A.Shirt, B.Trim) || Shared(A.Trim, B.Shirt) || Shared(A.Trim, B.Trim))) return true;
+		// v0.19.2: pale stripes against a plain pale shirt (Argentina's sky and white against England's white) read alike whatever the shorts
+		auto Pale = [&](const FPFKit& X, const FPFKit& Y) { return X.Pattern != 0 && Lum(X.Shirt) > 0.5f && Lum(X.Trim) > 0.5f && Lum(Y.Shirt) > 0.5f && FMath::Min(D(X.Trim, Y.Shirt), D(X.Shirt, Y.Shirt)) < 0.45f; };
+		if (Pale(A, B) || Pale(B, A)) return true;
 		if (A.Pattern != 0 && D(A.Trim, B.Shirt) < 0.45f && D(A.Shorts, B.Shorts) < 0.45f) return true;
 		if (B.Pattern != 0 && D(B.Trim, A.Shirt) < 0.45f && D(A.Shorts, B.Shorts) < 0.45f) return true;
 		return false;
