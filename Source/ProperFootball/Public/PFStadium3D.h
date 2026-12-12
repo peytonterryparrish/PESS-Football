@@ -30,6 +30,9 @@ struct FPFCrowdView
 	float GoalX = 0.f;          // the end the goal went in at (-1 / +1), 0 none
 	FVector2D BallG = FVector2D::ZeroVector;   // the ball on the ground (the stand nearest it gets up when it is loud)
 	bool bOld = false;          // -pfoldatmos: the v0.10.2 crowd
+	// v0.19: the wave (fans19): where it has got to round the ground, 0..1, -1 none; rain (weather19): umbrellas
+	float Wave = -1.f;
+	bool bRain = false;
 };
 
 class FPFStadium3D
@@ -40,6 +43,12 @@ public:
 	// v0.17 candidate (-pffans2): a second sheet whose fans 5 and 8 (the away end's supporters) replace the home sheet's;
 	// set before the first Build
 	void SetAwaySheet(const FString& Rel) { AwaySheetRel = Rel; }
+	// v0.19: the host town (GameData/UI/c98/venues.json id; empty: none) picks which ground and which city round it
+	// (PFGrounds19.cpp, PFCity19.cpp; switches grounds19 / city19, off: the one ground and the streets of v0.10), and the
+	// weather dresses the materials (switch weather19: snow on roofs, boards and steps, wet concrete). Set before the first Build
+	enum EGround : uint8 { GClassic, GBowl, GConcrete, GEnglish, GSeaside, GCityGround };
+	void SetPlace(const FString& InVenue, int32 InWeather);
+	const FString& PlaceId() const { return Venue; }
 	bool IsReady() const { return Sheet != nullptr; }
 	bool BuiltFor(const FPFProjection& Pv) const { return Sheet != nullptr && BuiltAz.Equals(Pv.Az, 1e-4); }
 
@@ -72,6 +81,8 @@ public:
 		int32 StandFans[4] = {}, WrongView[4] = {};   // fans per stand (0 far, 1 near, 2 west, 3 east); those not drawn the way the camera sees them
 		int32 Seats = 0, SeatWrongSide = 0, SeatHidden = 0, SeatWrongMat = 0;   // backrests on his pitch side, culled, or the wrong face's art
 		bool bSeenFromBehind[4] = {};            // per stand, from the view direction
+		float FaceErr[4] = {};                   // v0.19: per stand, degrees between the way he is drawn facing and the pitch
+		int32 OffSeat = 0, BackFixed = 0;        // v0.19: seated fans whose hips are not over their own seat's pan; back cells cleaned of front art
 	};
 	const FCrowdAudit& Audit() const { return CrowdAudit; }
 	static bool bAuditSheet;                     // the round test sets it: the next BuildSheet also measures every back cell
@@ -80,22 +91,44 @@ public:
 	static constexpr int32 NBoards = 12, NPhoto = 10;
 	enum EMat : int32 { MWhite, MTread, MRiser, MAisle, MSeatBack, MSeatPan, MBrick, MWallGreen, MRoof, MFascia, MSteel, MLattice, MLamp, MTunnel,
 		MTarmac, MPaving, MRunoff, MPerspex, MGate, MWindow, MBoardBack, MCoping, MSlate, MHouse, MTree, MCar, MScreen, MFlag, MBanner,
-		MSeatRear, MPhoto0, MBoard0 = MPhoto0 + NPhoto, MNum = MBoard0 + NBoards };
+		MSeatRear, MPhoto0, MBoard0 = MPhoto0 + NPhoto, MOld = MBoard0 + NBoards,
+		// v0.19, painted only with a v0.19 switch on (PFCityArt19.cpp)
+		MFacA = MOld, MFacAShop, MFacAShop2, MMansard, MFacB, MFacBShop, MFacD, MFacDDoor, MTileRoof, MZinc, MGravel, MStone, MChurchWin, MRose, MClock, MSpireSlate,
+		MWater, MSand, MTurf, MPine, MPlaneTree, MCypress, MHedge, MCobble, MTramSide, MTramFront, MBusSide, MCarSide, MCarFront, MHull, MContainer, MRails, MLitWin, MLitShop,
+		MSmokeA, MBird, MTricolore, MWalkers, MRibs, MPanel, MGlass, MTerraceStep, MRailing, MRoofWhite, MBrickPale, MStall, MUmbrella, MCrew0, MCrewLast = MCrew0 + 11, MCraneLat, MPalm,
+		MNum };
 	static const TCHAR* BoardWord(int32 I);
 
 private:
-	enum EKind : uint8 { KFace, KFan, KScreen, KSprite };
+	friend struct FPFStadKit; friend struct FPFCity19; friend struct FPFGrounds19;
+	enum EKind : uint8 { KFace, KFan, KScreen, KSprite, KLive, KGlow };
 	// one convex piece (a quad, or a triangle when N == 3) in atlas pixels with texel UVs; or a supporter, the big
 	// screen's live face or a standing sprite (Idx into Fans / Screens / Sprites)
-	struct FOp { FVector2f P[4]; FVector2f UV[4]; FVector2f Lo, Hi; FLinearColor Col; int32 Idx = -1; uint8 N = 4; uint8 Kind = KFace; };
+	struct FOp { FVector2f P[4]; FVector2f UV[4]; FVector2f Lo, Hi; FLinearColor Col; int32 Idx = -1; uint8 N = 4; uint8 Kind = KFace;
+		uint8 Frames = 1; uint8 Fps = 3; float OnAt = -1.f; };   // v0.19: tiles stacked as frames (water); a window that is lit from this point of the match on (0..1)
 	struct FTile { int32 X = 0, Y = 0, W = 1, H = 1; };
 	// v0.10.3: G = his seat on the ground (metres), Row = 0 for the front row, Stand = 0 far, 1 near, 2 west end, 3 east end
-	struct FFan { FVector2f Hip, Feet; uint8 Fi = 0; uint8 bBack = 0; uint8 Side = 0; uint8 bFlag = 0; uint32 Hash = 0; FVector2f G = FVector2f::ZeroVector; uint8 Row = 0; uint8 Stand = 0; };
+	struct FFan { FVector2f Hip, Feet; uint8 Fi = 0; uint8 bBack = 0; uint8 Side = 0; uint8 bFlag = 0; uint32 Hash = 0; FVector2f G = FVector2f::ZeroVector; uint8 Row = 0; uint8 Stand = 0;
+		uint8 View = 0; uint8 bFlip = 0; uint8 bUp = 0; uint8 bOpen = 0; };   // v0.19: View 0 front, 1 back, 2 turned to screen-left, 3 the same from behind to screen-right (bFlip: mirrored); bUp always on his feet (a terrace); bOpen no roof over him
 	FLinearColor ScarfA = FLinearColor::White, ScarfB = FLinearColor::Black;   // v0.10.3: the home club's colours (scarves held up at a goal)
 	struct FScreen { FVector2f O, U, V; };          // the face: O + U * (col / cols) + V * (row / rows), atlas pixels
 	struct FSprite { FVector2f Feet; int32 Tile = 0; bool bFlip = false; uint32 Hash = 0; };
-	enum ELayer { LGround, LStands, LNear, LNum };
-	TArray<FOp> Ops[LNum];
+	// v0.19: something that moves in the town: a small model (its faces in atlas pixels from its own origin) or a little
+	// drawing, going along a line for ever. Type: 0 a model from A to B, 1 a walker, 2 smoke from a chimney, 3 a flag on a
+	// mast, 4 a flock of birds, 5 a boat bobbing at its mooring, 6 a flare behind a goal (lit at that end's goals), 7 a crane's hook
+	struct FLive { uint8 Type = 0; FVector2f A, B; float Len = 1.f, Speed = 1.f, Phase = 0.f; int32 Proto = -1; int32 Tile = -1; FLinearColor Col = FLinearColor::White; uint32 Hash = 0; float Scale = 1.f; bool bPingPong = false; };
+	TArray<FLive> Live;
+	TArray<TArray<FOp>> Protos;
+	// a light's glow over the roofs at night and in the evening: added after the town and before the stands (atlas px)
+	struct FGlow { FVector2f At; float R = 60.f; FLinearColor Col; int32 Layer = 0; };
+	TArray<FGlow> Glows;
+	struct FChunk { FVector2f Lo, Hi; };     // the bounds of every 32 pieces, so a view skips the rest of the ground quickly
+	TArray<FChunk> Chunks[3];
+	FString Venue; int32 Weather = 0; EGround Ground = GClassic;
+	bool bCity = false, bTurned = false; int32 AwaySlots = 2;
+	TObjectPtr<UTexture2D> GlowTex = nullptr;
+	enum ELayer { LGround, LStands, LNear, LNum, LProto = LNum, LAll };
+	TArray<FOp> Ops[LAll];
 	TArray<FFan> Fans;
 	TArray<FScreen> Screens;
 	TArray<FSprite> Sprites;
@@ -109,8 +142,25 @@ private:
 	bool bRearSeats = false;                 // v0.17 (-pffans2): seats seen from behind show their shell's back (MSeatRear)
 	FCrowdAudit CrowdAudit;
 	void AuditBackCells(const TArray<FColor>& Px);
+	bool AnyNew() const;                     // any v0.19 look that needs the new materials
+	void PaintMaterials19(TArray<FColor>& Px, const TFunctionRef<struct FPFPaint(int32, int32, int32)>& Alloc, const FColor& Seat, const FColor& SeatTrim, bool bNight, bool bSunset);
+	void DressWeather(TArray<FColor>& Px);   // weather19: snow lies on / rain darkens the material tiles
+	void BuildGround19(struct FPFStadKit& K, bool bNearSide);
+	void AddFlares(struct FPFStadKit& K);
+	void CityGround(struct FPFStadKit& K);   // flat: streets, squares, water
+	void CityFar(struct FPFStadKit& K);      // north and east of the ground (before the stands)
+	void CityWest(struct FPFStadKit& K);     // after the west end
+	void CityNear(struct FPFStadKit& K);     // after the near side
+	int32 CityProtos[4] = { -1, -1, -1, -1 };   // the cars and the bus, made by CityFar, driven on the other sides too
+	int32 AddProto(struct FPFStadKit& K, const TFunctionRef<void()>& Make);
+	void AddLive(int32 InLayer, const FLive& L, float PadL, float PadT, float PadR, float PadB);
+	void MakeChunks();
 
-	bool BuildSheet(const FString& FanSheetRel, const FColor& Seat, const FColor& SeatTrim, bool bNight);
-	void PaintMaterials(TArray<FColor>& Px, const FColor& Seat, const FColor& SeatTrim, bool bNight);
+	bool BuildSheet(const FString& FanSheetRel, const FColor& Seat, const FColor& SeatTrim, bool bNight, bool bSunset);
+	void PaintMaterials(TArray<FColor>& Px, const FColor& Seat, const FColor& SeatTrim, bool bNight, bool bSunset);
+	FLinearColor WeatherLight() const;       // weather19: how the sky dims the stands and the fans
+	FPFCrowdView Live19(const FPFCrowdView& In) const;
+	void DrawLive(const FLive& L, const FVector2f& T0, float Zoom, float FanScale, const FPFCrowdView& Crowd, float Now, TArray<struct FCanvasUVTri>& Tris) const;
+	void DrawGlow(UCanvas* C, const FGlow& G, const FVector2f& T0, float Zoom) const;
 	void DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float Zoom, float FanScale, const FPFCrowdView& Crowd) const;
 };

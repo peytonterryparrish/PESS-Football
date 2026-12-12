@@ -1,5 +1,6 @@
 #include "PFFlow.h"
 #include "PFTactics.h"
+#include "PFWeather19.h"
 #include "PFBallPlay.h"   // v0.18 match-ball
 #include "PFGame.h"
 #include "PFWorld.h"
@@ -2070,7 +2071,7 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		{
 			bDotsNow = bManageView && MatchActor->Match.Highlight <= 0.f && MatchActor->Match.Phase == EPFPhase::Play;
 			if (bDotsNow) DrawDots(C, MatchActor->Match);
-			else { MatchActor->Match.Draw(C, SpriteMat); CWeather(C, MatchActor->Match.Setup.Weather); }
+			else { MatchActor->Match.Draw(C, SpriteMat); if (!PFWeather19::On()) CWeather(C, MatchActor->Match.Setup.Weather); }
 			DrawMatchHUD(C, MatchActor->Match);
 			if (const FPFMatch& Mh = MatchActor->Match; Mh.MoodToast > 0.f && !bPause)
 			{

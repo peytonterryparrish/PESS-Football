@@ -6,6 +6,7 @@
 // heads, A-frame advertising boards with a 5x7 pixel font, slate roofs and terraced house fronts for the streets round
 // the ground. Tiles carry a 2-texel wrapped border so a nearest sample on a tile's edge never picks up its neighbour.
 #include "PFStadium3D.h"
+#include "PFStadiumKit.h"
 #include "Misc/FileHelper.h"
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
@@ -13,7 +14,10 @@
 
 namespace PFArt
 {
-	uint32 Hash(int32 X, int32 Y, int32 S)
+	// v0.19: never inlined. Inlined into a tile's paint loop, the optimiser put its tests on y (y <= 1, y < 0) onto
+	// y * 668265263, which wraps every 6.43 rows: half the rows of the wall, roof, tarmac, paving, run-off and perspex
+	// tiles were thrown away by Set as "above the tile" and stayed clear, so what lay behind showed through in stripes
+	FORCENOINLINE uint32 Hash(int32 X, int32 Y, int32 S)
 	{
 		uint32 H = uint32(X) * 374761393u + uint32(Y) * 668265263u + uint32(S) * 2246822519u + 0x9E3779B9u;
 		H = (H ^ (H >> 13)) * 1274126177u;
@@ -42,7 +46,7 @@ namespace PFArt
 	FColor Scale(const FColor& C, float K) { return FColor(uint8(FMath::Clamp(C.R * K, 0.f, 255.f)), uint8(FMath::Clamp(C.G * K, 0.f, 255.f)), uint8(FMath::Clamp(C.B * K, 0.f, 255.f)), C.A); }
 	FColor Mix(const FColor& A, const FColor& B, float T) { return FColor(uint8(FMath::Lerp(float(A.R), float(B.R), T)), uint8(FMath::Lerp(float(A.G), float(B.G), T)), uint8(FMath::Lerp(float(A.B), float(B.B), T)), uint8(FMath::Lerp(float(A.A), float(B.A), T))); }
 	// a 5-step ramp from one colour: dark .. light
-	TArray<FColor> RampOf(const FColor& C, float Lo = 0.55f, float Hi = 1.25f, int32 Steps = 5)
+	TArray<FColor> RampOf(const FColor& C, float Lo, float Hi, int32 Steps)
 	{
 		TArray<FColor> R;
 		for (int32 i = 0; i < Steps; ++i) R.Add(Scale(C, FMath::Lerp(Lo, Hi, float(i) / (Steps - 1))));
@@ -81,39 +85,7 @@ namespace PFArt
 
 using namespace PFArt;
 
-namespace
-{
-	struct FPaint
-	{
-		TArray<FColor>& Px; int32 SW; int32 X, Y, W, H;
-		void Set(int32 x, int32 y, const FColor& C) { if (x < 0 || y < 0 || x >= W || y >= H) return; Px[(Y + y) * SW + X + x] = C; }
-		FColor Get(int32 x, int32 y) const { x = ((x % W) + W) % W; y = ((y % H) + H) % H; return Px[(Y + y) * SW + X + x]; }
-		void Fill(const FColor& C) { for (int32 y = 0; y < H; ++y) for (int32 x = 0; x < W; ++x) Set(x, y, C); }
-		void Rect(int32 x0, int32 y0, int32 x1, int32 y1, const FColor& C) { for (int32 y = y0; y < y1; ++y) for (int32 x = x0; x < x1; ++x) Set(x, y, C); }
-		// the 2-texel border: the tile wrapped round, so nearest samples at an edge stay inside the material
-		void Pad()
-		{
-			for (int32 y = -2; y < H + 2; ++y)
-				for (int32 x = -2; x < W + 2; ++x)
-					if (x < 0 || y < 0 || x >= W || y >= H) Px[(Y + y) * SW + X + x] = Get(x, y);
-		}
-		// text in the 5x7 font, each font pixel Sx x Sy texels, with a drop shadow
-		int32 TextWidth(const FString& S, int32 Sx) const { return S.Len() * 6 * Sx - Sx; }
-		void Text(const FString& S, int32 x0, int32 y0, int32 Sx, int32 Sy, const FColor& Fg, const FColor& Sh, bool bShadow)
-		{
-			for (int32 Pass = bShadow ? 0 : 1; Pass < 2; ++Pass)
-				for (int32 c = 0; c < S.Len(); ++c)
-				{
-					const TCHAR* G = Glyph57(S[c]);
-					if (!G) continue;
-					for (int32 r = 0; r < 7; ++r)
-						for (int32 k = 0; k < 5; ++k)
-							if (G[r * 5 + k] == '1')
-								Rect(x0 + (c * 6 + k) * Sx + (Pass == 0 ? 1 : 0), y0 + r * Sy + (Pass == 0 ? 1 : 0), x0 + (c * 6 + k + 1) * Sx + (Pass == 0 ? 1 : 0), y0 + (r + 1) * Sy + (Pass == 0 ? 1 : 0), Pass == 0 ? Sh : Fg);
-				}
-		}
-	};
-}
+using FPaint = FPFPaint;   // v0.19: PFStadiumKit.h
 
 const TCHAR* FPFStadium3D::BoardWord(int32 I)
 {
@@ -122,12 +94,15 @@ const TCHAR* FPFStadium3D::BoardWord(int32 I)
 	return Words[((I % 12) + 12) % 12];
 }
 
-void FPFStadium3D::PaintMaterials(TArray<FColor>& Px, const FColor& Seat, const FColor& SeatTrim, bool bNight)
+void FPFStadium3D::PaintMaterials(TArray<FColor>& Px, const FColor& Seat, const FColor& SeatTrim, bool bNight, bool bSunset)
 {
 	Tiles.SetNum(MNum);
 	// shelf packing into the free part of the sheet: right of the supporters, then below them
 	struct FArea { int32 X0, X1, Y0, Y1, Cx, Cy, ShH; };
-	FArea Areas[2] = { { 64 * 20 + 4, SheetW, 0, CellH * FrontRows * 2 + 4, 0, 0, 0 }, { 0, SheetW, CellH * FrontRows * 2 + 8, SheetH, 0, 0, 0 } };
+	// v0.19: the sheet's right half holds the turned supporters (20 x 16 cells from x 2048) and, right of and below them, the
+	// new materials; the old tiles keep their places in the left half
+	FArea Areas[4] = { { 64 * 20 + 4, 2048, 0, CellH * FrontRows * 2 + 4, 0, 0, 0 }, { 0, 2048, CellH * FrontRows * 2 + 8, SheetH, 0, 0, 0 },
+		{ 2048 + 64 * 20 + 4, SheetW, 0, SheetH, 0, 0, 0 }, { 2048 + 4, 2048 + 64 * 20, CellH * 16 + 8, SheetH, 0, 0, 0 } };
 	for (FArea& A : Areas) { A.Cx = A.X0; A.Cy = A.Y0; }
 	auto Alloc = [&](int32 M, int32 W, int32 H) -> FPaint
 	{
@@ -629,4 +604,6 @@ void FPFStadium3D::PaintMaterials(TArray<FColor>& Px, const FColor& Seat, const 
 		// no wrapped border for a sprite: keep it transparent
 		for (int32 y = -2; y < 66; ++y) for (int32 x = -2; x < 66; ++x) if (x < 0 || y < 0 || x >= 64 || y >= 64) Px[(P.Y + y) * SheetW + P.X + x] = FColor(0, 0, 0, 0);
 	}
+	if (AnyNew()) PaintMaterials19(Px, Alloc, Seat, SeatTrim, bNight, bSunset);
+	DressWeather(Px);
 }
