@@ -117,7 +117,7 @@ namespace
 		for (int32 s = 0; s < 6; ++s) for (int32 y = 0; y < H; ++y) for (int32 x = 0; x < 160; ++x)
 		{
 			if (!In(s, x, y)) continue;
-			const float V = 0.30f + 0.9f * (Value(x * 0.5f, y * 3.f, 12, 160, 216, 2180 + s) - 0.5f) + 0.3f * (1.f - y / 72.f);
+			const float V = 0.30f + 0.75f * (Value(x * 0.8f, y * 1.8f, 20, 160, 160, 2180 + s) - 0.5f) + 0.22f * (Value(x * 1.f, y * 2.f, 8, 160, 160, 2280 + s) - 0.5f) + 0.28f * (1.f - y / 72.f);   // broad soft clouds (fine streaks read as brush strokes)
 			FColor C = Ramp({ FColor(34, 50, 66), FColor(52, 74, 94), FColor(82, 108, 130), FColor(134, 160, 184), FColor(196, 214, 230) }, V, x, y);
 			if (!In(s, x, y - 1) || !In(s, x, y - 2)) C = FColor(34, 40, 26); else if (!In(s, x, y + 1) || !In(s, x, y + 2)) C = FColor(168, 190, 202);
 			C.A = 165; if (!In(s, x - 4, y) || !In(s, x + 4, y) || !In(s, x, y - 3) || !In(s, x, y + 3)) C.A = Bayer(x, y) > 0.35f ? 120 : 46;
