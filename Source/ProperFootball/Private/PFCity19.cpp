@@ -352,8 +352,9 @@ struct FPFCity19
 			People(FVector(-100.f, FB, 0), FVector(100.f, FB, 0), 20);
 		}
 		EastSide();
-		// the floodlights' light over the roofs, and birds going home
-		for (float X : { -62.f, -20.f, 20.f, 62.f }) Glow(X, FB - 3.f, 20.f, 150.f, FLinearColor(0.10f, 0.12f, 0.17f));
+		// the floodlights' light, only where there is a mast to give it (PFGrounds19.cpp's and the old ground's own), and birds going home
+		if (S.Ground == S3::GEnglish) { Glow(-64.5f, 47.f, 31.f, 95.f, FLinearColor(0.16f, 0.18f, 0.24f)); Glow(63.5f, 47.f, 31.f, 95.f, FLinearColor(0.16f, 0.18f, 0.24f)); }
+		else if (S.Ground == S3::GClassic) { Glow(-77.f, 67.f, 31.f, 95.f, FLinearColor(0.16f, 0.18f, 0.24f)); Glow(77.f, 67.f, 31.f, 95.f, FLinearColor(0.16f, 0.18f, 0.24f)); }
 		if (!K.bNight) { Birds(FVector(-120.f, FB + 16.f, 22.f), FVector(120.f, FB + 4.f, 24.f), 9.f, Waterside() ? One : Lin(70, 74, 88)); if (Waterside() || Harbour()) Birds(FVector(120.f, FB + 12.f, 12.f), FVector(-120.f, FB + 8.f, 10.f), 7.f, One); }
 	}
 	// the big port across the river: a ship alongside, cranes loading it
@@ -384,10 +385,10 @@ struct FPFCity19
 	// the ship alongside the far quay
 	void Sail(float X0, float X1, float Y)
 	{
-		K.Box(F, X1 - 11.f, X1 - 3.f, Y + 0.6f, Y + 5.f, 6.f, 14.f, S3::MHull, S3::MHull, S3::MWhite, 0, 0, 0, Lin(250, 250, 248)); for (float Z : { 8.f, 10.4f, 12.2f }) K.VT(F, Y + 0.58f, X1 - 10.4f, X1 - 3.6f, Z, Z + 0.9f, NP, S3::MGlass, 0); K.Box(F, X1 - 7.f, X1 - 4.6f, Y + 2.f, Y + 4.f, 14.f, 17.5f, S3::MWhite, S3::MWhite, S3::MWhite, 0, 0, 0, Lin(190, 60, 48)); Smoke(X1 - 5.8f, Y + 3.f, 17.5f, 1.2f, Lin(170, 170, 178), 0.8f);
+		K.Box(F, X1 - 11.f, X1 - 3.f, Y + 0.6f, Y + 5.f, 6.f, 14.f, S3::MPanel, S3::MPanel, S3::MWhite, 0, 0, 0, Lin(250, 250, 248)); for (float Z : { 8.f, 10.4f, 12.2f }) K.VT(F, Y + 0.58f, X1 - 10.4f, X1 - 3.6f, Z, Z + 0.9f, NP, S3::MGlass, 0); K.Box(F, X1 - 7.f, X1 - 4.6f, Y + 2.f, Y + 4.f, 14.f, 17.5f, S3::MWhite, S3::MWhite, S3::MWhite, 0, 0, 0, Lin(190, 60, 48)); Smoke(X1 - 5.8f, Y + 3.f, 17.5f, 1.2f, Lin(170, 170, 178), 0.8f);
 		static const FLinearColor Bx[4] = { Lin(196, 72, 54), Lin(52, 96, 150), Lin(220, 160, 60), Lin(70, 130, 96) };
 		for (float X = X1 - 15.f; X > X0 + 6.f; X -= 6.4f) for (int32 k = 0; k < 2; ++k) K.Box(F, X - 3.f, X + 3.f, Y + 1.f, Y + 4.6f, 6.f + k * 2.6f, 8.6f + k * 2.6f, S3::MContainer, S3::MContainer, S3::MWhite, FitS | FitT, FitS | FitT, 0, Bx[R.Int(4)]);
-		K.TPoly(F, FVector(0, Y, 6.f), FVector(1, 0, 0), FVector(0, 0, -1), { FVector2D(X0 - 3.f, -1.f), FVector2D(X1, 0), FVector2D(X1 - 1.f, 6.f), FVector2D(X0 + 1.5f, 6.f) }, NP, S3::MHull, Lin(96, 110, 140)); K.HT(F, 6.f, X0, X1, Y, Y + 5.5f, S3::MWhite, 0, Lin(150, 90, 70));
+		K.TPoly(F, FVector(0, Y, 6.f), FVector(1, 0, 0), FVector(0, 0, -1), { FVector2D(X0 - 3.f, -1.f), FVector2D(X1, 0), FVector2D(X1 - 1.f, 6.f), FVector2D(X0 + 1.5f, 6.f) }, NP, S3::MHull, Lin(96, 110, 140), 1.f, FitT); K.HT(F, 6.f, X0, X1, Y, Y + 5.5f, S3::MWhite, 0, Lin(150, 90, 70));
 	}
 	// the walk along the water right behind the low far stand
 	void Promenade(bool bBeach)

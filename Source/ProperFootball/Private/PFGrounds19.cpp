@@ -223,12 +223,16 @@ struct FPFGrounds19
 	}
 	void Photographers(bool bEast)
 	{
+		const bool b19 = PFFans19::On() && K.S.Tiles[S3::MCrew0].H == 80;
+		auto Guards = [&](float Side) { if (b19) for (int32 k = 0; k < 2; ++k) K.AddSprite(FVector(bEast ? 57.2f : -57.2f, Side > 0.f ? 29.f - k * 9.f : -20.f - k * 9.f, 0.f), S3::MCrew0 + 6 + ((k + (Side > 0.f)) % 3) * 2 + (bEast ? 1 : 0), false); };
+		Guards(1.f);
 		for (int32 i = 6; i >= 0; --i)
 		{
 			const float Y = bEast ? (i < 3 ? -11.f : 5.f) + (i % 4) * 2.1f + K.Rng.Range(-0.3f, 0.3f) : (i < 3 ? 11.f : -5.f) - (i % 4) * 2.1f + K.Rng.Range(-0.3f, 0.3f);
 			if (FMath::Abs(Y) < 4.5f) continue;
-			K.AddSprite(FVector((bEast ? 57.f : -57.f) + K.Rng.Range(-0.2f, 0.3f), Y, 0.f), S3::MPhoto0 + K.Rng.Int(S3::NPhoto), bEast);
+			K.AddSprite(FVector((bEast ? 57.f : -57.f) + K.Rng.Range(-0.2f, 0.3f), Y, 0.f), b19 ? S3::MCrew0 + K.Rng.Int(3) * 2 + (bEast ? 0 : 1) : S3::MPhoto0 + K.Rng.Int(S3::NPhoto), bEast);
 		}
+		Guards(-1.f);
 	}
 	void Tunnel(const FPFFr& F, float W, float U)
 	{

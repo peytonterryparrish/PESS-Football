@@ -380,7 +380,18 @@ void FPFStadium3D::PaintMaterials19(TArray<FColor>& Px, const TFunctionRef<FPFPa
 		}
 		PadClear(P);
 	}
-	for (int32 M : { int32(MCrewSheet), int32(MScarfUp), int32(MTifo) }) { FPaint P = Alloc(M, 8, 8); P.Fill(FColor::White); P.Pad(); }
+	// the press (three men, facing screen-left then screen-right) and the stewards (the same), out of the supporters' own art
+	if (FrontRows >= 8)
+		for (int32 k = 0; k < 12; ++k)
+		{
+			static const int32 Press[3] = { 3, 9, 12 }, Guard[3] = { 6, 0, 15 };
+			FPaint P = Alloc(MCrew0 + k, 64, 80); if (P.W != 64) continue;
+			TArray<FColor> A; A.SetNumZeroed(64 * 80);
+			const bool bPress = k < 6;
+			PFFans19::CrewCell(Px, SheetW, (bPress ? Press : Guard)[(k % 6) / 2], bPress ? 0 : 2, 2 + (k & 1), A.GetData(), 64);
+			for (int32 y = 0; y < 80; ++y) for (int32 x = 0; x < 64; ++x) P.Set(x, y, A[y * 64 + x]);
+			PadClear(P);
+		}
 
 	// the light of a lamp in the evening: five hard steps, added to what is there
 	{

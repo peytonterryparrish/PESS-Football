@@ -32,4 +32,6 @@ namespace PFFans19
 	// own art so they have its light: a bib, a camera, a ball. View: 0 front, 1 back, 2 faces screen-left, 3 faces screen-right
 	void CrewCell(const TArray<FColor>& Sheet, int32 Sw, int32 Fan, int32 Kind, int32 View, FColor* Out, int32 So);
 	UTexture2D* CrewTexture(const FString& SheetRel, int32 Fan, int32 Kind, int32 View);
+	// the match's own sideline crew (FPFMatch::Crew): 0..2 the TV cameras, 3..6 the ball boys, each facing the pitch
+	UTexture2D* CrewFor(int32 I);
 }

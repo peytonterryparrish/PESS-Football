@@ -130,7 +130,7 @@ namespace
 			const float V = 0.30f + 0.9f * (Value(x * 0.5f, y * 3.f, 12, 160, 216, 2180 + s) - 0.5f) + 0.3f * (1.f - y / 72.f);
 			FColor C = Ramp({ FColor(34, 50, 66), FColor(52, 74, 94), FColor(82, 108, 130), FColor(134, 160, 184), FColor(196, 214, 230) }, V, x, y);
 			if (!In(s, x, y - 1) || !In(s, x, y - 2)) C = FColor(34, 40, 26); else if (!In(s, x, y + 1) || !In(s, x, y + 2)) C = FColor(168, 190, 202);
-			C.A = 235; P[y * W + s * 160 + x] = C;
+			C.A = 165; P[y * W + s * 160 + x] = C;   // the pitch's lines show through: they are part of the play
 		}
 		return T = Make(W, H, P);
 	}
@@ -206,8 +206,22 @@ namespace PFWeather19
 {
 	bool On() { static const bool b = PF::NewLook(TEXT("weather19")); return b; }
 
+	// its cost on the game thread, both passes together, logged every 600 frames like the stadium's layers
+	struct FCost
+	{
+		const double T0 = FPlatformTime::Seconds(); const bool bLast;
+		explicit FCost(bool bIn) : bLast(bIn) {}
+		~FCost()
+		{
+			static double Acc = 0.0; static int32 Frames = 0;
+			Acc += FPlatformTime::Seconds() - T0;
+			if (bLast && ++Frames == 600) { UE_LOG(LogPF, Log, TEXT("PF weather19: %.3f ms a frame"), Acc * 1000.0 / Frames); Acc = 0.0; Frames = 0; }
+		}
+	};
+
 	void Under(const FView& V)
 	{
+		const FCost Cost(false);
 		if (!V.C || !V.Pv) return;
 		const FPen P(V); const float T = V.Time; const bool bNight = V.Stage.StartsWith(TEXT("Floodlit")), bSunset = V.Stage == TEXT("Sunset");
 		TArray<FCanvasUVTri> Tr;
@@ -345,6 +359,7 @@ namespace PFWeather19
 
 	void Over(const FView& V)
 	{
+		const FCost Cost(true);
 		if (!V.C || !V.Pv) return;
 		const FPen P(V); const float T = V.Time; const bool bNight = V.Stage.StartsWith(TEXT("Floodlit"));
 		const FVector2D Cam = V.TL * V.Zoom / P.Q;   // the view's place in weather pixels: near layers move a little faster than the grass
@@ -369,5 +384,6 @@ namespace PFWeather19
 				A.A = Dn[b] * 0.55f; P.Sheet(F, Cam.X * 0.5f * 1.15f - T * 14.f + 377.f, Cam.Y * 0.5f + 128.f, Pix, A, b / 6.f, (b + 1) / 6.f);
 			}
 		}
+		else if (V.Weather == 4) P.Box(0, 0, P.SW, P.SH, Hx(0x16243C, 0.16f));   // the dull light the old overcast had, under the HUD now
 	}
 }

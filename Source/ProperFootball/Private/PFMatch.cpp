@@ -444,6 +444,7 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 		const FVector2D BoyPos[] = { FVector2D(-HalfLen - 3.f, HalfWid - 4.f), FVector2D(HalfLen + 3.f, HalfWid - 4.f), FVector2D(-HalfLen - 3.f, -HalfWid + 6.f), FVector2D(HalfLen + 3.f, -HalfWid + 6.f) };
 		for (int32 i = 0; i < 3; ++i) Crew.Add({ PF::LoadTexture(FString::Printf(TEXT("GameData/UI/%s.png"), Cam[i]), true, true), CamPos[i] });
 		for (int32 i = 0; i < 4; ++i) Crew.Add({ PF::LoadTexture(FString::Printf(TEXT("GameData/UI/%s.png"), Boy[i]), true, true), BoyPos[i] });
+		if (PFFans19::On()) for (int32 i = 0; i < Crew.Num(); ++i) if (UTexture2D* T = PFFans19::CrewFor(i)) Crew[i].Tex = T;   // v0.19 (switch fans19)
 	}
 	Score[0] = Score[1] = 0;
 	Half = 1; HalfT = 0; MatchClock = 0;

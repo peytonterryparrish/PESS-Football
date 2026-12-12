@@ -202,7 +202,7 @@ namespace PFFans19
 			for (int32 y = Sh; y < Wst; ++y)
 			{
 				int32 L = 64, R = -1; for (int32 x = 0; x < CW; ++x) if ((*P)[y * CW + x].A > 128) { L = FMath::Min(L, x); R = FMath::Max(R, x); }
-				const int32 In = Kind == 1 ? 1 : 5;   // a bib leaves the sleeves; the ball boys' tracksuit tops are whole
+				const int32 In = Kind == 1 ? 1 : View >= 2 ? 0 : 5;   // a bib leaves the sleeves; side on it goes right round him; the ball boys' tracksuit tops are whole
 				for (int32 x = FMath::Max(L + In, 22); x <= FMath::Min(R - In, 42); ++x)
 				{
 					FColor& C = (*P)[y * CW + x]; if (C.A <= 128) continue;
@@ -226,9 +226,10 @@ namespace PFFans19
 			if (View == 0) { Rect(27, Cy - 2, 38, Cy + 4, Blk); Rect(28, Cy - 3, 33, Cy - 2, Gr); Rect(30, Cy - 1, 36, Cy + 5, Gr); Rect(31, Cy, 35, Cy + 4, FColor(52, 74, 110)); Put(32, Cy + 1, FColor(190, 214, 240)); }
 			else
 			{
-				const int32 A = FMath::Min(Cx, Cx + Dir * 13), E = FMath::Max(Cx, Cx + Dir * 13);
-				Rect(FMath::Min(Cx, Cx + Dir * 4), Cy - 2, FMath::Max(Cx, Cx + Dir * 4) + 1, Cy + 4, Blk); Rect(A, Cy - 1, E + 1, Cy + 3, Gr); Rect(A, Cy - 1, E + 1, Cy, Lt);
-				const int32 Tip = Cx + Dir * 13; Rect(FMath::Min(Tip, Tip + Dir), Cy - 2, FMath::Max(Tip, Tip + Dir) + 1, Cy + 4, Blk);
+				// a camera body at his eye and a short pale lens: a long dark tube at the shoulder looked like a weapon
+				auto Bar = [&](int32 a, int32 b, int32 y0, int32 y1, const FColor& Col) { const int32 P0 = Cx + Dir * a, P1 = Cx + Dir * b; Rect(FMath::Min(P0, P1), y0, FMath::Max(P0, P1) + 1, y1, Col); };
+				Bar(0, 4, Cy - 2, Cy + 4, Blk); Bar(1, 3, Cy - 4, Cy - 2, Blk); Bar(1, 3, Cy - 1, Cy, Gr);
+				Bar(5, 8, Cy - 1, Cy + 3, FColor(222, 222, 214)); Bar(5, 8, Cy + 2, Cy + 3, Lt); Bar(9, 9, Cy - 2, Cy + 4, Blk);
 				const FColor Sk(214, 146, 104); Rect(Cx + Dir * 5 - 1, Cy + 3, Cx + Dir * 5 + 3, Cy + 6, Sk);
 				for (int32 i = 0; i < 9; ++i) Rect(Cx + Dir * 5 - 1 - Dir * i / 2, Cy + 6 + i, Cx + Dir * 5 + 2 - Dir * i / 2, Cy + 7 + i, i < 3 ? Sk : Mul(Bib[0], 0.75f));
 			}
@@ -264,5 +265,12 @@ namespace PFFans19
 		TArray<uint8> Out; Out.SetNumZeroed(CW * CH * 4);
 		CrewCell(Px, W, Fan, Kind, View, reinterpret_cast<FColor*>(Out.GetData()), CW);
 		return PF::MakeTexture(Out, CW, CH, true, false);
+	}
+
+	UTexture2D* CrewFor(int32 I)
+	{
+		// behind the west goal, the near track, behind the east goal; far left, far right, near left, near right
+		static const int32 View[7] = { 3, 1, 2, 3, 2, 3, 2 }, Fan[7] = { 3, 9, 12, 6, 0, 15, 10 };
+		return I >= 0 && I < 7 ? CrewTexture(TEXT("GameData/Fans2/france.png"), Fan[I], I < 3 ? 3 : 1, View[I]) : nullptr;
 	}
 }

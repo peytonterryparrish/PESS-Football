@@ -95,7 +95,7 @@ public:
 		// v0.19, painted only with a v0.19 switch on (PFCityArt19.cpp)
 		MFacA = MOld, MFacAShop, MFacAShop2, MMansard, MFacB, MFacBShop, MFacD, MFacDDoor, MTileRoof, MZinc, MGravel, MStone, MChurchWin, MRose, MClock, MSpireSlate,
 		MWater, MSand, MTurf, MPine, MPlaneTree, MCypress, MHedge, MCobble, MTramSide, MTramFront, MBusSide, MCarSide, MCarFront, MHull, MContainer, MRails, MLitWin, MLitShop,
-		MSmokeA, MBird, MTricolore, MWalkers, MRibs, MPanel, MGlass, MTerraceStep, MRailing, MRoofWhite, MBrickPale, MStall, MUmbrella, MCrewSheet, MScarfUp, MTifo, MCraneLat, MPalm,
+		MSmokeA, MBird, MTricolore, MWalkers, MRibs, MPanel, MGlass, MTerraceStep, MRailing, MRoofWhite, MBrickPale, MStall, MUmbrella, MCrew0, MCrewLast = MCrew0 + 11, MCraneLat, MPalm,
 		MNum };
 	static const TCHAR* BoardWord(int32 I);
 

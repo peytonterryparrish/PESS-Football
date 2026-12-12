@@ -471,6 +471,14 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 		Ops[Layer].Add(Op);
 	};
 
+	// v0.19 (switch fans19): the press and the stewards in their own light. N is drawn either way, so the grounds stay as they were
+	auto PhotoTile = [&](int32 N, bool bEast) { return PFFans19::On() && Tiles[MCrew0].H == 80 ? MCrew0 + (N % 3) * 2 + (bEast ? 0 : 1) : MPhoto0 + N; };
+	auto Stewards = [&](bool bEast, float Side)   // two by the corner on one side of the goal, watching the crowd
+	{
+		if (!PFFans19::On() || Tiles[MCrew0].H != 80) return;
+		for (int32 k = 0; k < 2; ++k) AddSprite(FVector(bEast ? 57.2f : -57.2f, Side > 0.f ? 29.f - k * 9.f : -20.f - k * 9.f, 0.f), MCrew0 + 6 + ((k + (Side > 0.f)) % 3) * 2 + (bEast ? 1 : 0), false);
+	};
+
 	// ---- A-frame advertising boards: 6 m units with 1.6 m gaps, each a printed face leaning back toward the pitch's
 	// outside, a plain back face, the two meeting at the top
 	int32 BoardN = int32(Seed % uint32(NBoards));
@@ -920,22 +928,26 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 		for (float U : { -30.f, -10.f, 16.f, 28.f }) Banner(EastF, U, 59.25f, 1.1f, 2.6f, 0.95f);
 		// the boards, then the photographers behind the east goal (on the pitch side of the boards: nearer)
 		Boards(EastF, -37.f, 35.f, 58.05f);
+		Stewards(true, 1.f);
 		for (int32 i = 6; i >= 0; --i)
 		{
 			const float Y = (i < 3 ? -11.f : 5.f) + (i % 4) * 2.1f + Rng.Range(-0.3f, 0.3f);
 			if (FMath::Abs(Y) < 4.5f) continue;
-			AddSprite(FVector(57.0f + Rng.Range(-0.2f, 0.3f), Y, 0.f), MPhoto0 + Rng.Int(NPhoto), true);
+			AddSprite(FVector(57.0f + Rng.Range(-0.2f, 0.3f), Y, 0.f), PhotoTile(Rng.Int(NPhoto), true), true);
 		}
+		Stewards(true, -1.f);
 	}
 	// ---- west end: an open kop, seen from behind (backs of the boards, then the rows from the front, its side wall,
 	// then its facade); photographers behind the west goal on the pitch side of the boards
 	{
+		Stewards(false, 1.f);
 		for (int32 i = 0; i < 7; ++i)
 		{
 			const float Y = (i < 3 ? 11.f : -5.f) - (i % 4) * 2.1f + Rng.Range(-0.3f, 0.3f);
 			if (FMath::Abs(Y) < 4.5f) continue;
-			AddSprite(FVector(-57.0f - Rng.Range(-0.2f, 0.3f), Y, 0.f), MPhoto0 + Rng.Int(NPhoto), false);
+			AddSprite(FVector(-57.0f - Rng.Range(-0.2f, 0.3f), Y, 0.f), PhotoTile(Rng.Int(NPhoto), false), false);
 		}
+		Stewards(false, -1.f);
 		Boards(WestF, -37.f, 35.f, 58.05f);
 		FStand S; S.F = &WestF; S.U0 = -39.f; S.U1 = 37.4f; S.bBack = true;
 		RowsFrom(S.Rows, 59.4f, 1.1f, 18, 0.8f, 0.45f, 1.1f);
@@ -1154,12 +1166,14 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 		{
 			const FSprite& Sp = Sprites[Op.Idx];
 			const FVector2D F = FVector2D((Sp.Feet - T0) * Zoom);
-			const FVector2D P0(FMath::RoundToFloat(F.X - 32.f * FanScale), FMath::RoundToFloat(F.Y - 63.f * FanScale));
-			const FVector2D P1(P0.X + FMath::RoundToFloat(64.f * FanScale), P0.Y + FMath::RoundToFloat(64.f * FanScale));
-			FVector2D U0, U1; TileUV(Sp.Tile, Sp.bFlip ? 1.f : 0.f, 0.f, Sp.bFlip ? 0.f : 1.f, 1.f, U0, U1);
+			const bool bCrew = Sp.Tile >= MCrew0 && Sp.Tile <= MCrewLast, bMir = Sp.bFlip && !bCrew;   // v0.19: 80 high, drawn each way round
+			const float Sh = bCrew ? 80.f : 64.f;
+			const FVector2D P0(FMath::RoundToFloat(F.X - 32.f * FanScale), FMath::RoundToFloat(F.Y - (Sh - 1.f) * FanScale));
+			const FVector2D P1(P0.X + FMath::RoundToFloat(64.f * FanScale), P0.Y + FMath::RoundToFloat(Sh * FanScale));
+			FVector2D U0, U1; TileUV(Sp.Tile, bMir ? 1.f : 0.f, 0.f, bMir ? 0.f : 1.f, 1.f, U0, U1);
 			Rect(P0, P1, U0, U1, Crowd.Light * Op.Col);
 			// a photographer's flash when a goal goes in
-			if (Crowd.bGoal && ((int32(Crowd.T * 9.f) + int32(Sp.Hash & 7)) % 7) == 0)
+			if (Crowd.bGoal && !(bCrew && Sp.Tile >= MCrew0 + 6) && ((int32(Crowd.T * 9.f) + int32(Sp.Hash & 7)) % 7) == 0)
 			{
 				const FVector2D Fc(F.X + (Sp.bFlip ? -6.f : 6.f) * FanScale, F.Y - 40.f * FanScale);
 				const float R = 5.f * FanScale;
