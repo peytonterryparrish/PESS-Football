@@ -68,6 +68,7 @@ namespace PFWorld
 	uint8& StatRef(FPFStats& S, int32 i);
 	bool LoadNationSquad(const FString& Id, FPFSquadFile& Out);   // Mods/Nations/<id>.json if valid, else the shipped squad
 	FPFTeamSetup NationTeam(const FPFClub& N);                    // his first eleven in their home kit
+	void DressKeepers(FPFMatchSetup& S);   // v0.20: after the shirts are chosen: no keeper in the other side's colour
 	void DressTeams(FPFMatchSetup& S, const FPFKitSet& H, const FPFKitSet& A);   // kit clashes: change shirts, keepers
 	const TArray<FPFLeague>& Leagues();   // 4 entries
 	// a club's starting squad: the mod file if valid, else the shipped one; false when neither gives 11+ players with a keeper.

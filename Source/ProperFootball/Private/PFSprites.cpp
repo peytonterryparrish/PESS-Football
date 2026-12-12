@@ -1175,6 +1175,15 @@ UTexture2D* PFHeads::Atlas()
 	return T;
 }
 
+UTexture2D* PFHeads::AtlasSharp()   // v0.20: the same heads with hard pixels, for the store
+{
+	static UTexture2D* T = nullptr; static bool bTried = false;
+	if (bTried) return T;
+	bTried = true; const UTexture2D* A = Atlas();
+	if (A && HeadsRaw().Num() >= int64(A->GetSizeX()) * A->GetSizeY() * 4) { T = PF::MakeTexture(HeadsRaw(), A->GetSizeX(), A->GetSizeY()); if (T) T->AddToRoot(); }
+	return T ? T : Atlas();
+}
+
 UTexture2D* PFHeads::Look()
 {
 	static UTexture2D* T = nullptr; static bool bTried = false;

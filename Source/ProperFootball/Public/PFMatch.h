@@ -75,6 +75,7 @@ struct FPFTeamSetup
 	FString ClubSlug;
 	bool bAwayKit = false, bKeeper2 = false;
 	FString Figure;           // v0.12: the nation whose sprites this side wears (GameData/Sprites/W98/<Figure>_player / _away / _keeper)
+	FString KeeperFigure;     // v0.20: the nation whose keeper's shirt he borrows when his own is the other side's colour (empty: his own)
 	TArray<FPFPlayerSetup> XI;
 	bool bHuman = false;
 	FPFTactics Tac;           // v0.19: how the side plays (PFTactics.h)

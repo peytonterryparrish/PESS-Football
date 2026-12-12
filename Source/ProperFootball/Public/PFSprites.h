@@ -208,6 +208,7 @@ namespace PFHeads
 	// a head type's sprite for a facing (0..7) and tilt (degrees, nearest 15): upper (before the body) or lower (after)
 	bool Cell(int32 Head, int32 Dir, float Ang, bool bLower, FCell& Out);
 	UTexture2D* Atlas();     // heads.png (made once, rooted)
+	UTexture2D* AtlasSharp();   // v0.20: the same with hard pixels (the store)
 	UTexture2D* Look();      // heads_looks.png, mipped as the heads atlas
 }
 

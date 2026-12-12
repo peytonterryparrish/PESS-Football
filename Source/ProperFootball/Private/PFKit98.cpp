@@ -248,6 +248,8 @@ const TArray<FPFVenue>& UPFFlow::Venues()
 FString UPFFlow::VenueScene(int32 Venue, int32 Light, int32 Wx)
 {
 	const TArray<FPFVenue>& V = Venues(); Venue = ((Venue % V.Num()) + V.Num()) % V.Num();
+	// v0.20 (play test: LIGHT: AFTERNOON over a black sky and floodlights): by day, rain and snow fall on the town's own ground under cloud
+	static const bool bDayWx = PF::Ship(TEXT("daywx20")); if (bDayWx && Light == 0 && (Wx == 1 || Wx == 2) && V[Venue].Scene[3].Num()) return V[Venue].Scene[3][(FriendlyHome + FriendlyAway) % V[Venue].Scene[3].Num()];
 	if (Wx == 1) return V[Venue].Id == TEXT("marseille") ? TEXT("1991") : TEXT("2021");
 	if (Wx == 2) return TEXT("2022");
 	if (Wx == 3) return TEXT("2023");

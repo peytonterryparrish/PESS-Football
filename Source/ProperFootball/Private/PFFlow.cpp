@@ -1294,6 +1294,7 @@ FPFMatchSetup UPFFlow::NationMatch(const FPFClub& H, const FPFClub& A, int32 Sid
 	{
 		if (KitPickH) { S.Home.bAwayKit = KitPickH == 2; S.Home.Kit = KitPickH == 2 ? H.Kits.Away : H.Kits.Home; if (!KitPickA) { S.Away.bAwayKit = PFWorld::KitsClash(S.Home.Kit, A.Kits.Home); S.Away.Kit = S.Away.bAwayKit ? A.Kits.Away : A.Kits.Home; } }
 		if (KitPickA) { S.Away.bAwayKit = KitPickA == 2; S.Away.Kit = KitPickA == 2 ? A.Kits.Away : A.Kits.Home; }
+		PFWorld::DressKeepers(S);
 		S.Venue = Venues()[FriendlyVenue % Venues().Num()].Id; S.Weather = FriendlyWx;
 	}
 	S.Home.bHuman = Side == 0;
@@ -1711,12 +1712,13 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 	const bool bNew = !FPFMatch::bOldAtmos;   // v0.10.3: -pfoldatmos draws the v0.10.2 HUD
 	// v0.10 bug fix (owner's screenshots: the band and the radar sat over players near the bottom): who is on screen
 	// behind a part of the HUD - a man's body runs from his head to his feet (66 sprite pixels), the ball is a point
+	static const bool bKey20 = PF::Ship(TEXT("hudfade20"));   // v0.20 (play test: it greyed out for any man who ran by): only for the man on the ball and your own man
 	auto Behind = [&](float X0, float Y0, float X1, float Y1)
 	{
 		for (int32 i = 0; i < M.HeadScreen.Num(); ++i)
 		{
 			const FVector2D Hs = M.HeadScreen[i];
-			if (Hs.X < -1e8f) continue;
+			if (Hs.X < -1e8f || (bKey20 && i != M.Ball.Owner && (i != M.Human || M.Setup.bWatchOnly))) continue;
 			if (Hs.X > X0 - 10 * U && Hs.X < X1 + 10 * U && Hs.Y + 66.f * M.DrawSpriteScale > Y0 && Hs.Y < Y1) return true;
 		}
 		return false;
@@ -1740,6 +1742,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		const float Ad = bGlass ? 1.f :FMath::Lerp(1.f, 0.8f, Fd);   // v0.10 bug fix: the dots stay readable when the box fades (they went to 0.3 with it)
 		if (bH19) { const float E = FMath::Max(1.f, FMath::RoundToFloat(2 * U)); Box(C, MX - E, MY - E, MW + 2 * E, MH + 2 * E, PFHex(0x0A1030, Al)); }
 		else { const float Uu = MU; CNine(C, TEXT("ring"), (MX - OX) / Uu - 12, (MY - OY) / Uu - 12, MW / Uu + 24, MH / Uu + 24, FMath::Max(Al, 0.5f)); const uint32 Tri[3] = { 0x1F3FB8, 0xF4F1E6, 0xE0262E }; for (int32 i = 0; i < 3; ++i) Box(C, MX + MW * i / 3.f, MY - 6 * U, MW / 3.f + 1, 6 * U, PFHex(Tri[i], FMath::Max(Al, 0.5f))); }   // v0.13
+		if (!bH19 && bKey20) Box(C, MX, MY, MW, MH, PFHex(0x0A1030, Al));   // v0.20: the same dark glass as the small one (white dots were lost over a blue and white crowd)
 		Box(C, MX, MY, MW, MH, PFHex(0x0F2A54, 0.84f * Al));
 		const FLinearColor Ln(1, 1, 1, 0.7f * Al);
 		const float Lw = FMath::Max(1.f, FMath::RoundToFloat(2 * U));
@@ -1793,7 +1796,11 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 	// v0.10 (ISS layout, fable advice v2 section 8): top-left straight on the grass, no box - badge, code under it, the
 	// score in yellow with a dark edge, badge, code
 	const float X = 36 * U, Y = 24 * U;
-	if (bNew && Behind(X - 10 * U, Y - 10 * U, X + 520 * U, Y + 80 * U)) HudA = 0.7f;
+	{
+		const bool bHid = bNew && Behind(X - 10 * U, Y - 10 * U, X + 520 * U, Y + 80 * U);
+		static float Sf = 0.f, SfT = 0.f; const float Sd = FMath::Clamp(M.AtmosTime - SfT, 0.f, 0.1f); SfT = M.AtmosTime; Sf = FMath::FInterpConstantTo(Sf, bHid ? 1.f : 0.f, Sd, 3.f);
+		HudA = bKey20 ? FMath::Lerp(1.f, 0.7f, Sf) : bHid ? 0.7f : 1.f;
+	}
 	static const bool bHud195 = PF::Ship(TEXT("hud195")); const float Ex = bHud195 ? OX / FMath::Max(0.01f, MU) : 0.f;   // v0.19.5: Ex, to the screen's own edge on a wide screen
 	// v0.13 the score bug: flag, code, score, code, flag, all in one board; the clock has its own beside it
 	if (!Hud19()) CNine(C, TEXT("shell"), 24 - Ex, 22, 452, 66, HudA);
@@ -1864,7 +1871,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		if (Dy > (b19 ? 982 : 962) - Vo && (L < (b19 ? 326 : 468) + Ho || Rr < (b19 ? 326 : 468) + Ho)) return true;
 		return Dy > (b19 ? 955 : 928) - Vo && FMath::Abs(Dx - 960.f) < (b19 ? 200 : 280) + Ho;
 	};
-	auto ShowRating = [&](int32 i) { if (InBoxes(i)) return false; if (bNew && (RateOpt == 2 || (bSaveTag && i == M.SaveTagBy) || (RateOpt == 1 && i != M.Ball.Owner && !(bPadMan && i == M.Human) && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) > 12.f))) return false; return bRatingsNow || (!bNew && M.GoalT < 0.f && ((bPadMan && i == M.Human) || i == M.Ball.Owner || (M.bPassCharging && i == M.PassPick))); };   // v0.10.3: off in matches (screenshot fix 1)
+	auto ShowRating = [&](int32 i) { if (InBoxes(i) || (bKey20 && M.P[i].bKeeper && M.P[i].Act == EPFAct::Dive)) return false; if (bNew && (RateOpt == 2 || (bSaveTag && i == M.SaveTagBy) || (RateOpt == 1 && i != M.Ball.Owner && !(bPadMan && i == M.Human) && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) > 12.f))) return false; return bRatingsNow || (!bNew && M.GoalT < 0.f && ((bPadMan && i == M.Human) || i == M.Ball.Owner || (M.bPassCharging && i == M.PassPick))); };   // v0.10.3: off in matches (screenshot fix 1)
 	// v0.19.3: in a crowd the numbers stacked up and none could be read: the pad's man's and the man on the ball's first, then
 	// by how near the ball; one that would sit on another is left out
 	TArray<int32, TInlineAllocator<32>> Ro; for (int32 i = 0; i < M.P.Num() && i < M.HeadScreen.Num() && !bDotsNow; ++i) Ro.Add(i);   // v0.9.4: not over the manage view's dots
@@ -1874,7 +1881,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 	{
 		const FVector2D Hs = M.HeadScreen[i];
 		if (Hs.X < -1e8f || M.P[i].bSentOff || !ShowRating(i)) continue;
-		{ const FVector2D At(Hs.X, TagTop(i)); bool bOn = false; for (const FVector2D& Q : Put) if (FMath::Abs(Q.X - At.X) < 30.f * MU && FMath::Abs(Q.Y - At.Y) < TagH * 0.9f) { bOn = true; break; } if (bOn) continue; Put.Add(At); }
+		{ const FVector2D At(Hs.X, TagTop(i)); bool bOn = false; for (const FVector2D& Q : Put) if (FMath::Abs(Q.X - At.X) < (bKey20 ? 42.f : 30.f) * MU && FMath::Abs(Q.Y - At.Y) < TagH * (bKey20 ? 1.1f : 0.9f)) { bOn = true; break; } if (bOn) continue; Put.Add(At); }
 		const int32 R = M.P[i].Setup.Stats.Overall(M.P[i].bKeeper);
 		CTxV(C, FString::FromInt(R), (Hs.X - OX) / MU, (TagTop(i) - TagH - OY) / MU, TagH / MU, 22, RCol(R), EPFAlign::Center, false, 0, 2);   // v0.13: the same size on every screen
 	}
@@ -1932,7 +1939,9 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		const FString Help = bThrow ? FString(TEXT("STICK AIM    TAP A SHORT    HOLD A LONGER"))
 			: M.SetPieceKind() == EPFRestart::Penalty ? FString(TEXT("STICK AIM    Y / X HEIGHT    HOLD B POWER"))
 			: FString(TEXT("STICK AIM    Y / X HEIGHT    HOLD B POWER    TAP A SHORT"));
-		{ const float Hw = CMeasure(Help, 26) + 60, Hc = bHud195 ? FMath::Max(960.f, 668.f + Hw * 0.5f) : 960.f, Hy = bHud195 ? 22.f : 116.f; DBox(C, Hc - Hw * 0.5f, Hy, Hw, 46, PFHex(0x050A1E, 0.88f)); CTxV(C, Help, Hc, Hy, 46, 26, PFHex(0xF4F1E6), EPFAlign::Center); }   // top centre: the ground below the taker stays clear
+		{ const float Hw = CMeasure(Help, 26) + 60, Hc0 = bHud195 ? FMath::Max(960.f, 668.f + Hw * 0.5f) : 960.f; const bool bLow = bKey20 && Y0 < 120.f * MU + OY && FMath::Abs((Hs.X - OX) / MU - Hc0) < Hw * 0.5f + 80.f;   // v0.20: from the far corner flag the taker stood behind the line: it goes to the right of him over the crowd (no room there: over the radar)
+			const float Hr = (Hs.X - OX) / MU + 130.f + Hw * 0.5f; const bool bRight = bLow && Hr + Hw * 0.5f < 1890.f;
+			const float Hc = bRight ? Hr : bLow ? 960.f : Hc0, Hy = bRight ? 22.f : bLow ? 866.f : bHud195 ? 22.f : 116.f; DBox(C, Hc - Hw * 0.5f, Hy, Hw, 46, PFHex(0x050A1E, 0.88f)); CTxV(C, Help, Hc, Hy, 46, 26, PFHex(0xF4F1E6), EPFAlign::Center); }   // top centre: the ground below the taker stays clear
 	}
 	// banner
 	if (bNew && M.BannerT > 0 && !M.Banner.IsEmpty() && !(M.GoalT >= 0.f && M.Banner == TEXT("GOAL!")))

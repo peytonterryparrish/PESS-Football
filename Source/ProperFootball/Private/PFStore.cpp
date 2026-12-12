@@ -141,6 +141,7 @@ void UPFNation::StoreEnter()
 	{
 		Walker = MakeShared<FPFSpriteSet>(); WalkerKit = KitNation;
 		if (!Walker->Load(FString::Printf(TEXT("W98/%s_player"), *KitNation))) Walker.Reset();
+		else if (PF::Ship(TEXT("storesharp")) && Walker->Atlas) { Walker->Atlas->Filter = TF_Nearest; Walker->Atlas->UpdateResource(); }   // v0.20: hard pixels, as the shop round him (he was drawn smoothed)
 	}
 }
 
@@ -422,7 +423,7 @@ void UPFNation::StoreDraw(UCanvas* C)
 			auto StoreHead = [&](bool bLower)
 			{
 				if (!PFHeads::On() || Fr.HeadDir < 0) return;
-				UTexture2D* HT = PFHeads::Atlas(); PFHeads::FCell Cl;
+				static const bool bSharp = PF::Ship(TEXT("storesharp")); UTexture2D* HT = bSharp ? PFHeads::AtlasSharp() : PFHeads::Atlas(); PFHeads::FCell Cl;
 				if (!HT || !PFHeads::Cell(PFHeads::HeadOf(FString(), FString(), FString()), Fr.HeadDir, Fr.HeadAng, bLower, Cl)) return;
 				const float NX = Feet.X + (Fr.Off.X + (Fr.bFlip ? Fr.Px.X - Fr.HeadP.X : Fr.HeadP.X)) * K, NY = Feet.Y + (Fr.Off.Y + Fr.HeadP.Y) * K;
 				const float AX = NX - (Fr.bFlip ? Cl.Px.X - Cl.P.X : Cl.P.X) * K, AY = NY - Cl.P.Y * K;
@@ -454,8 +455,8 @@ void UPFNation::StoreDraw(UCanvas* C)
 		for (int32 i = 0; i < 6; ++i)
 		{
 			const float X0 = L.X + Things[i][0] - Cam * L.Par, X1 = L.X + Things[i][1] - Cam * L.Par, Me = StoreX - Cam;   // on the screen, in shop pixels
-			const bool bBehind = Me + 24.f > X0 && Me - 24.f < X1;
-			ThA[i] = FMath::FInterpConstantTo(ThA[i], bBehind ? 0.28f : 1.f, FMath::Min(0.05f, GWorld ? GWorld->GetDeltaSeconds() : 0.016f), 4.f);
+			const bool bBehind = Me + 60.f > X0 && Me - 60.f < X1;   // (v0.20: from a little before he is behind it, and thinner)
+			ThA[i] = FMath::FInterpConstantTo(ThA[i], bBehind ? 0.16f : 1.f, FMath::Min(0.05f, GWorld ? GWorld->GetDeltaSeconds() : 0.016f), 4.f);
 			const FVector2D A = Fl->DP(X0 * S, L.Y * S), B = Fl->DP(X1 * S, (L.Y + T->GetSizeY() / L.Px) * S); if (B.X < -8.f || A.X > C->ClipX + 8.f) continue;
 			Fl->TexUV(C, T, A.X, A.Y, B.X - A.X, B.Y - A.Y, Things[i][0] * L.Px, 0, Things[i][1] * L.Px, T->GetSizeY(), FLinearColor(1, 1, 1, ThA[i]));
 		}

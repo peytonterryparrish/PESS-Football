@@ -106,6 +106,24 @@ namespace
 		}
 		return T[Kind] = Make(W, H, P);
 	}
+	// v0.20 the snow left on the pitch, the whole of it in one picture (106 x 69 m, 16 x 12 texels a metre): a few broad drifts,
+	// deep along the touchlines and in the corners, hardly any in the middle (small patches all over read as camouflage)
+	UTexture2D* DriftTex()
+	{
+		static UTexture2D* T = nullptr; if (T) return T;
+		const int32 W = 1696, H = 828; TArray<FColor> P; P.Init(Clear, W * H);
+		const FColor S[4] = { FColor(184, 200, 220), FColor(214, 225, 238), FColor(236, 242, 249), FColor(250, 252, 255) };
+		for (int32 y = 0; y < H; ++y) for (int32 x = 0; x < W; ++x)
+		{
+			const float Nx = FMath::Abs(x * 2.f / W - 1.f), Ny = FMath::Abs(y * 2.f / H - 1.f), Ex = FMath::Max(0.f, (Nx - 0.62f) / 0.38f), Ey = FMath::Max(0.f, (Ny - 0.42f) / 0.58f);
+			const float V = 0.52f * Value(x * 0.5f, y, 92, W, H, 2151) + 0.33f * Value(x * 0.5f, y, 46, W, H, 2152) + 0.12f * Value(x * 0.7f, y, 14, W, H, 2153) + 0.03f * Value(x, y, 4, W, H, 2154) + 0.34f * FMath::Min(1.f, Ey * Ey + Ex * Ex * 0.8f);
+			const float D = V - 0.70f; if (D < -0.012f) continue;
+			// the edge: a hand's breadth of thin, bluish snow the grass comes through, then white and solid
+			if (D < 0.012f) { if (Bayer(x, y) > 0.5f + D * 40.f) continue; FColor C = S[0]; C.A = 170; P[y * W + x] = C; continue; }
+			const float L = 0.9f + (D - 0.012f) * 22.f; P[y * W + x] = S[FMath::Clamp(int32(L + Bayer(x, y)), 0, 3)];
+		}
+		return T = Make(W, H, P);
+	}
 	// standing water: the sky in it, a lighter far rim, a dark near edge. Three shapes side by side, 160 x 72 each
 	UTexture2D* PuddleTex()
 	{
@@ -241,8 +259,9 @@ namespace PFWeather19
 			// deep round the pitch, thin on it
 			for (const FVector4f& R : { FVector4f(-60.f, 34.5f, 60.f, 37.f), FVector4f(-60.f, -39.f, 60.f, -34.5f), FVector4f(-60.f, -34.5f, -53.f, 34.5f), FVector4f(53.f, -34.5f, 60.f, 34.5f) }) P.Lay(Tr, R.X, R.Y, R.Z, R.W, 32.f, 16.f, A);
 			P.Flush(Tr, LieTex(1));
-			P.Lay(Tr, -53.f, -34.5f, 53.f, 34.5f, 32.f, 16.f, Ap);
-			P.Flush(Tr, LieTex(0));
+			static const bool bDrift = PF::Ship(TEXT("drift20"));
+			if (bDrift) { P.Ground(Tr, -53.f, -34.5f, 53.f, 34.5f, FVector2D(0, 0), FVector2D(1, 1), FLinearColor(1, 1, 1, bNight ? 0.82f : 0.94f)); P.Flush(Tr, DriftTex()); }
+			else { P.Lay(Tr, -53.f, -34.5f, 53.f, 34.5f, 32.f, 16.f, Ap); P.Flush(Tr, LieTex(0)); }
 			// v0.19.5: the ground staff have swept the lines (they were lost under the drifts): a strip of grass, the line on it
 			for (int32 Ps = 0; Ps < 2; ++Ps)
 			{

@@ -470,8 +470,15 @@ namespace PFWorld
 		static const TCHAR* Parts[] = { TEXT("Montgomery"), TEXT("Wolfeschlegel"), TEXT("Hautefeuille"), TEXT("Brandenburg"), TEXT("Ximenez"), TEXT("Kwiatkowski"), TEXT("Van Der Meer"), TEXT("Pontevecchio") };
 		for (int32 i = 0; i < Out.Players.Num(); ++i)
 		{
-			FString S; for (int32 k = 0; S.Len() < Nl; ++k) { if (k) S += (i % 2) ? TEXT("-") : TEXT(" "); S += Parts[(i + k * 3) % UE_ARRAY_COUNT(Parts)]; }
-			S = S.Left(Nl).TrimEnd(); while (S.Len() < Nl) S += TEXT("w");
+			// (v0.20: whole words, the last one the length that is left: cut words looked like a fault of the boxes)
+			static const TCHAR* Ends[] = { TEXT(""), TEXT(""), TEXT("Xi"), TEXT("Moe"), TEXT("Wang"), TEXT("Gomez"), TEXT("Wimmer"), TEXT("Hofmann"), TEXT("Hoffmann"), TEXT("Schneider"), TEXT("Montgomery"), TEXT("Brandenburg"), TEXT("Hautefeuille"), TEXT("Wolfeschlegel"), TEXT("Brandenburg-Xi"), TEXT("Brandenburg-Moe") };
+			FString S; for (int32 k = 0; S.Len() < Nl; ++k)
+			{
+				const FString Wd = Parts[(i + k * 3) % UE_ARRAY_COUNT(Parts)]; const int32 Left = Nl - S.Len() - (k ? 1 : 0);
+				if (k) S += (i % 2) ? TEXT("-") : TEXT(" ");
+				if (Wd.Len() <= Left - 3 || Wd.Len() == Left) S += Wd; else S += Left < 2 ? TEXT("O") : Ends[FMath::Min(Left, 15)];
+			}
+			S = S.Left(Nl);
 			Out.Players[i].Name = FString::Printf(TEXT("%c. %s"), TEXT('A') + i % 26, *S); Out.Players[i].Shirt.Reset();
 		}
 	}
@@ -541,6 +548,31 @@ namespace PFWorld
 		static const bool bKits2 = PF::Ship(TEXT("kits2"));
 		if (bKits2 && b1 && b2 && !KitsClash(H.Away, A.Home)) { S.Home.Kit = H.Away; S.Home.bAwayKit = true; S.Away.Kit = A.Home; S.Away.bAwayKit = false; }
 		S.Home.KeeperKit = H.Keeper1; S.Away.KeeperKit = A.Keeper1;
+		DressKeepers(S);
+	}
+
+	// v0.20 (play test: Mexico's keeper in orange against the Netherlands): a keeper whose shirt is the colour of either side's
+	// men borrows another nation's keeper shirt, the one furthest from everything on the pitch
+	void DressKeepers(FPFMatchSetup& S)
+	{
+		static const bool bOn = PF::Ship(TEXT("gkshirt20")); if (!bOn) return;
+		auto D = [](const FLinearColor& X, const FLinearColor& Y) { return FMath::Abs(X.R - Y.R) + FMath::Abs(X.G - Y.G) + FMath::Abs(X.B - Y.B); };
+		for (int32 t = 0; t < 2; ++t)
+		{
+			FPFTeamSetup& T = t ? S.Away : S.Home; const FPFTeamSetup& O = t ? S.Home : S.Away;
+			if (!T.KeeperFigure.IsEmpty()) { if (const FPFClub* Own = FindNation(T.Figure)) T.KeeperKit = Own->Kits.Keeper1; T.KeeperFigure.Reset(); }
+			auto Bad = [&](const FPFKit& K) { return KitsClash(K, O.Kit) || KitsClash(K, T.Kit); };
+			if (!Bad(T.KeeperKit)) continue;
+			float Best = -1.f; const FPFClub* Pick = nullptr;
+			UE_LOG(LogPF, Verbose, TEXT("PF keeper shirt: %s v %s"), *T.Figure, *O.Figure);
+			for (const FPFClub& N : Nations())
+			{
+				if (Bad(N.Kits.Keeper1)) continue;
+				const float V = FMath::Min3(D(N.Kits.Keeper1.Shirt, O.Kit.Shirt), D(N.Kits.Keeper1.Shirt, T.Kit.Shirt), D(N.Kits.Keeper1.Shirt, O.KeeperKit.Shirt) + 0.4f);
+				if (V > Best) { Best = V; Pick = &N; }
+			}
+			if (Pick) { T.KeeperKit = Pick->Kits.Keeper1; T.KeeperFigure = Pick->Id; }
+		}
 	}
 
 	static TArray<FString> ListSprites(const TCHAR* Prefix)

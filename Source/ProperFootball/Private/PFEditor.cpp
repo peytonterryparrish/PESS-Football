@@ -206,7 +206,7 @@ void UPFEditor::Draw(UCanvas* C)
 		{
 			const float W = 198, X = 66 + (i % 8) * 226, Y = 134 + (i / 8) * 290; Fl->Hot(X, Y, W, W * 4 / 3, &Sel, i);
 			if (i == Sel) Fl->DBox(C, X - 8, Y - 8, W + 16, W * 4 / 3 + 16, PFHex(0xF6B91C));
-			Na->DrawSticker(C, Nation * 22 + i, 0, X, Y, W, 1.f, 1.f, true);
+			Na->DrawSticker(C, Nation * 22 + i, 0, X, Y, W, 1.f, 1.f, 5);
 			if (PFEdit::Has(FString::Printf(TEXT("%s/players/%d"), *NPath(), i + 1)) || PFEdit::Has(FString::Printf(TEXT("stickers/%s_%d"), *N.Id, i + 1))) Dot(X + W - 20, Y + 4);
 		}
 		Fl->CFlag(C, N.Id, 1440, 750, 360, 236, true);
@@ -217,7 +217,7 @@ void UPFEditor::Draw(UCanvas* C)
 		const bool bSt = Screen == EPFEdScreen::Sticker; FPFSquadFile Sq; PFWorld::LoadNationSquad(N.Id, Sq); if (!Sq.Players.IsValidIndex(Player)) break; const FPFSquadPlayer& Pl = Sq.Players[Player];
 		Fl->CHead(C, Pl.Name, N.Name.ToUpper() + (bSt ? TEXT("  -  HIS STICKER") : TEXT("  -  THE PLAYER")), FString::Printf(TEXT("%d / 22"), Player + 1), PFEdit::Has(bSt ? SPath() : PPath()) ? TEXT("CHANGED") : TEXT("AS SHIPPED"));
 		Fl->CWin(C, 48, 146, 960, 850, bSt ? TEXT("STICKER") : TEXT("PLAYER")); Fl->CList(C, I, &Sel, 80, 190, 890, bSt ? 72 : 56, bSt ? 12 : 6, 12);
-		Na->DrawSticker(C, Person, bSt ? (int32(Fl->Time / 1.6f) % 8) : 0, 1060, 160, bSt ? 560 : 400, 1.f, 1.f, !bSt);
+		Na->DrawSticker(C, Person, bSt ? (int32(Fl->Time / 1.6f) % 8) : 0, 1060, 160, bSt ? 560 : 400, 1.f, 1.f, bSt ? 4 : 5);
 		if (bSt) { Fl->CTxV(C, TEXT("ALL EIGHT VERSIONS IN TURN"), 1340, 930, 40, 28, Soft, EPFAlign::Center); }
 		else
 		{

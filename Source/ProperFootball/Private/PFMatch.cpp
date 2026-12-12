@@ -396,7 +396,7 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 			// v0.12 (owner: "remove the pixel players from the game because now we are using these sprites ... no animations go
 			// into the match engine unless I approve it"): every player is the owner's WC98 man in his nation's kit, a still
 			// figure until a take is approved. The old bodies (O, K, B, N, P01, PK1, Clubs) are gone from the game; git has them.
-			const FString Fig = TS.Figure.IsEmpty() ? FString(t == 0 ? TEXT("france") : TEXT("brazil")) : TS.Figure;
+			const FString Own = TS.Figure.IsEmpty() ? FString(t == 0 ? TEXT("france") : TEXT("brazil")) : TS.Figure, Fig = Pl.bKeeper && !TS.KeeperFigure.IsEmpty() ? TS.KeeperFigure : Own;   // v0.20: a borrowed keeper's shirt
 			Pl.SpriteSet = SpriteFor(FString::Printf(TEXT("W98/%s_%s"), *Fig, Pl.bKeeper ? TEXT("keeper") : TS.bAwayKit ? TEXT("away") : TEXT("player")));
 			// v0.15 (owner: "all the animations we're using for the south goal are the north goal animations"): a keeper also
 			// gets the takes drawn from behind (keeper_back, once approved); KeeperViews() picks by the goal he defends

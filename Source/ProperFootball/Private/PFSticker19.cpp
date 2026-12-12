@@ -234,8 +234,9 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 	const float K = W / 300.f, T = Fl->Time + Person * 0.37f, Cx = X + W * 0.5f, Ws = W * Fl->MU; const bool bBig = W > 240.f;
 	const bool bTiny = Ws < (Style == 2 ? 100.f : 120.f), bSmall = Ws < 190.f;   // the rail is read down to 100 pixels: the team screen on a 1707 x 1067 screen is 118
 	const bool bSpec = IsSpecial(Person * 8 + Tier);
-	const bool bRated = !bGrey && (Rated == 1 || Rated == 2 || (Rated == 3 && Style == 2));   // 3: one of your own (the album, the close-up, the team screen's panel)
-	const bool bInfo = !bGrey && (Rated == 2 || Best(Person) >= 0);
+	const bool bRec = Rated == 5;   // v0.20: the editor: the man himself, his own overall and age, as the boxes beside him say
+	const bool bRated = !bGrey && (Rated == 1 || Rated == 2 || bRec || (Rated == 3 && Style == 2));   // 3: one of your own (the album, the close-up, the team screen's panel)
+	const bool bInfo = !bGrey && (Rated == 2 || bRec || Best(Person) >= 0);
 	FLay L = Lay(Style, bInfo, bSmall, bTiny, bRated); if (bGrey) L.Pos = FR();   // not found yet: no place, no age
 	if (Rated == 4) { L.Age = FR(); L.AgeL = FR(); }   // v0.19.5: before a kick-off, nobody's age (only your own men have one)
 	auto Px = [&](float V) { return Cx + (V - 150.f) * K * Sq; };
@@ -347,8 +348,8 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 		Fl->CTxV(C, S, Mid - (Lo + Hi) * 0.5f * Sc + Fo.Measure(S, Sc) * 0.5f, Y + R.Y0 * K, R.H() * K, Pxs * K, Col, EPFAlign::Center, bDisp);
 	};
 	const FString Cap = (P.St.Caption.IsEmpty() ? PFWorld::ShirtName(P.P.Name, FString()) : P.St.Caption).ToUpper();
-	const FString Num = bRated ? FString::FromInt(Ovr(Person * 8 + Tier)) : FString::FromInt(P.P.Number);
-	const int32 Ag = AgeOf(Person); const bool bLast = LastYear(Person);
+	const FString Num = bRec ? FString::FromInt(P.P.Stats.Overall(P.P.Role == EPFRole::GK)) : bRated ? FString::FromInt(Ovr(Person * 8 + Tier)) : FString::FromInt(P.P.Number);
+	const int32 Ag = bRec ? P.P.Age : AgeOf(Person); const bool bLast = !bRec && LastYear(Person);
 	const FLinearColor AgeCol = bLast ? Hx(0xFF5A5A, A) : Wt;
 	// his flag (hard pixels, as v0.18)
 	if (L.Flag.Ok())

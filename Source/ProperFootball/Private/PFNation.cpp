@@ -1521,8 +1521,9 @@ void UPFNation::SelfTest()
 		if (bHad) FFileHelper::SaveStringToFile(Old, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM); else IFileManager::Get().Delete(*File);
 	}
 	// every pairing of two nations must have shirts that can be told apart
-	int32 Clash = 0; const TArray<FPFClub>& N = PFWorld::Nations();
-	for (int32 a = 0; a < N.Num(); ++a) for (int32 b = 0; b < N.Num(); ++b) if (a != b) { FPFMatchSetup S; PFWorld::DressTeams(S, N[a].Kits, N[b].Kits); if (PFWorld::KitsClash(S.Home.Kit, S.Away.Kit)) { Clash++; UE_LOG(LogPF, Display, TEXT("PFNATION kit clash %s v %s"), *N[a].Id, *N[b].Id); } }
+	int32 Clash = 0, GkClash = 0, GkLent = 0; const TArray<FPFClub>& N = PFWorld::Nations();
+	for (int32 a = 0; a < N.Num(); ++a) for (int32 b = 0; b < N.Num(); ++b) if (a != b) { FPFMatchSetup S; PFWorld::DressTeams(S, N[a].Kits, N[b].Kits); if (PFWorld::KitsClash(S.Home.Kit, S.Away.Kit)) { Clash++; UE_LOG(LogPF, Display, TEXT("PFNATION kit clash %s v %s"), *N[a].Id, *N[b].Id); } GkLent += int32(!S.Home.KeeperFigure.IsEmpty()) + int32(!S.Away.KeeperFigure.IsEmpty()); for (const FPFKit* K : { &S.Home.KeeperKit, &S.Away.KeeperKit }) if (PFWorld::KitsClash(*K, S.Home.Kit) || PFWorld::KitsClash(*K, S.Away.Kit)) { GkClash++; UE_LOG(LogPF, Display, TEXT("PFNATION keeper clash in %s v %s"), *N[a].Id, *N[b].Id); } }
+	UE_LOG(LogPF, Display, TEXT("PFNATION keeper shirts: %d clashes left, %d of %d keepers in a borrowed shirt"), GkClash, GkLent, 2 * N.Num() * (N.Num() - 1));
 	UE_LOG(LogPF, Display, TEXT("PFNATION kit clashes left: %d of %d"), Clash, N.Num() * (N.Num() - 1));
 }
 
