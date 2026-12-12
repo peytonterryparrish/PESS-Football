@@ -1471,7 +1471,8 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 	// v0.13: the mouse points at what is drawn and clicks press its button; Escape is "back" outside a match; typing has its own box
 	FPFPadState Pad = PadIn;
 	if (TeamTestT >= 0.f) { TeamTestT += Dt; UPFNation* Na = UPFNation::Get(this); if (!Na || !Na->TeamTest(TeamTestT, Pad)) { TeamTestT = -1.f; QuitAt = Time + 1.f; } }   // v0.14
-	if (Pad.bPadUsed) bPadLast = true; else if (Pad.bKeyUsed || Pad.pClick || Pad.bMouse) bPadLast = false;
+	static const bool bPadShow = FParse::Param(FCommandLine::Get(), TEXT("pfpadhints"));   // test: the controller's button names on every screen
+	if (Pad.bPadUsed || bPadShow) bPadLast = true; else if (Pad.bKeyUsed || Pad.pClick || Pad.bMouse) bPadLast = false;
 	MouseU = (Pad.Mouse - FVector2D(OX, OY)) / FMath::Max(MU, 0.01f);
 	const bool bMenus = Screen != EPFScreen::Match || bPause;
 	MouseShow = !bMenus ? 0.f : Pad.bMouse || Pad.pClick ? 4.f : FMath::Max(0.f, MouseShow - Dt);
