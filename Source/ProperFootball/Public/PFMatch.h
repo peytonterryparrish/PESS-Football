@@ -6,6 +6,7 @@
 #include "PFSprites.h"
 #include "PFStadium3D.h"
 #include "PFBallPhys.h"
+#include "PFTactics.h"   // v0.19
 
 class UCanvas;
 class UTexture2D;
@@ -56,6 +57,7 @@ struct FPFPlayerSetup
 	FPFStats Stats;
 	FString Sprite = TEXT("O01");     // base character sprite set id
 	FVector2D Slot = FVector2D(0.5, 0); // formation slot: x 0 own goal .. 1 opponents' goal, y -1 (left) .. 1 (right) of the attacking direction
+	FPFOrders Orders;                        // v0.19: what he is told to do (PFTactics.h)
 };
 
 struct FPFKit
@@ -75,6 +77,7 @@ struct FPFTeamSetup
 	FString Figure;           // v0.12: the nation whose sprites this side wears (GameData/Sprites/W98/<Figure>_player / _away / _keeper)
 	TArray<FPFPlayerSetup> XI;
 	bool bHuman = false;
+	FPFTactics Tac;           // v0.19: how the side plays (PFTactics.h)
 	FString BadgePath;
 	bool bGenNames = false;   // v0.10.3 (E03): the names were generated (friendlies): the match may change one to keep surnames unique
 };
@@ -381,6 +384,33 @@ public:
 	// deepest-to-highest spread (cm), 10 AI runs started (in behind), 11 checking short, 12 channel, 13 overlap, 14 third man,
 	// 15 recycled (passed back after no run was found), 16 ticks a team-mate was beyond the ball in the final third
 	static int64 AtkDiag[24];
+	// ---- v0.19 team brain (PFTeamBrain.cpp): the back line as one unit, marking, runs out of defence, the carrier's choices.
+	// Ship state (-pfnobrain19 = v0.18.4's AI). DefDiag: what the side without the ball does, measured the same way for both
+	// (sim): 0 ticks, 1 sum of the line's height (cm, the defenders' mean; + = their half); by where the ball is (our third,
+	// the middle, theirs) 2/3, 4/5, 6/7 ticks and sums; 8 ticks three defenders stood in their own box with the ball outside
+	// our third, 9 of these ticks; 10 sum of the depth from line to highest man (cm); 11 full-back runs past the ball in
+	// their half, 12 possessions, 13 sum of the nearest man's distance to the carrier (cm), 14 ticks, 15 sum of ms a
+	// full-back took to get back goal-side after the ball was lost, 16 of them; 17 full-back height in possession (cm) 18 ticks;
+	// 19 goals after a ball over or through the line; 20 runs in behind tracked; 21 carrier passes by the brain, 22 carries
+	static int64 DefDiag[32];
+	static bool BrainOn();
+	void DefenceStats(int32 Team, float Dt);
+	struct FDefStat { float LostT = -1.f; bool bFbOut[22] = {}; bool bFbPast[22] = {}; int32 Had = -1; } DefSt[2];
+	float LineX[2] = { -20.f, -20.f };          // the back line's height now (metres from halfway, + = their half)
+	int32 MarkOf[22] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };                           // who each man has picked up (-1 nobody)
+	float LostT[2] = { 99.f, 99.f }, WonT[2] = { 99.f, 99.f };   // seconds since the side lost / won the ball
+	int32 LastPossTeam = -1;
+	int32 LastPassFrom = -1; float LastPassAge = 99.f, CarryAge = 0.f; int32 CarryBy = -1;   // the last AI pass, and how long the man on the ball has had it
+	const FPFTactics& TacOf(int32 Team) const { return Team == 0 ? Setup.Home.Tac : Setup.Away.Tac; }
+	float WantLineX(int32 Team) const;                               // where the line should be for this ball
+	void BrainTick(int32 Team, float Dt);                            // once a step before the side's men move
+	FVector2D DefenceSpot(const FPFPlayer& Pl) const;                // a man's place without the ball
+	bool BrainMark(FPFPlayer& Pl, FVector2D& Target, float& Urgency); // the man he has picked up, or the line
+	float PressCost(const FPFPlayer& Pl, float D2) const;            // who goes to the ball: the line is not broken lightly
+	bool BrainRuns(int32 Team, const FPFPlayer& C);                  // full-backs, late midfield runs
+	float ThreatAt(int32 Team, FVector2D At) const;                  // how good the ball is there for that side (0..~0.4)
+	float GroundPassP(const FPFPlayer& From, const FPFPlayer& To, FVector2D Aim, float& OutRoom) const;
+	bool BrainCarry(FPFPlayer& Pl, float Near);                      // pass, switch it or carry it: true = he has decided
 	int32 AtkPrevOwner = -1; bool bAtkFlight = false; int32 AtkCrossTeam = -1;
 	void AttackStats(int32 Team, float Dt);      // stadium pixels -> screen pixels at 1080p (options: near / medium / far)
 	static constexpr float BallDrawK = 0.56f;      // v0.10: drawn ball = 16 x this sprite pixels (was 0.72)

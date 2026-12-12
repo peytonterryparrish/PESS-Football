@@ -849,7 +849,7 @@ void UPFFlow::RunMatchTest(int32 N)
 	TMap<int32, int32> GoalHist;
 	const double T0 = FPlatformTime::Seconds();
 	FMemory::Memzero(FPFMatch::Diag, sizeof(FPFMatch::Diag));
-	FMemory::Memzero(FPFMatch::AtkDiag, sizeof(FPFMatch::AtkDiag));
+	FMemory::Memzero(FPFMatch::AtkDiag, sizeof(FPFMatch::AtkDiag)); FMemory::Memzero(FPFMatch::DefDiag, sizeof(FPFMatch::DefDiag));
 	FMemory::Memzero(FPFMatch::HeatDiag, sizeof(FPFMatch::HeatDiag)); FPFMatch::HeatBursts.Reset();   // v0.10.3
 	FPFMatch::GameSpeed = FPFMatch::NormalSpeed;   // v0.10: the sim always runs at the default pace (not the player's option)
 	// v0.18 opp18 win-rate sims: -pfsimvs=weak|strong: the away side is one of the 4 weakest / strongest national elevens (by
@@ -902,6 +902,8 @@ void UPFFlow::RunMatchTest(int32 N)
 		for (int32 f = 0; f < 60 * 60 * 12 && !M.bFinished; ++f)
 		{
 			M.Tick(1.f / 60.f, FPFPadInput());
+			// v0.19 -pftrace=<csv>: where everyone is, five times a second, for the first two matches (Tools/ue/trace_plot.py draws it)
+			if (m < 2 && f % 12 == 0 && M.Phase == EPFPhase::Play) { static FString TrF; static const bool bTr = FParse::Value(FCommandLine::Get(), TEXT("pftrace="), TrF); if (bTr) { FString Ln = FString::Printf(TEXT("%d,%.2f,%d,%d,%.1f,%.1f,%.1f"), m, M.MatchClock, M.Ball.Owner, M.AttackSign(0), M.Ball.Pos.X, M.Ball.Pos.Y, M.Ball.Pos.Z); for (const FPFPlayer& Q : M.P) Ln += FString::Printf(TEXT(",%.1f,%.1f,%d"), Q.Pos.X, Q.Pos.Y, int32(Q.AtkRun)); FFileHelper::SaveStringToFile(Ln + TEXT("\n"), *TrF, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append); } }
 			if (M.Phase == EPFPhase::Restart && Prev != EPFPhase::Restart) Restarts++;
 			Prev = M.Phase;
 			if (M.Phase == EPFPhase::Play && M.Ball.Vel.Size() < 0.2f && M.Ball.Owner < 0) { BallStill += 1.f / 60.f; MaxStill = FMath::Max(MaxStill, BallStill); } else BallStill = 0;
@@ -930,6 +932,15 @@ void UPFFlow::RunMatchTest(int32 N)
 				Ak[10] / Nn, Ak[11] / Nn, Ak[12] / Nn, Ak[13] / Nn, Ak[14] / Nn, Ak[17] / Nn, Ak[15] / Nn);
 			UE_LOG(LogPF, Display, TEXT("PFATTACK sim ball: in possession it is at %+.1f m on average, %.0f%% of the time in the final third, %.1f entries into it a match, %.2f shots an entry"),
 				Ak[18] / 100.f / Tk, 100.f * Ak[19] / Tk, Ak[20] / Nn, Ak[20] ? float(Dg[0]) / Ak[20] : 0.f);
+		}
+		{
+			// v0.19 (owner: "all the defenders are just hanging back the whole game"): the side without the ball
+			const int64* Df = FPFMatch::DefDiag; auto Av = [&](int32 S, int32 N, float K) { return Df[N] ? Df[S] / K / float(Df[N]) : 0.f; };
+			UE_LOG(LogPF, Display, TEXT("PFDEF line (metres from its own goal line): %.1f on average; ball in our third %.1f, in the middle %.1f, in their third %.1f; three or more defenders in their own box with the ball outside our third %.0f%% of the time; line to highest man %.1f m; nearest man to the carrier %.1f m"),
+				52.5f + Av(1, 0, 100.f), 52.5f + Av(3, 2, 100.f), 52.5f + Av(5, 4, 100.f), 52.5f + Av(7, 6, 100.f), Df[9] ? 100.f * Df[8] / Df[9] : 0.f, Av(10, 0, 100.f), Av(13, 14, 100.f));
+			UE_LOG(LogPF, Display, TEXT("PFDEF full-backs: %.1f runs past the ball in their half a match (%.0f spells of possession), %.1f m from their own goal line while we have it, %.2f s to get back goal-side (%.1f times a match); runs in behind tracked %.1f s a match; carrier decisions: passes %.1f, carries %.1f a match"),
+				Df[11] / Nn, Df[12] / Nn, 52.5f + Av(17, 18, 100.f), Av(15, 16, 1000.f), Df[16] / Nn, Df[20] / 60.f / Nn, Df[21] / Nn, Df[22] / Nn);
+			UE_LOG(LogPF, Display, TEXT("PFDEF through balls a match: looked up with a man running %.1f, weighed %.1f, race won by 0.2 s %.1f, level %.1f, lost by under 0.2 s %.1f"), Df[27] / Nn, Df[23] / Nn, Df[24] / Nn, Df[25] / Nn, Df[26] / Nn);
 		}
 		UE_LOG(LogPF, Display, TEXT("PFSIM v0.16 goals from shots %lld: the contest beat the keeper in %lld (of %lld shots it gave), off a rebound %lld (of %lld rebound shots), mean distance %.1f m; of the rest the keeper was diving in %lld, over 4 m out of his goal in %lld"),
 			Dg[69], Dg[64], Dg[68], Dg[66], Dg[65], Dg[69] ? Dg[67] / 10.f / Dg[69] : 0.f, Dg[70], Dg[71]);

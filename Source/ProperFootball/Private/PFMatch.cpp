@@ -282,8 +282,10 @@ static UTexture2D* MakeEllipse(int32 W, int32 H, bool bRing)
 	return T;
 }
 
+void PFGkMotionNewMatch();   // PFGkMotion.cpp
 void FPFMatch::Init(const FPFMatchSetup& InSetup)
 {
+	PFGkMotionNewMatch();
 	Setup = InSetup;
 	Surf = PFBallPhys::Surface(Setup.Weather);
 	// v0.10.3 (play test E03: "T./O. Hartigan in 08, J./L. Illingworth in 05"): no surname twice in a match - a generated
@@ -567,6 +569,7 @@ FVector2D FPFMatch::FormationSpot(const FPFPlayer& Pl) const
 	// v0.10.3 (E09): at a throw-in, goal kick or free kick the side taking it takes its shape on the ball (it stood in its
 	// defending shape round the dead ball)
 	const bool bInPossS = bInPoss || (!bOldAtmos && Phase == EPFPhase::Restart && Pl.Team == RestartTeam && Restart != EPFRestart::Kickoff && Restart != EPFRestart::Penalty);
+	if (BrainOn() && !bInPossS && !Pl.bKeeper && Phase != EPFPhase::PreKick) return DefenceSpot(Pl);   // v0.19: the side without the ball (PFTeamBrain.cpp)
 	float Depth = -46.f + Pl.Setup.Slot.X * 78.f;
 	if (Pl.bKeeper) Depth = -50.f;
 	else
@@ -2357,8 +2360,17 @@ FVector2D FPFMatch::AttackSpot(const FPFPlayer& Pl, float& OutUrgency) const
 	float X = 0.f, Y = 0.f;
 	switch (K)
 	{
-	case AK_CB: X = FMath::Clamp(BallRel - 22.f, -40.f, 8.f); Y = S * 9.f + BY * 0.25f; break;
+	case AK_CB: X = BrainOn() ? FMath::Clamp(BallRel - 19.f, -38.f, 6.f) : FMath::Clamp(BallRel - 22.f, -40.f, 8.f); Y = S * 9.f + BY * 0.25f; break;
 	case AK_FB:
+		if (BrainOn())
+		{
+			// v0.19: the near one offers outside the ball, the far one tucks in with the centre-backs unless the ball is coming
+			// across; a man told to stay is never beyond the ball, one told to go is always past it
+			const float Go = Pl.Setup.Role == EPFRole::DEF && Pl.Setup.Orders.Att >= 2 ? 5.f : Pl.Setup.Orders.Att == 0 ? -7.f : 0.f;
+			X = bBallSide ? (BallRel < 0.f ? BallRel + 4.f : BallRel < 22.f ? BallRel + 1.f : BallRel - 3.f) : BallRel - 11.f;
+			X = FMath::Clamp(X + (bBallSide ? Go : Go * 0.6f) + 2.f * FPFTactics::K(TacOf(Pl.Team).Bodies), -33.f, Line - 2.f);
+			Y = S * (bBallSide ? 30.f : 22.f); break;
+		}
 		X = (bBallSide && BallRel < 0.f) ? BallRel - 2.f : BallRel - 10.f;
 		X = FMath::Clamp(X, -36.f, Line - 6.f); Y = S * (bBallSide ? 30.f : 26.f); break;
 	case AK_DM: X = FMath::Clamp(BallRel - 9.f, -32.f, Line - 12.f); Y = BY * 0.5f; break;
@@ -2506,14 +2518,16 @@ void FPFMatch::PlanRuns(int32 Team, float Dt)
 	if (AtkPlanT[Team] > 0.f) return;
 	AtkPlanT[Team] = 0.15f;
 	const int32 Live = AtkRunCount(Team);
-	if (Live >= Cap) return;
+	if (Live >= Cap + (BrainOn() ? 1 : 0)) return;
+	if (BrainOn() && BrainRuns(Team, C)) return;   // v0.19: full-backs, late midfield runs (PFTeamBrain.cpp)
 	const EAtkKind CK = AtkKindOf(C);
 	// the pad's A held past a tap: a forward sets off, so a long pass can find a moving man
 	const bool bPadHold = C.Index == Human && bPadSide && bPassCharging && !bPassChargeThrough && !bPassChargeLob && PassHoldT > PassTapT;
 	const bool bLooking = FVector2D::DotProduct(SafeN(C.Facing), Fwd) > 0.5f;
 	// 1. in behind (or into the channel between centre-back and full-back): the carrier in their half, facing up, with
 	// time on the ball (head up 0.3 s) - a forward or wide man near their line goes, held onside until the pass
-	if ((BallRel > -20.f && bLooking && AtkFreeT[Team] >= 0.25f) || bPadHold)
+	const bool bBreak = BrainOn() && WonT[Team] < 4.5f;   // v0.19: just won it: they go while the other side is still spread
+	if (((BallRel > (bBreak ? -38.f : -20.f)) && (bLooking || bBreak) && AtkFreeT[Team] >= (bBreak ? 0.05f : 0.25f)) || bPadHold)
 	{
 		int32 Best = -1; float BS = -1e9f;
 		for (const FPFPlayer& Q : P)
@@ -2522,7 +2536,7 @@ void FPFMatch::PlanRuns(int32 Team, float Dt)
 			const EAtkKind K = AtkKindOf(Q);
 			if (K != AK_ST && K != AK_WF && K != AK_WM && K != AK_CM) continue;
 			const float X = Q.Pos.X * D, Dd = FVector2D::Distance(Q.Pos, C.Pos);
-			if (Dd > 38.f || X < Line - 12.f || X > Line + 0.5f || X < BallRel - 4.f) continue;
+			if (Dd > (bBreak ? 46.f : 38.f) || X < Line - (bBreak ? 20.f : 12.f) || X > Line + 0.5f || X < BallRel - 4.f) continue;
 			const float Sc = (K == AK_ST || K == AK_WF ? 6.f : K == AK_WM ? 3.f : -3.f) - (Line - X) * 0.6f - FMath::Abs(Dd - 18.f) * 0.15f + Rng.Range(0.f, 3.f);
 			if (Sc > BS) { BS = Sc; Best = Q.Index; }
 		}
@@ -2642,7 +2656,8 @@ void FPFMatch::AttackStats(int32 Team, float Dt)
 
 void FPFMatch::TeamAI(int32 Team, float Dt)
 {
-	if (Phase == EPFPhase::Play) AttackStats(Team, Dt); else if (Team == 0) { bAtkFlight = false; AtkPrevOwner = -1; AtkCrossTeam = -1; }
+	if (Phase == EPFPhase::Play) { AttackStats(Team, Dt); DefenceStats(Team, Dt); } else if (Team == 0) { bAtkFlight = false; AtkPrevOwner = -1; AtkCrossTeam = -1; }
+	BrainTick(Team, Dt);   // v0.19: the back line's height, who marks whom (PFTeamBrain.cpp)
 	const bool bInPoss = Ball.Owner >= 0 && P[Ball.Owner].Team == Team;
 	const FPFTeamSetup& TS = Team == 0 ? Setup.Home : Setup.Away;
 	const bool bHumanTeam = TS.bHuman && !Setup.bWatchOnly;
@@ -2658,7 +2673,8 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 	for (const FPFPlayer& Pl : P)
 	{
 		if (Pl.Team != Team || Pl.bKeeper || Pl.bSentOff) continue;
-		const float D = FVector2D::DistSquared(Pl.Pos, BallG) / FMath::Square(FMath::Max(Pl.A.MaxSpeed, 1.f));
+		float D = FVector2D::DistSquared(Pl.Pos, BallG) / FMath::Square(FMath::Max(Pl.A.MaxSpeed, 1.f));
+		if (BrainOn() && !bInPoss) D = PressCost(Pl, D);   // v0.19
 		if (D < B1) { B2 = B1; Cover = Press; B1 = D; Press = Pl.Index; }
 		else if (D < B2) { B2 = D; Cover = Pl.Index; }
 	}
@@ -2752,6 +2768,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 			if (Pl.Index == Sup[0] || Pl.Index == Sup[1]) { Target = SupAt[Pl.Index == Sup[0] ? 0 : 1]; Urgency = 0.85f; }
 			const FVector2D ToS = Target - Pl.Pos;
 			if ((ToS.X * AttackDir(Team)) > 10.f && ToS.Size() > 12.f) { Urgency = FMath::Max(Urgency, 0.95f); Pl.bSprint = true; }
+			else if (BrainOn() && WonT[Team] < 4.f && Pl.Setup.Role != EPFRole::DEF && ToS.X * AttackDir(Team) > 4.f) { Urgency = FMath::Max(Urgency, 0.95f); Pl.bSprint = true; }   // v0.19: the break
 		}
 		if (Pl.RunT > 0.f) Pl.RunT = bInPoss ? Pl.RunT - Dt : 0.f;
 		const bool bCalledRun = Pl.RunT > 0.f;
@@ -2862,6 +2879,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 			// carrier from the side of his nearest team-mate, in the passing lane 4 m off him
 			Target = SqueezeAt; Urgency = 0.9f;
 		}
+		else if (!bOurBallDef && BrainOn()) BrainMark(Pl, Target, Urgency);   // v0.19: the line, his man, or his place (PFTeamBrain.cpp)
 		else if (!bOurBallDef && Pl.Setup.Role != EPFRole::FWD && V2(Ball.Pos).X * AttackDir(Team) < 8.f)
 		{
 			// marking: pick up the nearest attacker in my zone and stay goal-side of him
@@ -2936,6 +2954,14 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 	float Near = 99; FVector2D NearPos;
 	for (const FPFPlayer& O : P) if (O.Team != Pl.Team) { const float D = FVector2D::Distance(O.Pos, Pl.Pos); if (D < Near) { Near = D; NearPos = O.Pos; } }
 	FVector2D Dir = SafeN(Goal - Pl.Pos);
+	if (BrainOn())
+	{
+		// v0.19: a wide man with the touchline in front of him runs at it, not across the pitch into the middle (CUT INSIDE: he
+		// comes in from 25 m out); at the corner of the box he turns in on goal
+		const EAtkKind Kd = AtkKindOf(Pl); const int32 Aw = AttackDir(Pl.Team); const float Xw = Pl.Pos.X * Aw, Ys = FMath::Sign((float)Pl.Pos.Y);
+		const bool bWide = Kd == AK_WM || Kd == AK_WF || Kd == AK_FB;
+		if (bWide && FMath::Abs(Pl.Pos.Y) > 13.f && Xw < HalfLen - (Pl.Setup.Orders.Att >= 2 && Kd != AK_FB ? 27.f : 13.f)) Dir = SafeN(FVector2D(Aw * (HalfLen - 9.f), Ys * 26.f) - Pl.Pos, Dir);
+	}
 	if (Near < 5.f) Dir = SafeN(Dir * 1.f + SafeN(Pl.Pos - NearPos) * 0.6f);
 	// commit to a line and change it at a human rate (reactions), not instantly every tick
 	if (Pl.AIDir.IsNearlyZero()) Pl.AIDir = Pl.Facing;
@@ -2966,7 +2992,9 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 	// packed box less, so the 11-26 m sight of goal is taken a little more often (real shots average ~16 m; ours were 11)
 	static const bool bOldShot = FParse::Param(FCommandLine::Get(), TEXT("pfoldattack")) || PFAB(25);
 	const float Mid = bOldShot ? 0.34f : 0.44f, Far = bOldShot ? 0.1f : 0.15f;
-	const float ShootWill = DG < 7.f ? 1.f : DG < 11.f ? 0.6f : DG < 18.f ? Mid * (0.6f + T01(Pl.Setup.Stats.Shooting)) : DG < 26.f ? Far * (0.4f + T01(Pl.Setup.Stats.Shooting)) : 0.f;
+	static const float ShK = []() { float V = 2.2f; FParse::Value(FCommandLine::Get(), TEXT("pfbshot="), V); return V; }();   // v0.19: the side keeps the ball better and gets to the edge of the box in shape: he shoots when he sees it
+	const float ShM = BrainOn() ? ShK : 1.f;
+	const float ShootWill = DG < 7.f ? 1.f : DG < 11.f ? FMath::Min(1.f, 0.6f * ShM) : DG < 18.f ? FMath::Min(0.95f, ShM * Mid * (0.6f + T01(Pl.Setup.Stats.Shooting))) : DG < 26.f ? ShM * ShM * Far * (0.4f + T01(Pl.Setup.Stats.Shooting)) : 0.f;
 	// a body in the shooting lane puts most players off (they look for a pass or keep going)
 	int32 InLane = 0;
 	for (const FPFPlayer& O : P)
@@ -2977,8 +3005,8 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 			if (Along > 0.5f && Along < DG && FMath::Abs(FVector2D::CrossProduct(L, Rel)) < 1.3f) InLane++;
 		}
 	// bodies in the lane put him off (v0.7): he works an angle or passes; point-blank he shoots anyway
-	const float Will = DG < 6.f ? ShootWill : ShootWill * (InLane == 0 ? 1.f : InLane == 1 ? 0.3f : 0.1f);
-	if (Angle < 0.85f && Rng.Unit() < Will)
+	const float Will = DG < 6.f ? ShootWill : ShootWill * (InLane == 0 ? 1.f : InLane == 1 ? (BrainOn() ? 0.45f : 0.3f) : (BrainOn() ? 0.2f : 0.1f));
+	if (Angle < (BrainOn() && DG < 9.f ? 1.25f : 0.85f) && Rng.Unit() < Will)
 	{
 		StartClip(Pl, TEXT("shot"), EPFKick::Shot);
 		// he picks the corner away from the keeper (better finishers more often, and tighter to the post)
@@ -2995,7 +3023,8 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 		// v0.10 the cross: wide in the last 30 m with men in the box: the most open of them (far post first), the ball's
 		// height and length by the distance (CrossCharge: low and driven near, high and hanging far)
 		const float Xa = Pl.Pos.X * Ad0;
-		if (!PFAB(12) && (Xa > HalfLen - 17.f || (bPressured && Xa > HalfLen - 30.f)) && FMath::Abs(Pl.Pos.Y) > 17.f && Rng.Unit() < 0.6f)
+		static const float XsX = []() { float V = 24.f; FParse::Value(FCommandLine::Get(), TEXT("pfbcross="), V); return V; }();   // v0.19: crossed from level with the box too, not only from the byline
+		if (!PFAB(12) && (Xa > HalfLen - (BrainOn() ? XsX : 17.f) || (bPressured && Xa > HalfLen - 30.f)) && FMath::Abs(Pl.Pos.Y) > 17.f && Rng.Unit() < 0.6f)
 		{
 			int32 R = -1; float BS = -1e9f;
 			for (const FPFPlayer& Q : P)
@@ -3020,11 +3049,14 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 		// (in the last 30 m only a man clearly nearer goal than him: there he drives at goal himself)
 		const int32 Rn = PFAB(11) ? -1 : BestRunner(Pl);
 		const bool bRnBetter = Rn >= 0 && (DG > 30.f || FVector2D::Distance(P[Rn].Pos, Goal) < DG - 6.f);
+		if (Rn >= 0) DefDiag[27]++;
 		if (bRnBetter && Rng.Unit() < 0.55f + 0.4f * T01(Pl.Setup.Stats.Passing))
 		{
 			float Tt = 0.f; DbgThroughMargin = -9.f;
 			ThroughSpace(Pl, P[Rn], Tt);
-			if (DbgThroughMargin >= 0.2f)
+			static const float ThNeed = []() { float V = 0.05f; FParse::Value(FCommandLine::Get(), TEXT("pfbthru="), V); return V; }();   // v0.19: a higher line leaves room behind it: he plays it when the runner is level in the race
+			DefDiag[23]++; if (DbgThroughMargin >= 0.2f) DefDiag[24]++; if (DbgThroughMargin >= 0.f) DefDiag[25]++; if (DbgThroughMargin >= -0.2f) DefDiag[26]++;
+			if (DbgThroughMargin >= (BrainOn() ? ThNeed : 0.2f))
 			{
 				StartClip(Pl, TEXT("pass"), EPFKick::Through);
 				Pl.KickTarget = Rn; Pl.KickAim = P[Rn].Pos; Pl.KickPower = 0.75f;
@@ -3043,6 +3075,7 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 				const float Along = FVector2D::DotProduct(Rel, Lg);
 				if (Along > -1.f && Along < 10.f && FMath::Abs(FVector2D::CrossProduct(Lg, Rel)) < 5.f) { bSpaceAhead = false; break; }
 			}
+	if (BrainOn()) { BrainCarry(Pl, Near); return; }   // v0.19: every man weighed against carrying it (PFTeamBrain.cpp)
 	if (bSpaceAhead && Rng.Unit() < 0.65f) return;
 	// (v0.10: with men ahead of him there is always someone to give it to; unpressed he plays it half as often as v0.9.9
 	// did, so he still carries it - every pass is a chance to lose it)
@@ -3397,7 +3430,7 @@ void FPFMatch::KeeperAI(FPFPlayer& K, float Dt)
 	K.ReactWait = 0;
 	// positioning: on the line between ball and goal centre, coming out a little
 	const float Dist = FVector2D::Distance(BallG, Goal);
-	FVector2D Spot = Goal + SafeN(BallG - Goal) * FMath::Clamp(Dist * 0.12f, 1.f, 6.f);
+	FVector2D Spot = Goal + SafeN(BallG - Goal) * (BrainOn() && Dist > 50.f ? FMath::Min(6.f + (Dist - 50.f) * 0.15f, 11.f) : FMath::Clamp(Dist * 0.12f, 1.f, 6.f));   // v0.19: the line plays higher, so he stands higher behind it
 	Spot.Y = FMath::Clamp(Spot.Y, -GoalHalf, GoalHalf);
 	// rush a loose ball in the box
 	if (Ball.Owner < 0 && Dist < 15.f && FMath::Abs(BallG.Y) < 18.f && Ball.Pos.Z < 1.f)

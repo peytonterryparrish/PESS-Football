@@ -23,6 +23,12 @@ namespace PF
 		return FParse::Param(Cmd, *FString::Printf(TEXT("pf%s"), Name)) || (!FParse::Param(Cmd, *FString::Printf(TEXT("pfno%s"), Name)) && !FParse::Param(Cmd, TEXT("pfv016")));
 	}
 
+	bool NewLook(const TCHAR* Name)
+	{
+		const TCHAR* Cmd = FCommandLine::Get();
+		return FParse::Param(Cmd, *FString::Printf(TEXT("pf%s"), Name)) || (FParse::Param(Cmd, TEXT("pfnewlook")) && !FParse::Param(Cmd, *FString::Printf(TEXT("pfno%s"), Name)));
+	}
+
 	bool LoadText(const FString& Rel, FString& Out)
 	{
 		if (FFileHelper::LoadFileToString(Out, *DataPath(Rel))) return true;

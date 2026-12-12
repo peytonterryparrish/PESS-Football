@@ -35,13 +35,21 @@ namespace PFGkMotion
 		FVector2D Cen = FVector2D::ZeroVector;      // the body's centre (texels from the feet point)
 	};
 
+	// v0.19 crash fix: these tables are keyed by the address of a frame, a set or a texture, and their entries are read through
+	// references. (1) A reference died when the table grew while it was held (GkSettle: his last frame's feet, then every frame
+	// of the walk): access violation as a keeper went into his walk or run. The entries now live on their own. (2) They
+	// outlived the match: the next match's frames at the same addresses read the old match's feet. FPFMatch::Init starts them
+	// afresh (CacheGen).
+	static int32 CacheGen = 0;
+	template <typename M> static void Fresh(M& Cache, int32& Gen) { if (Gen != CacheGen) { Cache.Empty(); Gen = CacheGen; } }
+
 	// the atlas's alpha, once per texture (the CPU copy the headless run keeps: -nullrhi)
 	static const TArray<uint8>* AlphaOf(const FPFSpriteSet& S)
 	{
-		static TMap<const UTexture2D*, TArray<uint8>> Cache;
+		static TMap<const UTexture2D*, TSharedPtr<TArray<uint8>>> Cache; static int32 Gen = 0; Fresh(Cache, Gen);
 		if (!S.Atlas) return nullptr;
-		if (const TArray<uint8>* Hit = Cache.Find(S.Atlas)) return Hit->Num() ? Hit : nullptr;
-		TArray<uint8>& A = Cache.Add(S.Atlas);
+		if (const TSharedPtr<TArray<uint8>>* Hit = Cache.Find(S.Atlas)) return (*Hit)->Num() ? Hit->Get() : nullptr;
+		TArray<uint8>& A = *Cache.Add(S.Atlas, MakeShared<TArray<uint8>>());
 		FTexturePlatformData* PD = S.Atlas->GetPlatformData();
 		if (!PD || !PD->Mips.Num()) return nullptr;
 		FTexture2DMipMap& M = PD->Mips[0];
@@ -59,9 +67,9 @@ namespace PFGkMotion
 
 	const FFoot& FootOf(const FPFSpriteSet& S, const FPFFrame& F)
 	{
-		static TMap<const FPFFrame*, FFoot> Cache;
-		if (const FFoot* Hit = Cache.Find(&F)) return *Hit;
-		FFoot& R = Cache.Add(&F);
+		static TMap<const FPFFrame*, TSharedPtr<FFoot>> Cache; static int32 Gen = 0; Fresh(Cache, Gen);
+		if (const TSharedPtr<FFoot>* Hit = Cache.Find(&F)) return **Hit;
+		FFoot& R = *Cache.Add(&F, MakeShared<FFoot>());
 		const TArray<uint8>* A = AlphaOf(S);
 		if (!A || !F.bRect) return R;
 		const int32 AW = int32(S.AtlasPx.X), AH = int32(S.AtlasPx.Y);
@@ -187,9 +195,9 @@ namespace PFGkMotion
 	struct FGait { bool bOk = false; int32 N = 0; float Stance = 0.f; FVector2D U = FVector2D::ZeroVector; TArray<bool, TInlineAllocator<16>> bSt; TArray<float, TInlineAllocator<16>> Back; };
 	static const FGait& GaitOf(const FPFSpriteSet& S, FName Take, int32 Slot)
 	{
-		static TMap<TTuple<const FPFSpriteSet*, FName, int32>, FGait> Cache;
-		if (const FGait* Hit = Cache.Find(MakeTuple(&S, Take, Slot))) return *Hit;
-		FGait& G = Cache.Add(MakeTuple(&S, Take, Slot));
+		static TMap<TTuple<const FPFSpriteSet*, FName, int32>, TSharedPtr<FGait>> Cache; static int32 Gen = 0; Fresh(Cache, Gen);
+		if (const TSharedPtr<FGait>* Hit = Cache.Find(MakeTuple(&S, Take, Slot))) return **Hit;
+		FGait& G = *Cache.Add(MakeTuple(&S, Take, Slot), MakeShared<FGait>());
 		const FPFAnim* A = S.Anims.Find(Take);
 		if (!A || A->N < 4) return G;
 		const float Ang = FMath::DegreesToRadians(Slot * 15.f);
@@ -295,7 +303,7 @@ FName FPFMatch::GkGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, int32* Fr
 {
 	using namespace PFGkMotion;
 	struct FHit { FName T; int32 F = 0; };
-	static TMap<TTuple<const FPFFrame*, const FPFSpriteSet*, bool, const TArray<FName>*>, FHit> Cache;
+	static TMap<TTuple<const FPFFrame*, const FPFSpriteSet*, bool, const TArray<FName>*>, FHit> Cache; static int32 Gen = 0; Fresh(Cache, Gen);
 	if (const FHit* Hit = Cache.Find(MakeTuple(&Lie, &S, From != nullptr, Pool))) { if (From) *From = Hit->F; return Hit->T; }
 	FHit Best;
 	const TArray<FName>* Takes = Pool ? Pool : S.AnimTakes.Find(TEXT("gk_getup"));
@@ -510,7 +518,7 @@ namespace PFGkMotion
 	static FName BikeGetupFor(const FPFSpriteSet& S, const FPFFrame& Lie, EPFDir Dir, int32& From)
 	{
 		struct FHit { FName T; int32 F = 0; };
-		static TMap<TTuple<const FPFFrame*, const FPFSpriteSet*, int32>, FHit> Cache;
+		static TMap<TTuple<const FPFFrame*, const FPFSpriteSet*, int32>, FHit> Cache; static int32 Gen = 0; Fresh(Cache, Gen);
 		if (const FHit* Hit = Cache.Find(MakeTuple(&Lie, &S, int32(Dir)))) { From = Hit->F; return Hit->T; }
 		FHit Best; float BestH = 1e9f;
 		if (const TArray<FName>* Takes = S.AnimTakes.Find(TEXT("slide")))
@@ -1263,3 +1271,6 @@ int32 FPFMatch::GkMotionTest()
 	}
 	return Fails;
 }
+
+// v0.19: a new match starts (FPFMatch::Init): what was measured off the last one's frames is forgotten
+void PFGkMotionNewMatch() { ++PFGkMotion::CacheGen; }

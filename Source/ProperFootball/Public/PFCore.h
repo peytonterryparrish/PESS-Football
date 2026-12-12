@@ -17,6 +17,9 @@ namespace PF
 	// -pfnoheads, -pfnogkhold, -pfnogkdive2, -pfnofans2, -pfnogkmoves), or -pfv016 for all of them at once. The old -pf<name>
 	// switches are still read (they change nothing now; -pfgkhold=<v> still picks the candidates).
 	bool Ship(const TCHAR* Name);
+	// v0.19: a new look the owner has not approved yet. Off by default; -pf<name> turns on one, -pfnewlook turns on all of them
+	// (the build's second launcher), -pfno<name> keeps one out of that.
+	bool NewLook(const TCHAR* Name);
 	bool LoadText(const FString& Rel, FString& Out);
 	// Decodes a PNG into a transient, nearest-filtered, unmipped texture. bSRGB=false keeps raw 8-bit codes (kit key colours).
 	UTexture2D* LoadTexture(const FString& Rel, bool bSRGB = true, bool bSmooth = false, bool bMips = false);   // bSmooth: bilinear (HD art), else nearest (pixel art); bMips (v0.12): a mip chain, for art drawn much smaller than it is
