@@ -91,4 +91,40 @@ def write(role, js, a, hm, final, T):
     Image.fromarray(ops, "RGBA").save(os.path.join(W, role + "_hdops.png"), optimize=True); json.dump(H, open(os.path.join(W, role + "_heads.json"), "w"), separators=(",", ":")); print(role, len(H["frames"]), "of", len(js["frames"]), "frames with a head; overlay", H["orig"], flush=True)
 
 
-if __name__ == "__main__": run(sys.argv[1], sys.argv[2:])
+def outfield(role, twins=(), lim=None):
+    """the men in front of him: only the heads whose tilt is further than `lim` degrees from the pose's (a head upside down on a man
+    who stands: the matcher took the hair for the neck); facing the way his body does, or one step to either side"""
+    import player24_cloth as P, gk24_cloth as C
+    lim = lim or (36 if role.startswith("keeper") else 24)
+    js, a, hm = HD.load_role(role); po = C.poses_old(js, a, C.poses(role, js)) if role.startswith("keeper") else P.poses(js, a); br = HD.base_role(role); T = HD.base_templates(br); off = {d: face_off(t) for d, t in T.items()}
+    F = json.load(open(os.path.join(W, role + "_heads.json")))["frames"]; D = HD.DIRS8; key = {}
+    for k, v in js["frames"].items():
+        r = tuple(v[:2] + v[3:5])
+        if r in po and k in F and (r not in key or not v[2]): key[r] = (k, v[2])
+    jobs = []; G = {}; E = ("LEFT EAR", "RIGHT EAR", "LEFT EYE", "RIGHT EYE", "NOSE"); AN = {}; bias = {i: [] for i in range(8)}; turn = lambda a: (a + 180) % 360 - 180
+    for r, (k, fl) in key.items():
+        f = po[r]
+        if not all(q in f for q in E + ("NECK",)): continue
+        c = np.mean([f[q] for q in E], 0); u = c - f["NECK"]; an = math.degrees(math.atan2(u[0], -u[1])); b = D.index(k.split("/")[0]); b = (8 - b) % 8 if fl else b
+        if np.hypot(*u) < 3: continue
+        AN[r] = (c, an, b); t = turn(an - F[k][1])
+        if abs(t) < 45: bias[b].append(t)
+    bias = {i: float(np.median(v)) if v else 0. for i, v in bias.items()}; print("face in front of the neck, degrees:", {D[i]: round(v) for i, v in bias.items()})
+    for r, (c, an, b) in AN.items():
+        k, fl = key[r]; e = F[k]; an -= bias[b]
+        at = np.array(e[2:4]) - .5 + rot(off[D[e[0]]], e[1])   # (where his face is now, against the pose's)
+        if abs(turn(e[1] - an)) <= lim and np.hypot(*(at - c)) < 12: continue
+        x, y, w, h = r; m = hm[y:y + h, x:x + w]; yy, xx = np.nonzero(m); q = np.hypot(xx - c[0], yy - c[1]) < 16; cc = np.array([xx[q].mean(), yy[q].mean()]) if q.sum() > 30 else c; cc = c + np.clip(cc - c, -5, 5)
+        G[r] = (cc, an, b, e); jobs.append((r, a[y:y + h, x:x + w], m, cc, an, off))
+    with Pool(HD.nproc(), initializer=HD._init, initargs=(br,)) as p: M = dict(p.imap_unordered(job, jobs, chunksize=4))
+    final = {}
+    for r, (cc, an, b, e) in G.items():
+        ok = [(M[r][D[(b + s) % 8]]["s"] * (1 + .1 * abs(s)), (b + s) % 8) for s in (-1, 0, 1) if M[r][D[(b + s) % 8]]]
+        v = M[r][D[min(ok)[1]]] if ok and min(ok)[0] < .4 else dict(dir=D[b], ang=round(an / 5) * 5, P=cc - rot(off[D[b]], an), s=9.)   # (his arms over his face: the pose alone)
+        final[r] = dict(dir=v["dir"], ang=float((v["ang"] + 180) % 360 - 180), P=[float(v["P"][0]), float(v["P"][1])], s=v["s"], src="pose"); print(key[r][0], e[:2], "pose %d ->" % an, D.index(v["dir"]), round(final[r]["ang"]), "fit %.2f" % v["s"])
+    print(role, len(po), "poses,", len(final), "heads put right")
+    for tw in (role,) + tuple(twins): write(tw, js if tw == role else json.load(open(os.path.join(W, tw + ".json"))), a, hm, final, T)
+    return final
+
+
+if __name__ == "__main__": outfield(sys.argv[2], sys.argv[3:]) if sys.argv[1] == "-out" else run(sys.argv[1], sys.argv[2:])

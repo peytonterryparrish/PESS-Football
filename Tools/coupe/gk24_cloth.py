@@ -7,7 +7,7 @@ each patch of cloth goes to the limb it lies on.
 
   python Tools/coupe/gk24_cloth.py [role ...]     writes <role>_uv.png and <role>_parts.png (only those drawings' pixels)
 then gk23_atlas.py seat."""
-import os, sys, json
+import os, sys, json, glob
 import numpy as np
 from PIL import Image
 from scipy.ndimage import label, binary_dilation, binary_erosion, binary_opening, uniform_filter
@@ -32,6 +32,26 @@ def poses(role, js):
     for t, s, name in g23.entries(tk, view):
         for i, r in enumerate(tk[t, s]["frames"]): add("%s_f%02d" % (name, i), r, tk[t, s]["kps"][i])
     for q, f in out.items(): f["KEY"] = names[q]; f["BACK"] = view == "back"
+    return out
+
+
+def poses_old(js, a, have):
+    """the same for the drawings from before v0.21: the stored take whose outline is this drawing's (he was recoloured since)"""
+    rect = {}; out = {}; best = {}; want = {}; T = os.path.join(HERE, "..", "..", "ArtWork", "wc98", "takes", "france")
+    for k, v in js["frames"].items(): rect.setdefault(tuple(v[:2] + v[3:5]), k)
+    for q in rect:
+        if q not in have: want.setdefault((q[3], q[2]), []).append((q, a[q[1]:q[1] + q[3], q[0]:q[0] + q[2]]))
+    for kp in glob.glob(os.path.join(T, "gk*", "**", "kps.json"), recursive=True):
+        d = os.path.dirname(kp); ks = json.load(open(kp))
+        for i, f in enumerate(sorted(glob.glob(d + "/f[0-9][0-9].png"))[:len(ks)]):
+            try: r = ba.load_png(f)
+            except Exception: continue
+            for q, im in want.get(r["img"].shape[:2], ()) if r else ():
+                n = int(((im[..., 3] > 0) != (r["img"][..., 3] > 0)).sum()) * 100 + int((im != r["img"]).any(-1).sum())
+                if n < best.get(q, 6000):
+                    best[q] = n; out[q] = {p["label"]: np.array([p["x"], p["y"]]) * 256 * S - np.array([r["sx0"], r["sy0"]]) for p in ks[i]}
+    out = {q: f for q, f in out.items() if all(j in f for j in ("NECK", "LEFT LEG", "RIGHT LEG", "LEFT ARM", "RIGHT ARM", "LEFT HIP", "RIGHT HIP", "LEFT KNEE", "RIGHT KNEE", "LEFT ELBOW", "RIGHT ELBOW", "LEFT SHOULDER", "RIGHT SHOULDER"))}
+    for q, f in out.items(): f["KEY"] = rect[q].split("/")[1]; f["BACK"] = rect[q].startswith("north"); f["OLD"] = True
     return out
 
 
@@ -101,11 +121,20 @@ def drawing(c, hd, f):
         m = lab == i
         if hip[m].mean() > .6 and (binary_dilation(m, S3) & (q == 3)).sum() > 3 and not np.isin(lim[m], (HAND,)).any(): q[m] = 6
     pan = np.zeros_like(light)
-    if f.get("BACK"):   # the light panel down the side of his shorts (never as white as a glove), whatever limb the hand in front of him makes of it
+    if f.get("BACK") or f.get("OLD"):   # the light panel down the side of his shorts (never as white as a glove), whatever limb the hand in front of him makes of it
         L = c[..., :3].astype(float) @ np.array([.299, .587, .114]); lab, n = label(G & (l >= .36) & (L < 186) & ~head, structure=S3)
         for i in range(1, n + 1):
             m = lab == i; ring = binary_dilation(m, S3) & ~m
             if 6 <= m.sum() <= 140 and (lim[m] == HAND).mean() < .3 and (ring & np.isin(q, (3, 6))).sum() >= .22 * ring.sum() and L[binary_dilation(m, S3, iterations=2) & G].max() < 200: pan |= m
+        if f.get("OLD"):   # where his own hand hangs beside it: what lies further from the palm than a glove reaches
+            yy, xx = np.mgrid[0:op.shape[0], 0:op.shape[1]]; far = np.ones_like(light); rgb = c[..., :3].astype(int)
+            for h2 in ("LEFT", "RIGHT"):
+                if h2 in f.get("HID", ()): continue
+                wr, el = f[h2 + " ARM"], f[h2 + " ELBOW"]; p2 = wr + (wr - el) / max(np.linalg.norm(wr - el), 1e-6) * 5; far &= np.hypot(xx - p2[0], yy - p2[1]) > 8
+            lab, n = label((rgb.max(2) - rgb.min(2) < 46) & (L > 92) & (L < 215) & op & ~skin & ~head & hip & far & (q != 3), structure=S3)
+            for i in range(1, n + 1):
+                m = lab == i; ring = binary_dilation(m, S3) & ~m & far
+                if m.sum() >= 4 and (ring & np.isin(q, (3, 6))).sum() >= .3 * ring.sum(): pan |= m
         q[pan] = 6
     if f.get("KEY", "").startswith("gks_punt"):   # the kicking leg passes under his hand: yellow below the hips is sock
         lab, n = label(Ya, structure=S3); hy = max(f["LEFT HIP"][1], f["RIGHT HIP"][1]) + 6
@@ -122,6 +151,12 @@ def drawing(c, hd, f):
             if i == sz.argmax() or hip[m].mean() > .4: keep |= m
         keep = binary_dilation(keep, S3) & sh; by = binary_dilation(q == 4, S3, iterations=3); off = sh & ~keep; q[off] = np.where(by & ((lim == SHIN) | ((lim == THIGH) & (at > .7))) & (cc < .3), 7, 0)[off]
     q[~op | head | (skin & ~np.isin(p, (1, 2, 3, 4, 5, 6, 7)))] = 0; hn = (lim == HAND) & ~pan; q[hn] = np.where(Y[hn], q[hn], 0); f["PAN"] = pan
+    lab, n = label(Ya & (q == 0), structure=S3)   # no yellow of the drawing stays: it goes with the cloth it touches, else with its limb
+    for i in range(1, n + 1):
+        m = lab == i
+        if m.sum() < 5: continue
+        ring = binary_dilation(m, S3, iterations=2) & ~m; a1, a4 = (ring & np.isin(q, (1, 2, 5))).sum(), (ring & (q == 4)).sum()
+        q[m] = 1 if a1 > a4 else 4 if a4 > 0 or leg[m].mean() > .5 else 1
     if f.get("BACK"):   # a speck of shirt in the middle of the shorts is the pad of the arm in front of him: shorts
         lab, n = label(np.isin(q, (1, 2)), structure=S3)
         for i in range(1, n + 1):
@@ -132,9 +167,9 @@ def drawing(c, hd, f):
 
 def run(role, write=True, only=""):
     """only: just the drawings with this in their name"""
-    js, a = K2.load(role); po = poses(role, js); rects = sorted(po)
-    if "back" in role:
-        for q in rects: po[q]["HID"] = hidden(po[q], a[q[1]:q[1] + q[3], q[0]:q[0] + q[2]])
+    js, a = K2.load(role); po = poses(role, js); po.update(poses_old(js, a, po)); rects = sorted(po)
+    for q in rects:
+        if po[q]["BACK"]: po[q]["HID"] = hidden(po[q], a[q[1]:q[1] + q[3], q[0]:q[0] + q[2]])
     keys = {}; [keys.setdefault(tuple(e[:2] + e[3:5]), k) for k, e in js["frames"].items()]; todo = [q for q in rects if not only or only in po[q]["KEY"]]
     if only: print(len(todo), "drawings,", sum(bool(po[q].get("HID")) for q in todo), "with a hidden hand")
     hd = K2.head_mask(role, a, rects); dirs = K2.rect_dirs(js)
