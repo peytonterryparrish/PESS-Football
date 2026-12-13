@@ -113,7 +113,8 @@ bool FPFMatch::FreeMoveFilm(float Dt)
 
 // -pfrunfilm (v0.21.3, test only): one man of the pad's side on a scripted stick, both cameras on him. Scene 0 without the ball: off the mark,
 // sprint, pull up, run, walk, turn round; scenes 1-8: he runs with the ball along each of the eight screen directions and strikes it (the
-// bar filled on the run: driven, then placed with RB held); 9-16: a shot from standing, 17-24 the ball struck first time as it comes to him
+// bar filled on the run: driven, then placed with RB held); 9-16: a shot from standing, 17-24 the ball struck first time as it comes to him;
+// 25-40 (v0.21.4) he takes a rolling ball on the run and plays it on (a pass, a long ball), 41-48 a ball dropping to him at hip height struck on the volley
 bool FPFMatch::RunFilm22(float Dt)
 {
 	using namespace PFGkCatchFilmN;
@@ -132,15 +133,17 @@ bool FPFMatch::RunFilm22(float Dt)
 		if (Hold.Num() == 0) { Hold.SetNum(P.Num()); for (FPFPlayer& Q : P) { if (Q.Index != Who && FVector2D::Distance(Q.Pos, Mid) < 22.f) Q.Pos.Y = Q.Pos.Y < 0.f ? -27.f - Q.Index % 5 : 27.f + Q.Index % 5; Hold[Q.Index] = Q.Pos; } }
 		Setup.bWatchOnly = false; Setup.Home.bHuman = true; Phase = EPFPhase::Play; PhaseT = 5.f; SetBanner(TEXT(""), 0); GoalT = -1.f; Highlight = 0.f; bPreShot = bPreShotHeld = false; BufPass = BufLob = BufThrough = BufShoot = 0.f;
 		FPFPlayer& H = P[Who]; Human = Who; H.Pos = Mid; H.Facing = FVector2D(1, 0); Ball = FPFBall(); Ball.Pos = FVector(-40.f, 30.f, 0.11f);
-		End = Sc == 0 ? 8.6f : Sc <= 8 ? 1.9f : Sc <= 16 ? 1.6f : 1.7f;
+		End = Sc == 0 ? 8.6f : Sc <= 8 ? 1.9f : Sc <= 16 ? 1.6f : Sc <= 24 ? 1.7f : Sc <= 40 ? 2.3f : 1.7f;
 		if (Sc > 0)
 		{
 			// the way on the grass that the screen shows as direction k (0 down the screen, then anticlockwise by 45 degrees)
 			const int32 k = (Sc - 1) % 8; const float A = k * PI / 4.f; const FVector2D Want(FMath::Sin(A), FMath::Cos(A)); float Best = -2.f; FVector2D Dir(1, 0);
-			for (int32 d = 0; d < 72; ++d) { const FVector2D W(FMath::Cos(d * PI / 36.f), FMath::Sin(d * PI / 36.f)); const float C0 = FVector2D::DotProduct(Proj.DirToScreen(W), Want); if (C0 > Best) { Best = C0; Dir = W; } }
-			H.Facing = Dir; if (Sc <= 8) H.Pos = Mid - Dir * 4.f;
+			for (int32 d = 0; d < 72; ++d) { const FVector2D W(FMath::Cos(d * PI / 36.f), FMath::Sin(d * PI / 36.f)); const float C0 = FVector2D::DotProduct(Proj.DirToScreen(W).GetSafeNormal(), Want); if (C0 > Best) { Best = C0; Dir = W; } }
+			H.Facing = Dir; if (Sc <= 8 || (Sc > 24 && Sc <= 40)) H.Pos = Mid - Dir * 4.f;
 			if (Sc <= 16) { Ball.Owner = Who; Ball.LastTouch = Who; Ball.LastTeam = H.Team; Ball.Pos = FVector(H.Pos + Dir * 0.5f, 0.11f); }
-			else { Ball.Pos = FVector(H.Pos + Dir * 9.f + FVector2D(-Dir.Y, Dir.X) * 3.f, 0.11f); Ball.Vel = FVector((H.Pos + Dir * 0.4f - FVector2D(Ball.Pos.X, Ball.Pos.Y)).GetSafeNormal() * 12.f, 0.f); Ball.LastTeam = H.Team; Ball.LastTouch = Who == 1 ? 2 : 1; Ball.LastKind = int32(EPFKick::Pass); }
+			else { Ball.Pos = FVector(H.Pos + Dir * 9.f + FVector2D(-Dir.Y, Dir.X) * 3.f, 0.11f); Ball.Vel = FVector((H.Pos + Dir * 0.4f - FVector2D(Ball.Pos.X, Ball.Pos.Y)).GetSafeNormal() * 12.f, 0.f); Ball.LastTeam = H.Team; Ball.LastTouch = Who == 1 ? 2 : 1; Ball.LastKind = int32(EPFKick::Pass);
+				if (Sc > 24 && Sc <= 40) { Ball.Pos = FVector(H.Pos + Dir * 10.f, 0.11f); Ball.Vel = FVector(-Dir * 8.f, 0.f); }
+				if (Sc > 40) { const FVector2D Fr0 = H.Pos + Dir * 7.f + FVector2D(-Dir.Y, Dir.X) * 7.f; const float Tf = Sc > 48 ? 0.95f : 0.6f; Ball.Pos = FVector(Fr0, 0.3f); Ball.Vel = FVector((H.Pos + Dir * 0.5f - Fr0) / Tf, ((Sc > 48 ? 1.95f : 0.8f) - 0.3f) / Tf + 0.5f * 13.f * Tf); Ball.LastKind = int32(EPFKick::Lob); } }
 		}
 		UE_LOG(LogPF, Display, TEXT("PFHOLD scene %d | run film"), Sc);
 	}
@@ -158,9 +161,12 @@ bool FPFMatch::RunFilm22(float Dt)
 		}
 		else
 		{
-			const float On0 = Sc <= 8 ? 0.7f : Sc <= 16 ? 0.3f : 0.15f, Off = On0 + (Sc % 2 ? 0.42f : 0.2f);
-			if (Sc <= 8) In.Move = Way;   // (he keeps running as he strikes)
-			const bool bDown = T > On0 && T < Off; In.bFinesseMod = Sc % 2 == 0; In.bShootPressed = bDown && !bHeld; In.bShootHeld = bDown; In.bShootReleased = !bDown && bHeld; bHeld = bDown;
+			const float On0 = Sc <= 8 ? 0.7f : Sc <= 16 ? 0.3f : Sc <= 24 ? 0.15f : Sc <= 40 ? 1.25f : 0.3f, Off = On0 + (Sc > 24 && Sc <= 40 ? 0.14f : Sc % 2 ? 0.42f : 0.2f);
+			if (Sc <= 8 || (Sc > 24 && Sc <= 40)) In.Move = Way * (Sc > 24 ? 0.75f : 1.f);   // (he keeps running as he strikes)
+			const bool bDown = T > On0 && T < Off;
+			if (Sc > 24 && Sc <= 40) { const bool bLob = (Sc % 2 == 0) != (Sc > 32); (bLob ? In.bLob : In.bPass) = bDown && !bHeld; (bLob ? In.bLobHeld : In.bPassHeld) = bDown; bHeld = bDown; }
+			else {
+			In.bFinesseMod = Sc % 2 == 0; In.bShootPressed = bDown && !bHeld; In.bShootHeld = bDown; In.bShootReleased = !bDown && bHeld; bHeld = bDown; }
 		}
 		Step(Hs, In); Phase = EPFPhase::Play; Human = Who;
 		for (FPFPlayer& Q : P) if (Q.Index != Who) { Q.Pos = Hold[Q.Index]; Q.Vel = FVector2D::ZeroVector; Q.Wish = FVector2D::ZeroVector; Q.Act = EPFAct::None; }

@@ -74,6 +74,17 @@ TCHAR PFGkMoves::Variant(const FString& Move)
 	return V && *V >= TCHAR('a') && *V <= TCHAR('c') ? *V : TCHAR('a');
 }
 
+// v0.21.4 (switch gkout22, off with -pfnogkout22): the throw, the roll out and the kick from his hands drawn for the match
+// camera like his saves (Tools/wc98/gk_stand22.py: toss, bowl, punt), in the sets that have them
+bool PFGkMoves::Out22On() { static const bool b = PF::Ship(TEXT("gkout22")) && PF::Ship(TEXT("gkstand22")); return b; }
+FName PFGkMoves::Out22(const FPFSpriteSet& S, FName Clip, bool bShort)
+{
+	if (!Out22On()) return NAME_None;
+	static const FName Th(TEXT("gk_throw")), Pu(TEXT("gk_punt")), Toss(TEXT("gks_toss")), Bowl(TEXT("gks_bowl")), Punt(TEXT("gks_punt"));
+	const FName T = Clip == Th ? (bShort ? Bowl : Toss) : Clip == Pu ? Punt : FName(NAME_None);
+	return !T.IsNone() && S.Anims.Contains(T) ? T : NAME_None;
+}
+
 // "gk_throw" -> gkm_throw_NN of this set (NN = 2 x candidate, +1 the mirror image), none without the switch or the take
 FName PFGkMoves::Take(const FPFSpriteSet& S, const FString& Move, bool bFlip)
 {

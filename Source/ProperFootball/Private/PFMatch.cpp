@@ -4882,11 +4882,13 @@ void FPFMatch::BallPhysics(float Dt)
 			const bool bPadCarrier = O.Index == Human && !Setup.bWatchOnly;
 			static const float PadNickK = []() { float V = 0.5f; FParse::Value(FCommandLine::Get(), TEXT("pfbpadnick="), V); return V; }();   // v0.19.3
 			static const float NickK = []() { float V = 1.2f; FParse::Value(FCommandLine::Get(), TEXT("pfbnick="), V); return V; }();   // v0.19.2
+			static const float MateNickK = []() { float V = 0.4f; FParse::Value(FCommandLine::Get(), TEXT("pfbmatenick="), V); return Bal22() ? V : 1.f; }();   // v0.21.5: the player's team-mates taking it off the computer's man by themselves
+			const bool bMates = Bal22() && !Setup.bWatchOnly && P.IsValidIndex(Human) && P[Human].Team != O.Team;
 			const float NickP = 1.f - FMath::Exp(-Dt * (bPadCarrier ? 0.7f + 2.5f * O.A.FirstTouchErr : AttackOn() ? NickK + 3.f * O.A.FirstTouchErr : 6.f));   // v0.11.3 (owner: "I'm getting stopped everywhere I go"): was 1.2 + 2 x, any defender
 			if (Ahead > (bPadCarrier ? 0.26f : 0.30f) * BodyK)
 				for (FPFPlayer& D : P)
 					if (D.Team != O.Team && !D.bSentOff && !D.bKeeper && D.NoTouch <= 0 && D.Act == EPFAct::None && FVector2D::Distance(D.Pos + D.Facing * 0.3f, NP) < (bPadCarrier ? 0.45f : 0.6f)
-						&& Rng.Unit() < NickP * (bPadCarrier ? 0.4f + 0.8f * D.A.TackleWin : D.Index == Human && !Setup.bWatchOnly ? PadNickK : 1.f) * (FParse::Param(FCommandLine::Get(), TEXT("pfoldread")) ? 1.f : FMath::Clamp(1.f - ReadTackleK * ClassGap(O.Setup.Stats, D.Setup.Stats) * DuelK(O), 0.4f, 1.4f)))   // v0.16: the gap in class
+						&& Rng.Unit() < NickP * (bPadCarrier ? 0.4f + 0.8f * D.A.TackleWin : D.Index == Human && !Setup.bWatchOnly ? PadNickK : bMates ? MateNickK : 1.f) * (FParse::Param(FCommandLine::Get(), TEXT("pfoldread")) ? 1.f : FMath::Clamp(1.f - ReadTackleK * ClassGap(O.Setup.Stats, D.Setup.Stats) * DuelK(O), 0.4f, 1.4f)))   // v0.16: the gap in class
 					{
 						Ball.Owner = -1; { const FVector2D Lt(-O.DribbleDir.Y, O.DribbleDir.X); const float Sg = FVector2D::DotProduct(D.Pos - O.Pos, Lt) > 0 ? -1.f : 1.f; Ball.Vel = FVector(SafeN(Lt * Sg - O.DribbleDir * 0.3f) * 3.5f, 0.f); Ball.LastKind = 16; } Ball.LastTouch = D.Index; Ball.LastTeam = D.Team;
 						O.NoTouch = 0.4f; Diag[4]++; if (bPadCarrier) ++PT_PadNicked;
@@ -5477,7 +5479,8 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 					const FVector2D To = (Pl.Clip == TEXT("gk_punt") || Pl.Clip == TEXT("gk_throw")) ? Pl.KickAim - Pl.Pos : V2(Ball.Pos) - Pl.Pos + Pl.Facing * 0.5f;
 					const float Sx = Proj.DirToScreen(To).X;
 					const bool bSide = AS->Id.Contains(TEXT("back")) ? Sx < 0.f : Sx > 0.f;
-					FName GT = !bShort && Pl.Clip == TEXT("gk_throw") ? PFAnim18::ThrowTake(*AS, bSide) : NAME_None;   // v0.18 -pfgkthrow2 candidate (the overarm throw)
+					FName GT = PFGkMoves::Out22(*AS, Pl.Clip, bShort);   // v0.21.4 (switch gkout22)
+					if (GT.IsNone()) GT = !bShort && Pl.Clip == TEXT("gk_throw") ? PFAnim18::ThrowTake(*AS, bSide) : NAME_None;   // v0.18 -pfgkthrow2 candidate (the overarm throw)
 					if (GT.IsNone()) GT = PFGkMoves::Take(*AS, bShort ? FString(TEXT("gk_roll")) : Pl.Clip.ToString(), bSide);
 					if (!GT.IsNone()) { A = AS->Anims.Find(GT); Take = GT; bGkm = A != nullptr; }
 				}

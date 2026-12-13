@@ -622,8 +622,16 @@ namespace PFClips
 		Add(TEXT("header_dive"), { TEXT("header") }, { 0.95f });
 		Add(TEXT("bicycle"),   { TEXT("volley_strike") }, { 1.05f });
 		Add(TEXT("gk_pickup"), { TEXT("gk_scoop"), TEXT("gk_catch_chest"), TEXT("getup_kneel"), TEXT("gk_hold_ball") }, { 0.16f, 0.10f, 0.30f, 0.15f });   // gathers a ground ball into his arms
-		Add(TEXT("gk_punt"),   { TEXT("gk_hold_ball"), TEXT("gk_punt_drop"), TEXT("gk_punt_strike"), TEXT("idle") }, { 0.15f, 0.12f, 0.16f, 0.1f }, 2);
-		Add(TEXT("gk_throw"),  { TEXT("gk_throw_back"), TEXT("gk_throw_release"), TEXT("idle") }, { 0.2f, 0.14f, 0.08f }, 1);
+		if (PFGkMoves::Out22On())   // v0.21.4: a real wind-up and a follow through (thirteen drawings instead of three)
+		{
+			Add(TEXT("gk_punt"),   { TEXT("gk_hold_ball"), TEXT("gk_punt_drop"), TEXT("gk_punt_strike"), TEXT("idle") }, { 0.2f, 0.16f, 0.22f, 0.24f }, 2);
+			Add(TEXT("gk_throw"),  { TEXT("gk_throw_back"), TEXT("gk_throw_release"), TEXT("idle") }, { 0.34f, 0.22f, 0.22f }, 1);
+		}
+		else
+		{
+			Add(TEXT("gk_punt"),   { TEXT("gk_hold_ball"), TEXT("gk_punt_drop"), TEXT("gk_punt_strike"), TEXT("idle") }, { 0.15f, 0.12f, 0.16f, 0.1f }, 2);
+			Add(TEXT("gk_throw"),  { TEXT("gk_throw_back"), TEXT("gk_throw_release"), TEXT("idle") }, { 0.2f, 0.14f, 0.08f }, 1);
+		}
 		// officials
 		Add(TEXT("ref_whistle"), { TEXT("ref_whistle") }, { 0.8f });
 		Add(TEXT("ref_card"),    { TEXT("ref_point"), TEXT("ref_card"), TEXT("ref_card") }, { 0.3f, 0.8f, 0.8f });

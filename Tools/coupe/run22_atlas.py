@@ -3,7 +3,7 @@ shot22.py) in rows below the outfield set the game loads; every older drawing an
 
   python Tools/coupe/run22_atlas.py build     W98A/player_run22.* from player_drib18.*
   python Tools/coupe/run22_atlas.py maps      its kit and look maps (anim18_atlas.maps on the new rows)
-  then python -I Tools/coupe/heads.py anchors player_run22; bash Tools/coupe/anim18_heads.sh player_run22
+  then python -I Tools/coupe/heads.py anchors player_run22; bash Tools/coupe/anim18_heads.sh player_run22; at the end: run22_atlas.py numbers
 
 In the game: jog22, run22, sprint22 (24 drawings a cycle, 0 = the right foot lands), shot22_power / _place / _snap (13, strike on 5),
 go22, stop22 (13). Each figure is anchored on the grass right under his hips, worked out from his pose, so a run, a strike and a stop
@@ -20,7 +20,7 @@ from c1_motion import world
 import generate as G
 W = a18.W; S = ba.SCALE; ROLE, OUT = "player_drib18", "player_run22"
 SETS = {**{p + "22": (os.path.join(os.path.dirname(R.OUT), "run22_pick", p), R.N, True, R.P[p]["dt"], -1) for p in R.P},
-        **{"shot22_" + t: (os.path.join(T.OUT, t), T.N, False, .05, 5) for t in ("power", "place", "snap")},
+        **{"shot22_" + t: (os.path.join(T.OUT, t), T.N, False, .05, 5) for t in ("power", "place", "snap", "pass", "long", "volley", "head")}, "shot22_trap": (os.path.join(T.OUT, "trap"), T.N, False, .05, 3),
         **{t + "22": (os.path.join(T.OUT, t), T.N, False, .05, -1) for t in ("go", "stop")}}
 
 
@@ -97,10 +97,45 @@ def maps():
     exec(compile(src.replace('role = twin.rsplit("_", 1)[0]', 'role = %r' % ROLE), "anim18_atlas_run22", "exec"), ns); ns["maps"]([OUT])
 
 
+def numbers():
+    """v0.21.5: a man facing up and to the left was the other way's drawing mirrored, so the number on his back read backwards. Each of
+    those drawings gets a copy in new rows with the number turned round in it: mirrored in the game it then reads right. Last step, after the heads"""
+    from scipy.ndimage import distance_transform_edt, label, binary_dilation
+    Image.MAX_IMAGE_PIXELS = None; pj = os.path.join(W, OUT + ".json"); js = json.load(open(pj)); P = {s: np.array(Image.open(os.path.join(W, OUT + s + ".png"))) for s in ("", "_parts", "_uv", "_looks", "_head", "_hdops")}
+    assert "numbers" not in js["anim18"], "done already"; H, Wd = P[""].shape[:2]; assert all(a.shape[:2] == (H, Wd) for a in P.values()); done, x, y, row, put = {}, 0, H, 0, []
+    for k, e in js["frames"].items():
+        if not k.startswith("north-west/") or not e[2] or "/header" in k: continue
+        r = (e[0], e[1], e[3], e[4])
+        if r not in done:
+            X, Y, w, h = map(int, r); q = P["_parts"][Y:Y + h, X:X + w] // 16; al = P[""][Y:Y + h, X:X + w, 3] > 0; N = (q == 5) & al; sh = (q == 1) & al; done[r] = None
+            if sh.sum() < 60 or N.sum() < 8: continue
+            L, c = label(binary_dilation(N, np.ones((3, 3)), iterations=2)); ys = np.nonzero(sh)[0]; lo = np.percentile(ys, 92)   # the number on his back: the biggest piece that is not down on the shorts
+            best = max(range(1, c + 1), key=lambda i: ((L == i) & N).sum() * (np.nonzero((L == i) & N)[0].mean() < lo)); N &= L == best
+            yy, xx = np.nonzero(N); lum = P[""][Y:Y + h, X:X + w, :3].min(-1).astype(int); box = np.zeros_like(N); box[max(yy.min() - 3, 0):yy.max() + 4, max(xx.min() - 4, 0):xx.max() + 5] = 1
+            shirt = np.isin(q, (1, 2, 5)) & al; base = np.median(lum[sh & box]) if (sh & box).any() else 0; Lw, c = label((lum > base + 45) & box & shirt, np.ones((3, 3))); N = np.isin(Lw, [i for i in range(1, c + 1) if ((Lw == i) & N).any()])
+            yy, xx = np.nonzero(N); wd, ht = np.ptp(xx) + 1, np.ptp(yy) + 1
+            if not (7 <= wd <= 20 and 10 <= ht <= 24) or yy.min() < np.percentile(ys, 2) + 1 or (q[N] == 2).mean() > .25 or (q[N] == 5).mean() < .2: continue   # (half behind an arm: left as it is)
+            rows = np.unique(yy); cx = np.array([(xx[yy == r_].min() + xx[yy == r_].max()) / 2 for r_ in rows]); m, b = np.polyfit(rows, cx, 1) if len(rows) > 4 else (0, cx.mean())
+            if abs(m) < .22: m, b = 0., (xx.min() + xx.max()) / 2
+            src = np.stack(np.mgrid[0:h, 0:w]); lit = box & (lum > base + 18) & np.isin(q, (1, 5)); patch = binary_dilation(N, np.ones((3, 3))) | lit; near = distance_transform_edt(~(sh & ~patch & (lum <= base + 18)), return_distances=False, return_indices=True); src[:, patch & shirt] = near[:, patch & shirt]
+            gy, gx = np.nonzero(shirt & box | patch & shirt); c0 = m * gy + b; sx = np.rint(2 * c0 - gx).astype(int); sy = gy; ok = (sx >= 0) & (sx < w) & (sy >= 0) & (sy < h); gy, gx, sx, sy = gy[ok], gx[ok], sx[ok], sy[ok]; ok = N[sy, sx]
+            src[0, gy[ok], gx[ok]] = sy[ok]; src[1, gy[ok], gx[ok]] = sx[ok]
+            if x + w + 1 > Wd: x, y, row = 0, y + row + 1, 0
+            done[r] = (x, y); put.append((X, Y, w, h, x, y, src)); x += w + 1; row = max(row, h)
+        if done[r]: e[0], e[1] = done[r]
+    H2 = -(-(y + row + 1) // 64) * 64
+    for s, a in P.items():
+        b = np.zeros((H2,) + a.shape[1:], a.dtype); b[:H] = a
+        for X, Y, w, h, nx, ny, src in put: b[ny:ny + h, nx:nx + w] = a[Y:Y + h, X:X + w][src[0], src[1]]
+        Image.fromarray(b).save(os.path.join(W, OUT + s + ".png"), optimize=False, compress_level=6)
+    js["size"] = [Wd, H2]; js["anim18"]["numbers"] = [H, H2]; json.dump(js, open(pj, "w"), separators=(",", ":")); print("numbers turned round in %d drawings, sheet %d x %d" % (len(put), Wd, H2))
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "build": build()
     elif cmd == "maps": maps()
+    elif cmd == "numbers": numbers()
     elif cmd == "ground":
         for name in SETS:
             for f in R.FACES:

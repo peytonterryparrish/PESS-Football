@@ -261,7 +261,7 @@ void FPFMatch::BrainTick(int32 Team, float Dt)
 		// each side's spells with the ball: how long, how far up, how it lost it (off his foot, or a pass that went astray)
 		{
 			static int32 St = -1; static float T = 0.f, X = -99.f; static bool bK = false;
-			if (Ow >= 0 && Ow != St) { if (St >= 0) { int64* Sd = SideDiag[St]; Sd[0]++; Sd[1] += int64(T * 100.f); Sd[2] += int64(X * 100.f); Sd[bK ? 3 : 4]++; if (X > 17.5f) Sd[5]++; if (X < 0.f) Sd[6]++; } St = Ow; T = 0.f; X = -99.f; }
+			if (Ow >= 0 && Ow != St) { if (St >= 0) { int64* Sd = SideDiag[St]; Sd[0]++; Sd[1] += int64(T * 100.f); Sd[2] += int64(X * 100.f); Sd[bK ? 3 : 4]++; if (X > 17.5f) Sd[5]++; if (X < 0.f) Sd[6]++; if (!Setup.bWatchOnly && Ball.Owner == Human) Sd[bK ? 7 : 8]++; } St = Ow; T = 0.f; X = -99.f; }
 			if (Ow >= 0) { bK = false; X = FMath::Max(X, (float)Ball.Pos.X * AttackDir(Ow)); T += Dt; } else if (Ball.LastTeam == St && Ball.Vel.Size() > 6.f) bK = true;
 		}
 		if (Ow >= 0 && Ow != LastPossTeam) { if (LastPossTeam >= 0) { LostT[LastPossTeam] = 0.f; WonT[Ow] = 0.f; } LastPossTeam = Ow; }

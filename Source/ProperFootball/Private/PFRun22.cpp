@@ -4,6 +4,7 @@
 //   shot22    (-pfnoshot22)    a shot is the power, the placed or the quick first-time strike, in all eight facings; he keeps running while
 //                              the bar fills (he used to glide with one leg cocked) and runs on out of the follow-through in step
 //   stopgo22  (-pfnostopgo22)  he pushes off into a run and digs his heels in to stop
+//   pass22    (-pfnopass22)    v0.21.4: the side-foot pass, the long ball, the volley and the first touch drawn the same way
 #include "PFRun22.h"
 #include "PFMatch.h"
 #include "PFMoves.h"
@@ -14,7 +15,9 @@ namespace PFRun22
 	bool Strides() { static const bool b = PF::Ship(TEXT("run22")); return b; }
 	bool Shots() { static const bool b = PF::Ship(TEXT("shot22")); return b; }
 	bool StopGo() { static const bool b = PF::Ship(TEXT("stopgo22")); return b; }
-	bool Any() { return Strides() || Shots() || StopGo(); }
+	bool Passes() { static const bool b = PF::Ship(TEXT("pass22")); return b; }
+	bool Heads() { static const bool b = PF::Ship(TEXT("head22")); return b; }
+	bool Any() { return Strides() || Shots() || StopGo() || Passes() || Heads(); }
 
 	FName Cycle(const FPFSpriteSet& S, FName Nm)
 	{
@@ -23,17 +26,17 @@ namespace PFRun22
 		const FName* T = To.Find(Nm); return T && S.Anims.Contains(*T) ? *T : Nm;
 	}
 
-	bool IsStrike(FName Take) { return Take == TEXT("shot22_power") || Take == TEXT("shot22_place") || Take == TEXT("shot22_snap"); }
+	bool IsStrike(FName Take) { return Take == TEXT("shot22_power") || Take == TEXT("shot22_place") || Take == TEXT("shot22_snap") || Take == TEXT("shot22_pass") || Take == TEXT("shot22_long") || Take == TEXT("shot22_volley") || Take == TEXT("shot22_head"); }
 
 	// T: seconds into the kick (clip time), E: when the ball leaves. Drawing 5 is the strike; 9 he is down on the kicking foot; 12 is his
 	// stride again. A man standing still goes from 9 into the last steps of the stop
 	constexpr float Hold = 0.04f, Post = 0.045f;
 	FName Strike(const FPFSpriteSet& S, FName Take, float T, float E, bool bStand, bool& bDone)
 	{
-		int32 F;
+		int32 F; const float Hd = E < 0.02f ? 0.08f : Hold;   // (a volley is struck on arrival: no wind-up, the strike a little longer)
 		if (T < E) F = FMath::Clamp(int32((E < 0.1f ? 2.f : 0.f) + T / E * (E < 0.1f ? 3.f : 5.f)), 0, 4);
-		else if (T - E < Hold) F = 5;
-		else F = 6 + int32((T - E - Hold) / Post);
+		else if (T - E < Hd) F = 5;
+		else F = 6 + int32((T - E - Hd) / Post);
 		if (bStand && F > 9 && S.Anims.Contains(TEXT("stop22")))
 		{
 			const int32 G = F - 6;   // 10 -> 4, the right foot flat on the grass and the left coming through
@@ -42,6 +45,12 @@ namespace PFRun22
 		}
 		if (F > 12) { bDone = true; F = 12; }
 		return FPFSpriteSet::AnimFrame(Take, F);
+	}
+	// the ball taken on the run or standing: T seconds since it reached him. Drawing 3 is the touch, 7 the first step after it
+	FName Trap(const FPFSpriteSet& S, float T, bool bStand)
+	{
+		if (!Passes() || !S.Anims.Contains(TEXT("shot22_trap"))) return NAME_None;
+		const int32 F = 3 + int32(T / (bStand ? 0.07f : 0.045f)); return F > (bStand ? 6 : 12) ? NAME_None : FPFSpriteSet::AnimFrame(TEXT("shot22_trap"), F);
 	}
 	// standing in open play. He used to hold one of four loops for as long as he stood, and two of them are a held gesture (a hand on the
 	// brow, a leg stretched behind him). Near the ball he is on his toes now, the stance the stop ends in, with a breath now and then; far
@@ -81,7 +90,8 @@ void FPFMatch::Run22Tick(FPFPlayer& Pl, float Ds)
 	Pl.TopT = Pl.StopT > 0.f ? 0.f : FMath::Max(S, Pl.TopT - Ds * 9.f);
 	// a strike ends in the stride at .45 (the left foot about to land): the run goes on from there
 	const bool bKick = (Pl.Act == EPFAct::Clip || (bFree && !Pl.PresClip.IsNone() && Pl.PresT < PFRun22::StrikeLen(0.12f))) && PFRun22::IsStrike(Pl.KickAnim);
-	if (bKick) Pl.Gait = FMath::FloorToFloat(Pl.Gait) + 0.45f;
+	const bool bTrap = PFRun22::Passes() && bFree && bBall && Pl.TouchT > 0.8f - 0.43f && S >= 1.f && S < 5.5f;
+	if (bKick || bTrap) Pl.Gait = FMath::FloorToFloat(Pl.Gait) + 0.45f;
 }
 
 FName FPFMatch::Run22Pose(const FPFPlayer& Pl, const FPFSpriteSet& S) const

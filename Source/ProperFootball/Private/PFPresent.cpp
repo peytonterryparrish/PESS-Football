@@ -417,7 +417,9 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	}
 	// the pad's pass being held: the leg winds up with the bar (f02 after 0.08 s, f03 after 0.20 s)
 	// v0.10.1: Ev-3 then Ev-2 of the direction drawn (the wind-up's first frame is Ev-2, so the release carries on from it)
-	if (bPassCharging && ChargeOwner == Pl.Index && Ball.Owner == Pl.Index && Spd < 3.f && PassHoldT >= 0.08f)
+	const bool bP22 = !Pl.bKeeper && PFRun22::Passes() && S.Anims.Contains(TEXT("shot22_pass"));   // v0.21.4: he keeps running while the bar fills; standing he draws his foot back
+	if (bP22 && bPassCharging && ChargeOwner == Pl.Index && Ball.Owner == Pl.Index && Spd < 1.f && PassHoldT >= 0.08f) return Frame(TEXT("shot22_pass"), PassHoldT >= 0.20f ? 2 : 1);
+	if (!bP22 && bPassCharging && ChargeOwner == Pl.Index && Ball.Owner == Pl.Index && Spd < 3.f && PassHoldT >= 0.08f)
 		if (const FPFAnim* A = S.Anims.Find(TEXT("pass")))
 		{
 			if (S.bLegacy) return Frame(TEXT("pass"), FMath::Min(A->N - 1, PassHoldT >= 0.20f ? 3 : 2));
@@ -447,7 +449,8 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	if (Pl.TouchT > 0.f && Ball.Owner == Pl.Index && Spd < 5.5f)
 	{
 		FName Tk;
-		if (const FPFAnim* A = S.FindAnim(TEXT("first_touch"), Pl.Index + Pl.ActN, &Tk)) return Frame(Tk, Spread(FMath::Max(0, S.EvFor(Tk, Slot)), A->N - 1, 1.f - Pl.TouchT / 0.8f));
+		if (!Pl.bKeeper && PFRun22::Passes() && S.Anims.Contains(TEXT("shot22_trap"))) { const FName F22 = PFRun22::Trap(S, 0.8f - Pl.TouchT, Spd < 1.f); if (!F22.IsNone()) { bHandled = true; return F22; } }   // v0.21.4
+		else if (const FPFAnim* A = S.FindAnim(TEXT("first_touch"), Pl.Index + Pl.ActN, &Tk)) return Frame(Tk, Spread(FMath::Max(0, S.EvFor(Tk, Slot)), A->N - 1, 1.f - Pl.TouchT / 0.8f));
 	}
 	// v0.10.2: turning back on himself at speed (the approved turn take, drawn from the way he was running: Draw)
 	if (Pl.TurnT > 0.f)
@@ -1286,6 +1289,14 @@ FName FPFMatch::ChooseKickAnim(const FPFPlayer& Pl) const
 		if (Pl.Strike) return TEXT("shot22_snap");
 		return Pl.KickPower >= 0.62f ? TEXT("shot22_power") : (Pl.Index + Pl.ActN) % 2 ? TEXT("shot22_place") : TEXT("shot22_snap");
 	}
+	if (!Pl.bKeeper && PFRun22::Passes() && Sets.IsValidIndex(Pl.SpriteSet) && Sets[Pl.SpriteSet].Anims.Contains(TEXT("shot22_pass")))
+	{
+		// v0.21.4: a pass is played with the side of the foot, a long one along the grass with a longer swing, a ball in the air is swept under
+		if (Pl.Clip == TEXT("pass") && (Pl.KickKind == EPFKick::Pass || Pl.KickKind == EPFKick::Through)) return Dist > 24.f ? TEXT("shot22_place") : TEXT("shot22_pass");
+		if (Pl.Clip == TEXT("lob")) return TEXT("shot22_long");
+		if (Pl.Clip == TEXT("volley")) return TEXT("shot22_volley");
+	}
+	if (!Pl.bKeeper && Pl.Clip == TEXT("header") && PFRun22::Heads() && Sets.IsValidIndex(Pl.SpriteSet) && Sets[Pl.SpriteSet].Anims.Contains(TEXT("shot22_head"))) return TEXT("shot22_head");   // v0.21.5: up, back arched, the forehead through it
 	if (Pl.Clip == TEXT("shot") && Pl.Index == Human && !Setup.bWatchOnly && PadShotType == PS_Finesse && !FParse::Param(FCommandLine::Get(), TEXT("pfoldshot"))) return TEXT("pass");
 	if (Pl.Clip == TEXT("shot")) return Pl.KickPower >= 0.78f ? TEXT("shot_hard") : TEXT("-");
 	if (Pl.Clip == TEXT("pass"))

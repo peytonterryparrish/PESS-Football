@@ -494,7 +494,7 @@ void UPFNation::StoreDraw(UCanvas* C)
 	Fl->CTxV(C, FString::Printf(TEXT("%lld F"), Francs), 1880, 14, 58, 46, Gold, EPFAlign::Right, true);
 	FString What;
 	if (StoreNear >= 0 && StoreNear < 5) What = FString::Printf(TEXT("%s - %d F - %s"), *PackTitle(StoreNear), PackPrice[StoreNear], PackLine[StoreNear]);
-	else if (StoreNear == 5) What = bWallPick ? FString::Printf(TEXT("%s - %d F - FIVE OF HIS NATION'S MEN"), *PackTitle(PackNationIdx), PackPrice[PackNationIdx]) : FString(TEXT("THE NATIONS: A PACK FOR EACH OF THE 32"));
+	else if (StoreNear == 5) What = bWallPick ? FString::Printf(TEXT("%s - %d F - 5 PLAYERS OF THAT NATION"), *PackTitle(PackNationIdx), PackPrice[PackNationIdx]) : FString(TEXT("NATION PACKS: ONE FOR EACH OF THE 32"));
 	else if (StoreNear == 6) What = TEXT("THE COUNTER - EVERY PACK, AND HE BUYS YOUR DOUBLES");
 	else if (StoreNear == 7)
 	{

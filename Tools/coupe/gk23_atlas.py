@@ -5,6 +5,7 @@ chest, overhead and low, the tip, the punch, the parry, the spread) in rows belo
   python Tools/coupe/gk23_atlas.py maps  [role ...]     kit and look maps of the new rows, gloves and skin kept out, glove points
   then heads (heads.py anchors + anim18_heads.sh on the _gk23 a sets, heads.py share for the c sets)
   python Tools/coupe/gk23_atlas.py meet                 the get-ups' table (gk22_atlas.meet) on the _gk23 sets
+  python Tools/coupe/gk23_atlas.py seat                 the shorts' side stripe in the low drawings
   python Tools/coupe/gk23_atlas.py final                the _gk23 files take the _gk22 names the game loads
 
 In the game: gks_<take> (drawn one way only) or gks_<take>l / gks_<take>r (to the upper left / lower right of the screen)."""
@@ -17,7 +18,9 @@ W = a18.W; S = ba.SCALE; SRC = os.path.join(ROOT, "ArtWork", "wc98", "takes", "f
 ROLES = [r[:-5] + "_gk22" for r in g22.ROLES]
 # take -> (contact frame, loop, dt, glove that meets the ball)
 TAKES = {"set": (5, False, .05, "B"), "shuf": (-1, True, .05, "B"), "chest": (4, False, .06, "B"), "over": (5, False, .06, "B"), "low": (4, False, .06, "B"),
-         "tip": (5, False, .06, "R"), "punch": (4, False, .06, "B"), "parry": (4, False, .06, "B"), "spread": (4, False, .07, "B")}
+         "tip": (5, False, .06, "R"), "punch": (4, False, .06, "B"), "parry": (4, False, .06, "B"), "spread": (4, False, .07, "B"),
+         "toss": (5, False, .06, "R"), "bowl": (5, False, .06, "R"), "punt": (5, False, .06, "B")}   # v0.21.4
+if os.environ.get("PF_TAKES"): TAKES = {k: TAKES[k] for k in os.environ["PF_TAKES"].split(",")}   # only these are added (the set that is built on has the others)
 
 
 def out_of(role): return role[:-5] + "_gk23"
@@ -71,7 +74,10 @@ def glovehands(role, twin, U=None, P=None):
             for L in ("RIGHT", "LEFT"):
                 wr, el = f[L + " ARM"], f[L + " ELBOW"]; d = (wr - el) / max(np.linalg.norm(wr - el), 1e-6); c = wr + d * 8; m = g0 & ((xx - c[0]) ** 2 + (yy - c[1]) ** 2 < 13. ** 2)
                 o[L[0]] = np.array([xx[m].mean(), yy[m].mean()]) if m.sum() >= 14 else wr + d * 10; c = wr + d * 5; near |= (xx - c[0]) ** 2 + (yy - c[1]) ** 2 < 11.5 ** 2
-            lead = hd if s == "R" or hd == "B" else {"R": "L", "L": "R"}[hd]; p = (o["R"] + o["L"]) / 2 if lead == "B" else o[lead]
+            lead = hd if s == "R" or hd == "B" else {"R": "L", "L": "R"}[hd]; p = (o["R"] + o["L"]) / 2 if lead == "B" or (t in ("toss", "bowl") and i == 0) else o[lead]
+            if t == "punt" and 2 <= i <= 5:   # out of his hands after drawing 2, on his boot at drawing 5
+                if i == 2: drop = p + np.array([ox, oy])
+                else: q5 = {a["label"]: a for a in v["kps"][5]}["RIGHT LEG"]; e5 = js["frames"]["%s/%s_f05" % (face, name)]; r5 = v["frames"][5]; boot = np.array([q5["x"], q5["y"]]) * 256 * S - np.array([r5["sx0"], r5["sy0"]]) + np.array(e5[5:7]) + np.array([-9. if view == "front" else 9., 0]); k = (i - 2) / 3; p = drop + (boot - drop) * np.array([k, k * k]) - np.array([ox, oy])
             nw = [round(float(p[0] + ox), 2), round(float(p[1] + oy), 2)]; mv.append(np.hypot(nw[0] - hands[q][0], nw[1] - hands[q][1])); hands[q] = nw
             g = near & on & (ch < .22)
             if U is not None: n += int(((U[y:y + h, x:x + w].reshape(h, w, -1).max(-1) > 0) & g).sum()); U[y:y + h, x:x + w][g] = 0

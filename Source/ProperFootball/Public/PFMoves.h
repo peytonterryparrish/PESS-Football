@@ -38,6 +38,8 @@ namespace PFGkMoves
 	// "gk_throw" -> this set's gkm_throw_NN (the picked candidate; bFlip its mirror image); none without the switch or take.
 	// Drawn facing south-west in the front sets and north-east in the back sets: the mirror faces the other side.
 	FName Take(const FPFSpriteSet& S, const FString& Move, bool bFlip);
+	bool Out22On();   // v0.21.4 (switch gkout22)
+	FName Out22(const FPFSpriteSet& S, FName Clip, bool bShort);   // the throw, the roll out and the kick from his hands drawn for the match camera, none in a set without them
 }
 
 // v0.18 match-keepers (owner: "On kickoff, a player should never be standing in an idle stance holding his leg; both feet on
