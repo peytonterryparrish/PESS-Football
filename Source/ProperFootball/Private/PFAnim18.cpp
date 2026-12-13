@@ -6,6 +6,7 @@
 // sets the game loads, so no approved frame moves and no existing file changes. Off by default: nothing ships on.
 #include "PFAnim18.h"
 #include "PFRun22.h"
+#include "PFTackle23.h"
 #include "PFSprites.h"
 #include "PFCore.h"
 #include "Misc/CommandLine.h"
@@ -51,6 +52,8 @@ namespace PFAnim18
 			const bool b22 = PFRun22::Any() && FPaths::FileExists(PF::DataPath(TEXT("GameData/Sprites/W98A/player_run22.json")));
 			if (!b22 && !Dribble2()) return false;
 			R = b22 ? TEXT("player_run22") : TEXT("player_drib18");
+			// v0.23: the same set with the tackling moves in rows below (PFTackle23.cpp, Tools/coupe/tackle23_atlas.py); without the file, without them
+			if (b22 && PFTackle23::On() && FPaths::FileExists(PF::DataPath(TEXT("GameData/Sprites/W98A/player_tk23.json")))) R = TEXT("player_tk23");
 		}
 		else if (Role.StartsWith(TEXT("keeper")) && !Role.EndsWith(TEXT("_gk18")) && !Role.EndsWith(TEXT("_gk22")) && !Role.EndsWith(TEXT("_gk23")))
 		{

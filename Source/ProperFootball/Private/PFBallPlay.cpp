@@ -12,6 +12,7 @@
 // Each is a ship-state switch (PF::Ship: -pfno<name> turns it off, -pfv016 all). The match engine calls in at a few small
 // hooks (PFMatch.cpp); everything else is here, with the measurements (PFTAP, PFSYNC, PFXSTAT, PFNET) and the films.
 #include "PFBallPlay.h"
+#include "PFRun22.h"
 #include "PFMatch.h"
 #include "PFCore.h"
 #include "PFSprites.h"
@@ -540,7 +541,7 @@ void FPFMatch::StrikeStep(float Dt)
 	auto LeaveIt = [&](const FPFPlayer& S) { for (FPFPlayer& Q : P) if (Q.Team == S.Team && Q.Index != S.Index && !Q.bKeeper && Q.Strike == 0 && FVector2D::Distance(Q.Pos, V2(Ball.Pos)) < 3.f) Q.NoTouch = FMath::Max(Q.NoTouch, 1.5f * Dt); };
 	for (FPFPlayer& Pl : P)
 	{
-		if (Pl.Strike == 0) continue;
+		if (Pl.Strike == 0) { Pl.StrikeWait = 0.f; continue; }
 		if (Pl.Act != EPFAct::Clip || Pl.ActN != Pl.StrikeN || Phase != EPFPhase::Play || (Ball.Owner >= 0 && Ball.Owner != Pl.Index)) { StrikeCancel(Pl); continue; }
 		const bool bHead = Pl.Strike == uint8(EPFKick::Header);
 		const float Ct = ContactAt(Pl);
@@ -552,8 +553,18 @@ void FPFMatch::StrikeStep(float Dt)
 			if (bComing)
 			{
 				const float Want = Ct - T;
-				if (Want > Pl.ActT + 0.5f * Dt) Pl.ActT = FMath::Min(Ct, Want);
-				else if (Want < Pl.ActT - 0.5f * Dt) Pl.ActT = FMath::Max(Pl.ActT - Dt, Want);
+				if (Want > Pl.ActT + 0.5f * Dt) { Pl.ActT = FMath::Min(Ct, Want); if (!bHead) Pl.StrikeWait = 0.f; }
+				else if (Want < Pl.ActT - 0.5f * Dt)
+				{
+					Pl.ActT = FMath::Max(Pl.ActT - Dt, Want); Pl.StrikeWait += Dt;
+					// v0.23 headwait23: a man in the air cannot wait for it. There now: he heads it; not there: he comes down and runs on
+					if (bHead && Pl.StrikeWait > 0.1f && PFRun23::HeadWait())
+					{
+						if (StrikeInReach(Pl, true)) { Pl.ActT = Ct; StrikeFire(Pl); continue; }
+						D23[5]++; StrikeCancel(Pl); if (Pl.Index != Human || Setup.bWatchOnly) Pl.NoTouch = 0.12f;
+						continue;
+					}
+				}
 			}
 			if (Pl.ActT < Ct - 0.25f * Dt) { Pl.NoTouch = FMath::Max(Pl.NoTouch, 1.5f * Dt); LeaveIt(Pl); continue; }
 			Pl.ActT = FMath::Max(Pl.ActT, Ct);
@@ -653,6 +664,8 @@ void FPFMatch::PlanHeaders(float Dt)
 		if (B.Z <= 1.3f || B.Z >= 2.7f) continue;
 		if (FVector2D::Distance(Pl.Pos + Pl.Vel * Lead, V2(B)) > 0.5f + Pl.A.HeadReach * 0.25f) continue;
 		if (CrossManHasIt(P, Ball, Pl, V2(B), Lead)) continue;   // left to the man the cross is for
+		// v0.23 headwait23: not yet. Running along with it his head meets it later than that: he runs on until it is due (he was held in the jump, floating)
+		if (PFRun23::HeadWait()) { float Ta = 99.f, Za = 0.f; FVector2D Aa; if (StrikeArrival(Pl, Ta, Za, Aa, true) && Ta > Lead + 0.05f) { D23[4]++; continue; } }
 		const FVector2D Goal = GoalCentre(Pl.Team, true);
 		if (!bOldAtmos && B.Z < 1.8f && FVector2D::Distance(Pl.Pos, Goal) < 14.f && Pl.Vel.Size() > 2.5f) continue;   // a diving header (Possession, StrikeNow)
 		if (Rng.Unit() > HeadWinP(Pl, 0.15f + 0.6f * T01(Pl.Setup.Stats.Heading))) { Pl.NoTouch = 0.3f; continue; }
@@ -756,7 +769,17 @@ static bool CrossManHasIt(const TArray<FPFPlayer>& P, const FPFBall& Ball, const
 float FPFMatch::HeadWinP(const FPFPlayer& Pl, float Base) const
 {
 	if (CrossManHasIt(P, Ball, Pl, V2(Ball.Pos), 0.f) || MateJustHeaded(P, Ball, Pl)) return 0.f;   // left to the man it is for; a team-mate's head was just on it
-	if (!PFBallPlay::CrossHead() || Ball.LastKind != int32(EPFKick::Lob) || Ball.LastTeam != Pl.Team || !P.IsValidIndex(Ball.LastTouch)) return Base;
+	if (!PFBallPlay::CrossHead() || Ball.LastKind != int32(EPFKick::Lob) || Ball.LastTeam != Pl.Team || !P.IsValidIndex(Ball.LastTouch))
+	{
+		// v0.23 headwait23: near half the headers used to miss the ball (they started too soon); now they meet it, so away from both
+		// goals fewer men go up, or the ball is nodded on twice as often as before (head tennis)
+		if (PFRun23::HeadWait() && FVector2D::Distance(Pl.Pos, GoalCentre(Pl.Team, true)) > 18.f && FVector2D::Distance(Pl.Pos, GoalCentre(Pl.Team, false)) > 18.f)
+		{
+			static const float K = []() { float V = 0.45f; FParse::Value(FCommandLine::Get(), TEXT("pfnodk="), V); return V; }();
+			return Base * K;
+		}
+		return Base;
+	}
 	const float H = T01(Pl.Setup.Stats.Heading);
 	return FMath::Max(Base, P[Ball.LastTouch].KickTarget == Pl.Index ? 0.35f + 0.55f * H : 0.25f + 0.6f * H);
 }

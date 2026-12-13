@@ -11,6 +11,7 @@
 // A save begins before the ball gets there: its run of drawings up to the contact is played against the time the ball
 // still needs, so his hands arrive with it; what follows is played from that moment (HoldT, or the clip's own clock).
 // Drawing only: what he saves and how is decided where it always was.
+#include "PFRun22.h"
 #include "PFMatch.h"
 #include "PFMoves.h"
 #include "PFCore.h"
@@ -65,7 +66,9 @@ void FPFMatch::GkStandTick(FPFPlayer& K, float Ds)
 	const bool bTheirs = Ball.Owner >= 0 ? P[Ball.Owner].Team != K.Team : Ball.LastTeam != K.Team;
 	const bool bWant = K.Act == EPFAct::None && !bMine && Phase == EPFPhase::Play && InOwnBox(K.Team, K.Pos) && (K.SetT > 0.f || (DBall < (K.StSet > 0.f ? 30.f : 26.f) && bTheirs)) && Spd < (K.StSet > 0.f ? 2.9f : 2.5f);
 	const float Dn = K.SetT > 0.f ? 0.036f : 0.052f;
-	K.StSet = bWant ? FMath::Min(6.f, K.StSet + Ds / Dn) : K.Act == EPFAct::None && !bMine && Spd < 2.9f ? FMath::Max(0.f, K.StSet - Ds / 0.045f) : 0.f;
+	// v0.23 headwait23: walking the way he faces he walks (he slid along in his set stance, 3.5 m in 2.7 s after a corner was cleared)
+	const bool bWalks = PFRun23::HeadWait() && K.SetT <= 0.f && Spd > (K.StSet > 0.f ? 0.9f : 0.6f) && FVector2D::DotProduct(K.Vel, K.Facing) >= 0.72f * Spd;
+	K.StSet = bWant && !bWalks ? FMath::Min(6.f, K.StSet + Ds / Dn) : K.Act == EPFAct::None && !bMine && Spd < 2.9f ? FMath::Max(0.f, K.StSet - Ds / 0.045f) : 0.f;
 	K.StBob = K.StSet >= 6.f ? K.StBob + Ds : 0.f;
 	// side steps: going across the way he faces (or back to his line), a little behind his speed so one stray step does not start them
 	const FVector2D Dir = Spd > 0.05f ? K.Vel / Spd : FVector2D::ZeroVector;

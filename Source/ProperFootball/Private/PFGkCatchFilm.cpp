@@ -180,7 +180,7 @@ bool FPFMatch::RunFilm22(float Dt)
 bool FPFMatch::GkCatchFilm(float Dt)
 {
 	using namespace PFGkCatchFilmN;
-	if (RunFilm22(Dt)) return true;
+	if (TackleFilm(Dt) || RunFilm22(Dt)) return true;
 	if (FreeMoveFilm(Dt)) return true;
 	static int32 On = -1;
 	static const bool bSave = FParse::Param(FCommandLine::Get(), TEXT("pfsavefilm"));

@@ -23,6 +23,7 @@
 #include "Components/AudioComponent.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
+void PFStuckProbe();   // PFStuck23.cpp (test only)
 
 static void PFPassTests();   // v0.9.8 (RunFeelTest)
 static void PFAttackTests();   // v0.10 (RunFeelTest, -pfattacktest)
@@ -112,6 +113,7 @@ void UPFFlow::PickBackground(const FString& Collection)
 void UPFFlow::Begin(UWorld* World)
 {
 	WorldRef = World;
+	if (PF::Ship(TEXT("speed21")) && PF::Ship(TEXT("speed23"))) { FPFMatch::NormalSpeed = 0.656f * 0.95f; FPFMatch::GameSpeed = FPFMatch::NormalSpeed; }   // v0.23 (owner: "make the game speed 5% more slower. It's almost perfect")
 	if (!PF::Ship(TEXT("speed21"))) { FPFMatch::NormalSpeed = 0.82f; FPFMatch::GameSpeed = 0.82f; }   // v0.21.1: -pfnospeed21, the v0.20.1 pace
 	if (!MatchActor || !IsValid(MatchActor))
 	{
@@ -148,6 +150,7 @@ void UPFFlow::Begin(UWorld* World)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfballtest"))) { PFBallTests(); QuitAt = Time + 0.5f; return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfroundtest")) || FCString::Strifind(FCommandLine::Get(), TEXT("-pfroundtest="))) { PFRoundTests(); QuitAt = Time + 0.5f; return; }   // v0.16: loose balls, first-time strikes, 1v1s, dribbles, the goal hold   // v0.14: ball physics and pass error
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfhandsofftest"))) { PFHandsOffTests(); QuitAt = Time + 0.5f; return; }   // v0.21.1: no buttons, balls in the air: the pad's side strikes nothing (PFControl.cpp)
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfstuckprobe")) || FCString::Strifind(FCommandLine::Get(), TEXT("-pfstuckprobe="))) { PFStuckProbe(); QuitAt = Time + 0.5f; return; }   // v0.23 (PFStuck23.cpp)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfsynctest"))) { PFSyncTests(); QuitAt = Time + 0.5f; return; }   // v0.18 match-ball: kick contact frames (PFBallPlay.cpp)
 	{ FString Bp; if (FParse::Value(FCommandLine::Get(), TEXT("pfballplay="), Bp)) { PFBallPlayRun(Bp); QuitAt = Time + 0.5f; return; } }   // v0.18: one match-ball part on its own
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfsetpiecetest"))) { PFSetPieceTests(); QuitAt = Time + 0.5f; return; }   // v0.10: the pad's set pieces (PFSetPiece.cpp)
@@ -878,6 +881,7 @@ void UPFFlow::RunMatchTest(int32 N)
 	int32 Wins = 0, Draws = 0, Losses = 0;
 	for (int32 m = 0; m < N; ++m)
 	{
+		if (m % 4 == 3) CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);   // (the whole run is one frame: a gigabyte of drawings a match stayed in memory)
 		FPFMatch M;
 		FPFMatchSetup S;
 		S.Seed = 1000 + m;
@@ -989,6 +993,7 @@ void UPFFlow::RunMatchTest(int32 N)
 		UE_LOG(LogPF, Display, TEXT("PFSIM crowd loud %.0f%% of open play, %.1f bursts a match, median burst %.1f s, mean calm gap %.1f s; near misses %.1f a match"),
 			Hd[0] ? 100.0 * Hd[1] / Hd[0] : 0.0, Hd[2] / float(FMath::Max(1, N)), Med, Hd[4] ? Hd[5] / 1e6 / Hd[4] : 0.0, Hd[3] / float(FMath::Max(1, N)));
 	}
+	FPFMatch::Report23(N);
 	PFBallPlayReport(TEXT("sim"));   // v0.18 match-ball: kick timing, the ball in the net, crosses
 	UE_LOG(LogPF, Display, TEXT("PFSIM total: %d matches, %.2f goals/match, %.1f shots/match, stuck %d, %.1fs"), N, TotGoals / float(FMath::Max(1, N)), TotShots / float(FMath::Max(1, N)), Stuck, FPlatformTime::Seconds() - T0);
 	UE_LOG(LogPF, Display, TEXT("PFSIM home side: won %d, drew %d, lost %d (%.0f%% won)"), Wins, Draws, Losses, 100.f * Wins / FMath::Max(1, N));
@@ -1127,7 +1132,7 @@ void UPFFlow::ApplyCamera()
 	const FPFCamPreset& Cp = CamPresets()[CameraOpt];
 	FPFMatch::CamLead = Cp.Lead; FPFMatch::CamBiasY = Cp.BiasY; FPFMatch::CamSpeed = Cp.Speed; FPFMatch::bCamLock = Cp.bLock; FPFMatch::CamDead = Cp.Dead;
 	// v0.10 GAME SPEED (owner: "a touch too fast, probably 15% too fast"): NORMAL is 15% slower than v0.9.9, FAST is v0.9.9
-	{ static const bool b21 = PF::Ship(TEXT("speed21")); const float Sp[] = { b21 ? 0.59f : 0.74f, FPFMatch::NormalSpeed, b21 ? 0.76f : 0.95f }; FPFMatch::GameSpeed = Sp[FMath::Clamp(SpeedOpt, 0, 2)]; }
+	{ static const bool b21 = PF::Ship(TEXT("speed21")); const float K23 = b21 && PF::Ship(TEXT("speed23")) ? 0.95f : 1.f, Sp[] = { b21 ? 0.59f * K23 : 0.74f, FPFMatch::NormalSpeed, b21 ? 0.76f * K23 : 0.95f }; FPFMatch::GameSpeed = Sp[FMath::Clamp(SpeedOpt, 0, 2)]; }
 	FPFMatch::CamZoom = Cp.Zoom;   // v0.9.1: the zoom frames the pitch; HeightScale alone sets the players' size (owner: "players 40% smaller")
 }
 

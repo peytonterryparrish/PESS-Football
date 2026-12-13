@@ -92,13 +92,14 @@ void FPFMatch::Run22Tick(FPFPlayer& Pl, float Ds)
 	}
 	Pl.TopT = Pl.StopT > 0.f ? 0.f : FMath::Max(S, Pl.TopT - Ds * 9.f);
 	// a strike ends in the stride at .45 (the left foot about to land): the run goes on from there
-	const bool bKick = (Pl.Act == EPFAct::Clip || (bFree && !Pl.PresClip.IsNone() && Pl.PresT < PFRun22::StrikeLen(0.12f))) && PFRun22::IsStrike(Pl.KickAnim);
+	const bool bKick = (Pl.Act == EPFAct::Clip || (bFree && !Pl.PresClip.IsNone() && Pl.PresT < PFRun22::StrikeLen(0.12f))) && PFRun22::IsStrike(Pl.KickAnim) && !(Pl.StrikeWait > 0.04f && PFRun23::HeadWait());
 	const bool bTrap = PFRun22::Passes() && bFree && bBall && Pl.TouchT > 0.8f - 0.43f && S >= 1.f && S < 5.5f;
 	if (bKick || bTrap) Pl.Gait = FMath::FloorToFloat(Pl.Gait) + 0.45f;
 	// v0.21.5: up for a header before the ball is there (drawing only). The pad's side goes up only with a button down, like every strike of its own
 	if (!PFRun22::Heads()) return;
-	if (Pl.RiseT >= 0.f) { Pl.RiseT += Ds; if (!bFree || bBall || Ball.Owner >= 0 || Pl.RiseT > 0.44f) Pl.RiseT = -1.f; }
-	else if (bFree && Ball.Owner < 0 && Phase == EPFPhase::Play && Pl.NoTouch <= 0.f && Ball.Pos.Z > 0.9f && Ball.Pos.Z < 5.f && Ball.LastTouch != Pl.Index && FVector2D::DistSquared(Pl.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)) < 64.f)
+	Pl.RiseRest = FMath::Max(0.f, Pl.RiseRest - Ds);
+	if (Pl.RiseT >= 0.f) { Pl.RiseT += Ds; if (!bFree || bBall || Ball.Owner >= 0 || Pl.RiseT > 0.44f) { if (bFree && PFRun23::HeadWait()) Pl.RiseRest = 0.7f; Pl.RiseT = -1.f; } }   // v0.23: one jump, not one after another
+	else if (bFree && Pl.RiseRest <= 0.f && Ball.Owner < 0 && Phase == EPFPhase::Play && Pl.NoTouch <= 0.f && Ball.Pos.Z > 0.9f && Ball.Pos.Z < 5.f && Ball.LastTouch != Pl.Index && FVector2D::DistSquared(Pl.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)) < 64.f)
 	{
 		const bool bAuto = !HandsOff(Pl); float T = 99.f, Z = 0.f; FVector2D At;
 		if ((bAuto || (Pl.Index == Human && PadAsks())) && StrikeArrival(Pl, T, Z, At, true) && T <= 0.24f && T > 0.05f && Z > (bAuto ? 1.6f : 1.15f) && Z < 2.6f) Pl.RiseT = 0.24f - T;
@@ -113,6 +114,7 @@ FName FPFMatch::Run22Pose(const FPFPlayer& Pl, const FPFSpriteSet& S) const
 		return FPFSpriteSet::AnimFrame(TEXT("shot22_head"), FMath::Min(F, 8));
 	}
 	if (Pl.bKeeper || !PFRun22::StopGo() || Pl.Act != EPFAct::None) return NAME_None;
+	if (Pl.bTkMute) return NAME_None;   // v0.23: he has just pushed off, or pulled up, out of a tackle (PFTackle23)
 	const TCHAR* Nm = Pl.StopT > 0.f ? TEXT("stop22") : Pl.GoT > 0.f ? TEXT("go22") : nullptr;
 	if (!Nm || !S.Anims.Contains(Nm)) return NAME_None;
 	const float U = Pl.StopT > 0.f ? 1.f - Pl.StopT / PFRun22::StopLen : 1.f - Pl.GoT / PFRun22::GoLen;

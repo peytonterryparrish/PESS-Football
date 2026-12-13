@@ -146,6 +146,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	const float Spd = Pl.Vel.Size();
 	auto Frame = [&](FName Anim, int32 I) { bHandled = true; return FPFSpriteSet::AnimFrame(Anim, I); };
 	if (Pl.bKeeper) { const FName G = GkStandPose(Pl, S); if (!G.IsNone()) { bHandled = true; return G; } }   // v0.21.2: his saves and steps drawn for this camera (PFGkStand22.cpp)
+	if (const FName T2 = Tackle23Pose(Pl, S); !T2.IsNone()) { bHandled = true; return T2; }   // v0.23: tackling, brought down, getting up
 	if (const FName R2 = Run22Pose(Pl, S); !R2.IsNone()) { bHandled = true; return R2; }   // v0.21.3: pushing off, pulling up
 	// v0.19.4: hopping a tackler's leg: his stride held in the air
 	if (Pl.HopT > 0.f && Pl.Act == EPFAct::None) if (const FPFAnim* A = S.Anims.Find(TEXT("run"))) return Frame(TEXT("run"), FMath::Clamp(int32(FMath::Frac(Pl.Gait) * A->N), 0, A->N - 1));
@@ -191,6 +192,12 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	}
 	// kicks: wind-up, contact held, follow-through at the take's pace
 	const int32 Slot = WantSlot(Pl, S);
+	// v0.23 headwait23: a first-time kick that still waits for the ball: he runs on to it (he was held in the first drawing of the kick)
+	if (Pl.Act == EPFAct::Clip && Pl.Strike != 0 && Pl.StrikeWait > 0.04f && Spd > 1.5f && !Pl.bKeeper && PFRun23::HeadWait())
+	{
+		const FName N2 = PFRun22::Cycle(S, Spd > 6.5f && S.Anims.Contains(TEXT("sprint")) ? FName(TEXT("sprint")) : Spd > 3.2f ? FName(TEXT("run")) : FName(TEXT("jog")));
+		if (const FPFAnim* A = S.Anims.Find(N2)) return Frame(N2, FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N)));
+	}
 	if (Pl.Act == EPFAct::Clip)
 		if (const FKickMap* K = FindKick(Pl.Clip, S.bLegacy))
 		{
@@ -212,6 +219,15 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	{
 		FName Tk;
 		if (const FPFAnim* A = S.FindAnim(Pl.SkillAnim, Pl.Index + Pl.ActN, &Tk)) return Frame(Tk, Spread(0, A->N - 1, 1.f - Pl.SkillT / FMath::Max(0.1f, Pl.SkillLen)));
+	}
+	// v0.23 headwait23 (without the drawings of PFTackle23): a diving header, the header from its contact on, and then he runs on or stands.
+	// The take it is named after was never drawn: one upright drawing slid along the grass for as long as a second and a half
+	if (Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("header_dive") && !Pl.bKeeper && PFRun23::HeadWait() && S.Anims.Contains(TEXT("shot22_head")))
+	{
+		bool bDone = false; const FName Hd = PFRun22::Strike(S, TEXT("shot22_head"), 0.10f + Pl.ActT * Pl.A.AnimRate, 0.10f, Spd < 1.f, bDone);
+		if (!bDone) { bHandled = true; return Hd; }
+		const FName N2 = Spd > 1.f ? PFRun22::Cycle(S, Spd > 3.2f ? FName(TEXT("run")) : FName(TEXT("jog"))) : FName(TEXT("idle"));
+		if (const FPFAnim* A = S.Anims.Find(N2)) return Frame(N2, Spd > 1.f ? FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N)) : 0);
 	}
 	// on the grass after a diving header or an overhead kick; a keeper's punch (contact at 0.25 s), tip-over and standing parry
 	if (Pl.Act == EPFAct::Clip && (Pl.Clip == TEXT("header_dive") || Pl.Clip == TEXT("bicycle")))
@@ -572,7 +588,7 @@ void FPFMatch::PresentTick(float Dt)
 			Pl.SkillLen = Pl.SkillT = 0.5f; Pl.bSkillTurn = true; Pl.TurnFrom = Pl.TurnRef;
 		}
 		Pl.SetT = Pl.bKeeper && Pl.ReactWait != 0.f && Pl.Act == EPFAct::None ? Pl.SetT + Ds : 0.f;
-		if (Pl.bKeeper) GkStandTick(Pl, Ds); else Run22Tick(Pl, Ds);   // v0.21.2, v0.21.3
+		if (Pl.bKeeper) GkStandTick(Pl, Ds); else { Run22Tick(Pl, Ds); Tackle23Tick(Pl, Ds); }   // v0.21.2, v0.21.3, v0.23
 		Pl.bJog = !Pl.bKeeper && (Pl.bJog ? S < 4.9f : S < 4.3f);
 		Pl.TurnRef = PSafeN(FMath::Lerp(Pl.TurnRef, Pl.Facing, 1.f - FMath::Exp(-Ds / 0.3f)), Pl.Facing);
 		// v0.10.1 (P8): which locomotion take is drawn, with hysteresis so a man hovering at a threshold does not flip
@@ -619,6 +635,7 @@ void FPFMatch::PresentTick(float Dt)
 			else Pl.BandT += Ds;
 		}
 	}
+	TkOwner = Ball.Owner;
 	if (Phase != EPFPhase::Goal) { GoalT = -1.f; ReplayIdx = -1; FadeA = FMath::Max(0.f, FadeA - Dt * 4.f); }
 	// test hook: -pfkeeperdrill=S every S seconds of open play a shot from the edge of the box at a corner of the home goal
 	// (dives, catches, parries and goals on demand for -pfpresshots captures)

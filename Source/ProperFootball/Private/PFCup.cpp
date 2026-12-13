@@ -3,6 +3,7 @@
 #include "PFGame.h"
 #include "PFCore.h"
 #include "PFNation.h"
+#include "PFRun22.h"
 #include "Engine/Canvas.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -15,7 +16,7 @@ FString UPFCup::RoundName(int32 R) const { static const TCHAR* N[] = { TEXT("GRO
 FString UPFCup::Nm(int32 i) const { if (bIntl && i == You) if (UPFNation* Na = UPFNation::Get(this)) return Na->MyName(); return PFWorld::Nations().IsValidIndex(i) ? PFWorld::Nations()[i].Name : FString(); }
 FString UPFCup::Sh(int32 i) const { if (bIntl && i == You) return TEXT("YOU"); return PFWorld::Nations().IsValidIndex(i) ? PFWorld::Nations()[i].Short : FString(); }
 FString UPFCup::File() const { return FPaths::ProjectSavedDir() / (bIntl ? TEXT("pf_intcup.txt") : TEXT("pf_cup.txt")); }
-void UPFCup::Leave() { UPFFlow* Fl = F(); if (!Fl) return; if (bIntl) { Fl->Go(EPFScreen::Nation); if (UPFNation* Na = UPFNation::Get(this)) { Na->Screen = EPFNScreen::Hub; Na->Sel = 0; } } else Leave(); }
+void UPFCup::Leave() { UPFFlow* Fl = F(); if (!Fl) return; if (bIntl) { Fl->Go(EPFScreen::Nation); if (UPFNation* Na = UPFNation::Get(this)) { Na->Screen = EPFNScreen::Hub; Na->Sel = 0; } } else Fl->Go(EPFScreen::Main); }   // v0.23: (it called itself for ever: B on a World Cup screen, or winning it, froze the game)
 
 // v0.15 the International Cup's prize money: every match pays, every round reached pays more, the cup most of all
 void UPFCup::Pay(int64 Fr, bool bQuit, int32 For, int32 Against)
@@ -103,7 +104,7 @@ void UPFCup::PlayYours()
 	PF::FRng R(Seed + Round * 131 + 7); for (int32 i = 0; i < 6; ++i) R.Next();
 	static const TCHAR* St[] = { TEXT("Daylight"), TEXT("Sunset"), TEXT("Floodlit_Night") };
 	S.Stage = Round == 6 ? St[2] : St[R.Int(3)]; S.Venue = Round == 6 || (Round == 0 && You == 8) ? FString(TEXT("saint-denis")) : Fl->Venues()[R.Int(Fl->Venues().Num())].Id; S.Weather = Round < 6 && R.Unit() < 0.18f ? 1 : 0;
-	const int32 R0 = Round;
+	const int32 R0 = Round; S.Level = PFRun23::CupLevel(Round);   // v0.23 cup23: the computer plays better and quicker round by round
 	Fl->StartMatch(S, [this, R0](const FPFMatch& Mt)
 	{
 		UPFFlow* Fw = F(); FGame* Y = YourGame(); if (!Fw || !Y || R0 != Round) { if (Fw) Fw->Go(EPFScreen::Cup); return; }
@@ -462,6 +463,10 @@ void UPFCup::KickBackTest()
 	if (Y0) PlayYours();
 	const bool bPre2 = Fl->Screen == EPFScreen::PreMatch; Back(true);
 	Check(Y0 && bPre2 && Fl->Screen == EPFScreen::Cup && Screen == EPFCupScreen::Groups && Round == R0 && YourGame() && !YourGame()->Played(), FString::Printf(TEXT("Coupe: kick-off screen %d, Esc goes back to the groups (screen %d, cup screen %d, day %d, your match still to play %d)"), bPre2 ? 1 : 0, int32(Fl->Screen), int32(Screen), Round, YourGame() ? 1 : 0));
+	// v0.23: and B there leaves the cup for the main menu (Leave called itself for ever: the game froze); each round the computer is further on
+	if (!bIntl) { TestAt(0); Fl->Go(EPFScreen::Cup); Back(false); Check(Fl->Screen == EPFScreen::Main, FString::Printf(TEXT("World Cup: B on the groups goes to the main menu (screen %d)"), int32(Fl->Screen)));
+		TestAt(3); Fl->Go(EPFScreen::Cup); Screen = EPFCupScreen::Trophy; ShowT = 2.f; Back(false); Check(Fl->Screen == EPFScreen::Main, FString::Printf(TEXT("World Cup won: closing the trophy goes to the main menu (screen %d)"), int32(Fl->Screen))); }
+	{ bool bUp = true; FString Lv; for (int32 r = 0; r < 7; ++r) { const float L = PFRun23::CupLevel(r); bUp &= r == 0 || L > PFRun23::CupLevel(r - 1); Lv += FString::Printf(TEXT(" %+.2f"), L); } Check(bUp || !PF::Ship(TEXT("cup23")), TEXT("World Cup: the computer is further on every round:") + Lv); }
 	// a My Nation match from the opponent screen (a stocked album that is never saved)
 	if (Na)
 	{

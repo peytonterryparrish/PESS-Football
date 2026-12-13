@@ -15,7 +15,16 @@ DEFINE_LOG_CATEGORY(LogPF);
 namespace PF
 {
 	// v0.11: an absolute path (a user's Mods file) is used as it is
-	FString DataPath(const FString& Rel) { return FPaths::IsRelative(Rel) ? FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Rel) : Rel; }
+	FString DataPath(const FString& Rel)
+	{
+		// v0.23, test only: -pfw98a=<folder> has sheets still being made; a file of GameData/Sprites/W98A that is in it is read from there
+		if (FCommandLine::IsInitialized())
+		{
+			static const FString Alt = [] { FString V; FParse::Value(FCommandLine::Get(), TEXT("pfw98a="), V); return V; }();
+			if (!Alt.IsEmpty() && Rel.StartsWith(TEXT("GameData/Sprites/W98A/"))) { const FString F = Alt / FPaths::GetCleanFilename(Rel); if (FPaths::FileExists(F)) return F; }
+		}
+		return FPaths::IsRelative(Rel) ? FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Rel) : Rel;
+	}
 
 	bool Ship(const TCHAR* Name)
 	{

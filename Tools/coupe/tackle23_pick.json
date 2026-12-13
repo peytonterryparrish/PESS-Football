@@ -1,0 +1,33 @@
+{
+ "slide_L/west": 1,
+ "slide_R/north-east": 1,
+ "slide_R/south-east": 1,
+ "slide_L/south-west": 1,
+ "slideup_L/south": 1,
+ "fall_R/north": 3,
+ "fallup_R/north": 3,
+ "fall_L/north": 3,
+ "fallup_L/north": 3,
+ "fall_L/north-east": 1,
+ "fallup_L/south-east": 1,
+ "fallup_R/east": 1,
+ "fall_L/north-west": 1,
+ "fallup_R/south-east": 1,
+ "fall_L/south-west": 1,
+ "fall_R/north-west": 1,
+ "fallup_R/north-west": 1,
+ "fall_L/south-east": 1,
+ "fall_L/south": 1,
+ "fallup_L/south": 1,
+ "fall_L/east": 1,
+ "fallup_L/east": 1,
+ "shadow": {
+  "block_R/north": "b",
+  "slide_L/north-east": "g"
+ },
+ "swap": {
+  "fallup_R/east": {
+   "0": 1
+  }
+ }
+}

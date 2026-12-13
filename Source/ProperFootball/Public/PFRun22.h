@@ -14,3 +14,6 @@ namespace PFRun22
 	float StrikeLen(float E);
 	constexpr float GoLen = 0.40f, StopLen = 0.46f;
 }
+
+// v0.23 the play test of v0.22.0 (PFRun23.cpp)
+namespace PFRun23 { bool KeeperOut(); bool HeadWait(); bool SpCam(); bool Icept(); float CupLevel(int32 Round); }

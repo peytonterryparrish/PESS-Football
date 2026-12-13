@@ -10,7 +10,7 @@ from scipy.ndimage import label, binary_dilation, distance_transform_edt
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import kits2 as K2, build_anims as ba, gk24_cloth as G, gk_moves_atlas as gma, gk22_atlas as g22
 S = ba.SCALE; T = os.path.join(HERE, "..", "..", "ArtWork", "wc98", "takes", "france"); S3 = np.ones((3, 3), bool)
-CATS = "celebrate chest cross first_touch header idle jog jog_easy long_pass pass run run_nat run_nat2 shoot shoot_hop short_pass slide_tackle sprint sprint_nat sprint_nat2 stance stand_tackle throw_in volley walk walk_easy dribble dribble2 dribble_close run22 shot22".split()
+CATS = "celebrate chest cross first_touch header idle jog jog_easy long_pass pass run run_nat run_nat2 shoot shoot_hop short_pass slide_tackle sprint sprint_nat sprint_nat2 stance stand_tackle throw_in volley walk walk_easy dribble dribble2 dribble_close run22 shot22 tackle23".split()
 
 
 def poses(js, a):

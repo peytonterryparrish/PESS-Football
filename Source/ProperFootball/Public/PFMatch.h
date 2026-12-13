@@ -95,6 +95,7 @@ struct FPFMatchSetup
 	FString Venue;                     // v0.13: the host town (GameData/UI/c98/venues.json), empty = none chosen
 	int32 Weather = 0;                 // v0.13: 0 dry, 1 rain, 2 snow, 3 fog, 4 overcast (drawn; v0.14: rain makes the pitch slick, snow heavy - PFBallPhys)
 	bool bTraining = false;            // v0.1 sandbox: one player, an empty pitch and two keepers
+	float Level = 0.f;                 // v0.23 cup23: how well the computer reads the game and how fast it plays, by the round of the cup (PFRun23.cpp); 0 = as always
 };
 
 enum class EPFAct : uint8 { None, Clip, Slide, Fall, Dive, Celebrate };
@@ -145,8 +146,14 @@ struct FPFPlayer
 	// the old way), the one he wants and for how long; and the view he is seen from, which turns one drawn view at a time
 	uint8 MoveSt = 255, MoveWant = 255; float MoveWantT = 0.f, MoveT = 9.f;
 	uint8 LookDir = 255, LookPrev = 255; float LookT = 0.f;
+	float RiseRest = 0.f, StrikeWait = 0.f;   // v0.23 headwait23: no second jump straight after one that met nothing; how long a planned header has been held back
 	float RiseT = -1.f;   // v0.21.5 (PFRun22.cpp), drawing only: going up for a header before the ball is there (s since he bent his knees, -1 no)
 	float GoT = 0.f, StopT = 0.f, StillT = 0.f, TopT = 0.f;   // v0.21.3 (PFRun22.cpp), drawing only: the push-off and the stop being drawn (s left), how long he stood, his recent top speed
+	// v0.23 (PFTackle23.cpp), drawing only: the tackling move being drawn (0 none, 1 standing, 2 slide, 3 brought down, 4 hop, 5 jolt), its clock, when
+	// he starts to get up, the slide's drawing, the steps after it (s in), the drawn stride's offset from Gait; the side, the near or the held
+	// block, standing at its end, brought down by a foul (the way he faced then), the run's own push-off or stop not drawn (he made it here), and where he was drawn last
+	uint8 TkM = 0; int32 TkN = -1; float TkT = 0.f, TkUp = 0.f, TkF = 0.f, TkEnd = 0.f, TkGo = 0.f; bool bTkL = false, bTkNear = false, bTkLong = false, bTkStand = false, bTkFoul = false, bTkMute = false;
+	FVector2D TkFace = FVector2D(1, 0), TkPos = FVector2D::ZeroVector;
 	float PlantT = 0.f, PrevSpeed = 0.f; // a brake / plant pose after a fast run stops (PrevSpeed: his recent top speed, decaying)
 	// v0.10.2 (round 3 picks): which approved kick take a clip draws (pass_short, pass_long, through_ball, cross, corner;
 	// chosen on the clip's first tick, kept through the follow-through; "-" = the clip's own), and the turn-back
@@ -368,6 +375,8 @@ public:
 	bool InReplay() const { return ReplayIdx >= 0; }
 	void PresentTick(float Dt);      // per drawn frame: brake poses, follow-through clocks, the replay recorder
 	void Run22Tick(FPFPlayer& Pl, float Ds); FName Run22Pose(const FPFPlayer& Pl, const FPFSpriteSet& S) const;   // v0.21.3 (PFRun22.cpp)
+	int32 TkOwner = -1;   // v0.23 (PFTackle23.cpp), drawing only: who had the ball when the last frame was drawn
+	void Tackle23Tick(FPFPlayer& Pl, float Ds); int32 Tackle23Drawing(const FPFPlayer& Pl) const; FName Tackle23Pose(const FPFPlayer& Pl, const FPFSpriteSet& S) const; void Tackle23Foul(FPFPlayer& Vic, const FPFPlayer& Off);
 	void GkStandTick(FPFPlayer& K, float Ds); FName GkStandPose(const FPFPlayer& K, const FPFSpriteSet& S) const;   // v0.21.2 (PFGkStand22.cpp)
 	bool AnimDrill(float Dt);        // v0.10.1 -pfanimdrill: a scripted player for sprite A/B footage; true while it runs (no match step)
 	// v0.17 test hooks (PFGkReel.cpp): -pfgkreel stages every keeper take in a match scene and records it from two cameras;
@@ -754,6 +763,11 @@ public:
 	void CrossShape(const FPFPlayer& Pl, FVector2D& Target, float& Peak) const;   // SetCross: lower, quicker, between the six-yard box and the spot
 	int32 TapPassTarget(const FPFPlayer& From, FVector2D Aim, FVector2D& OutSpace) const;   // PadPassTarget: a tap (-2: the old way)
 	bool BallFilm(float& Dt, FPFPadInput& Pad); void KickoffKick(FPFPlayer& T, int32 R);             // -pfballfilm=<scene>: the owner's proof films (test only; fixed steps, scripted pad)
+	static int32 StuckProbe();   // v0.23 test only, -pfstuckprobe (PFStuck23.cpp)
+	// ---- v0.23 the play test of v0.22.0 (PFRun23.cpp)
+	bool VsPad(int32 Team) const; float LevelOf(int32 Team) const; void LevelTeams(); float CutReact(int32 Team) const; float CutReach(const FPFPlayer& Pl) const;
+	int32 OpenDefender(const FPFPlayer& K) const; bool KeeperOut(FPFPlayer& K, bool bHands); static void Report23(int32 N);
+	int32 GkPlan = -1, SpBy = -1; bool bSpLive = false; static inline int64 D23[16] = {};   // his choice for this ball (-1 none yet), the set piece still on its way, sim counters
 	static int32 HandsOffTests(); static int32 BallPlayTests(const FString& Which);        // the match-ball measurements (tap, sync, cross, setpiece, net); returns failures
 	bool bStrikeDefer = false; int32 StrikeDeferBy = -1, StrikeDeferN = -1; float BP_PlanActT = -1.f;
 	int32 BP_Owner = -2; float BP_OwnT = 0.f, BP_Clock = 0.f, BP_PlanCool = 0.f, BP_XPeak = 0.f; bool bBP_GoalSeen = false;
@@ -793,7 +807,7 @@ private:
 	void GiveKeeperHands(FPFPlayer& K);
 	bool GKHoldFilm(float Dt);   // v0.17 test hook -pfholdfilm (PFGkHold.cpp): films the keeper's catch, hold and walk with the ball
 	bool GkCatchFilm(float Dt);  // v0.18 test hook -pfcatchfilm (PFGkCatchFilm.cpp): diving catches, the ball in his gloves
-	bool FreeMoveFilm(float Dt); bool RunFilm22(float Dt); // v0.18 test hook -pfmovefilm (PFGkCatchFilm.cpp): the stick swept round, free movement
+	bool FreeMoveFilm(float Dt); bool RunFilm22(float Dt); bool TackleFilm(float Dt); // v0.18 test hook -pfmovefilm (PFGkCatchFilm.cpp): the stick swept round, free movement
 	// v0.17 anim-moves (PFGkMotion.cpp): the overhead kick's lead (s from going up to meeting the ball), the reel's hook that
 	// lets the overhead kick happen every time it may, and the keeper motion probe (foot slide, teleports, into the net)
 	static constexpr float BikeLead = 0.32f;
