@@ -95,6 +95,32 @@ int32 UPFFlow::OwnKit(const FString& Nation, const FPFKit& K) const
 	return 0;
 }
 
+// v0.21.1 tacshirts22 (owner, 2026-12-12: "the high resolution shirts I gave you ... from the back for the tactics"): his 32 shirts
+// seen from behind (Tools/wc98/shirt_backs.py, shirt_backs_bake.py -> ui2/kit_back), the man's own number in the colour it has
+// on the front. A second kit, an edited one and every keeper: a blank shirt in the same hand, cloth and trim in the kit's colours.
+// Cx: the middle of the shirt, Bottom: its hem, W: its width (design units). False: no pictures (the drawn kit).
+bool UPFFlow::CTacShirt(UCanvas* C, const FString& Nation, const FPFKit& K, bool bKeeper, int32 No, float Cx, float Bottom, float W)
+{
+	static const bool bOn = PF::Ship(TEXT("tacshirts22")); if (!bOn) return false;
+	static TMap<FString, FLinearColor> Ink; static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		if (TSharedPtr<FJsonObject> J = PF::LoadJson(TEXT("GameData/UI/c98/ui2/kit_back/backs.json"))) for (const auto& KV : J->Values) Ink.Add(FString(*KV.Key), FLinearColor::FromSRGBColor(FColor::FromHex(KV.Value->AsString())));
+	}
+	const bool bOwn = !bKeeper && OwnKit(Nation, K) == 1 && Ink.Contains(Nation);
+	if (Ink.Num() == 0) return false;
+	auto Tex = [&](const FString& N) { return GetTex(TEXT("GameData/UI/c98/ui2/kit_back/") + N + TEXT(".png")); };
+	const FString B = bKeeper ? TEXT("keeper") : TEXT("blank"); UTexture2D* T = Tex(bOwn ? Nation : B + TEXT("_cloth")); if (!T) return false;
+	const float H = W * T->GetSizeY() / T->GetSizeX(); const FVector2D P0 = DP(Cx - W * 0.5f, Bottom - H), P1 = DP(Cx + W * 0.5f, Bottom);
+	auto Put = [&](UTexture2D* Q, const FLinearColor& Col) { if (Q) TexUV(C, Q, P0.X, P0.Y, P1.X - P0.X, P1.Y - P0.Y, 0, 0, Q->GetSizeX(), Q->GetSizeY(), Col); };
+	Put(T, bOwn ? FLinearColor::White : PFKitCol(K.Shirt)); if (!bOwn) { if (K.Pattern > 0) Put(Tex(B + FString::Printf(TEXT("_p%d"), FMath::Min(K.Pattern, 3))), PFKitCol(K.Trim)); Put(Tex(B + TEXT("_trim")), PFKitCol(K.Trim)); }
+	const float Ls = K.Shirt.R * 0.3f + K.Shirt.G * 0.59f + K.Shirt.B * 0.11f;
+	const FLinearColor Col = bOwn ? Ink[Nation] : Ls > 0.45f ? PFHex(0x0A1230) : FLinearColor::White;
+	if (No > 0) CTxV(C, FString::FromInt(No), Cx, Bottom - H * 0.74f, H * 0.56f, H * 0.50f, Col, EPFAlign::Center, true, W * 0.42f, K.Pattern ? 2.f : 0.f);
+	return true;
+}
+
 bool UPFFlow::CKitStrip(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A, int32 Frame)
 {
 	static const bool bKits2 = PF::Ship(TEXT("kits2"));

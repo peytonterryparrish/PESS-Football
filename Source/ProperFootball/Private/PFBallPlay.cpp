@@ -381,7 +381,7 @@ bool FPFMatch::StrikeInReach(const FPFPlayer& Pl, bool bHead) const
 {
 	if (Ball.Owner >= 0) return Ball.Owner == Pl.Index && !bHead;
 	if (bHead) return Ball.Pos.Z > 1.0f && Ball.Pos.Z < 2.8f && FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) < 0.6f + Pl.A.HeadReach * 0.25f;
-	return Ball.Pos.Z < 0.8f && FVector2D::Distance(Pl.Pos + Pl.Facing * 0.35f, V2(Ball.Pos)) < 0.8f;
+	return Ball.Pos.Z < (Pl.Clip == TEXT("volley") ? 1.35f : 0.8f) && FVector2D::Distance(Pl.Pos + Pl.Facing * 0.35f, V2(Ball.Pos)) < (Pl.Clip == TEXT("volley") ? 1.0f : 0.8f);
 }
 
 // HumanControl, before the ball is at his feet: B, A, Y or X pressed with the ball on its way to him is struck first time -
@@ -427,9 +427,13 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 	}
 	bool bHead = Z >= 1.15f;
 	if (bHead) { if (!StrikeArrival(H, T, Z, At, true) || Z < 1.15f || Z > 2.6f) { GWhy[3]++; return false; } }
-	else if (Z >= 0.45f) { GWhy[2]++; return false; }   // waist high: B volleys it as it drops to him (Possession), A takes it down
+	// v0.21.1: a waist-high ball with B down is a volley, wound up before it gets there like every other first-time strike (it was
+	// left to Possession, which only knew crosses and lobs near goal); A, X and Y take it down
+	static const bool bVol21 = PF::Ship(TEXT("firsttime21"));
+	const bool bVolley = !bHead && Z >= 0.45f;
+	if (bVolley && (Btn != 0 || !bVol21)) { GWhy[2]++; return false; }
 	if (bHead && MateJustHeaded(P, Ball, H)) { GWhy[3]++; return false; }   // a team-mate headed it a moment ago (crosshead)
-	const FName Clip = bHead ? FName(TEXT("header")) : Btn == 0 ? FName(TEXT("shot")) : Btn == 3 ? FName(TEXT("lob")) : FName(TEXT("pass"));
+	const FName Clip = bHead ? FName(TEXT("header")) : bVolley ? FName(TEXT("volley")) : Btn == 0 ? FName(TEXT("shot")) : Btn == 3 ? FName(TEXT("lob")) : FName(TEXT("pass"));
 	const float Ar = FMath::Max(0.1f, H.A.AnimRate);
 	const float Lead = ClipEvent(Clip) / Ar;
 	// not yet: planned a wind-up before the ball gets there, and before it is near enough for him to take it in (Possession's
@@ -447,10 +451,17 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 		{
 			// at goal: the stick picks the post (let go: the far one from where he is, away from the keeper)
 			const FVector2D Goal = GoalCentre(H.Team, true);
+			if (FVector2D::Distance(H.Pos, Goal) > 24.f && HandsOff(H))   // v0.21.1: too far out to score: headed clear, the way the stick points
+			{
+				H.KickAim = H.Pos + (RawDir.IsZero() ? FVector2D(AttackDir(H.Team), 0.f) : RawDir) * 20.f; H.KickTarget = -1;
+				bPreShot = bPreShotHeld = false; ++PT_FirstTime;
+			}
+			else {
 			float KY = Goal.Y; for (const FPFPlayer& K : P) if (K.bKeeper && K.Team != H.Team && !K.bSentOff) KY = K.Pos.Y;
 			const float Side = (!RawDir.IsZero() && FMath::Abs(RawDir.Y) > 0.42f) ? FMath::Sign(RawDir.Y) : FMath::Abs(H.Pos.Y - Goal.Y) > 1.5f ? -FMath::Sign(H.Pos.Y - Goal.Y) : (KY > Goal.Y ? -1.f : 1.f);
 			H.KickAim = Goal + FVector2D(0.f, Side * (GoalHalf - 1.3f)); H.KickTarget = -1;   // (a header is less exact than a shot: inside the post)
 			bPreShot = bPreShotHeld = false; ++PT_FirstTime; ++PT_FirstTimeShots; Diag[55]++;
+			}
 		}
 		else
 		{
@@ -470,6 +481,11 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 			bPreShot = bPreShotHeld = false; ++PT_FirstTime; ++PT_FirstTimeShots; Diag[55]++;
 			BufPass = BufLob = BufThrough = BufShoot = 0.f; bPassCharging = false;
 			PadShoot(H, Pad, RawDir, AimDir, true);   // its clip starts at BP_PlanActT (PadStrikeDefer)
+			if (bVolley && H.Act == EPFAct::Clip && H.PendingKick != EPFKick::None)   // the same shot, struck with the volley
+			{
+				const FVector2D Ai = H.KickAim; const float Pw = H.KickPower; const int32 Tg = H.KickTarget; const EPFKick Kd = H.PendingKick;
+				StartClip(H, TEXT("volley"), Kd); H.KickAim = Ai; H.KickPower = Pw; H.KickTarget = Tg; H.ActT = FMath::Max(0.f, Lead - T); H.Facing = SafeN(Ai - H.Pos, H.Facing);
+			}
 		}
 		else
 		{
@@ -631,6 +647,7 @@ void FPFMatch::PlanHeaders(float Dt)
 		if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0.f || Pl.Act != EPFAct::None || Pl.Strike != 0) continue;
 		{ bool bMate = false; for (const FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Strike != 0) { bMate = true; break; } if (bMate) continue; }   // a team-mate already goes for it
 		if (Pl.Index == Human && !Setup.bWatchOnly && (bPreShot || BufPass > 0.f || BufThrough > 0.f || BufLob > 0.f || BufShoot > 0.f)) continue;   // the pad asked for something (PlanStrike)
+		if (HandsOff(Pl)) continue;   // v0.21.1 (owner: "sometimes the game auto headers balls in the air"): only a button heads it (PlanStrike)
 		const float Lead = ClipEvent(TEXT("header")) / FMath::Max(0.1f, Pl.A.AnimRate);
 		const FVector B = Ball.Pos + Ball.Vel * Lead - FVector(0.f, 0.f, 0.5f * G * Lead * Lead);
 		if (B.Z <= 1.3f || B.Z >= 2.7f) continue;

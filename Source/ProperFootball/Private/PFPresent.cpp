@@ -143,6 +143,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	CheckTables();
 	const float Spd = Pl.Vel.Size();
 	auto Frame = [&](FName Anim, int32 I) { bHandled = true; return FPFSpriteSet::AnimFrame(Anim, I); };
+	if (Pl.bKeeper) { const FName G = GkStandPose(Pl, S); if (!G.IsNone()) { bHandled = true; return G; } }   // v0.21.2: his saves and steps drawn for this camera (PFGkStand22.cpp)
 	// v0.19.4: hopping a tackler's leg: his stride held in the air
 	if (Pl.HopT > 0.f && Pl.Act == EPFAct::None) if (const FPFAnim* A = S.Anims.Find(TEXT("run"))) return Frame(TEXT("run"), FMath::Clamp(int32(FMath::Frac(Pl.Gait) * A->N), 0, A->N - 1));
 	// the goal show: run off, then the approved celebration takes (each man his own); the beaten side's heads go down
@@ -329,6 +330,16 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 					// v0.10.2: a keeper who missed it gets up with one of the owner's get-up takes (drawn front-on like the dive);
 					// v0.10.3 (E04): so does one who held it (land, lie, get up, then stand with it)
 					FName GT;
+					if (bDive && A->Off22 >= 0)   // v0.21 gkdive22: up the way he lies, drawn for this side (with the ball at his chest if he has it)
+					{
+						GT = bHeld ? FName(TEXT("gk_getball22_a")) : (Pl.ActN & 1) ? FName(TEXT("gk_getup22_a")) : FName(TEXT("gk_getup22_b")); Pl.RiseDrop = 0.f; Pl.RiseOff = FVector2D::ZeroVector;
+						if (const FPFAnim* GA = S.Anims.Find(GT))
+						{
+							const float Up = (T - GetUp0) / FMath::Max(0.05f, RUp);
+							if (const FVector2D* Mt = GA->Meet22.Find(FName(*(Take.ToString() + (Proj.DirToScreen(Pl.DiveDir).X >= 0.f ? TEXT("_dr") : TEXT("_dl")))))) Pl.RiseOff = *Mt * (1.f - FMath::SmoothStep(0.f, 0.7f, Up));
+							return Frame(GT, Spread(0, GA->N - 1, Up));
+						}
+					}
 					if (GBPool)
 					{
 						const FName LieN = FPFSpriteSet::AnimFrame(Take, FMath::Max(0, G->GetUp - 1)), LieD(*(LieN.ToString() + TEXT("_dl")));
@@ -550,6 +561,7 @@ void FPFMatch::PresentTick(float Dt)
 			Pl.SkillLen = Pl.SkillT = 0.5f; Pl.bSkillTurn = true; Pl.TurnFrom = Pl.TurnRef;
 		}
 		Pl.SetT = Pl.bKeeper && Pl.ReactWait != 0.f && Pl.Act == EPFAct::None ? Pl.SetT + Ds : 0.f;
+		if (Pl.bKeeper) GkStandTick(Pl, Ds);   // v0.21.2
 		Pl.bJog = !Pl.bKeeper && (Pl.bJog ? S < 4.9f : S < 4.3f);
 		Pl.TurnRef = PSafeN(FMath::Lerp(Pl.TurnRef, Pl.Facing, 1.f - FMath::Exp(-Ds / 0.3f)), Pl.Facing);
 		// v0.10.1 (P8): which locomotion take is drawn, with hysteresis so a man hovering at a threshold does not flip

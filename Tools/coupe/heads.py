@@ -24,6 +24,13 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 W98A = os.path.join(ROOT, "GameData", "Sprites", "W98A")
+def _cv():
+    """OpenCV, or the three calls of it used here (cv2lite.py) where it is not installed"""
+    try: import cv2
+    except ImportError:
+        sys.path.append(HERE); import cv2lite as cv2
+    return cv2
+
 HEADS_ART = os.path.join(ROOT, "ArtWork", "heads")
 DIRS8 = ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"]
 MIRROR = {"south": "south", "north": "north", "east": "west", "west": "east", "north-east": "north-west", "north-west": "north-east",
@@ -288,7 +295,7 @@ def base_templates(role):
 
 def rot_canvas(rgba, P, ang, R):
     """rgba rotated by ang degrees (clockwise on screen) about P into a (2R+1)^2 canvas with P at its centre"""
-    import cv2
+    cv2 = _cv()
     a = rgba.astype(np.float32) / 255.; pm = a.copy(); pm[..., :3] *= a[..., 3:4]
     M = cv2.getRotationMatrix2D((P[0] - .5, P[1] - .5), -ang, 1.0)
     M[0, 2] += R - (P[0] - .5); M[1, 2] += R - (P[1] - .5)
@@ -300,7 +307,7 @@ def rot_canvas(rgba, P, ang, R):
 _T = None
 def _init(role):
     global _T, _TR, _R, _ROLE
-    import cv2
+    cv2 = _cv()
     _ROLE = role; _T = base_templates(role)
     _R = int(max(np.hypot(*(np.argwhere(t["rgba"][..., 3] > 0)[:, ::-1] - np.array(t["P"])).T).max() for t in _T.values())) + 2
     _TR = {}
@@ -314,7 +321,7 @@ def _init(role):
 
 def _match(job):
     """one drawing: best (facing, angle, neck point) by masked SSD; job = (key, crop RGBA, head mask, content dir)"""
-    import cv2
+    cv2 = _cv()
     key, crop, hm, cdir = job[:4]
     allf = len(job) > 4 and job[4]
     R = _R; h, w = crop.shape[:2]
@@ -385,7 +392,7 @@ def rotate_down(part256, P, ang):
     """a head part (256 canvas RGBA) turned by ang degrees clockwise about P (continuous coords) and brought to match
     scale: 4x nearest up, bilinear turn, then the takes' Lanczos 0.75 down (so a tilted head is filtered like a drawn one)
     -> (RGBA crop, neck point inside the crop)"""
-    import cv2
+    cv2 = _cv()
     ys, xs = np.nonzero(part256[..., 3] > 0)
     if not len(xs): return None, None
     m = 40; x0, y0 = max(0, int(min(xs.min(), P[0])) - m), max(0, int(min(ys.min(), P[1])) - m)
@@ -491,6 +498,12 @@ ROLES = ROLES + list(MOVES2)
 ANIM18 = {"player_drib18": "player", **{r + "_gk18": r for r in ["keeper_gkhold_a_gkdive2_moves2", "keeper_gkhold_c_gkdive2_moves2",
                                                                  "keeper_back_gkhold_a_gkdive2_moves2", "keeper_back_gkhold_c_gkdive2_moves2"]}}
 MOVES2.update(ANIM18)
+# v0.21 gkdive22 (Tools/coupe/gk22_atlas.py): the same sets with the drawings made for the match camera in rows below
+GK22 = {r[:-5] + "_gk22": r for r in ANIM18 if r.endswith("_gk18")}
+MOVES2.update(GK22)
+# v0.21.2 gkstand22 (gk23_atlas.py; renamed to the _gk22 names when done) and v0.21.3 run22 (run22_atlas.py)
+if os.path.exists(os.path.join(ROOT, "GameData", "Sprites", "W98A", "keeper_gkhold_a_gkdive2_moves2_gk23.json")): MOVES2.update({r[:-5] + "_gk23": r for r in GK22})
+MOVES2["player_run22"] = "player_drib18"
 # H3 (1): a keeper's drawn head is bigger than the outfield head the cells are drawn from (erased / pasted area 1.29 on
 # the keeper, 1.18 from behind, 1.10 on the player, with the candidate's erase): his head cells are drawn this much bigger
 # about the neck point. Chosen so that D8 (median erased / pasted area, heads_checks.py) is in 0.95 .. 1.15 on every
@@ -555,7 +568,7 @@ def takes_v2(js):
 def _refine(job):
     """a restricted match round a guess: job = (key, crop, head mask, facing, tilt, P, radius px, tilt range); the
     facing fixed, the tilt within the range, the neck point within the radius"""
-    import cv2
+    cv2 = _cv()
     from scipy.ndimage import binary_dilation
     key, crop, hm, d, ang0, P0, rp, ra = job
     R = _R; h, w = crop.shape[:2]
@@ -763,6 +776,7 @@ def finalize(role):
         v["ang"] = round(v["ang"], 1); v["P"] = [round(v["P"][0], 2), round(v["P"][1], 2)]
     snap(role, final)
     refit(role, final, js, atlas, hm, br)
+    fix(role, final)
     # takes the checks failed (heads_checks.py writes heads_drop_<role>.json): their drawings keep the drawn head, the
     # whole take, unless another (passing) take uses the drawing too. A -pfgkhold set takes its keeper set's list too (the
     # same drawings at the same keys; its own checks look at the new drawings only)
@@ -969,6 +983,18 @@ def refit(role, final, js, a, hm, br, only=None):
         else: left1 += l0
     print(role, "refit: %d drawings show the drawn hair, %d fitted again (hair shown %d -> %d texels; %d fits far from the take's heads left out; %d small drawn heads flagged hidden)" % (tried, n, left0, left1, nfar, nhid), flush=True)
     return n
+
+
+def fix(role, final):
+    """v0.21.2: what the checks still measured after the refit (heads_checks.py --fix writes heads_fix_<role>.json): a refit or held
+    drawing is never moved by snap (the refit throws the snap away), so six dives lost their own heads over ten drawings 4 to 8
+    texels off. Their neck points move by that rest here, last"""
+    p = os.path.join(HEADS_ART, "heads_fix_%s.json" % role); n = 0
+    if not os.path.exists(p): return 0
+    for rk, (ex, ey) in json.load(open(p)).items():
+        v = final.get(rk)
+        if v is not None: v["P"] = [round(v["P"][0] - ex, 2), round(v["P"][1] - ey, 2)]; v["src"] += "+fix"; n += 1
+    print(role, "neck points moved after the refit: %d" % n, flush=True); return n
 
 
 def snap(role, final):
@@ -1454,6 +1480,20 @@ def library(heads=None):
     print("heads.png %dx%d, %d cells, %d heads" % (W, H, len(cells), len(names)), flush=True)
 
 
+def share(src, dst):
+    """the gkhold c twin has the same new drawings at the same places as the a twin (both are packed by the same tool): its new
+    drawings take the a twin's finished anchors, its old ones its own role's. One write instead of four rounds"""
+    new = lambda r: {rk_of(v): 1 for v in json.load(open(os.path.join(W98A, r + ".json")))["frames"].values()}
+    old = new(MOVES2[dst]); a = json.load(open(os.path.join(HEADS_ART, "heads_final_%s.json" % src))); b = json.load(open(os.path.join(HEADS_ART, "heads_final_%s.json" % MOVES2[dst])))
+    want = [k for k in new(dst) if k not in old]; miss = [k for k in want if k not in a["final"] and k in new(src)]
+    assert all(k in new(src) for k in want), "the two twins are packed differently: run the rounds on " + dst
+    fin = {k: v for k, v in b["final"].items() if k in old}; fin.update({k: a["final"][k] for k in want if k in a["final"]})
+    met = dict(b.get("metrics", {})); met.update({k: v for k, v in a.get("metrics", {}).items() if k in want})
+    json.dump({"final": fin, "metrics": met}, open(os.path.join(HEADS_ART, "heads_final_%s.json" % dst), "w"))
+    print(dst, "takes %d anchors from %s (%d drawings without one)" % (len(want) - len(miss), src, len(miss)), flush=True)
+    write_role(dst)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     roles = sys.argv[2:] or ROLES
@@ -1464,5 +1504,6 @@ if __name__ == "__main__":
         for r in roles: finalize(r)
     elif cmd == "write":
         for r in roles: write_role(r)
+    elif cmd == "share": share(sys.argv[2], sys.argv[3])
     elif cmd == "all":
         for r in roles: finalize(r); write_role(r)

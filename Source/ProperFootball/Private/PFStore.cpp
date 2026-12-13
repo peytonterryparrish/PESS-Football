@@ -157,7 +157,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 		if (FMath::Abs(TapX - StoreX) > 3.f && TapWalkT < 1.2f)
 		{
 			TapWalkT += Dt; const float D = TapX - StoreX; StoreFace = D > 0 ? 1 : -1;
-			StoreX += FMath::Sign(D) * FMath::Min(FMath::Abs(D), 300.f * Dt); StoreWalk += Dt * 300.f / 120.f;
+			StoreX += FMath::Sign(D) * FMath::Min(FMath::Abs(D), 300.f * Dt); StoreWalk += Dt * 300.f / (ShopMan() ? 190.f : 120.f);
 		}
 		else
 		{
@@ -182,6 +182,8 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 			const float Reach = Up.bValid && Up.bRect ? -Up.Off.Y : 117.f, Need = (StoreFloor - Reach) - (B.Max.Y - 10.f);
 			TapT = 0.f; TapWalkT = 0.f; TapWhat = Tap; bTapHit = false; TapX = B.GetCenter().X + 2.f;
 			TapLift = FMath::Clamp(Need, 8.f, 60.f); TapDrop = FMath::Max(0.f, Need - 60.f);
+			// v0.21.2: the big man reaches as high as the pack hangs and jumps only for what is above his full stretch
+			float Hx = 0.f, Jp = 0.f; if (ShopManReach(StoreFloor - (B.Max.Y - 10.f), Hx, Jp)) { TapX = B.GetCenter().X + 2.f - Hx; TapLift = FMath::Min(Jp, 70.f); TapDrop = FMath::Max(0.f, Jp - 70.f); }
 		}
 		else if (Pack == PackPromoIdx && PromoLeft() <= 0) { TalkLine = TEXT("THAT'S YOUR FIVE PROMO PACKS THIS WEEK. A NEW GROUP ON MONDAY!"); TalkT = 3.5f; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
 		else { TalkLine = FString::Printf(TEXT("THAT ONE IS %d FRANCS. WIN SOME MATCHES!"), PackPrice[Pack]); TalkT = 3.f; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
@@ -226,7 +228,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 	if (Mx != 0.f) StoreTarget = -1.f;
 	else if (StoreTarget >= 0.f) { const float D = StoreTarget - StoreX; if (FMath::Abs(D) < 4.f) StoreTarget = -1.f; else Mx = FMath::Sign(D); }
 	const float Speed = Pad.bSprint ? 300.f : 190.f;   // shop pixels a second
-	if (Mx != 0.f) { StoreFace = Mx > 0 ? 1 : -1; StoreX = FMath::Clamp(StoreX + Mx * Speed * Dt, StoreX0, StoreX1); StoreWalk += Dt * Speed / 120.f; } else StoreWalk = 0.f;
+	if (Mx != 0.f) { StoreFace = Mx > 0 ? 1 : -1; StoreX = FMath::Clamp(StoreX + Mx * Speed * Dt, StoreX0, StoreX1); StoreWalk += Dt * Speed / (ShopMan() ? 190.f : 120.f); } else StoreWalk = 0.f;
 	StoreCam = FMath::Clamp(StoreX - ViewW * 0.5f, 0.f, FMath::Max(0.f, StoreW - ViewW));
 	// what he stands at
 	StoreNear = -1;
@@ -412,10 +414,19 @@ void UPFNation::StoreDraw(UCanvas* C)
 			if (TapT > 0.18f && TapT < 0.72f) Lift = TapLift * FMath::Sin(PI * (TapT - 0.18f) / 0.54f);
 		}
 		const FPFFrame& Fr = Walker->Get(D, Pose);
-		if (Fr.bValid && Fr.bRect)
+		// v0.21.2: drawn big (PFStore22.cpp); his shadow grows with him. Where there is no big drawing of him, the match figure at that size
+		const bool bBig = ShopMan(); bool bDrawn = false;
+		if (bBig)
 		{
-			const FVector2D Feet = ToD(StoreX, StoreFloor - FMath::RoundToFloat(Lift)); const float K = S, Sh = FMath::Clamp(1.f - Lift / 90.f, 0.4f, 1.f);
-			Fl->DBox(C, Feet.X - 34 * Sh, ToD(StoreX, StoreFloor).Y - 6, 68 * Sh, 12, PFHex(0x000000, 0.35f * Sh));
+			const FVector2D Ft = ToD(StoreX, StoreFloor); const float Sh = FMath::Clamp(1.f - Lift / 90.f, 0.4f, 1.f);
+			const float Up = !bTap ? -1.f : TapT < 0.30f ? FMath::SmoothStep(0.f, 0.30f, TapT) : TapT < 0.60f ? 1.f : 1.f - FMath::SmoothStep(0.60f, 0.92f, TapT);
+			for (int32 i = 0; i < 4; ++i) { const float W = (150 - i * 26) * Sh; Fl->DBox(C, FMath::RoundToFloat(Ft.X - W * 0.5f), Ft.Y - 8 + i * 4 - (i > 1 ? 0 : 4), W, 4, PFHex(0x000000, 0.3f * Sh)); }
+			bDrawn = ShopManDraw(C, Ft.X, Ft.Y - FMath::RoundToFloat(Lift) * S, D == EPFDir::N ? 2 : D == EPFDir::E ? 1 : D == EPFDir::W ? 3 : 0, bWalking, StoreWalk, Up);
+		}
+		if (!bDrawn && Fr.bValid && Fr.bRect)
+		{
+			const FVector2D Feet = ToD(StoreX, StoreFloor - FMath::RoundToFloat(Lift)); const float K = bBig ? S * 2.f : S, Sh = FMath::Clamp(1.f - Lift / 90.f, 0.4f, 1.f);
+			if (!bBig) Fl->DBox(C, Feet.X - 34 * Sh, ToD(StoreX, StoreFloor).Y - 6, 68 * Sh, 12, PFHex(0x000000, 0.35f * Sh));
 			const FVector2D P0 = Fl->DP(Feet.X + Fr.Off.X * K, Feet.Y + Fr.Off.Y * K), P1 = Fl->DP(Feet.X + (Fr.Off.X + Fr.Px.X) * K, Feet.Y + (Fr.Off.Y + Fr.Px.Y) * K);
 			const float U0 = Fr.UV0.X * Walker->AtlasPx.X, U1 = Fr.UV1.X * Walker->AtlasPx.X, V0 = Fr.UV0.Y * Walker->AtlasPx.Y, V1 = Fr.UV1.Y * Walker->AtlasPx.Y;
 			// v0.17 heads (-pfheads only): the takes' drawn head is erased, so your man gets the France head back from the heads
@@ -471,7 +482,8 @@ void UPFNation::StoreDraw(UCanvas* C)
 		// over his head; while the counter's list is open, left of it; when he is off screen, from the edge he is beyond
 		const bool bOff = K.X < -40.f || K.X > 1960.f; static const bool bLow = PF::Ship(TEXT("storelow"));   // v0.19.5: heard from afar, his words stand over the hints, not over the headings
 		const float Left = bCounterMenu ? 790.f : 20.f, Right = 1900.f;
-		const float Bx0 = bOff ? (bLow ? 960.f - Bw * 0.5f : K.X < 0.f ? Left : Right - Bw) : FMath::Clamp(K.X - Bw * 0.5f, Left, Right - Bw), By0 = bOff ? (bLow ? 920.f : 160.f) : FMath::Max(160.f, K.Y - 110.f);
+		const float Me = (StoreX - Cam) * S, Beside = !ShopMan() ? 960.f - Bw * 0.5f : Me > 960.f ? FMath::Max(Left, Me - 130.f - Bw) : FMath::Min(Right - Bw, Me + 130.f);   // v0.21.1: beside the big man, not over his feet
+		const float Bx0 = bOff ? (bLow ? Beside : K.X < 0.f ? Left : Right - Bw) : FMath::Clamp(K.X - Bw * 0.5f, Left, Right - Bw), By0 = bOff ? (bLow ? 920.f : 160.f) : FMath::Max(160.f, K.Y - 110.f);
 		Fl->DBox(C, Bx0 - 4, By0 - 4, Bw + 8, 72, PFHex(0x050A1E)); Fl->DBox(C, Bx0, By0, Bw, 64, PFHex(0xFBF8EE));
 		if (!bOff) Fl->DBox(C, FMath::Clamp(K.X, Bx0 + 20, Bx0 + Bw - 40), By0 + 64, 20, 18, PFHex(0xFBF8EE));
 		Fl->CTxV(C, TalkLine, Bx0 + Bw * 0.5f, By0, 64, 30, PFHex(0x0B1638), EPFAlign::Center, true, Bw - 20);

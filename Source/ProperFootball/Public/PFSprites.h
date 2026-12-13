@@ -59,6 +59,10 @@ struct FPFAnim
 	// D2MeetR: screen-right only, where the ball is met (gkdive2.py --meet): screen texels he is moved over the flight so his
 	// glove is no more than 4 texels further from the ball at the save than today's screen-right (0 for most takes)
 	TArray<FVector2D> D2Path;
+	// v0.21 gkdive22 (Tools/coupe/gk22_atlas.py "d22"): a take drawn for this camera, each side its own drawing (_dl, _dr; no mirror).
+	// Sx: metres his pelvis has gone along the goal line at each frame, as drawn; Off22: the frame his feet leave the grass (-1: not one)
+	TArray<float> Sx; int32 Off22 = -1;
+	TMap<FName, FVector2D> Meet22;   // a get-up: "<dive>_dl" / "_dr" -> texels its first drawing is moved to lie exactly where that dive's last one lies (gk22_atlas.py meet)
 	FVector2D D2Ext[4] = { FVector2D(0, 0), FVector2D(0, 0), FVector2D(0, 0), FVector2D(0, 0) };
 	FVector2D D2MeetR = FVector2D::ZeroVector;
 	FName Src;                          // v0.17: the drawing it was made from (takes of several actions may share one: PFAnimPicks)

@@ -144,7 +144,7 @@ namespace PFGkMotion
 			TEXT("gk_set"), TEXT("gk_ready"), TEXT("gk_smother"), TEXT("gk_conceded"), TEXT("gk_hold_ball"), TEXT("gk_scoop"), TEXT("gk_throw"),
 			TEXT("gk_roll"), TEXT("gk_punt"), TEXT("gk_punt2"), TEXT("gk_pickup"), TEXT("gk_getball") /* v0.18 -pfgkgetball */ };
 		for (const TCHAR* F : Fams) if (Fam == F) return true;
-		return Fam.StartsWith(TEXT("gkm_"));
+		return Fam.StartsWith(TEXT("gkm_")) || (Fam.StartsWith(TEXT("gks_")) && !Fam.StartsWith(TEXT("gks_shuf")));   // v0.21.2 (PFGkStand22.cpp)
 	}
 	// a hand-over the game owes a seamless start: out of a save, a get-up or an in-place take (never into the dive: the takeoff)
 	// (his ready and set stances into a walk are not: those come and go with every shuffle, and the game's position, which
@@ -878,7 +878,8 @@ void FPFMatch::GkProbeSample(const FPFPlayer& K, double T, FGkProbe& Pr) const
 			// (gkdive2.py anchor_pass; gkdive2_check.py M5 holds the pair to 0.01 texels), so the hand-over is how far the game
 			// moved that anchor on the screen. (The atlas the probe reads has the drawn head erased under -pfheads, which moved a
 			// lying body's centre and lowest row by up to 6 texels, and the 72-texel rule read a low kneel as a stance.)
-			if (Cur.bD2 && Pr.Last.bD2 && Pr.Last.Fam.StartsWith(TEXT("gk_dive_")) && Cur.Fam == TEXT("gk_getup"))
+			// v0.21.1: so is a gkdive22 get-up, moved to lie as that dive lies by its own table (gk22_atlas.py meet; each pair checked below)
+			if (Cur.bD2 && Pr.Last.bD2 && Pr.Last.Fam.StartsWith(TEXT("gk_dive_")) && (Cur.Fam == TEXT("gk_getup") || Cur.Fam.StartsWith(TEXT("gk_getup22")) || Cur.Fam.StartsWith(TEXT("gk_getball22"))))
 				J = FVector2D::Distance(Cur.FeetT, Pr.Last.FeetT);
 			else if (Standing(*Cur.F, A) && Standing(*Pr.Last.F, B))
 			{
@@ -1224,6 +1225,14 @@ int32 FPFMatch::GkMotionTest()
 		bool bIn = false; for (const TCHAR* I : InPlace) bIn |= Ky.EndsWith(I);
 		if (bIn) Check(P95 <= 16.f, FString::Printf(TEXT("in-place take %s slides p95 %.1f texels (limit 16)"), *Ky, P95));
 		else if (!Ky.StartsWith(TEXT("bike:")) && (Ky.EndsWith(TEXT(":walk")) || Ky.EndsWith(TEXT(":run")) || Ky.EndsWith(TEXT(":gk_hold_walk")))) Check(P95 <= 34.f, FString::Printf(TEXT("%s slides p95 %.1f texels (limit 34)"), *Ky, P95));
+	}
+	// v0.21.1 gkdive22: every get-up knows where each dive ends, on both sides
+	for (const FPFSpriteSet& S : Sets)
+	{
+		if (!S.Id.StartsWith(TEXT("keeper")) && !S.Id.Contains(TEXT("_keeper"))) continue;
+		int32 Dv = 0, Miss = 0;
+		for (const auto& D : S.Anims) if (D.Value.Off22 >= 0 && D.Key.ToString().StartsWith(TEXT("gk_dive_"))) { ++Dv; for (const auto& U : S.Anims) if (U.Key.ToString().StartsWith(TEXT("gk_getup22")) || U.Key.ToString().StartsWith(TEXT("gk_getball22"))) for (const TCHAR* Sd : { TEXT("_dl"), TEXT("_dr") }) Miss += !U.Value.Meet22.Contains(FName(*(D.Key.ToString() + Sd))); }
+		if (Dv) Check(Miss == 0, FString::Printf(TEXT("%s: %d dive and get-up pairs without their meeting point"), *S.Id, Miss));
 	}
 	constexpr float HandLim = 4.f;
 	float WorstChk = 0.f; FString WChk;

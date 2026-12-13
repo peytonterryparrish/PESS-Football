@@ -4,7 +4,7 @@ bit 0, the hanging hair after it unless bit 1 (its tilt held within 30 degrees, 
 the role's head scale about the neck point, and a man on the France head ("mullet") drawn as drawn: the body after the
 erase with the drawn-head overlay over it (what PFHeads::BuildOrig copies).
 
-  python -I Tools/coupe/heads_checks.py [--roles r,r,...] [--out report.json] [--snap | --drop] [--heads h,h,...]
+  python -I Tools/coupe/heads_checks.py [--roles r,r,...] [--out report.json] [--snap | --drop | --fix] [--heads h,h,...]
 
   --snap adds to ArtWork/heads/heads_snap_<role>.json each drawing's D2 offset (1.5 to 24 texels) or, for a floating head
   on the drawn head, its pull toward the body (at most 2.5 texels): heads.py finalize moves the neck point back by it.
@@ -427,6 +427,11 @@ if __name__ == "__main__":
             allt = sorted({tuple(t) for t in old} | {tuple(t) for t in takes})
             json.dump([list(t) for t in allt], open(dp, "w"))
             print("  snap: %d drawings moved (%d in all); drop: %d takes (%d drawings), %d in all" % (ns, len(S), len(takes), len(bad), len(allt)), flush=True)
+        if "--fix" in av:         # v0.21.2: the rest of the offset after the refit, as it is (heads.py fix)
+            fp = os.path.join(H.HEADS_ART, "heads_fix_%s.json" % role); S = json.load(open(fp)) if os.path.exists(fp) else {}; n = 0
+            for rk, m in M.items():
+                if m["e"] and 1.5 < math.hypot(*m["e"]) <= 24: o = S.get(rk, [0., 0.]); S[rk] = [round(o[0] + m["e"][0], 2), round(o[1] + m["e"][1], 2)]; n += 1
+            json.dump(S, open(fp, "w")); print("  fix: %d drawings (%d in all)" % (n, len(S)), flush=True)
         if "--drop" in av:
             takes, bad = drop_list(R, M)
             dp = os.path.join(H.HEADS_ART, "heads_drop_%s.json" % role)

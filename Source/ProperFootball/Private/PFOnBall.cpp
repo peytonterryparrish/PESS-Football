@@ -215,7 +215,7 @@ void FPFMatch::PlanFirstTime()
 	for (FPFPlayer& Pl : P)
 	{
 		if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0.f || Pl.Act != EPFAct::None || Pl.Strike != 0 || Pl.FtN == KickN || Pl.Index == Ball.LastTouch) continue;
-		if (Pl.Index == Human && !Setup.bWatchOnly) continue;
+		if ((Pl.Index == Human && !Setup.bWatchOnly) || HandsOff(Pl)) continue;   // v0.21.1: nor his team-mates
 		if ((Pl.Team == Ball.LastTeam) == bReb) continue;
 		const FVector2D Gc = GoalCentre(Pl.Team, true);
 		const float Dg = FVector2D::Distance(Pl.Pos, Gc);

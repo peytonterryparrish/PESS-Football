@@ -16,8 +16,8 @@
 
 namespace PFGkCatchFilmN
 {
-	constexpr float FrameDt = 1.f / 15.f, RG = 13.f;
-	struct FCatchScene { int32 View = 0; float Side = 1.f; float W = -1.f, Z = 0.4f, Spd = 0.f; };   // v0.19.3 -pfsavefilm: W across, Z high, at Spd (a shot he reads: PFOnBall.cpp)
+	constexpr float RG = 13.f; static const float FrameDt = FParse::Param(FCommandLine::Get(), TEXT("pfstandfilm")) ? 1.f / 30.f : 1.f / 15.f;
+	struct FCatchScene { int32 View = 0; float Side = 1.f; float W = -1.f, Z = 0.4f, Spd = 0.f;  int32 Kind = 0; };   // v0.19.3 -pfsavefilm: W across, Z high, at Spd (a shot he reads: PFOnBall.cpp)
 }
 
 // -pfmovefilm (with -pfmatch -pfwatch -pfnopad, off screen; the film hands the man to the pad): the free movement. The pad's man with the ball, the stick swept round a
@@ -116,7 +116,8 @@ bool FPFMatch::GkCatchFilm(float Dt)
 	if (FreeMoveFilm(Dt)) return true;
 	static int32 On = -1;
 	static const bool bSave = FParse::Param(FCommandLine::Get(), TEXT("pfsavefilm"));
-	if (On < 0) On = bSave || FParse::Param(FCommandLine::Get(), TEXT("pfcatchfilm")) ? 1 : 0;
+	static const bool bStand = FParse::Param(FCommandLine::Get(), TEXT("pfstandfilm"));   // v0.21.2: the saves on his feet, with real balls (PFGkStand22.cpp)
+	if (On < 0) On = bSave || bStand || FParse::Param(FCommandLine::Get(), TEXT("pfcatchfilm")) ? 1 : 0;
 	if (!On || P.Num() < 22) return false;
 	static TArray<FCatchScene> Scenes;
 	static int32 Sc = -1, Fr = 0, Parity = 0, Who = -1, Sh = -1;
@@ -127,7 +128,14 @@ bool FPFMatch::GkCatchFilm(float Dt)
 	static TArray<FVector2D> Hold;
 	if (Scenes.Num() == 0)
 	{
-		if (bSave) for (int32 View = 0; View < 2; ++View) for (float Sd : { 1.f, -1.f }) { Scenes.Add({ View, Sd, 3.0f, 1.95f, 25.f }); Scenes.Add({ View, Sd, 3.2f, 0.4f, 26.f }); Scenes.Add({ View, Sd, 2.3f, 2.1f, 22.f }); Scenes.Add({ View, Sd, 2.2f, 1.0f, 27.f }); }
+		if (bStand)   // kinds: 0 a shot at him, 1 a lob dropping on him, 2 the same with a man at his shoulder, 3 the ball carried across in front of him, 4 carried at him
+		{
+			for (int32 View = 0; View < 2; ++View) { Scenes.Add({ View, 1.f, 0.15f, 0.11f, 13.f }); Scenes.Add({ View, 1.f, 0.2f, 1.0f, 18.f }); Scenes.Add({ View, 1.f, 0.3f, 2.1f, 12.5f, 1 }); Scenes.Add({ View, 1.f, 0.35f, 2.25f, 25.f }); Scenes.Add({ View, -1.f, 0.35f, 2.25f, 25.f });
+				Scenes.Add({ View, 1.f, 0.35f, 1.0f, 31.f }); Scenes.Add({ View, -1.f, 0.35f, 1.0f, 31.f }); Scenes.Add({ View, 1.f, 0.3f, 2.1f, 12.5f, 2 }); Scenes.Add({ View, 1.f, 0.f, 0.f, 0.f, 3 }); Scenes.Add({ View, 1.f, 0.f, 0.f, 0.f, 4 }); Scenes.Add({ View, -1.f, 0.f, 0.f, 0.f, 4 }); }
+			int32 A = 0, N = 99; FParse::Value(FCommandLine::Get(), TEXT("pfstandfrom="), A); FParse::Value(FCommandLine::Get(), TEXT("pfstandcount="), N);
+			TArray<FCatchScene> Cut; for (int32 i = A; i < FMath::Min(Scenes.Num(), A + N); ++i) Cut.Add(Scenes[i]); Scenes = Cut;
+		}
+		else if (bSave) for (int32 View = 0; View < 2; ++View) for (float Sd : { 1.f, -1.f }) { Scenes.Add({ View, Sd, 3.0f, 1.95f, 25.f }); Scenes.Add({ View, Sd, 3.2f, 0.4f, 26.f }); Scenes.Add({ View, Sd, 2.3f, 2.1f, 22.f }); Scenes.Add({ View, Sd, 2.2f, 1.0f, 27.f }); }
 		else for (int32 View = 0; View < 2; ++View) { Scenes.Add({ View, 1.f }); Scenes.Add({ View, -1.f }); }
 		Z0 = CamZoom; Phase = EPFPhase::Play; SetBanner(TEXT(""), 0);
 		UE_LOG(LogPF, Display, TEXT("PFHOLD %d scenes, variant %s"), Scenes.Num(), PFGkCatch::On() ? TEXT("gloves") : TEXT("v017"));
@@ -160,7 +168,7 @@ bool FPFMatch::GkCatchFilm(float Dt)
 		}
 		bKeeperHands = false; HoldT = 0.f; Ball = FPFBall(); Dust.Reset(); GoalT = -1.f; Highlight = 0.f; SetBanner(TEXT(""), 0); SaveTagT = 0.f; Phase = EPFPhase::Play; PhaseT = 5.f;
 		FPFPlayer& K = P[Who];
-		K.Setup.Stats.Keeping = bSave ? 85 : 99; K.Setup.Stats.Reactions = bSave ? 85 : 99; K.AIThink = 0.f; LastDiveTake[K.Team & 1] = NAME_None;
+		K.Setup.Stats.Keeping = bStand ? (Z.Spd > 28.f ? 20 : 99) : bSave ? 85 : 99; K.Setup.Stats.Reactions = bSave ? 85 : 99; K.AIThink = 0.f; LastDiveTake[K.Team & 1] = NAME_None;
 		const float Gx = GoalCentre(K.Team, false).X, In = Gx < 0.f ? 1.f : -1.f;
 		K.Pos = FVector2D(Gx + In * 0.8f, 0.f); K.Facing = FVector2D(In, 0.f);
 		P[Sh].Pos = FVector2D(Gx + In * (bSave ? 18.f : 14.f), -Z.Side * 2.f); P[Sh].Facing = FVector2D(-In, 0.f);
@@ -171,8 +179,11 @@ bool FPFMatch::GkCatchFilm(float Dt)
 			if (Q.Index != Who && Q.Index != Sh && FMath::Abs(Q.Pos.X - Gx) < 22.f) Q.Pos.X = Gx + In * (24.f + (Q.Index % 5) * 3.f);
 			Hold[Q.Index] = Q.Pos;
 		}
+		if (bStand && Z.Kind == 3) Hold[Sh] = P[Sh].Pos = FVector2D(Gx + In * 19.f, -9.f);
+		if (bStand && Z.Kind == 4) Hold[Sh] = P[Sh].Pos = FVector2D(Gx + In * 13.f, Z.Side * 2.f);
+		if (bStand && Z.Kind == 2) for (FPFPlayer& Q : P) if (!Q.bKeeper && Q.Index != Sh && Q.Team == P[Sh].Team) { Hold[Q.Index] = Q.Pos = K.Pos + FVector2D(In * 1.6f, 1.3f); break; }
 		Ball.Pos = FVector(P[Sh].Pos + FVector2D(-In * 0.6f, 0.f), 0.11f); Ball.Owner = Sh; Ball.LastTouch = Sh; Ball.LastTeam = P[Sh].Team;
-		T = -0.6f; Fr = 0; Parity = 0; bShot = false; bLogged = false; TEnd = 4.6f;
+		T = -0.6f; Fr = 0; Parity = 0; bShot = false; bLogged = false; TEnd = bStand ? (Z.Kind == 3 ? 4.2f : 2.5f) : 4.6f;
 		// fixed cameras: A the match camera's framing, B 2.2 times closer, on where he dives
 		const FVector2D C(Gx + In * 1.2f, Z.Side * Wide * 0.8f);
 		CamA = Proj.ToAtlas(FVector(C + FVector2D(In * 6.f, 0.f), 0.f));
@@ -187,17 +198,24 @@ bool FPFMatch::GkCatchFilm(float Dt)
 	for (int32 s = 0; s < NS; ++s)
 	{
 		const float Tp = T; T += H;
-		if (Tp < 0.f && T >= 0.f && !bShot)
+		if (bStand && Z.Kind >= 3)   // carried: across his goal and back, or straight at him
+		{
+			FVector2D& Hp = Hold[Sh]; const float In = Gx < 0.f ? 1.f : -1.f;
+			const FVector2D Go = Z.Kind == 3 ? FVector2D(0.f, T < 2.1f ? 1.4f : -1.4f) : (K.Pos - Hp).GetSafeNormal();
+			if (Ball.Owner == Sh && (Z.Kind == 3 || FVector2D::Distance(Hp, K.Pos) > 0.9f)) { Hp += Go * 5.f * H; P[Sh].Facing = Go; P[Sh].Pos = Hp; Ball.Pos = FVector(Hp + Go * 0.6f, 0.11f); Ball.Vel = FVector(Go * 5.f, 0.f); }
+			(void)In;
+		}
+		if (Tp < 0.f && T >= 0.f && !bShot && Z.Kind < 3)
 		{
 			// a soft low one, 1.5 m (-pfcatchside=) to his side, 1.0 s in the air
 			bShot = true;
 			const FVector From = Ball.Pos, To(Gx, Z.Side * (Z.W > 0.f ? Z.W : Wide), Z.Z);
 			const float Tt = Z.Spd > 0.f ? float(FVector::Distance(From, To)) / Z.Spd : 1.0f;
 			FVector V = (To - From) / Tt; V.Z = (To.Z - From.Z) / Tt + 0.5f * RG * Tt;
-			Ball.Owner = -1; Ball.Vel = V; Ball.LastKind = int32(EPFKick::Shot); Ball.LastTeam = P[Sh].Team; Ball.LastTouch = Sh; Ball.bBeatsKeeper = false; Ball.bSaved = bSave; Ball.Spin = 0.f; Ball.Curl = 0.f;
+			Ball.Owner = -1; Ball.Vel = V; Ball.LastKind = Z.Kind ? int32(EPFKick::Lob) : int32(EPFKick::Shot); Ball.LastTeam = P[Sh].Team; Ball.LastTouch = Sh; Ball.bBeatsKeeper = false; Ball.bSaved = bSave; Ball.Spin = 0.f; Ball.Curl = 0.f;
 			P[Sh].NoTouch = 9.f;
 		}
-		if (T < 0.f) { Ball.Pos = FVector(P[Sh].Pos + FVector2D((Gx < 0.f ? -1.f : 1.f) * 0.6f, 0.f), 0.11f); Ball.Vel = FVector::ZeroVector; }
+		if (T < 0.f && Z.Kind < 3) { Ball.Pos = FVector(P[Sh].Pos + FVector2D((Gx < 0.f ? -1.f : 1.f) * 0.6f, 0.f), 0.11f); Ball.Vel = FVector::ZeroVector; }
 		Step(H, FPFPadInput());
 		Phase = EPFPhase::Play;
 		for (FPFPlayer& Q : P) if (Q.Index != Who) { Q.Pos = Hold[Q.Index]; Q.Vel = FVector2D::ZeroVector; Q.Wish = FVector2D::ZeroVector; if (Q.Act != EPFAct::Clip) Q.Act = EPFAct::None; }

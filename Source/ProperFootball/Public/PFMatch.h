@@ -197,6 +197,10 @@ struct FPFPlayer
 	// game's mirror; PFGkCatch.cpp GkGlovePre: the hand it was in stays the hand it is in)
 	FVector2D GkHand = FVector2D::ZeroVector; FName GkHandPose; bool bGkHand = false;
 	float HopT = 0.f;   // v0.19.4: seconds left of his hop over the leg of a man who slid the ball off him (drawing only)
+	// v0.21.2 gkstand22 (PFGkStand22.cpp, drawing only): the save he is about to make, the time the ball still needs and since it was coming; how
+	// far he is into his set stance (frames) and for how long; his side steps
+	FName StTake; float StLead = -1.f, StT = 9.f, StSet = 0.f, StBob = 0.f, ShufT = 0.f, ShufPh = 0.f; bool bShufR = false, bStR = false;
+	mutable FVector2D RiseOff = FVector2D::ZeroVector;   // v0.21.1 gkdive22: texels his get-up is drawn off its place, so it starts exactly as he lies (eases out as he rises)
 	mutable float RiseDrop = 0.f;   // v0.19.4: texels his get-up is drawn lower, so it starts where he lay (eases out)
 	float GkLineHold = 0.f;   // v0.17 fix2b: metres his drawing is held short of his goal line (at least what keeps his feet out; let go at 2.5 m/s)
 	// v0.18 match-ball (PFBallPlay.cpp): a strike timed so its contact frame meets the ball - its kick (EPFKick; 0 none), the clip it
@@ -361,6 +365,7 @@ public:
 	PF::FRng AtmosRng;                            // added time and other presentation dice (the match's own stream is untouched)
 	bool InReplay() const { return ReplayIdx >= 0; }
 	void PresentTick(float Dt);      // per drawn frame: brake poses, follow-through clocks, the replay recorder
+	void GkStandTick(FPFPlayer& K, float Ds); FName GkStandPose(const FPFPlayer& K, const FPFSpriteSet& S) const;   // v0.21.2 (PFGkStand22.cpp)
 	bool AnimDrill(float Dt);        // v0.10.1 -pfanimdrill: a scripted player for sprite A/B footage; true while it runs (no match step)
 	// v0.17 test hooks (PFGkReel.cpp): -pfgkreel stages every keeper take in a match scene and records it from two cameras;
 	// -pfreel the same for the outfield takes. Drawing only: GKReelPose swaps the take drawn for the man being filmed.
@@ -449,7 +454,7 @@ public:
 	// a man or his ball is a foul for certain
 	int32 FoulX = 0; float FoulXT = 0.f;
 	static float GameSpeed;
-	static constexpr float NormalSpeed = 0.82f;   // v0.11.4 (owner: "slowed down a little bit"; was 0.89): the default GameSpeed (Options GAME SPEED: SLOW 0.74, NORMAL, FAST 0.95); tests always run at it     // sim seconds per real second: 0.85 matches ISS Deluxe's on-screen pace at half-size players (v0.6 footage study)   // drawn heights (people, ball flight, goals) vs the stadium's projection: 0.5 = owner's "half the size" (v0.4)
+	static float NormalSpeed;   // v0.21.1: 0.656 (owner: "20% slower"; -pfnospeed21: 0.82). v0.11.4 (owner: "slowed down a little bit"; was 0.89): the default GameSpeed (Options GAME SPEED: SLOW 0.74, NORMAL, FAST 0.95); tests always run at it     // sim seconds per real second: 0.85 matches ISS Deluxe's on-screen pace at half-size players (v0.6 footage study)   // drawn heights (people, ball flight, goals) vs the stadium's projection: 0.5 = owner's "half the size" (v0.4)
 	float Highlight = 0;
 	float HitStop = 0, ShakeT = 9.f, ShakeAmp = 0;
 	// v0.9.8 pass power bar (owner: "if I tap it, it's a very short pass to the closest player. But the longer I hold it,
@@ -733,6 +738,10 @@ public:
 	void RivalJumps(const FPFPlayer& Pl, FVector2D At); bool TripFoul(FPFPlayer& Off, FPFPlayer& Vic); bool bSoftFoul = false;
 	void PoseAudit(const FPFPlayer& Pl, FName Pose, uint8 Dir, int32 N);   // test only: -pfposeaudit
 	void HeadTarget(FPFPlayer& Pl); void PlanFirstTime(); bool SaveBehind(const FPFPlayer& K);
+	// v0.21.1 full control (PFControl.cpp; owner: "anytime the ball is loose in the air, the game is not making decisions for us. We
+	// have to click buttons to engage"): nobody on the pad's side strikes a loose ball unless a button asks for it
+	bool HandsOff(const FPFPlayer& Pl) const; bool PadAsks() const; void PadHeadAim(FPFPlayer& H); void AirControl(float Dt); bool ChestDown(float Dt);
+	FVector2D PadRaw = FVector2D::ZeroVector, PadAim = FVector2D(1, 0); float AirSwT = 0.f; int32 HandsOffN[4] = { 0, 0, 0, 0 };
 	bool CrossBall() const;                                  // a lofted ball in flight (a cross, a corner, a lob)
 	FVector2D CrossMeet(const FPFPlayer& R, float* OutT = nullptr) const;   // where he meets it at head height (else lower)
 	FVector2D ReceiveAt(const FPFPlayer& R) const;           // TeamAI: where the man a ball is meant for goes to meet it
@@ -742,7 +751,7 @@ public:
 	void CrossShape(const FPFPlayer& Pl, FVector2D& Target, float& Peak) const;   // SetCross: lower, quicker, between the six-yard box and the spot
 	int32 TapPassTarget(const FPFPlayer& From, FVector2D Aim, FVector2D& OutSpace) const;   // PadPassTarget: a tap (-2: the old way)
 	bool BallFilm(float& Dt, FPFPadInput& Pad); void KickoffKick(FPFPlayer& T, int32 R);             // -pfballfilm=<scene>: the owner's proof films (test only; fixed steps, scripted pad)
-	static int32 BallPlayTests(const FString& Which);        // the match-ball measurements (tap, sync, cross, setpiece, net); returns failures
+	static int32 HandsOffTests(); static int32 BallPlayTests(const FString& Which);        // the match-ball measurements (tap, sync, cross, setpiece, net); returns failures
 	bool bStrikeDefer = false; int32 StrikeDeferBy = -1, StrikeDeferN = -1; float BP_PlanActT = -1.f;
 	int32 BP_Owner = -2; float BP_OwnT = 0.f, BP_Clock = 0.f, BP_PlanCool = 0.f, BP_XPeak = 0.f; bool bBP_GoalSeen = false;
 	int32 BP_XState = 0, BP_XFrom = -1, BP_XTeam = -1, BP_XScore = 0, BP_XHeader = -1, BP_XBucket = 0; float BP_XT = 0.f, BP_XHeadT = 0.f; bool bBP_HeadAtGoal = false;

@@ -209,7 +209,7 @@ void UPFFlow::TacDraw(UCanvas* C)
 		const FVector2D P = Spot(F->Slots[i]); const PFTactics::EPlace Pl = PFTactics::PlaceOf(F->Roles[i], F->Slots[i]); const FPFOrders O = Tac.O[i]; const float Sg = F->Slots[i].Y < 0 ? -1.f : 1.f;
 		const FLinearColor Ac = PFHex(0xFFE680), Dc = PFHex(0x7FC4FF);
 		using namespace PFTactics;
-		if (Pl != PL_GK && O.Att == 2) { const bool bCut = Pl == PL_WM || Pl == PL_WF; Arrow(P + FVector2D(bCut ? -Sg * 26 : 0, -36), bCut ? FVector2D(-Sg, -1) : FVector2D(0, -1), bCut ? 34 : 30, Ac); }
+		if (Pl != PL_GK && O.Att == 2) { const bool bCut = Pl == PL_WM || Pl == PL_WF; Arrow(P + FVector2D(bCut ? -Sg * 26 : 0, -44), bCut ? FVector2D(-Sg, -1) : FVector2D(0, -1), bCut ? 34 : 30, Ac); }
 		if (Pl != PL_GK && O.Att == 3) Arrow(P + FVector2D(Pl == PL_WM || Pl == PL_WF ? Sg * 34 : 0, Pl == PL_CB ? -36 : Pl == PL_ST ? 40 : -10), Pl == PL_ST ? FVector2D(0, 1) : FVector2D(0, -1), 26, Ac);
 		if (Pl != PL_GK && O.Att == 0) { const float Yb = P.Y + Sh * 0.5f + 28; DBox(C, P.X - 24, Yb - 2, 48, 8, PFHex(0x050A1E, 0.85f)); DBox(C, P.X - 22, Yb, 44, 4, Ac); }   // v0.19.3: under his name (over his head it touched the man in front)
 	}
@@ -218,7 +218,7 @@ void UPFFlow::TacDraw(UCanvas* C)
 		const FVector2D P = Spot(F->Slots[i]); const bool bSel = Tac.bMen && Tac.Man == i; const FPFOrders O = Tac.O[i]; const bool bTold = !(O == FPFOrders());
 		if (Tac.bMen) Hot(P.X - 60, P.Y - 40, 120, 96, &Tac.Man, i, '-');
 		DBox(C, P.X - 22, P.Y + Sh * 0.5f - 6, 44, 8, PFHex(0x050A1E, 0.35f));
-		CKitPic(C, i == 0 ? Tac.KeeperKit : Tac.Kit, P.X - 31, P.Y - 20, 44, 1.f, true);   // the socks stand to the right of the shirt in the picture: the shirt over the name
+		if (!CTacShirt(C, Tac.Nation, i == 0 ? Tac.KeeperKit : Tac.Kit, i == 0, Tac.Nos[i], P.X, P.Y + Sh * 0.5f + 4, 74)) CKitPic(C, i == 0 ? Tac.KeeperKit : Tac.Kit, P.X - 31, P.Y - 20, 44, 1.f, true);   // the socks stand to the right of the shirt in the picture: the shirt over the name
 		const float Yp = P.Y + Sh * 0.5f;
 		if (bSel) DBox(C, P.X - Pwd * 0.5f - 4, Yp - 4, Pwd + 8, 34, PFHex(0xFFD23C));
 		DBox(C, P.X - Pwd * 0.5f, Yp, Pwd, 26, bSel ? PFHex(0x1F3FB8) : PFHex(0x0B1440));   // v0.19.4: solid, the pitch lines showed through the names

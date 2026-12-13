@@ -45,7 +45,14 @@ namespace PFAnim18
 	{
 		FString R;
 		if (Role == TEXT("player")) { if (!Dribble2()) return false; R = TEXT("player_drib18"); }
-		else if (Role.StartsWith(TEXT("keeper")) && !Role.EndsWith(TEXT("_gk18"))) { if (!GkThrow2() && !GkGetBall()) return false; R = Role + TEXT("_gk18"); }
+		else if (Role.StartsWith(TEXT("keeper")) && !Role.EndsWith(TEXT("_gk18")) && !Role.EndsWith(TEXT("_gk22")) && !Role.EndsWith(TEXT("_gk23")))
+		{
+			if (!GkThrow2() && !GkGetBall()) return false;
+			R = Role + TEXT("_gk18");
+			// v0.21 (gkdive22, off with -pfnogkdive22): the same set with the dives, saves and get-ups drawn for this camera
+			static const bool b22 = PF::Ship(TEXT("gkdive22")); static const bool b23 = FParse::Param(FCommandLine::Get(), TEXT("pfgk23")); const FString R22 = Role + (b23 ? TEXT("_gk23") : TEXT("_gk22"));
+			if (b22 && FPaths::FileExists(PF::DataPath(FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), *R22)))) R = R22;
+		}
 		else return false;
 		if (!FPaths::FileExists(PF::DataPath(FString::Printf(TEXT("GameData/Sprites/W98A/%s.json"), *R))))
 		{

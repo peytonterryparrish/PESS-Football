@@ -192,6 +192,7 @@ public:
 	void CBall2(UCanvas* C, bool bGold, float X, float Y, float S, FLinearColor Tint = FLinearColor::White);
 	void CPlate(UCanvas* C, const TCHAR* Plate, float X, float Y, float W, float H, float A = 1.f);   // a ui2 frame plate, 9-sliced at 3 units a pixel
 	void CShirtBack(UCanvas* C, const FPFKit& K, const FString& Name, int32 No, float X, float Y, float W);
+	bool CTacShirt(UCanvas* C, const FString& Nation, const FPFKit& K, bool bKeeper, int32 No, float Cx, float Bottom, float W);   // v0.21.1 (switch tacshirts22): the owner's shirt from behind, for the tactics board
 	void CMeter(UCanvas* C, float X, float Y, float W, float H, float F, uint32 Col);
 	void CTag(UCanvas* C, int32 Role, float X, float Y, float H);     // GK DF MF FW
 	void CRibbon(UCanvas* C, const FString& S, int32 Tint, float Cx, float Y, float W, float A = 1.f, float Size = 3.f);   // 0 gold 1 red 2 blue 3 grey; 90 units high

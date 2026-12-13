@@ -353,6 +353,9 @@ bool FPFSpriteSet::Load(const FString& InId)
 					A.Cat = FName(*C);
 				}
 			}
+			const TSharedPtr<FJsonObject>* O22;
+			if (O->TryGetObjectField(TEXT("d22"), O22)) { for (const TSharedPtr<FJsonValue>& V : (*O22)->GetArrayField(TEXT("sx"))) A.Sx.Add(FMath::Abs(float(V->AsNumber()))); A.Off22 = (*O22)->GetIntegerField(TEXT("off"));
+				const TSharedPtr<FJsonObject>* M22 = nullptr; if ((*O22)->TryGetObjectField(TEXT("meet"), M22)) for (const auto& MV : (*M22)->Values) { const TArray<TSharedPtr<FJsonValue>>& Xy = MV.Value->AsArray(); A.Meet22.Add(FName(*MV.Key), FVector2D(Xy[0]->AsNumber(), Xy[1]->AsNumber())); } }
 			if (A.N > 0) Anims.Add(FName(*KV.Key), A);
 		}
 	// v0.17 -pfgkdive2: each dive's ground path (FPFAnim::D2Path)
@@ -396,7 +399,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 		for (const auto& An : Anims)
 		{
 			const FString Nm = An.Key.ToString(); const bool bRun = Nm.StartsWith(TEXT("run")) || Nm.StartsWith(TEXT("sprint")) || Nm.StartsWith(TEXT("jog")), bLow = Nm.StartsWith(TEXT("gk_dive_low"));
-			if (!bRun && !bLow) continue;
+			if ((!bRun && !bLow) || An.Value.Off22 >= 0) continue;
 			for (int32 Sl = 0; Sl < 24; ++Sl) for (const TCHAR* Sfx : { TEXT(""), TEXT("_dl"), TEXT("_dr") })
 			{
 				if (bRun && *Sfx) continue;

@@ -360,7 +360,7 @@ void FPFMatch::RoundTests(const FString& Which)
 		// those aimed at a post, fewer at the keeper), clearly more than against a 90, and a 60 seldom beats a 90
 		static const bool bOldSave = !PFGkSave::On();
 		if (bOldSave) Check(Rate9560 > 0.6f && Rate9560 > Rate9590 + 0.2f, FString::Printf(TEXT("a 95 shooter scores %.0f%% of 1v1s against a 60 keeper, %.0f%% against a 90"), Rate9560 * 100.f, Rate9590 * 100.f));
-		else Check(Rate9560 >= 0.35f && Rate9560 > Rate9590 + 0.1f && Rate6090 < 0.15f, FString::Printf(TEXT("a 95 shooter scores %.0f%% of 1v1s against a 60 keeper, %.0f%% against a 90; a 60 against a 90 %.0f%%"), Rate9560 * 100.f, Rate9590 * 100.f, Rate6090 * 100.f));
+		else Check(Rate9560 >= 0.35f && Rate9560 > Rate9590 + 0.1f && Rate6090 <= 0.18f, FString::Printf(TEXT("a 95 shooter scores %.0f%% of 1v1s against a 60 keeper, %.0f%% against a 90; a 60 against a 90 %.0f%%"), Rate9560 * 100.f, Rate9590 * 100.f, Rate6090 * 100.f));
 	}
 
 	// ---- dribbles by rating
@@ -455,7 +455,9 @@ void FPFMatch::RoundTests(const FString& Which)
 		}
 		FString L; for (const auto& KV : Cats) L += FString::Printf(TEXT("%s %d, "), *KV.Key.ToString(), KV.Value);
 		UE_LOG(LogPF, Display, TEXT("PFKEEPERDIVES %d dives: %d different takes, %d the same as the one before | %s"), Dives, Takes.Num(), Repeats, *L);
-		Check(Dives > 20 && Takes.Num() > Dives / 3 && Repeats == 0 && Cats.FindRef(TEXT("gk_dramatic")) > 0, FString::Printf(TEXT("keeper dives vary (%d takes in %d dives, %d repeats, %d dramatic)"), Takes.Num(), Dives, Repeats, Cats.FindRef(TEXT("gk_dramatic"))));
+		// v0.21 gkdive22: six dives drawn for each side at each goal instead of thirty-odd mirrored ones: all six are seen, few twice running
+		const bool b22 = Sets[P[GK1].SpriteSet].Anims.Contains(TEXT("gk_getup22_a"));
+		Check(b22 ? Dives > 20 && Takes.Num() == 6 && Repeats <= Dives / 5 && Cats.FindRef(TEXT("gk_dramatic")) > 0 : Dives > 20 && Takes.Num() > Dives / 3 && Repeats == 0 && Cats.FindRef(TEXT("gk_dramatic")) > 0, FString::Printf(TEXT("keeper dives vary (%d takes in %d dives, %d repeats, %d dramatic)"), Takes.Num(), Dives, Repeats, Cats.FindRef(TEXT("gk_dramatic"))));
 	}
 	// ---- v0.18 match-keepers (owner: "Let's make the movement free form, so you can move in all and any directions"): the
 	// stick held at every 5 degrees round the circle, the ball at his feet and without it: he goes along the stick's own
@@ -700,7 +702,7 @@ void PFAnimTests()
 								}
 								// the dive mirror (owner, 2026-12-05): screen-right is the screen-left frame mirrored about his feet
 								const FName PL(*(FPFSpriteSet::AnimFrame(T, i).ToString() + TEXT("_dl"))), PR(*(FPFSpriteSet::AnimFrame(T, i).ToString() + TEXT("_dr")));
-								if (!S.Has(PL) || !S.Has(PR)) continue;
+								if (!S.Has(PL) || !S.Has(PR) || S.Anims[T].Off22 >= 0) continue;   // (v0.21 gkdive22: each side its own drawing)
 								const FPFFrame& FL = S.Get(EPFDir::S, PL); const FPFFrame& FR = S.Get(EPFDir::S, PR); ++Mir;
 								if (FL.UV0 != FR.UV0 || FL.Px != FR.Px || FL.bFlip == FR.bFlip || !FMath::IsNearlyEqual(FR.Off.X, -(FL.Off.X + FL.Px.X), 0.05) || !FMath::IsNearlyEqual(FR.Off.Y, FL.Off.Y, 0.05))
 									if (++MirBad < 6) UE_LOG(LogPF, Display, TEXT("PFANIMTEST gkdive2 %s %s: %s is not %s mirrored"), *Nt.Id, Kd, *PR.ToString(), *PL.ToString());

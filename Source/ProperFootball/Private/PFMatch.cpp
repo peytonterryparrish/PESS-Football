@@ -57,7 +57,8 @@ float FPFMatch::CamSpeed = 1.f;
 bool FPFMatch::bCamLock = false;
 float FPFMatch::CamDead = 0.06f;
 float FPFMatch::HeightScale = 0.6f;   // v0.9.6: back to the v0.9.1 size (UPFFlow::ApplyCamera); -pfscale=X overrides
-float FPFMatch::GameSpeed = FPFMatch::NormalSpeed;   // v0.10 (owner: "a touch too fast, probably 15% too fast ... so the animations can really play themselves out"); 1.05 at v0.9.2, 0.95 at v0.9.1, 0.85 before
+float FPFMatch::NormalSpeed = 0.656f;
+float FPFMatch::GameSpeed = 0.656f;   // v0.10 (owner: "a touch too fast, probably 15% too fast ... so the animations can really play themselves out"); 1.05 at v0.9.2, 0.95 at v0.9.1, 0.85 before
 int64 FPFMatch::Diag[72] = {};
 int64 FPFMatch::AtkDiag[24] = {};
 
@@ -1171,7 +1172,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 			FPFPlayer& T = P[RestartTaker];
 			Ball.Owner = -1;
 			const bool bHumanTaker = RestartTaker == Human;
-			if ((bHumanTaker && (Pad.bPass || Pad.bLob || Pad.bShootReleased || PhaseT > 5.f)) || (!bHumanTaker && PhaseT > 1.2f))
+			if ((bHumanTaker && (Pad.bPass || Pad.bLob || Pad.bShootReleased || (PhaseT > 5.f && !HandsOff(P[RestartTaker])))) || (!bHumanTaker && PhaseT > 1.2f))
 			{
 				Phase = EPFPhase::Play; PhaseT = 0;
 				Sfx.Add(TEXT("whistle_short"));
@@ -1300,7 +1301,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 					ThrowPick = ThrowCands.Num() ? FMath::Clamp(ThrowPick, 0, ThrowCands.Num() - 1) : 0;
 					if (ThrowCands.IsValidIndex(ThrowPick)) T.Facing = SafeN(P[ThrowCands[ThrowPick]].Pos - T.Pos, T.Facing);
 				}
-			const bool bGo = GKT >= 0.f ? (bGKGo || (bHumanTaker && Pad.bPass)) : bHumanTaker ? (Pad.bPass || Pad.bLob || Pad.bThrough || Pad.bShootReleased || Pad.bShootPressed || PhaseT > 6.f) : PhaseT > 1.4f;
+			const bool bGo = GKT >= 0.f ? (bGKGo || (bHumanTaker && Pad.bPass)) : bHumanTaker ? (Pad.bPass || Pad.bLob || Pad.bThrough || Pad.bShootReleased || Pad.bShootPressed || (PhaseT > 6.f && !HandsOff(P[RestartTaker]))) : PhaseT > 1.4f;
 			const FVector2D PadDir = bHumanTaker && Pad.Move.SizeSquared() > 0.04f ? SafeN(Proj.ScreenDirToWorld(Pad.Move)) : FVector2D::ZeroVector;
 			if (bGo)
 			{
@@ -1456,6 +1457,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 	}
 	TeamAI(0, Dt);
 	TeamAI(1, Dt);
+	AirControl(Dt);   // v0.21.1: control goes early to the man who can reach a ball in the air
 	if (Human >= 0 && !Setup.bWatchOnly) HumanControl(Dt, Pad);
 	if (Ball.Owner >= 0) PossT[P[Ball.Owner].Team] += Dt; else if (Ball.LastTeam >= 0 && Ball.LastTeam < 2) PossT[Ball.LastTeam] += Dt;
 	MovePlayers(Dt);
@@ -1579,6 +1581,7 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 	// stick's exact angle on screen (not the snapped one)
 	const FVector2D RawDir = Stick.IsZero() ? FVector2D::ZeroVector : SafeN(Proj.ScreenDirToWorld(Stick));
 	const FVector2D AimDir = RawDir.IsZero() ? H.Facing : RawDir;
+	PadRaw = RawDir; PadAim = AimDir;   // v0.21.1 (PadHeadAim)
 	const bool bHasBall = Ball.Owner == Human;
 	// v0.16 anticipation: the ball is loose and he is first to it (a pass, a rebound, a loose ball): where and when he meets it
 	{ FVector2D At = FVector2D::ZeroVector; float T = 99.f; const bool bA = !bHasBall && PadAnticipates(H, At, T); AntT = bA ? T : 99.f; AntAt = At; }
@@ -3377,6 +3380,19 @@ FVector2D FPFMatch::Dive2Pos(const FPFPlayer& Pl, const FPFAnim& A, bool bRaw) c
 	auto At = [&](float T0) -> FVector2D
 	{
 		const float T = FMath::Clamp(T0, 0.f, Fl);
+		if (A.Off22 >= 0 && A.Sx.Num() > A.Ground[1])
+		{
+			// v0.21 gkdive22: drawn for this side of the screen, anchored under his pelvis. He goes as his legs push him in the
+			// drawings (his feet stay where they are until they leave the grass), then as much further or less far as the dive needs
+			const int32 N = A.Ground[1] - A.Ground[0] + 1; const float X = T / Fl * N, Q = FMath::Clamp(X - 0.5f, 0.f, float(N - 1));
+			const int32 Q0 = FMath::FloorToInt(Q), Q1 = FMath::Min(Q0 + 1, N - 1);
+			const float Up = FMath::Clamp((X - A.Off22) / FMath::Max(1.f, float(N - A.Off22)), 0.f, 1.f), Toff = Fl * A.Off22 / N;
+			const float Tot = Pl.A.KeeperReach * Fl / MoveT - A.Sx[A.Ground[1]];
+			FVector2D W = Pl.DivePos0 + Pl.DiveDir * (FMath::Lerp(A.Sx[A.Ground[0] + Q0], A.Sx[A.Ground[0] + Q1], Q - Q0) + Tot * Up);
+			if (Pl.DiveMeetT > 0.f) W += Pl.DiveMeet * (Pl.DiveMeetT > Toff + 0.04f ? FMath::Clamp((T - Toff) / (Pl.DiveMeetT - Toff), 0.f, 1.f) : FMath::Min(1.f, T / Pl.DiveMeetT));
+			const float Bt = FMath::Clamp(T / (0.5f * Fl), 0.f, 1.f);
+			return W + Pl.DivePush * (T / Fl) + Pl.DiveBlend * (1.f - Bt * Bt * (3.f - 2.f * Bt));
+		}
 		// the old travel, at its pace, stopped where he lands (it used to slide on for 0.08 s)
 		FVector2D W = Pl.DivePos0 + Pl.DiveDir * Pl.A.KeeperReach * (T / MoveT);
 		// the take's ground point between the frame centres as PFPresent shows them (Spread: frame Ground[0] + k for k/n .. (k+1)/n
@@ -3484,7 +3500,9 @@ void FPFMatch::DiveMeetBall(FPFPlayer& K, const FPFAnim& A) const
 float FPFMatch::DiveLiftNow(const FPFPlayer& K) const
 {
 	if (K.Act != EPFAct::Dive || K.DiveLift <= 0.f || K.DiveMeetT <= 0.f || K.DiveP0N != K.ActN) return 0.f;
-	if (K.ActT <= K.DiveMeetT) return K.DiveLift * FMath::Sin(0.5f * PI * K.ActT / K.DiveMeetT);
+	float T0 = 0.f;   // v0.21 gkdive22: not before his feet have left the grass
+	if (const FPFAnim* A = Dive2Take(K)) if (A->Off22 >= 0) { T0 = DiveFlightFor(K) * A->Off22 / (A->Ground[1] - A->Ground[0] + 1); if (K.DiveMeetT < T0 + 0.04f) T0 = 0.f; }
+	if (K.ActT <= K.DiveMeetT) return K.DiveLift * FMath::Sin(0.5f * PI * FMath::Max(0.f, K.ActT - T0) / (K.DiveMeetT - T0));
 	const float Fall = FMath::Clamp(FMath::Sqrt(K.DiveLift * 0.0027f), 0.14f, 0.30f);   // (a texel is some 2 cm of him)
 	return K.DiveLift * FMath::Max(0.f, 1.f - FMath::Square((K.ActT - K.DiveMeetT) / Fall));
 }
@@ -5006,6 +5024,7 @@ void FPFMatch::Possession(float Dt)
 			for (FPFPlayer& Pl : P)
 			{
 				if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0 || Pl.Act != EPFAct::None || Pl.Team != Ball.LastTeam || Pl.Index == Ball.LastTouch) continue;
+				if (HandsOff(Pl) && Pl.Index != Human) continue;   // v0.21.1
 				const FVector2D Goal = GoalCentre(Pl.Team, true);
 				if (FVector2D::Distance(Pl.Pos, V2(B3)) > 0.9f || FVector2D::Distance(Pl.Pos, Goal) > 14.f || FVector2D::DotProduct(Pl.Facing, SafeN(Goal - Pl.Pos)) > -0.55f) continue;
 				const bool bPad = Pl.Index == Human && !Setup.bWatchOnly;
@@ -5023,13 +5042,22 @@ void FPFMatch::Possession(float Dt)
 		{
 			if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0 || Pl.Act != EPFAct::None) continue;
 			if (FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) > 0.5f + Pl.A.HeadReach * 0.25f) continue;
+			const bool bAsk = HandsOff(Pl) && Pl.Index == Human && PadAsks();   // v0.21.1: the pad's side heads it only when a button says so
+			if (HandsOff(Pl) && !bAsk) continue;
 			if (Pl.Team == OffsideTeam && Pl.Index < 32 && (OffsideMask & (1u << Pl.Index))) { Offside(Pl); return; }
-			if (Rng.Unit() > HeadWinP(Pl, 0.15f + 0.6f * T01(Pl.Setup.Stats.Heading))) { Pl.NoTouch = 0.3f; continue; }   // v0.18 crosshead: the man a cross is for wins it more
+			if (!bAsk && Rng.Unit() > HeadWinP(Pl, 0.15f + 0.6f * T01(Pl.Setup.Stats.Heading))) { Pl.NoTouch = 0.3f; continue; }   // v0.18 crosshead: the man a cross is for wins it more
 			const FVector2D Goal = GoalCentre(Pl.Team, true);
 			// v0.11.4: a low one near goal, met on the run, is a diving header
 			const bool bDiveH = !bOldAtmos && Ball.Pos.Z < 1.8f && FVector2D::Distance(Pl.Pos, Goal) < 14.f && Pl.Vel.Size() > 2.5f;
 			StartClip(Pl, bDiveH ? TEXT("header_dive") : TEXT("header"));
 			StrikeNow(Pl);   // v0.18 strikesync: drawn from its contact frame, the frame the ball leaves on
+			if (bAsk)
+			{
+				if (bDiveH) Pl.Facing = SafeN(Goal - Pl.Pos, Pl.Facing);
+				PadHeadAim(Pl); Kick(Pl, EPFKick::Header, Pl.KickAim, 0.7f, Pl.KickTarget); PadKickDone(Pl);
+				if (bDiveH) Pl.NoTouch = 0.9f;
+				return;
+			}
 			if (bDiveH) Pl.Facing = SafeN(Goal - Pl.Pos, Pl.Facing);
 			FVector2D Aim;
 			if (FVector2D::Distance(Pl.Pos, Goal) < 18.f) { Aim = Goal + FVector2D(0, Rng.Range(-3.f, 3.f)); Shots[Pl.Team]++; LastShotTeam = Pl.Team; }
@@ -5050,6 +5078,7 @@ void FPFMatch::Possession(float Dt)
 			if (FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) > 1.1f || FVector2D::Distance(Pl.Pos, Goal) > 19.f) continue;
 			const bool bPad = Pl.Index == Human && !Setup.bWatchOnly;
 			if (bPad && BufShoot <= 0.f && !bPreShot) continue;   // v0.16: or charged before it dropped to him
+			if (!bPad && HandsOff(Pl)) continue;   // v0.21.1
 			if (Pl.Team == OffsideTeam && Pl.Index < 32 && (OffsideMask & (1u << Pl.Index))) { Offside(Pl); return; }
 			if (!bPad && Rng.Unit() > 0.25f + 0.5f * T01(Pl.Setup.Stats.Shooting)) { Pl.NoTouch = 0.08f; continue; }
 			// v0.17: the overhead kick is only for a ball at head height (above); a waist-high one with his back to goal is not
@@ -5064,6 +5093,7 @@ void FPFMatch::Possession(float Dt)
 			if (bBike) Pl.NoTouch = 1.f;
 			return;
 		}
+	if (ChestDown(Dt)) return;   // v0.21.1: no button: he takes it on his chest (PFControl.cpp)
 	// v0.11.4: with an opponent on top of him, a keeper going for a cross punches it instead of catching it
 	if (!bOldAtmos && Ball.LastKind != int32(EPFKick::Shot) && V2(Ball.Vel).SizeSquared() > 9.f)
 		for (FPFPlayer& K : P)
@@ -6381,11 +6411,12 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 						if (RF.bValid)
 						{
 							if (Pose.ToString().StartsWith(TEXT("gk_getup"))) Feet.Y += Pl.RiseDrop * SpS;   // v0.19.4
+							FVector2D Rise = FVector2D::ZeroVector; if (Pose.ToString().StartsWith(TEXT("gk_getup22")) || Pose.ToString().StartsWith(TEXT("gk_getball22"))) { Rise = Pl.RiseOff * SpS; Feet += Rise; }   // v0.21.1: from exactly where he lies
 							FCanvasTileItem RT = TileF(RF, false);
 							DrawHead(RF, false, false);   // -pfheads: the redrawn frame carries its own neck point
 							C->DrawItem(RT);
 							DrawHead(RF, false, true);
-							if (bHolds) HeldBall(Set, EPFDir::S, RP, Pos, false, false);   // v0.17 merge: on the frame drawn (its entry is this side's already)
+							if (bHolds) HeldBall(Set, EPFDir::S, RP, Pos + Rise, false, false);   // v0.17 merge: on the frame drawn (its entry is this side's already)
 							continue;
 						}
 					}
