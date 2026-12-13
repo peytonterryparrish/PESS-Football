@@ -36,7 +36,7 @@ namespace
 		const FString PRole = Role.StartsWith(TEXT("player_")) ? Role : FString(TEXT("player"));
 		FPm& Pm = Pms.FindOrAdd(PRole);
 		TArray<uint8>& Parts = Pm.Parts; int32& PW = Pm.PW; int32& PH = Pm.PH;
-		if (!Pm.bTried) { Pm.bTried = true; TArray<uint8> Raw; if (PF::LoadPngRaw(FString::Printf(TEXT("GameData/Sprites/W98A/%s_parts.png"), *PRole), Raw, PW, PH)) { Parts.SetNumUninitialized(PW * PH); for (int32 i = 0; i < PW * PH; ++i) Parts[i] = Raw[i * 4 + 2]; } }
+		if (!Pm.bTried) { Pm.bTried = true; TArray<uint8> Raw; if (PF::LoadPngRaw(FString::Printf(TEXT("GameData/Sprites/W98A/%s_parts.png"), *PRole), Raw, PW, PH)) { Parts.SetNumUninitialized(PW * PH); for (int32 i = 0; i < PW * PH; ++i) Parts[i] = Raw[i * 4 + 2]; PFNum23::PatchMap(PRole, Parts, 1, PW, PH); } }
 		const FPFClub* Nw = PFWorld::FindNation(Nation);
 		if (!Nw || Parts.Num() * 4 != Px.Num()) return false;
 		const FPFKit& K = bAway ? Nw->Kits.Away : Nw->Kits.Home;
@@ -74,6 +74,7 @@ namespace
 				if (Channels == 1) M[i] = Raw[i * 4 + 2];
 				else { M[i * 3] = Raw[i * 4 + 2]; M[i * 3 + 1] = Raw[i * 4 + 1]; M[i * 3 + 2] = Raw[i * 4]; }
 			}
+			PFNum23::PatchMap(Role, M, Channels, W, H);   // v0.22.1
 		}
 		else UE_LOG(LogPF, Warning, TEXT("PF kits2: no GameData/Sprites/W98A/%s%s.png"), *Role, Suffix);
 		return M.Num() ? &M : nullptr;
@@ -234,7 +235,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 		struct FRaw { TArray<uint8> Px; int32 W = 0, H = 0; };
 		static TMap<FString, FRaw> RawCache;
 		FRaw* R = RawCache.Find(JsonRel);
-		if (!R) { FRaw N; if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), N.Px, N.W, N.H)) return false; R = &RawCache.Add(JsonRel, MoveTemp(N)); }
+		if (!R) { FRaw N; if (!PF::LoadPngRaw(J->GetStringField(TEXT("atlas")), N.Px, N.W, N.H)) return false; PFNum23::PatchAtlas(TakeRole, N.Px, N.W, N.H); R = &RawCache.Add(JsonRel, MoveTemp(N)); }
 		Px = R->Px; PxW = R->W; PxH = R->H;
 		const double T0 = FPlatformTime::Seconds();
 		RecolourTakes(Px, TakeNation, TakeKind, TakeRole);
@@ -312,6 +313,7 @@ bool FPFSpriteSet::Load(const FString& InId)
 		if (Key.Split(TEXT("/"), &Dir, &Pose)) Poses.Add(FName(*Pose));
 	}
 	if (!TakeNation.IsEmpty() && PFHeads::On()) PFHeads::ReadAnchors(TakeRole, Frames, &HeadScale);   // v0.17 heads (-pfheads only)
+	if (!TakeNation.IsEmpty()) PFNum23::Bind(*this, TakeRole, TakeNation, TakeKind);   // v0.22.1 number23
 	if (Kind == TEXT("official")) { Raw = MoveTemp(Px); RawW = PxW; RawH = PxH; }
 	// v0.8: hand anchors (Tools/pipeline/hand_anchors.py), so a held ball is drawn in the gloves
 	// v0.9.4: officials and managers never hold the ball and have no anchors: only look when the file is there (no log warning)
@@ -720,16 +722,21 @@ bool PFKitParts::KitModel(const FPFKit& K, TArray<uint8>& Out, int32& OutW, int3
 	return true;
 }
 
+bool PFKitParts::AwayKits23() { static const bool b = PF::Ship(TEXT("awaykits23")); return b; }
+
 bool PFKitParts::LoadStrip(const FString& Nation, const FString& Kind, TArray<uint8>& S, FString* From)
 {
 	const TCHAR* Kit = Kind == TEXT("keeper") ? TEXT("keeper") : Kind == TEXT("away") ? TEXT("away") : TEXT("home");
 	TArray<FString> Paths;
+	// v0.22.1 (owner, 13 Dec 2026: "the away kits to add into the game for each of the nations"; -pfnoawaykits23): the away kits from his
+	// 31 away sheets (Tools/kits3/away23_designs.py); Iran, which has none, keeps its own
+	if (Kind == TEXT("away") && AwayKits23()) Paths.Add(FString::Printf(TEXT("GameData/Kits/away23/%s_away.png"), *Nation));
 	if (Kits3() && Kind != TEXT("keeper")) Paths.Add(FString::Printf(TEXT("GameData/Kits/kits3/%s_%s.png"), *Nation, Kit));
 	Paths.Add(FString::Printf(TEXT("GameData/Kits/%s_%s.png"), *Nation, Kit));
 	for (const FString& P : Paths)
 	{
 		int32 SW = 0, SH = 0;
-		if (P.Contains(TEXT("/kits3/")) && !FPaths::FileExists(PF::DataPath(P))) continue;   // only the redrawn nations have one
+		if ((P.Contains(TEXT("/kits3/")) || P.Contains(TEXT("/away23/"))) && !FPaths::FileExists(PF::DataPath(P))) continue;   // only the redrawn nations have one
 		if (PF::LoadPngRaw(P, S, SW, SH) && SW == 64 && SH == 64) { if (From) *From = P; return true; }
 	}
 	return false;

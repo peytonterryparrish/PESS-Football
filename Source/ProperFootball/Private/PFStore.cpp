@@ -445,6 +445,16 @@ void UPFNation::StoreDraw(UCanvas* C)
 			};
 			StoreHead(false);
 			Fl->TexUV(C, Walker->Atlas, P0.X, P0.Y, P1.X - P0.X, P1.Y - P0.Y, Fr.bFlip ? U1 : U0, V0, Fr.bFlip ? U0 : U1, V1, Wt);
+			{
+				// v0.22.1 number23: the drawn 10 is out of the atlas, so it is written on him here
+				static UMaterialInstanceDynamic* Ten = nullptr; static FString TenKit; FVector2D NAt, NSz, NA, NB;
+				if (PFNum23::Tile(*Walker, Fr, Fr.bFlip, NAt, NSz, NA, NB))
+				{
+					if (TenKit != Walker->Id) { if (Ten) Ten->RemoveFromRoot(); Ten = PFNum23::Make(*Walker); if (Ten) Ten->AddToRoot(); TenKit = Walker->Id; }
+					const FVector2D Q0 = Fl->DP(Feet.X + (Fr.Off.X + NAt.X) * K, Feet.Y + (Fr.Off.Y + NAt.Y) * K), Q1 = Fl->DP(Feet.X + (Fr.Off.X + NAt.X + NSz.X) * K, Feet.Y + (Fr.Off.Y + NAt.Y + NSz.Y) * K);
+					if (Ten) { FCanvasTileItem NT(Q0, Ten->GetRenderProxy(), Q1 - Q0, NA, NB); NT.SetColor(PFNum23::Say(10)); C->DrawItem(NT); }
+				}
+			}
 			StoreHead(true);
 		}
 	}

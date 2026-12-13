@@ -759,6 +759,38 @@ void PFAnimTests()
 		for (const auto& KV : HairUse) U += FString::Printf(TEXT("h%d=%d "), KV.Key, KV.Value);
 		UE_LOG(LogPF, Display, TEXT("PFANIMTEST looks: %d men, %s"), Men, *U);
 	}
+	// v0.22.1 awaykits23: every nation but Iran (no sheet) has its away kit from the owner's sheets, and its colours are the strip's
+	if (PFKitParts::AwayKits23())
+	{
+		int32 New = 0, Off = 0;
+		for (const FPFClub& Nt : N)
+		{
+			TArray<uint8> St; FString From;
+			if (!PFKitParts::LoadStrip(Nt.Id, TEXT("away"), St, &From) || !From.Contains(TEXT("/away23/"))) continue;
+			++New; const uint8* C = &St[(60 * 64 + 4) * 4]; const FLinearColor& Sh = Nt.Kits.Away.Shirt;   // the strip's own note of its shirt colour
+			if (FMath::Abs(Sh.R * 255.f - C[2]) + FMath::Abs(Sh.G * 255.f - C[1]) + FMath::Abs(Sh.B * 255.f - C[0]) > 12.f) ++Off;
+		}
+		Check(New >= N.Num() - 1, FString::Printf(TEXT("awaykits23: %d of %d nations have their away kit from the sheets"), New, N.Num()));
+		Check(Off == 0, FString::Printf(TEXT("awaykits23: %d away kits whose colours in the match data are not the strip's"), Off));
+	}
+	// v0.22.1 number23: each outfield set has its number map; nearly every drawing seen from behind shows a number; the ink stands out
+	if (PFNum23::On() && N.Num())
+	{
+		int32 Kits = 0, NoMap = 0, Back = 0, BackNum = 0, NoMid = 0, Weak = 0;
+		for (int32 n = 0; n < FMath::Min(12, N.Num()); ++n) for (const TCHAR* Kit : { TEXT("player"), TEXT("away") })
+		{
+			FPFSpriteSet S;
+			if (!S.Load(FString::Printf(TEXT("W98/%s_%s"), *N[n].Id, Kit))) continue;
+			++Kits; if (!S.NumMap) { ++NoMap; continue; }
+			if (Kits == 1) for (const auto& KV : S.Frames) if (KV.Key.ToString().StartsWith(TEXT("north/"))) { ++Back; if (KV.Value.Num[0] >= 0) ++BackNum; }
+			if (!PFNum23::Make(S) || PFNum23::Say(7).ToFColor(true).R != 7 || PFNum23::Say(23).ToFColor(true).R != 23) ++NoMid;
+			const FLinearColor D = S.NumInk[0] - S.NumInk[1]; if (S.NumInk[1].A > 0.f && FMath::Abs(D.R) + FMath::Abs(D.G) + FMath::Abs(D.B) < 0.5f) ++Weak;
+		}
+		Check(Kits > 0 && NoMap == 0, FString::Printf(TEXT("number23: %d of %d outfield sets have no number map"), NoMap, Kits));
+		Check(NoMid == 0, FString::Printf(TEXT("number23: %d sets cannot draw their numbers (M_PFNumber23, numbers23.png)"), NoMid));
+		Check(BackNum >= Back * 0.97 && Back > 0, FString::Printf(TEXT("number23: %d of %d drawings from behind show a number"), BackNum, Back));
+		Check(Weak == 0, FString::Printf(TEXT("number23: %d numbers with an edge of their own colour"), Weak));
+	}
 	// v0.17 heads: with -pfheads nearly every frame carries a head anchor (the rest keep the drawn head), every man has a
 	// head type, and every head type has its upper cell in every facing and tilt; without it no frame carries one
 	if (PFHeads::On())

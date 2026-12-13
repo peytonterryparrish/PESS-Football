@@ -5766,6 +5766,16 @@ UMaterialInstanceDynamic* FPFMatch::OrigMidFor(const FPFPlayer& Pl)
 	return D;
 }
 
+// v0.22.1 number23 (PFNumber23.cpp): what writes the numbers on a kit; one for each kit
+UMaterialInstanceDynamic* FPFMatch::NumMidFor(const FPFPlayer& Pl)
+{
+	const uint64 Key = (uint64(Pl.SpriteSet) << 32) | uint64(0x40000000);
+	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	UMaterialInstanceDynamic* D = PFNum23::Make(Sets[Pl.SpriteSet]);
+	Mids.Add(Key, D);
+	return D;
+}
+
 void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 {
 	if (!C) return;
@@ -5955,7 +5965,8 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	{
 		FCanvasLineItem L(A, B); L.SetColor(Col); L.LineThickness = Th; L.BlendMode = SE_BLEND_Translucent; C->DrawItem(L);
 	};
-	auto GoalBack = [&](int32 g)
+	// Part: 1 its shadow on the grass, 2 the net, 3 both
+	auto GoalBack = [&](int32 g, int32 Part = 3)
 	{
 		const float S = g == 0 ? -1.f : 1.f, X0 = S * HalfLen, H = GoalH;
 		const float Tn = NetHitT[g];
@@ -5965,8 +5976,12 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		const FLinearColor Net(1.f, 1.f, 1.f, 0.42f), Shadow(0.f, 0.05f, 0.f, 0.22f), Rail(0.78f, 0.80f, 0.82f, 0.95f);
 		// the frame's shadow on the grass, cast to the lower right like the players'
 		const FVector2D Sh = FVector2D(0.55f, 0.12f) * PxM * H * HeightScale;   // where the bar's shadow falls
-		for (float Y : { -GoalHalf, GoalHalf }) Seg(G2S(X0, Y, 0), G2S(X0, Y, 0) + Sh, Shadow, FMath::Max(2.f, 0.1f * PxM));
-		Seg(G2S(X0, -GoalHalf, 0) + Sh, G2S(X0, GoalHalf, 0) + Sh, Shadow, FMath::Max(2.f, 0.1f * PxM));
+		if (Part & 1)
+		{
+			for (float Y : { -GoalHalf, GoalHalf }) Seg(G2S(X0, Y, 0), G2S(X0, Y, 0) + Sh, Shadow, FMath::Max(2.f, 0.1f * PxM));
+			Seg(G2S(X0, -GoalHalf, 0) + Sh, G2S(X0, GoalHalf, 0) + Sh, Shadow, FMath::Max(2.f, 0.1f * PxM));
+		}
+		if (!(Part & 2)) return;
 		// mesh: roof and back net (lines across the goal, then along it), then the two side nets
 		const int32 NY = FMath::RoundToInt(GoalHalf * 2.f / 0.33f);
 		for (int32 i = 0; i <= NY; ++i)
@@ -6016,7 +6031,10 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			Seg(Dd + O, Cc + O, Col, T);
 		}
 	};
-	for (int32 g = 0; g < 2 && !bGoalArt; ++g) GoalBack(g);
+	// v0.22.1 (owner: "on the south side ... you should see the goal and the net and the posts first, then the goalkeeper. On the
+	// north side ... you see the goalkeeper art first"): the net joins the depth sort below (GoalOrder); only its shadow lies here
+	static const bool bGoalOrder = PF::Ship(TEXT("goalorder23")) && !bGoalArt;
+	for (int32 g = 0; g < 2 && !bGoalArt; ++g) GoalBack(g, bGoalOrder ? 1 : 3);
 	for (int32 g = 0; g < 2 && bGoalArt; ++g)
 	{
 		DrawLayer(GoalShadow[g]);
@@ -6179,9 +6197,64 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	for (const FPFPlayer& Of : Officials) Items.Add({ (float)Proj.GroundToAtlas(Of.Pos).Y, 2, Of.Index });
 	for (const FPFPlayer& Mg : Managers) Items.Add({ (float)Proj.GroundToAtlas(Mg.Pos).Y, 3, Mg.Index });
 	for (int32 g = 0; g < 2; ++g) Items.Add({ (float)Proj.GroundToAtlas(FVector2D((g == 0 ? -1.f : 1.f) * HalfLen, 0.f)).Y, 4, g });
-	Items.Sort([](const FDrawItem& A, const FDrawItem& B) { return A.Depth < B.Depth; });
+	// v0.22.1 GoalOrder: the goal line runs across the screen at a slant, so one depth for the whole goal put the keeper in front of
+	// the south goal's near post and behind the north goal's far one. Each man (and the ball) near a goal is now placed against the
+	// goal's own box: 0 the whole goal is drawn over him, 1 the net behind him and the frame over him, 2 he is over the whole goal.
+	// The far goal is the one the camera sees into; a keeper is always over that one and always under the near one.
+	if (bGoalOrder)
+		for (int32 g = 0; g < 2; ++g)
+		{
+			const float Sg = g == 0 ? -1.f : 1.f; const bool bFar = Sg * (Proj.Ax.X * Proj.Ay.Y - Proj.Ay.X * Proj.Ax.Y) * Proj.Ay.X > 0.f;   // (up the screen on the grass is (Ay.X, -Ax.X) / det)
+			auto Side = [&](const FDrawItem& It) -> int32
+			{
+				FVector2D Q; float Z = 0.f; bool bK = false;
+				if (It.Kind == 0) { Q = P[It.Idx].Pos; bK = P[It.Idx].bKeeper; }
+				else if (It.Kind == 1) { Q = V2(Ball.Pos); Z = Ball.Pos.Z; }
+				else if (It.Kind == 2) Q = Officials[It.Idx].Pos;
+				else if (It.Kind == 3) Q = Managers[It.Idx].Pos;
+				else return -1;
+				const float In = Sg * Q.X - HalfLen, Y = Q.Y;   // metres behind the goal line
+				if (In < -9.f || In > 11.f || FMath::Abs(Y) > 14.f) return -1;   // nowhere near it: as he stands
+				if (bK && In < 2.6f) return bFar ? 2 : 0;
+				if (In <= 0.f) return bFar ? 2 : 0;
+				if (In >= 2.f) return bFar ? 0 : 2;
+				if (Z > GoalH) return 2;
+				if (Y < -GoalHalf) return 2;
+				if (Y > GoalHalf) return 0;
+				return bFar ? 1 : 0;
+			};
+			float Fd = 0.f; FDrawItem* Fi = nullptr; TArray<TPair<FDrawItem*, int32>, TInlineAllocator<32>> Near;
+			for (FDrawItem& It : Items) { if (It.Kind == 4 && It.Idx == g) { Fi = &It; Fd = It.Depth; } const int32 Sd = Side(It); if (Sd >= 0) Near.Add({ &It, Sd }); }
+			if (!Fi) continue;
+			const float E = 0.001f; float Net = Fd - 400.f;   // (atlas rows: behind everything, when nobody is behind it)
+			if (!bFar) Net = Fd;
+			for (const auto& N : Near) if (N.Value == 0) Net = FMath::Max(Net, N.Key->Depth + E);
+			float Fr = FMath::Max(Net + E, bFar ? Net : Fd);
+			for (const auto& N : Near) if (N.Value == 1) { N.Key->Depth = FMath::Max(N.Key->Depth, Net + E); Fr = FMath::Max(Fr, N.Key->Depth + E); }
+			for (const auto& N : Near) if (N.Value == 2) N.Key->Depth = FMath::Max(N.Key->Depth, Fr + E);
+			Fi->Depth = Fr; const FDrawItem Nt = { Net, 5, g }; Items.Add(Nt);   // (Fi and Near point into Items: not used after this)
+		}
+	Items.StableSort([](const FDrawItem& A, const FDrawItem& B) { return A.Depth < B.Depth; });
 	// v0.10 (owner: "the soccer ball is a little too big"): 16 x 0.56 = 9 sprite pixels beside the 64-pixel man (about 0.15 of
 	// his height; 0.72 was 11.5), never under 5 screen pixels; in the hands a sprite pixel smaller still
+	// v0.22.1 number23: the engine sets up a whole view for every batch of material tiles, so the men's numbers wait here and go
+	// out together, a batch for each kit; before anything is drawn over one of them (Put) all that wait are drawn first
+	struct FNumTile { UMaterialInstanceDynamic* M; FVector2D At, Size, A, B; FLinearColor Say; };
+	TArray<FNumTile, TInlineAllocator<24>> NumWait;
+	auto NumFlush = [&]()
+	{
+		if (!NumWait.Num()) return;
+		NumWait.Sort([](const FNumTile& X, const FNumTile& Y) { return X.M < Y.M; });   // (none of them lies on another: its man would have been drawn over it)
+		for (const FNumTile& N : NumWait) { FCanvasTileItem NT(N.At, N.M->GetRenderProxy(), N.Size, N.A, N.B); NT.SetColor(N.Say); C->DrawItem(NT); }
+		NumWait.Reset();
+	};
+	auto Put = [&](FCanvasTileItem& I)
+	{
+		const double R = I.Rotation.IsZero() ? 0. : I.Size.Size();   // a turned tile: anywhere round it
+		for (const FNumTile& N : NumWait)
+			if (I.Position.X - R < N.At.X + N.Size.X && I.Position.X + I.Size.X + R > N.At.X && I.Position.Y - R < N.At.Y + N.Size.Y && I.Position.Y + I.Size.Y + R > N.At.Y) { NumFlush(); break; }
+		C->DrawItem(I);
+	};
 	auto DrawBallAt = [&](FVector2D S, bool bHeld)
 	{
 		if (!BallTex) return;
@@ -6190,7 +6263,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		FCanvasTileItem T(FVector2D(FMath::RoundToFloat(S.X - Px * 0.5f), FMath::RoundToFloat(S.Y - Px * 0.5f)), BallTex->GetResource(), FVector2D(Px, Px),
 			FVector2D(Frame / 5.f, 0), FVector2D((Frame + 1) / 5.f, 1), Setup.Weather == 2 && PFWeather19::On() ? FLinearColor(1.f, 0.36f, 0.05f) : FLinearColor::White);   // v0.19.4: the orange ball for snow
 		T.BlendMode = SE_BLEND_Masked;
-		C->DrawItem(T);
+		Put(T);
 	};
 	// the ball in the hands of a frame drawn at TopLeft (cell pixels -> screen); facing away, it goes behind him
 	FVector2D HeldBlend = FVector2D::ZeroVector;   // v0.17 fix2b: a keeper's ball going over to a new take's hold point (GkDrawSettle)
@@ -6211,7 +6284,9 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	};
 	for (const FDrawItem& It : Items)
 	{
+		if (It.Kind == 4 || It.Kind == 5) NumFlush();   // the goals and nets draw themselves
 		if (It.Kind == 4) { if (bGoalArt) DrawLayer(GoalFront[It.Idx]); else GoalFrame(It.Idx); continue; }
+		if (It.Kind == 5) { GoalBack(It.Idx, 2); continue; }
 		if (It.Kind == 1)
 		{
 			if (!BallTex || HeldBy >= 0) continue;
@@ -6362,8 +6437,8 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 				FVector2D A = Fr.HeadOrigUV0, B = Fr.HeadOrigUV1;
 				if (bFl) Swap(A.X, B.X);
 				const FVector2D At = TL + FVector2D(X, Fr.HeadOrigOff.Y) * SpS;   // on the body's own texel grid (no rounding)
-				if (UMaterialInstanceDynamic* OM = OrigMidFor(Pl)) { FCanvasTileItem I(At, OM->GetRenderProxy(), Fr.HeadOrigPx * SpS, A, B); C->DrawItem(I); return; }
-				FCanvasTileItem I(At, Set.HeadOrig->GetResource(), Fr.HeadOrigPx * SpS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I);
+				if (UMaterialInstanceDynamic* OM = OrigMidFor(Pl)) { FCanvasTileItem I(At, OM->GetRenderProxy(), Fr.HeadOrigPx * SpS, A, B); Put(I); return; }
+				FCanvasTileItem I(At, Set.HeadOrig->GetResource(), Fr.HeadOrigPx * SpS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; Put(I);
 				return;
 			}
 			UTexture2D* HT = PFHeads::Atlas();
@@ -6382,8 +6457,8 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 				FVector2D A = Cl.UV0, B = Cl.UV1;
 				if (bFl) Swap(A.X, B.X);   // a flipped drawing's head is the same head flipped (its tilt mirrors with it)
 				const FVector2D At(FMath::RoundToFloat(Neck.X - (bFl ? Cl.Px.X - Cl.P.X : Cl.P.X) * HS), FMath::RoundToFloat(Neck.Y - Cl.P.Y * HS));
-				if (UMaterialInstanceDynamic* HM = HeadMidFor(Pl)) { FCanvasTileItem I(At, HM->GetRenderProxy(), Cl.Px * HS, A, B); C->DrawItem(I); continue; }
-				FCanvasTileItem I(At, HT->GetResource(), Cl.Px * HS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I);
+				if (UMaterialInstanceDynamic* HM = HeadMidFor(Pl)) { FCanvasTileItem I(At, HM->GetRenderProxy(), Cl.Px * HS, A, B); Put(I); continue; }
+				FCanvasTileItem I(At, HT->GetResource(), Cl.Px * HS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; Put(I);
 			}
 		};
 		auto Tile = [&](const FVector2D& At, const FVector2D& A, const FVector2D& B)
@@ -6434,7 +6509,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 							FVector2D Rise = FVector2D::ZeroVector; if (Pose.ToString().StartsWith(TEXT("gk_getup22")) || Pose.ToString().StartsWith(TEXT("gk_getball22"))) { Rise = Pl.RiseOff * SpS; Feet += Rise; }   // v0.21.1: from exactly where he lies
 							FCanvasTileItem RT = TileF(RF, false);
 							DrawHead(RF, false, false);   // -pfheads: the redrawn frame carries its own neck point
-							C->DrawItem(RT);
+							Put(RT);
 							DrawHead(RF, false, true);
 							if (bHolds) HeldBall(Set, EPFDir::S, RP, Pos + Rise, false, false);   // v0.17 merge: on the frame drawn (its entry is this side's already)
 							continue;
@@ -6475,7 +6550,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 					}
 				}
 				DrawHead(DF, bRight, false, SideOff);
-				C->DrawItem(DT);
+				Put(DT);
 				DrawHead(DF, bRight, true, SideOff);
 				if (bHolds) HeldBall(Set, EPFDir::S, Pose, Pos + SideOff, bRight, false);
 				continue;
@@ -6510,7 +6585,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 					FVector2D U0 = FF.UV0, U1 = FF.UV1;
 					if (FF.bFlip) Swap(U0.X, U1.X);
 					FCanvasTileItem DT = Tile(DTL, U0, U1);
-					C->DrawItem(DT);
+					Put(DT);
 					if (bHolds) HeldBall(Set, EPFDir::S, FP, DTL, false, false);
 					continue;
 				}
@@ -6534,7 +6609,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 					FVector2D U0 = FF.UV0, U1 = FF.UV1;
 					if (bMir != FF.bFlip) Swap(U0.X, U1.X);
 					FCanvasTileItem DT = Tile(DTL, U0, U1);
-					C->DrawItem(DT);
+					Put(DT);
 					if (bHolds) HeldBall(Set, EPFDir::S, FP, DTL, bMir, false);
 					continue;
 				}
@@ -6549,7 +6624,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 					if (SF.bFlip) Swap(SU0.X, SU1.X);
 					FCanvasTileItem DT = Tile(Body - Size * Piv, SU0, SU1);
 					DT.Rotation = FRotator(0, Ang, 0); DT.PivotPoint = Piv;
-					C->DrawItem(DT);
+					Put(DT);
 					continue;
 				}
 			}
@@ -6561,7 +6636,14 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		if (bHolds && bBallBack) HeldBall(Set, DrawDir, Pose, Pos, false, true);
 		FCanvasTileItem T = F.bRect ? TileF(F, false) : Tile(Pos, UV0, UV1);
 		DrawHead(F, false, false);
-		C->DrawItem(T);
+		Put(T);
+		// v0.22.1 number23: his own number on the drawing's shirt and shorts (one tile over the body, on its texel grid)
+		if (It.Kind == 0 && F.bRect && Set.NumMap)
+		{
+			FVector2D NAt, NSz, NA, NB;
+			if (PFNum23::Tile(Set, F, F.bFlip, NAt, NSz, NA, NB))
+				if (UMaterialInstanceDynamic* NM = NumMidFor(Pl)) NumWait.Add({ NM, T.Position + NAt * SpS, NSz * SpS, NA, NB, PFNum23::Say(Pl.Setup.Number) });
+		}
 		DrawHead(F, false, true);
 		if (bHolds && !bBallBack) HeldBall(Set, DrawDir, Pose, Pos, false, false);
 		// the card in the referee's raised hand
@@ -6569,9 +6651,10 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		{
 			const FVector2D Hand(Feet.X + (F.bFlip ? -6.f : 6.f) * SpriteScale, Feet.Y - 74.f * SpriteScale);
 			FCanvasTileItem Cd(FVector2D(FMath::RoundToFloat(Hand.X - 3 * SpriteScale), FMath::RoundToFloat(Hand.Y - 5 * SpriteScale)), GWhiteTexture, FVector2D(6, 8) * SpriteScale, CardColor);
-			C->DrawItem(Cd);
+			Put(Cd);
 		}
 	}
+	NumFlush();
 	// v0.9.8: the near side (boards, dugouts, the paddock) is nearer the camera than anyone on the pitch
 	// v0.10 set pieces: the orange arrow at the ball / the throw-in's dotted line and rings, over the taker (PFSetPiece.cpp)
 	DrawSetPiece(C, [&](float X, float Y, float Z) { return W2S(X, Y, Z); }, SpriteScale);

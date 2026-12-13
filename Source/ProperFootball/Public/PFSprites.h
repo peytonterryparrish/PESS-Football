@@ -33,6 +33,7 @@ struct FPFFrame
 	// hanging hair before it; HeadOrig* the box round the erased pixels (texels in the unflipped rectangle) and its UVs in the
 	// set's drawn-head overlay (FPFSpriteSet::HeadOrig): a man on the France head is drawn with it, as drawn (Fable audit H12)
 	uint8 HeadFlags = 0; FVector2D HeadOrigOff = FVector2D::ZeroVector, HeadOrigPx = FVector2D::ZeroVector, HeadOrigUV0 = FVector2D::ZeroVector, HeadOrigUV1 = FVector2D::ZeroVector;
+	int16 Num[6] = { -1, 0, 0, 0, 0, 0 };   // v0.22.1 number23: this drawing's piece of the number map (x, y, w, h) and where it lies in the unflipped rectangle; x -1: no number in sight
 };
 
 // v0.9.9: an approved animation (Tools/pipeline/build_anim_atlas.py): frames "<anim>_fNN", played at Dt a frame,
@@ -87,6 +88,9 @@ struct FPFSpriteSet
 	// v0.17 heads_keepers (-pfheads only): the drawn heads before the erase, box by box (<role>_heads.json "orig"), as the
 	// atlas (this nation's colours) and its look map; and the role's head scale (a keeper's drawn head is bigger)
 	UTexture2D* HeadOrig = nullptr; UTexture2D* HeadOrigLook = nullptr; float HeadScale = 1.f;
+	// v0.22.1 number23 (PFNumber23.cpp): the atlas's number map (rooted, shared by every set of the role; null: the drawn 10 stays), and
+	// the colours of this kit's number, sRGB as drawn: shirt, its edge (alpha 0: none), shorts, its edge
+	UTexture2D* NumMap = nullptr; FLinearColor NumInk[4];
 	TMap<FName, FPFFrame> Frames; // "dir/pose"
 	TSet<FName> Poses;
 	TMap<FName, FVector2D> Hands; // v0.8: "dir/pose" -> ball centre in cell pixels for ball-in-hands frames (<id>_hands.json)
@@ -161,11 +165,27 @@ namespace PFKitParts
 	bool KitModel(const FPFKit& K, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH);
 	// v0.18 kits3: the nation's 64 x 64 kit strip (BGRA) the match draws (kits3's redrawn strip first, then kits2's);
 	// Kind home, away or keeper; From, if given, says which file
+	bool AwayKits23();   // v0.22.1: the away kits from the owner's away sheets (-pfnoawaykits23: the older ones)
 	bool LoadStrip(const FString& Nation, const FString& Kind, TArray<uint8>& OutBGRA, FString* From = nullptr);
 	// v0.18 kitcards: KitModel in the nation's own strip, exactly as the match draws it (kit_model3.png, kit_model3_uv.png,
 	// Tools/kits3/kit_model3.py): front and back (or the front alone, cut close), the kit alone (or the whole man); false
 	// when a file is missing
 	bool KitModelStrip(const FString& Nation, const FString& Kind, TArray<uint8>& OutBGRA, int32& OutW, int32& OutH, bool bFrontOnly = false, bool bKitOnly = true);
+}
+
+// v0.22.1 number23 (PFNumber23.cpp; -pfnonumber23: every man the drawn 10): each man his own number on back, chest and shorts
+class UMaterialInstanceDynamic;
+namespace PFNum23
+{
+	bool On();
+	// the cloth under the drawn 10 put into the role's atlas (BGRA) and into its UV map (3 channels) or part map (1)
+	void PatchAtlas(const FString& Role, TArray<uint8>& Px, int32 W, int32 H);
+	void PatchMap(const FString& Role, TArray<uint8>& M, int32 Channels, int32 W, int32 H);
+	void Bind(FPFSpriteSet& S, const FString& Role, const FString& Nation, const FString& Kind);   // the set's number map, its frames' pieces, its colours
+	UMaterialInstanceDynamic* Make(const FPFSpriteSet& S);   // what writes the numbers of a kit
+	FLinearColor Say(int32 Number);                          // the tile's colour: which number
+	// the tile over a drawing: its corner and size in texels from the rectangle's corner as shown, and its UVs; false: no number in sight
+	bool Tile(const FPFSpriteSet& S, const FPFFrame& F, bool bMirrored, FVector2D& At, FVector2D& Size, FVector2D& UV0, FVector2D& UV1);
 }
 
 // v0.17 looks (-pflooks; off until the owner approves it. Owner: "more skin tones and hairstyles"): each match player

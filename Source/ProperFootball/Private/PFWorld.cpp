@@ -297,6 +297,10 @@ namespace PFWorld
 		static const TSharedPtr<FJsonObject> K3 = PF::Ship(TEXT("kits2")) && PF::Ship(TEXT("kits3")) ? PF::LoadJson(TEXT("GameData/Kits/kits3/kits3.json")) : nullptr;
 		const TSharedPtr<FJsonObject>* K3N = nullptr;
 		if (K3.IsValid()) K3->TryGetObjectField(TEXT("nations"), K3N);
+		// v0.22.1 awaykits23 (-pfnoawaykits23): the away kits from the owner's away sheets (Tools/kits3/away23_designs.py), on top of both
+		static const TSharedPtr<FJsonObject> KA = PF::Ship(TEXT("kits2")) && PF::Ship(TEXT("awaykits23")) ? PF::LoadJson(TEXT("GameData/Kits/away23/away23.json")) : nullptr;
+		const TSharedPtr<FJsonObject>* KAN = nullptr;
+		if (KA.IsValid()) KA->TryGetObjectField(TEXT("nations"), KAN);
 		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("items")))
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
@@ -317,6 +321,11 @@ namespace PFWorld
 				const TSharedPtr<FJsonObject>* Kk = nullptr;
 				if ((*KN)->TryGetObjectField(TEXT("home"), Kk)) MergeKit(N.Kits.Home, *Kk, N.Id + TEXT(" kits3 home"));
 				if ((*KN)->TryGetObjectField(TEXT("away"), Kk)) MergeKit(N.Kits.Away, *Kk, N.Id + TEXT(" kits3 away"));
+			}
+			if (KAN && (*KAN)->TryGetObjectField(N.Id, KN))
+			{
+				const TSharedPtr<FJsonObject>* Kk = nullptr;
+				if ((*KN)->TryGetObjectField(TEXT("away"), Kk)) MergeKit(N.Kits.Away, *Kk, N.Id + TEXT(" away23"));
 			}
 			O->TryGetStringField(TEXT("group"), N.Group); O->TryGetStringField(TEXT("formation"), N.Formation);
 			N.Rating = O->GetIntegerField(TEXT("rating")); N.FirstSticker = O->GetIntegerField(TEXT("first_sticker"));
@@ -547,6 +556,9 @@ namespace PFWorld
 		// the home side changes instead (only behind -pfkits2, so the game without it dresses every match as before)
 		static const bool bKits2 = PF::Ship(TEXT("kits2"));
 		if (bKits2 && b1 && b2 && !KitsClash(H.Away, A.Home)) { S.Home.Kit = H.Away; S.Home.bAwayKit = true; S.Away.Kit = A.Home; S.Away.bAwayKit = false; }
+		// test only: -pfbothaway puts both sides in their away kits, to film them
+		static const bool bBoth = FParse::Param(FCommandLine::Get(), TEXT("pfbothaway"));
+		if (bBoth) { S.Home.Kit = H.Away; S.Away.Kit = A.Away; S.Home.bAwayKit = S.Away.bAwayKit = true; }
 		S.Home.KeeperKit = H.Keeper1; S.Away.KeeperKit = A.Keeper1;
 		DressKeepers(S);
 	}
