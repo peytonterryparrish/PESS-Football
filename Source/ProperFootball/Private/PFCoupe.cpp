@@ -637,15 +637,18 @@ void UPFFlow::CDrawPause(UCanvas* C)
 	const FPFMatch& M = MatchActor->Match;
 	CWin(C, 560, 136, 800, 820, TEXT("PAUSE"), true);
 	CPx(C, FString::Printf(TEXT("%s %d - %d %s"), *M.Setup.Home.Short, M.Score[0], M.Score[1], *M.Setup.Away.Short), 960, 206, 3.f, EPFAlign::Center, true, 660);
-	TArray<FPFMenuItem> Items; Items.SetNum(5);
+	TArray<FPFMenuItem> Items; Items.SetNum(6);
+	if (PauseWhy) CTxV(C, PauseWhy, 960, 274, 36, 25, PFHex(0xFFE680), EPFAlign::Center, true, 740);
 	Items[0].Label = TEXT("RESUME"); Items[0].Icon = TEXT("BACK TO THE GAME");
 	Items[1].Label = TEXT("TACTICS"); Items[1].Icon = TEXT("FORMATION, STYLE, WHAT EACH MAN IS TOLD");   // v0.19
 	Items[2].Label = TEXT("CAMERA"); Items[2].Icon = TEXT("TAB / VIEW CHANGES IT IN PLAY TOO");   // v0.15
 	Items[2].Value = [this]() { return FString(CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }; Items[2].OnChange = [](int32) {};
-	Items[3].Label = TEXT("CONTROLS"); Items[3].Icon = TEXT("WHAT EVERY BUTTON DOES");   // v0.21.2
-	Items[4].Label = TEXT("QUIT MATCH"); Items[4].Icon = TEXT("LEAVE THE MATCH");
-	CMenu(C, Items, PauseSel, 610, 330, 700, 96, 20);
-	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CAMERA"), TEXT("A:SELECT"), TEXT("B:RESUME") });
+	Items[3].Label = TEXT("GAME SPEED"); Items[3].Icon = TEXT("HOW FAST THE MATCH PLAYS, FELT AT ONCE");   // v0.21.5
+	Items[3].Value = [this]() { static const TCHAR* SpL[] = { TEXT("SLOW"), TEXT("NORMAL"), TEXT("FAST") }; return FString(SpL[FMath::Clamp(SpeedOpt, 0, 2)]); }; Items[3].OnChange = [](int32) {};
+	Items[4].Label = TEXT("CONTROLS"); Items[4].Icon = TEXT("WHAT EVERY BUTTON DOES");   // v0.21.2
+	Items[5].Label = bQuitAsk ? TEXT("LEAVE THE MATCH?") : TEXT("QUIT MATCH"); Items[5].Icon = bQuitAsk ? TEXT("PRESS AGAIN TO LEAVE. IN THE CUP AND MY NATION IT IS A DEFEAT") : TEXT("LEAVE THE MATCH");
+	CMenu(C, Items, PauseSel, 610, 322, 700, 88, 14);
+	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:SELECT"), TEXT("B:RESUME") });
 }
 
 // half-time and full-time board

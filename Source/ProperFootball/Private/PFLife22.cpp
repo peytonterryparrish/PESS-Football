@@ -5,9 +5,12 @@
 //   films22  (-pfnofilms22)  the title and the main menu show short films of the game between spells of their picture, under a dark blue wash
 //                            so the words stay easy to read (Tools/wc98/menu_films.py -> GameData/UI/c98/film/*.film: JPEG frames in a row)
 #include "PFFlow.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "PFNation.h"
 #include "PFCore.h"
 #include "PFMatch.h"
+#include "PFGame.h"
 #include "Async/Async.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
@@ -191,4 +194,15 @@ bool UPFFlow::FilmShoot(const FPFMatch& M)
 	UE_LOG(LogPF, Display, TEXT("PFFILM %05d phase %d goal %.2f replay %d dive %d shot %d ball %.1f %.1f %.1f open %d clock %.2f"), N / 2, int32(M.Phase), M.GoalT, M.ReplayIdx, Dive, M.Shots[0] + M.Shots[1], M.Ball.Pos.X, M.Ball.Pos.Y, M.Ball.Pos.Z, M.OpeningNow() ? 1 : 0, M.MatchClock);
 	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("mf_%05d.png"), N / 2), false, false);
 	return true;
+}
+
+// v0.21.5: why the match should wait now: the pad dropped out, or another window came to the front. Null when all is well
+const TCHAR* UPFFlow::AwayNow()
+{
+	static bool bBound = false, bGone = false, bFront = false;
+	if (!bBound) { bBound = true; IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddLambda([](EInputDeviceConnectionState S, FPlatformUserId, FInputDeviceId) { if (S == EInputDeviceConnectionState::Disconnected) bGone = true; }); }
+	const bool bNow = FPlatformApplicationMisc::IsThisApplicationForeground(), bLeft = bFront && !bNow; bFront = bNow;
+	{ static float Tst = -1.f; if (Tst < 0.f) { Tst = 0.f; FParse::Value(FCommandLine::Get(), TEXT("pfpadgone="), Tst); } if (Tst > 0.f && MatchActor && MatchActor->Match.MatchClock > Tst) { Tst = 0.f; bGone = true; } static int32 Af = 0; if (bPause && PauseWhy && FParse::Param(FCommandLine::Get(), TEXT("pfpadshot"))) { if (++Af == 40) { PauseSel = 5; bQuitAsk = true; FScreenshotRequest::RequestScreenshot(TEXT("padgone.png"), false, false); } if (Af > 90) FPlatformMisc::RequestExit(false); } }   // test hook: the pad drops out at this minute
+	if (bGone) { bGone = false; return TEXT("THE CONTROLLER DROPPED OUT. THE MATCH WAITS."); }
+	return bLeft ? TEXT("THE MATCH WAITED FOR YOU.") : nullptr;
 }

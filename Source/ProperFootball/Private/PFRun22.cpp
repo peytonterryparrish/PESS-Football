@@ -4,6 +4,8 @@
 //   shot22    (-pfnoshot22)    a shot is the power, the placed or the quick first-time strike, in all eight facings; he keeps running while
 //                              the bar fills (he used to glide with one leg cocked) and runs on out of the follow-through in step
 //   stopgo22  (-pfnostopgo22)  he pushes off into a run and digs his heels in to stop
+//   head22    (-pfnohead22)    v0.21.5: the header in all eight facings: a step, knees, up with his back arched, the forehead through it,
+//                              down into his stride; he goes up as the ball comes (the pad's side only with a button down)
 //   pass22    (-pfnopass22)    v0.21.4: the side-foot pass, the long ball, the volley and the first touch drawn the same way
 #include "PFRun22.h"
 #include "PFMatch.h"
@@ -34,7 +36,8 @@ namespace PFRun22
 	FName Strike(const FPFSpriteSet& S, FName Take, float T, float E, bool bStand, bool& bDone)
 	{
 		int32 F; const float Hd = E < 0.02f ? 0.08f : Hold;   // (a volley is struck on arrival: no wind-up, the strike a little longer)
-		if (T < E) F = FMath::Clamp(int32((E < 0.1f ? 2.f : 0.f) + T / E * (E < 0.1f ? 3.f : 5.f)), 0, 4);
+		if (T < E && Take == TEXT("shot22_head")) F = 4;   // (he has gone up already: RiseT; his back is arched, then the forehead goes through it)
+		else if (T < E) F = FMath::Clamp(int32((E < 0.1f ? 2.f : 0.f) + T / E * (E < 0.1f ? 3.f : 5.f)), 0, 4);
 		else if (T - E < Hd) F = 5;
 		else F = 6 + int32((T - E - Hd) / Post);
 		if (bStand && F > 9 && S.Anims.Contains(TEXT("stop22")))
@@ -92,10 +95,23 @@ void FPFMatch::Run22Tick(FPFPlayer& Pl, float Ds)
 	const bool bKick = (Pl.Act == EPFAct::Clip || (bFree && !Pl.PresClip.IsNone() && Pl.PresT < PFRun22::StrikeLen(0.12f))) && PFRun22::IsStrike(Pl.KickAnim);
 	const bool bTrap = PFRun22::Passes() && bFree && bBall && Pl.TouchT > 0.8f - 0.43f && S >= 1.f && S < 5.5f;
 	if (bKick || bTrap) Pl.Gait = FMath::FloorToFloat(Pl.Gait) + 0.45f;
+	// v0.21.5: up for a header before the ball is there (drawing only). The pad's side goes up only with a button down, like every strike of its own
+	if (!PFRun22::Heads()) return;
+	if (Pl.RiseT >= 0.f) { Pl.RiseT += Ds; if (!bFree || bBall || Ball.Owner >= 0 || Pl.RiseT > 0.44f) Pl.RiseT = -1.f; }
+	else if (bFree && Ball.Owner < 0 && Phase == EPFPhase::Play && Pl.NoTouch <= 0.f && Ball.Pos.Z > 0.9f && Ball.Pos.Z < 5.f && Ball.LastTouch != Pl.Index && FVector2D::DistSquared(Pl.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)) < 64.f)
+	{
+		const bool bAuto = !HandsOff(Pl); float T = 99.f, Z = 0.f; FVector2D At;
+		if ((bAuto || (Pl.Index == Human && PadAsks())) && StrikeArrival(Pl, T, Z, At, true) && T <= 0.24f && T > 0.05f && Z > (bAuto ? 1.6f : 1.15f) && Z < 2.6f) Pl.RiseT = 0.24f - T;
+	}
 }
 
 FName FPFMatch::Run22Pose(const FPFPlayer& Pl, const FPFSpriteSet& S) const
 {
+	if (!Pl.bKeeper && Pl.RiseT >= 0.f && Pl.Act == EPFAct::None && S.Anims.Contains(TEXT("shot22_head")))
+	{
+		static const float At[] = { 0.045f, 0.09f, 0.135f, 0.25f, 0.30f, 0.35f, 0.40f }; int32 F = 1; for (float A : At) if (Pl.RiseT > A) ++F;   // knees, take-off, arch, arch, and (nobody met it) down again
+		return FPFSpriteSet::AnimFrame(TEXT("shot22_head"), FMath::Min(F, 8));
+	}
 	if (Pl.bKeeper || !PFRun22::StopGo() || Pl.Act != EPFAct::None) return NAME_None;
 	const TCHAR* Nm = Pl.StopT > 0.f ? TEXT("stop22") : Pl.GoT > 0.f ? TEXT("go22") : nullptr;
 	if (!Nm || !S.Anims.Contains(Nm)) return NAME_None;

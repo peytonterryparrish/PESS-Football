@@ -17,7 +17,7 @@
 namespace PFGkCatchFilmN
 {
 	constexpr float RG = 13.f;
-	float FrameDt() { static const float F = FParse::Param(FCommandLine::Get(), TEXT("pfstandfilm")) ? 1.f / 30.f : 1.f / 15.f; return F; }   // (not at file scope: the packaged game has no command line yet when those are made)
+	float FrameDt() { static const float F = [] { float R = FParse::Param(FCommandLine::Get(), TEXT("pfstandfilm")) ? 30.f : 15.f; FParse::Value(FCommandLine::Get(), TEXT("pffilmfps="), R); return 1.f / R; }(); return F; }   // (not at file scope: the packaged game has no command line yet when those are made)
 	struct FCatchScene { int32 View = 0; float Side = 1.f; float W = -1.f, Z = 0.4f, Spd = 0.f;  int32 Kind = 0; };   // v0.19.3 -pfsavefilm: W across, Z high, at Spd (a shot he reads: PFOnBall.cpp)
 }
 
@@ -60,7 +60,7 @@ bool FPFMatch::FreeMoveFilm(float Dt)
 		T += FrameDt(); MatchClock += FrameDt() / 60.f;
 		for (FPFPlayer& Q : P) Q.Vel = FVector2D::ZeroVector;
 		Phase = EPFPhase::PreKick;
-		PresentTick(FrameDt());
+		PresentTick(FrameDt() / GameSpeed);
 		CamZoom = Z0; CamCenter = CamA; CamFocusS = CamA; CamVel = FVector2D::ZeroVector;
 		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_00_A_%03d.png"), Fr), false, false);
 		Parity = 1;
@@ -103,7 +103,7 @@ bool FPFMatch::FreeMoveFilm(float Dt)
 		if (Ball.Owner != Who) UE_LOG(LogPF, Display, TEXT("PFHOLD the ball got away at %.2f s"), T);
 		MatchClock += Hs / 60.f;
 	}
-	PresentTick(FrameDt()); SaveTagT = FMath::Max(0.f, SaveTagT - FrameDt());   // the match tick runs it down; the film steps alone
+	PresentTick(FrameDt() / GameSpeed); SaveTagT = FMath::Max(0.f, SaveTagT - FrameDt());   // the match tick runs it down; the film steps alone
 	CamZoom = Z0; CamCenter = CamA; CamFocusS = CamA; CamVel = FVector2D::ZeroVector;
 	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_00_A_%03d.png"), Fr), false, false);
 	Parity = 1;
@@ -172,7 +172,7 @@ bool FPFMatch::RunFilm22(float Dt)
 		for (FPFPlayer& Q : P) if (Q.Index != Who) { Q.Pos = Hold[Q.Index]; Q.Vel = FVector2D::ZeroVector; Q.Wish = FVector2D::ZeroVector; Q.Act = EPFAct::None; }
 		MatchClock += Hs / 60.f;
 	}
-	PresentTick(FrameDt()); AtmosTime += FrameDt();   // (he turns by this clock)
+	PresentTick(FrameDt() / GameSpeed); AtmosTime += FrameDt();   // (he turns by this clock)
 	CamZoom = Z0; CamCenter = CamFocusS = Proj.ToAtlas(FVector(Mid.X, Mid.Y, 0.f)); CamVel = FVector2D::ZeroVector; FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_%02d_A_%03d.png"), Sc, Fr), false, false);
 	Parity = 1; return true;
 }
@@ -295,7 +295,7 @@ bool FPFMatch::GkCatchFilm(float Dt)
 		}
 		MatchClock += H / 60.f;
 	}
-	PresentTick(FrameDt()); SaveTagT = FMath::Max(0.f, SaveTagT - FrameDt());   // the match tick runs it down; the film steps alone
+	PresentTick(FrameDt() / GameSpeed); SaveTagT = FMath::Max(0.f, SaveTagT - FrameDt());   // the match tick runs it down; the film steps alone
 	CamZoom = Z0; CamCenter = CamA; CamFocusS = CamA; CamVel = FVector2D::ZeroVector;
 	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_%02d_A_%03d.png"), Sc, Fr), false, false);
 	Parity = 1;

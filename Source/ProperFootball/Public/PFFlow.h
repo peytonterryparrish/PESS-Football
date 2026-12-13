@@ -265,7 +265,7 @@ public:
 	FString BgPath;
 	float Time = 0;
 	int32 Sel = 0;
-	bool bPause = false;
+	bool bPause = false, bQuitAsk = false; const TCHAR* PauseWhy = nullptr; const TCHAR* AwayNow();   // v0.21.5: leaving asks once; the match waits by itself when the pad drops out or another window comes to the front
 	int32 PauseSel = 0;
 	bool bCtl = false; int32 MenuLife = 1; void CDrawControls(UCanvas* C);   // v0.21.2: the page of the controls (options, pause); MENU MOVEMENT
 	int32 FriendlyHome = 0, FriendlyAway = 1, FriendlySide = 0, FriendlyStage = 0, FriendlyLen = 1, CameraOpt = 0;

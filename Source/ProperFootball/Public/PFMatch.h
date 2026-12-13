@@ -145,6 +145,7 @@ struct FPFPlayer
 	// the old way), the one he wants and for how long; and the view he is seen from, which turns one drawn view at a time
 	uint8 MoveSt = 255, MoveWant = 255; float MoveWantT = 0.f, MoveT = 9.f;
 	uint8 LookDir = 255, LookPrev = 255; float LookT = 0.f;
+	float RiseT = -1.f;   // v0.21.5 (PFRun22.cpp), drawing only: going up for a header before the ball is there (s since he bent his knees, -1 no)
 	float GoT = 0.f, StopT = 0.f, StillT = 0.f, TopT = 0.f;   // v0.21.3 (PFRun22.cpp), drawing only: the push-off and the stop being drawn (s left), how long he stood, his recent top speed
 	float PlantT = 0.f, PrevSpeed = 0.f; // a brake / plant pose after a fast run stops (PrevSpeed: his recent top speed, decaying)
 	// v0.10.2 (round 3 picks): which approved kick take a clip draws (pass_short, pass_long, through_ball, cross, corner;

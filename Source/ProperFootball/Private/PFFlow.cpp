@@ -1542,6 +1542,8 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		FPFMatch& M = MatchActor->Match;
 		CrowdMix(Dt, M);   // v0.10.3: the crowd bed follows the heat
 		if (Pad.pStart && !(bPause && (Tac.bOpen || bCtl))) { bPause = !bPause; PauseSel = 0; }
+		if (const TCHAR* Why = AwayNow(); Why && !bPause && !M.bFinished && !M.Setup.bWatchOnly && (M.Setup.Home.bHuman || M.Setup.Away.bHuman)) { bPause = true; PauseSel = 0; PauseWhy = Why; }   // v0.21.5
+		if (!bPause) { PauseWhy = nullptr; bQuitAsk = false; }
 		// v0.19: push the side up or pull it back (the d-pad while the stick plays, or the keys 1 and 2)
 		if (Pad.Push != 0 && !bPause && !M.bFinished && (M.Setup.Home.bHuman || M.Setup.Away.bHuman) && !M.Setup.bWatchOnly) { M.Push(M.Setup.Home.bHuman ? 0 : 1, Pad.Push); PlaySfx(TEXT("ui_move"), 0.5f); }
 		// v0.11.1: Back (Tab / View) cycles the camera presets during play, with a toast naming the new one
@@ -1556,10 +1558,11 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 			Items.Add({ TEXT("TACTICS"), nullptr, nullptr, [this]() { TacOpenMatch(); } });
 			// v0.15 (owner looked for the camera switch): CAMERA in the pause menu, left/right changes it
 			Items.Add({ TEXT("CAMERA"), nullptr, [this](int32 D) { CameraOpt = (CameraOpt + D + NumCameras) % NumCameras; SaveOptions(); }, [this]() { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); } });
+			Items.Add({ TEXT("GAME SPEED"), nullptr, [this](int32 D) { SpeedOpt = (SpeedOpt + D + 3) % 3; SaveOptions(); }, [this]() { SpeedOpt = (SpeedOpt + 1) % 3; SaveOptions(); } });   // v0.21.5: felt at once
 			Items.Add({ TEXT("CONTROLS"), nullptr, nullptr, [this]() { bCtl = true; } });
-			Items.Add({ TEXT("QUIT MATCH"), nullptr, nullptr, [this, &M]() { bPause = false; M.bQuit = true; M.bFinished = true; } });
-			MenuInput(Items, PauseSel, Pad);
-			if (Pad.pB) bPause = false;
+			Items.Add({ TEXT("QUIT MATCH"), nullptr, nullptr, [this, &M]() { if (!bQuitAsk) { bQuitAsk = true; return; } bPause = false; M.bQuit = true; M.bFinished = true; } });
+			MenuInput(Items, PauseSel, Pad); if (PauseSel != Items.Num() - 1) bQuitAsk = false;
+			if (Pad.pB) { if (bQuitAsk) bQuitAsk = false; else bPause = false; }
 			break;
 		}
 		FPFPadInput In;
