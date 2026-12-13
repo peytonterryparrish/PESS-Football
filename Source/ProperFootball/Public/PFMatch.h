@@ -215,6 +215,12 @@ struct FPFPlayer
 	// v0.18 match-ball (PFBallPlay.cpp): a strike timed so its contact frame meets the ball - its kick (EPFKick; 0 none), the clip it
 	// belongs to (ActN), the button that asked for it (0 B, 1 A, 2 Y, 3 X, 4 none: an AI or unasked header)
 	uint8 Strike = 0, StrikeBtn = 4; int32 StrikeN = -1; int32 FtN = -1;   // FtN: the kick he last thought of hitting first time
+	// v0.23.1 the keeper off his line and on crosses (PFKeeper24.cpp): the man he watches and where that man has (or will have) the ball, how
+	// clear his way is (0 covered .. 1 through), how long he has been winding up, the dive at his feet (its way, its length, tried already)
+	int32 GkTh = -1; FVector2D GkThAt = FVector2D::ZeroVector, GkGoDir = FVector2D(1, 0); float GkThT = 0.f, GkThru = 0.f, GkSeeT = 0.f, GkWindT = 0.f, GkGoT = 0.f, GkGoLen = 0.f; bool bGkTry = false, bGkRush = false;
+	// ... and what he does about this ball in the air (0 stays, 1 catches, 2 punches; -1 not looked at yet), for which touch, when he gets it
+	int32 GkCross = -1; int64 GkCrossEv = -1; float GkCrossT = 0.f, GkCrossReact = 0.f;
+	uint8 OneV = 0; float OneVT = 0.f, OneVGap = 0.f, OneVSide = 0.f;   // the computer's man through on the keeper: 1 shoots, 2 goes round him, 3 chips him
 };
 
 struct FPFBall
@@ -767,6 +773,15 @@ public:
 	// ---- v0.23 the play test of v0.22.0 (PFRun23.cpp)
 	bool VsPad(int32 Team) const; float LevelOf(int32 Team) const; void LevelTeams(); float CutReact(int32 Team) const; float CutReach(const FPFPlayer& Pl) const;
 	int32 OpenDefender(const FPFPlayer& K) const; bool KeeperOut(FPFPlayer& K, bool bHands); static void Report23(int32 N);
+	// ---- v0.23.1 (run 3): keepers come off their line and judge crosses (PFKeeper24.cpp), shots go where the stick points (PFAim24.cpp), one man
+	// per loose ball (PFLoose24.cpp); the measurements (PFTest24.cpp, -pf24test=)
+	static bool Out24(); static bool Cross24(); static bool Aim24(); static bool Loose24(); static int32 Tests24(const FString& Which); static inline int64 D24[40] = {};
+	float Through24(FVector2D At, int32 AtkTeam, float* OutHelp = nullptr) const; FVector2D AngleSpot24(int32 KTeam, FVector2D At, float Out) const;
+	bool KeeperOut24(FPFPlayer& K, float Dt); void GkGoDown24(FPFPlayer& K, const FPFPlayer& O); void GkSmother24(FPFPlayer& K, float Dt); bool KeeperCross24(FPFPlayer& K, float Dt); void KeeperClaim24(float Dt);
+	bool CarrierOneV24(FPFPlayer& Pl, float Dt); int64 BallEvent24() const { return int64(KickN) * 4096 + (Ball.LastTouch + 1) * 32 + (Ball.LastKind & 31) + (int64(LooseN) << 40); }
+	float AimY24(const FPFPlayer& H, FVector2D RawDir, float Inset, int32& OutZone, float& OutSide) const; float BeatChance24(const FPFPlayer& Sh, const FPFPlayer& K, FVector2D From, FVector2D Dir, float Spd, float Z, float Sq, float Q, float Extra, float* OutOff = nullptr, float* OutRoom = nullptr) const;
+	void LooseControl24(); bool LooseReach24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const; bool ChestSet24(const FPFPlayer& Pl) const;
+	int32 LooseN = 0, LooseSwN = 0, LooseKick = -1; int64 LooseEv = -1; FVector2D AftRef = FVector2D::ZeroVector;
 	int32 GkPlan = -1, SpBy = -1; bool bSpLive = false; static inline int64 D23[16] = {};   // his choice for this ball (-1 none yet), the set piece still on its way, sim counters
 	static int32 HandsOffTests(); static int32 BallPlayTests(const FString& Which);        // the match-ball measurements (tap, sync, cross, setpiece, net); returns failures
 	bool bStrikeDefer = false; int32 StrikeDeferBy = -1, StrikeDeferN = -1; float BP_PlanActT = -1.f;
@@ -807,7 +822,7 @@ private:
 	void GiveKeeperHands(FPFPlayer& K);
 	bool GKHoldFilm(float Dt);   // v0.17 test hook -pfholdfilm (PFGkHold.cpp): films the keeper's catch, hold and walk with the ball
 	bool GkCatchFilm(float Dt);  // v0.18 test hook -pfcatchfilm (PFGkCatchFilm.cpp): diving catches, the ball in his gloves
-	bool FreeMoveFilm(float Dt); bool RunFilm22(float Dt); bool TackleFilm(float Dt); // v0.18 test hook -pfmovefilm (PFGkCatchFilm.cpp): the stick swept round, free movement
+	bool FreeMoveFilm(float Dt); bool RunFilm22(float Dt); bool TackleFilm(float Dt); bool Film24(float Dt); // v0.18 test hook -pfmovefilm (PFGkCatchFilm.cpp): the stick swept round, free movement
 	// v0.17 anim-moves (PFGkMotion.cpp): the overhead kick's lead (s from going up to meeting the ball), the reel's hook that
 	// lets the overhead kick happen every time it may, and the keeper motion probe (foot slide, teleports, into the net)
 	static constexpr float BikeLead = 0.32f;

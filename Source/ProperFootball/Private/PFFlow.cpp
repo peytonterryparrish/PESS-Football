@@ -149,6 +149,7 @@ void UPFFlow::Begin(UWorld* World)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfanimtest"))) { PFAnimTests(); QuitAt = Time + 0.5f; return; }   // v0.14.1
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfballtest"))) { PFBallTests(); QuitAt = Time + 0.5f; return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfroundtest")) || FCString::Strifind(FCommandLine::Get(), TEXT("-pfroundtest="))) { PFRoundTests(); QuitAt = Time + 0.5f; return; }   // v0.16: loose balls, first-time strikes, 1v1s, dribbles, the goal hold   // v0.14: ball physics and pass error
+	{ FString T24; if (FParse::Value(FCommandLine::Get(), TEXT("pf24test="), T24)) { PF24Tests(T24); QuitAt = Time + 0.5f; return; } }   // v0.23.1: keepers on 1v1s and crosses, aimed shots, loose balls (PFTest24.cpp)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfhandsofftest"))) { PFHandsOffTests(); QuitAt = Time + 0.5f; return; }   // v0.21.1: no buttons, balls in the air: the pad's side strikes nothing (PFControl.cpp)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfstuckprobe")) || FCString::Strifind(FCommandLine::Get(), TEXT("-pfstuckprobe="))) { PFStuckProbe(); QuitAt = Time + 0.5f; return; }   // v0.23 (PFStuck23.cpp)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfsynctest"))) { PFSyncTests(); QuitAt = Time + 0.5f; return; }   // v0.18 match-ball: kick contact frames (PFBallPlay.cpp)

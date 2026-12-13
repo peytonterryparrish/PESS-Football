@@ -428,6 +428,7 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 	}
 	bool bHead = Z >= 1.15f;
 	if (bHead) { if (!StrikeArrival(H, T, Z, At, true) || Z < 1.15f || Z > 2.6f) { GWhy[3]++; return false; } }
+	if (bHead && Btn == 0 && Loose24() && ((Z < 1.56f && ChestSet24(H)) || (Ball.LastTouch == H.Index && Ball.LastKind == 16))) return false;   // v0.23.1: on the chest first, then the volley
 	// v0.21.1: a waist-high ball with B down is a volley, wound up before it gets there like every other first-time strike (it was
 	// left to Possession, which only knew crosses and lobs near goal); A, X and Y take it down
 	static const bool bVol21 = PF::Ship(TEXT("firsttime21"));
@@ -461,6 +462,7 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 			float KY = Goal.Y; for (const FPFPlayer& K : P) if (K.bKeeper && K.Team != H.Team && !K.bSentOff) KY = K.Pos.Y;
 			const float Side = (!RawDir.IsZero() && FMath::Abs(RawDir.Y) > 0.42f) ? FMath::Sign(RawDir.Y) : FMath::Abs(H.Pos.Y - Goal.Y) > 1.5f ? -FMath::Sign(H.Pos.Y - Goal.Y) : (KY > Goal.Y ? -1.f : 1.f);
 			H.KickAim = Goal + FVector2D(0.f, Side * (GoalHalf - 1.3f)); H.KickTarget = -1;   // (a header is less exact than a shot: inside the post)
+			if (Aim24()) { int32 Zn; float Sd; H.KickAim.Y = Goal.Y + AimY24(H, RawDir, 0.9f, Zn, Sd); }   // v0.23.1: where the stick points
 			bPreShot = bPreShotHeld = false; ++PT_FirstTime; ++PT_FirstTimeShots; Diag[55]++;
 			}
 		}

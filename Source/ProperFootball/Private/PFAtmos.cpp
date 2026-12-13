@@ -144,6 +144,7 @@ void FPFMatch::NearMiss(const FVector& At)
 
 void FPFMatch::Woodwork()
 {
+	++LooseN;   // v0.23.1 loose24: off the post it is a new loose ball
 	if (bOldAtmos) return;
 	HitStop = FMath::Max(HitStop, 0.06f); ShakeT = 0.f; ShakeAmp = 6.f;
 	HeatSaveT = 2.f;                    // the rebound is live

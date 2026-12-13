@@ -102,7 +102,12 @@ void FPFMatch::ShotContest(FPFPlayer& Pl, FVector& V, const FVector2D& From, boo
 	// not the man's shape (without this the keeper's dive reached nearly every one: 0-11% of them in)
 	static const float AiK = []() { float V = 0.8f; FParse::Value(FCommandLine::Get(), TEXT("pfsaveai="), V); return V; }();   // v0.19.3: the computer aims now, and misses by its aim too: one on target is worth more
 	const float Extra = (BallOn() ? AiK : 0.f) + (bHeader ? PFGkSaveN::K().Head : Ball.Pos.Z > 0.45f ? PFGkSaveN::K().Air : 0.f);
-	const float Beat = PFGkSave::BeatP(Sq, KeeperQ(Pl.Team), Pf, Pace, Q, Dg, Ang, Extra);
+	float Beat = PFGkSave::BeatP(Sq, KeeperQ(Pl.Team), Pf, Pace, Q, Dg, Ang, Extra);
+	if (Aim24())   // v0.23.1 (PFAim24.cpp): where he stands now, how far he has to go, the time he has; the ball stays where it was struck
+	{
+		static const float HeadX = []() { float W = 0.75f; FParse::Value(FCommandLine::Get(), TEXT("pfaimhead="), W); return W; }(), AirX = []() { float W = 0.5f; FParse::Value(FCommandLine::Get(), TEXT("pfaimair="), W); return W; }(), AiX = []() { float W = -0.2f; FParse::Value(FCommandLine::Get(), TEXT("pfaimai="), W); return W; }();
+		Beat = BeatChance24(Pl, *K, From, D, Spd, Zl, Sq, Q, AiX + (bHeader ? HeadX : Ball.Pos.Z > 0.45f ? AirX : 0.f));
+	}
 	LastBeatP = Beat;
 	if (Rng.Unit() < Beat)
 	{
@@ -119,7 +124,7 @@ void FPFMatch::ShotContest(FPFPlayer& Pl, FVector& V, const FVector2D& From, boo
 		if (Dk * Dx > 0.f && FMath::Abs(Dk) > 0.6f)
 		{
 			const float Tk = FMath::Abs(Dk) / FMath::Max(1.f, FMath::Abs(D.X) * Spd), Yk = float(From.Y + D.Y * Dk / D.X), Off = Yk - float(K->Pos.Y), Room = SaveRoom(*K, Tk);
-			if (FMath::Abs(Off) > Room)
+			if (FMath::Abs(Off) > Room && !Aim24())
 			{
 				const FVector2D Nd = SafeN(FVector2D(K->Pos.X, K->Pos.Y + FMath::Sign(Off) * Room) - From, D);
 				V.X = Nd.X * Spd; V.Y = Nd.Y * Spd; BallDiag[16]++;

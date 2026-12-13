@@ -1,0 +1,85 @@
+// Proper Football v0.23.1 - a loose ball has one man (switch loose24, -pfnoloose24: as v0.23.0).
+//
+// Owner (2026-12-13): the moment a ball comes loose, on the ground or in the air, the best placed man is already the controlled one.
+// Nothing switches by itself until somebody has the ball; LB by hand still does. A press of A, B, X or Y then challenges for it: a
+// volley, an overhead kick, a header, or chest it and volley. Nothing on the player's side strikes a ball without a press.
+//
+//   LooseControl24  each touch that leaves the ball loose (a kick, a save, a block, a tackle, the post) is looked at once, at that moment:
+//                   our man who can be at it first has control, and keeps it until somebody has the ball or touches it again
+//   LooseReach24    the pad's man can get to it, or can challenge for it in the air: a press now waits for the ball
+//   ChestSet24      B with the ball coming at his chest and room round him: he takes it on his chest and volleys it as it drops
+#include "PFMatch.h"
+#include "PFCore.h"
+#include "PFMoves.h"
+#include "Misc/CommandLine.h"
+
+bool FPFMatch::Loose24() { static const bool b = PF::Ship(TEXT("loose24")); return b; }
+
+void FPFMatch::LooseControl24()
+{
+	if (Human < 0 || Setup.bWatchOnly || Phase != EPFPhase::Play) { LooseEv = -1; return; }
+	const int64 Ev = BallEvent24();
+	if (Ball.Owner >= 0) { LooseEv = -1; return; }
+	if (Ev == LooseEv || PathPos.Num() < 2) return;
+	LooseEv = Ev;   // looked at once
+	const bool bKicked = KickN != LooseKick; LooseKick = KickN;
+	const FPFPlayer& H = P[Human]; const int32 Team = H.Team;
+	const FPFTeamSetup& TS = Team == 0 ? Setup.Home : Setup.Away; if (!TS.bHuman) return;
+	const bool bReb = Ball.LastKind == 16 || Ball.LastKind == 17 || Ball.LastKind == 18;   // off a tackle, a body, a keeper
+	const EPFKick Kd = bReb ? EPFKick::None : EPFKick(FMath::Clamp(Ball.LastKind, 0, 15));
+	const bool bOwn = Ball.LastTeam == Team && !bReb;
+	if (bOwn && Kd != EPFKick::None && Kd != EPFKick::Shot && Kd != EPFKick::Chip && P.IsValidIndex(Ball.LastTouch) && P.IsValidIndex(P[Ball.LastTouch].KickTarget)
+		&& P[P[Ball.LastTouch].KickTarget].Team == Team) return;   // a pass: its man has control already
+	if (bOwn && !bKicked && Ball.LastTouch == Human) return;   // his own touch (on his chest, a heavy one): it is still his
+	if (Kd == EPFKick::Shot || Kd == EPFKick::Chip) return;   // a shot on its way: what comes off the keeper, the post or a body is the next touch
+	float Best = 99.f, To = 99.f; int32 Who = -1; FVector2D At;
+	for (const FPFPlayer& Q : P)
+	{
+		if (Q.bSentOff || Q.Act == EPFAct::Fall) continue;
+		float T = 99.f;
+		if (Q.Team != Team) { if (!Q.bKeeper) { InterceptFor(Q, At, T, Q.A.ReactSec * 0.5f, 2.2f); To = FMath::Min(To, T); } continue; }
+		if (Q.bKeeper || (Q.Index == Ball.LastTouch && !bReb)) continue;
+		if (!InterceptFor(Q, At, T, 0.1f, 2.2f)) continue;
+		// a man busy with something (a slide, a follow-through) is on his way later
+		if (Q.Act != EPFAct::None) T = FMath::Max(T, Q.ActLen - Q.ActT) + 0.1f;
+		T = FMath::Max(T, Q.NoTouch);
+		if (Q.Index == Human) T -= 0.12f;   // level: the one the player has
+		if (T < Best) { Best = T; Who = Q.Index; }
+	}
+	// their pass along the ground is theirs unless one of ours cuts it out
+	if (!bReb && Ball.LastTeam != Team && (Kd == EPFKick::Pass || Kd == EPFKick::Through || Kd == EPFKick::Throw) && Ball.Vel.Z < 3.f && Best > To - 0.05f) return;
+	if (Who < 0 || Who == Human || Best > 4.f) return;
+	const float Ch = H.Charge; const bool bCh = bPassCharging && ChargeOwner == Human;
+	SwitchHuman(Who); ++LooseSwN; ++HandsOffN[2]; D24[20]++;
+	if (bPreShot) P[Who].Charge = Ch;          // what was pressed is pressed for the ball
+	if (bCh) ChargeOwner = Who;
+}
+
+// the pad's man and a ball nobody has: where and when he can play it, if he is first to it or can go up for it with the others
+bool FPFMatch::LooseReach24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const
+{
+	OutT = 99.f;
+	const bool bAsk = PadAsks() || bPassCharging;
+	if (!InterceptFor(H, OutAt, OutT, 0.06f, FMath::Max(AntMaxZ(H), bAsk ? 2.25f : 0.f)) || OutT > 2.4f) return false;
+	if (Ball.LastTeam == H.Team && P.IsValidIndex(Ball.LastTouch) && P[Ball.LastTouch].KickTarget == H.Index) return true;
+	const int32 k = FMath::Clamp(FMath::RoundToInt(OutT / PathDt), 0, PathPos.Num() - 1);
+	const bool bAir = PathPos[k].Z > 0.5f || Ball.Pos.Z > 1.2f;
+	const float Slack = bAir ? 0.5f : 0.12f;   // in the air he goes up with them; on the ground a man who is there first has it (B slides)
+	for (const FPFPlayer& O : P)
+	{
+		if (O.Team == H.Team || O.bSentOff || O.Act == EPFAct::Fall || O.Act == EPFAct::Dive) continue;
+		FVector2D A; float T = 99.f;
+		InterceptFor(O, A, T, O.A.ReactSec * 0.5f, O.bKeeper ? 2.3f : bAir ? 2.2f : 1.4f);
+		if (T < OutT - Slack) return false;
+	}
+	return true;
+}
+
+// B, the ball coming at his chest, nobody on him and goal in range: down on the chest first, then the volley
+bool FPFMatch::ChestSet24(const FPFPlayer& Pl) const
+{
+	if (!Loose24() || !bPreShot || Pl.Index != Human || (Ball.LastTouch == Pl.Index && Ball.LastKind == 16)) return false;
+	if (FVector2D::Distance(Pl.Pos, GoalCentre(Pl.Team, true)) > 24.f || Ball.Vel.Size() > 22.f) return false;
+	for (const FPFPlayer& O : P) if (O.Team != Pl.Team && !O.bSentOff && FVector2D::Distance(O.Pos + O.Vel * 0.3f, Pl.Pos) < (O.bKeeper ? 3.f : 1.9f)) return false;
+	return true;
+}

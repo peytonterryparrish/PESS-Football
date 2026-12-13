@@ -15,6 +15,7 @@ namespace PFBallPlay
 
 void PFTapPassTests();    // -pfpasstest part F: taps to a team-mate 5, 8 and 12 m away (PFTAP lines)
 void PFHandsOffTests();   // -pfhandsofftest: no button pressed, the pad's side strikes nothing (PFHANDS lines, PFControl.cpp)
+void PF24Tests(const FString& Which);   // -pf24test=onevone|cross|aim|loose|all: the keeper off his line and on crosses, aimed shots, loose balls (PF24 lines, PFTest24.cpp)
 void PFSyncTests();       // -pfsynctest: the gap between each kick's drawn contact frame and the ball leaving, in ms (PFSYNC lines)
 void PFCrossTests(bool bSetPieces);   // -pfattacktest / -pfsetpiecetest: crosses into the box - met by a head or a foot, headers on target, goals (PFXSTAT)
 int32 PFNetTests();       // -pfballtest: shots into the net stay there, shots off the woodwork come back out (PFBALL lines; returns failures)

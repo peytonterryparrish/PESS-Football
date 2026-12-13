@@ -339,7 +339,7 @@ void FPFMatch::RoundTests(const FString& Which)
 					FPFPadInput In; ++k;
 					if (T < 0.05f) { In.Move = StickFor(FVector2D(1, 0)); return In; }
 					if (Shot < 0) { Shot = k; In.bShootPressed = true; In.bShootHeld = true; return In; }
-					if (k - Shot < 38) { In.bShootHeld = true; return In; }   // 0.32 s: a clean strike
+					if (k - Shot < 38) { In.bShootHeld = true; if (k - Shot > 12 && Zone != 3) In.Move = StickFor(SafeN(ZDir)); return In; }   // 0.32 s: a clean strike (v0.23.1: the stick is there before the bar is full, it goes off by itself then)
 					if (k - Shot == 38) { In.bShootReleased = true; In.Move = Zone == 3 ? FVector2D::ZeroVector : StickFor(SafeN(ZDir)); }
 					return In;
 				}, [&]() { return Phase == EPFPhase::Goal || Phase == EPFPhase::Out || (Shot >= 0 && k - Shot > 38 + 300) || KeeperHolding() || (Ball.Owner >= 0 && Ball.Owner != Att); });

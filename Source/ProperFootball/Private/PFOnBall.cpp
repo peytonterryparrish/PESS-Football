@@ -61,14 +61,15 @@ bool FPFMatch::AimShot(FPFPlayer& Pl, const FVector2D& From, const FVector2D& Ta
 	static const float SprK = Tune(TEXT("pfbspread="), 1.4f), TopK = Tune(TEXT("pfbtop="), 0.24f);
 	const float Corner = Gc.Y + Side * (GoalHalf - FMath::Lerp(1.05f, 0.42f, Sq));
 	const float K = SprK * (0.5f + Dg / 24.f) * (1.f + 0.45f * PressOn(P, Pl)) * (Pl.bSprint ? 1.15f : 1.f) * (bAir ? 1.2f : 1.f) * (bPad ? 0.65f / SprK : 1.f);
-	const float Ty = FMath::Lerp((float)Target.Y, Corner, FMath::Clamp(0.3f + 0.7f * Sq, 0.f, 1.f)) + FMath::Clamp(Rng.Gauss(), -2.5f, 2.5f) * FMath::Lerp(1.05f, 0.3f, Sq) * K;
+	const float Ty = FMath::Lerp((float)Target.Y, Corner, bPad && Aim24() ? 0.f : FMath::Clamp(0.3f + 0.7f * Sq, 0.f, 1.f)) + FMath::Clamp(Rng.Gauss(), -2.5f, 2.5f) * FMath::Lerp(1.05f, 0.3f, Sq) * K;
 	const float R = Rng.Unit(), U = Rng.Unit(), Top = TopK + 0.2f * Sq;
+	const bool bPadSpot = bPad && Aim24();   // v0.23.1: the pad's spot is the pad's: only his own spread on it
 	float Z = R < Top ? FMath::Lerp(1.65f, 2.14f, U) : R < 0.78f ? FMath::Lerp(0.15f, 0.6f, U) : FMath::Lerp(0.6f, 1.5f, U);
 	Z = FMath::Max(0.12f, Z + FMath::Clamp(Rng.Gauss(), -2.5f, 2.5f) * FMath::Lerp(0.55f, 0.16f, Sq) * K);
 	float Spd = FMath::Lerp(17.f, Pl.A.ShotPower, Power);
 	FVector2D To = FVector2D(Gc.X, Ty) - From; const float D = FMath::Max(1.f, (float)To.Size()); const FVector2D Dir = To / D;
 	// from the side of the box a good finisher curls it: round the keeper and back inside the far post
-	if (!bAir && Dg > 12.f && Dg < 27.f && Pl.Setup.Stats.Shooting >= 72 && FMath::Abs(From.Y - Gc.Y) > 3.f && Side != FMath::Sign(From.Y - Gc.Y) && Rng.Unit() < 0.4f)
+	if (!bPadSpot && !bAir && Dg > 12.f && Dg < 27.f && Pl.Setup.Stats.Shooting >= 72 && FMath::Abs(From.Y - Gc.Y) > 3.f && Side != FMath::Sign(From.Y - Gc.Y) && Rng.Unit() < 0.4f)
 	{
 		Spd *= 0.86f;
 		const float Tl = FMath::Max(0.2f, D / FMath::Max(8.f, Spd)), Bend = 6.f;
@@ -94,7 +95,7 @@ bool FPFMatch::AimHeader(FPFPlayer& Pl, const FVector2D& From, const FVector2D& 
 		// at goal: the side he was told, inside the post by his heading; half of them down into the grass, the best ones under the bar
 		const float Side = FMath::Abs(Target.Y - Gc.Y) > 0.15f ? FMath::Sign(Target.Y - Gc.Y) : (Rng.Unit() < 0.5f ? -1.f : 1.f);
 		const float K = (0.45f + Dg / 16.f) * (bPad ? 0.6f : 1.f);
-		const float Ty = Gc.Y + Side * (GoalHalf - FMath::Lerp(1.5f, 0.6f, H)) + FMath::Clamp(Rng.Gauss(), -2.5f, 2.5f) * FMath::Lerp(1.15f, 0.4f, H) * K;
+		const float Ty = (bPad && Aim24() ? (float)Target.Y : float(Gc.Y + Side * (GoalHalf - FMath::Lerp(1.5f, 0.6f, H)))) + FMath::Clamp(Rng.Gauss(), -2.5f, 2.5f) * FMath::Lerp(1.15f, 0.4f, H) * K;
 		const float R = Rng.Unit(), U = Rng.Unit();
 		float Z = R < 0.5f ? FMath::Lerp(0.2f, 0.7f, U) : R < 0.7f + 0.2f * H ? FMath::Lerp(1.5f, 2.1f, U) : FMath::Lerp(0.7f, 1.5f, U);
 		Z = FMath::Max(0.15f, Z + FMath::Clamp(Rng.Gauss(), -2.5f, 2.5f) * FMath::Lerp(0.5f, 0.18f, H) * K);
