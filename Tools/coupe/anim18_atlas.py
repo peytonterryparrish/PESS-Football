@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.pat
 sys.path.insert(0, HERE)
 import build_anims as ba, kit_parts as kp, gk_moves_atlas as gma
 
-W = os.path.join(ROOT, "GameData", "Sprites", "W98A")
+W = os.environ.get("PF_W98A") or os.path.join(ROOT, "GameData", "Sprites", "W98A")   # PF_W98A: a working copy, while the game is being packaged
 TK = os.path.join(ROOT, "ArtWork", "wc98", "takes", "france")
 FACES = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"]
 VARIANTS = "abc"

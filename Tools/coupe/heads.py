@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-W98A = os.path.join(ROOT, "GameData", "Sprites", "W98A")
+W98A = os.environ.get("PF_W98A") or os.path.join(ROOT, "GameData", "Sprites", "W98A")   # PF_W98A: a working copy, while the game is being packaged
 def _cv():
     """OpenCV, or the three calls of it used here (cv2lite.py) where it is not installed"""
     try: import cv2
@@ -502,7 +502,7 @@ MOVES2.update(ANIM18)
 GK22 = {r[:-5] + "_gk22": r for r in ANIM18 if r.endswith("_gk18")}
 MOVES2.update(GK22)
 # v0.21.2 gkstand22 (gk23_atlas.py; renamed to the _gk22 names when done) and v0.21.3 run22 (run22_atlas.py)
-if os.path.exists(os.path.join(ROOT, "GameData", "Sprites", "W98A", "keeper_gkhold_a_gkdive2_moves2_gk23.json")): MOVES2.update({r[:-5] + "_gk23": r for r in GK22})
+if os.path.exists(os.path.join(W98A, "keeper_gkhold_a_gkdive2_moves2_gk23.json")): MOVES2.update({r[:-5] + "_gk23": r for r in GK22})
 MOVES2["player_run22"] = "player_drib18"
 # H3 (1): a keeper's drawn head is bigger than the outfield head the cells are drawn from (erased / pasted area 1.29 on
 # the keeper, 1.18 from behind, 1.10 on the player, with the candidate's erase): his head cells are drawn this much bigger

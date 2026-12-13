@@ -18,8 +18,9 @@
 namespace
 {
 	bool On22() { static const bool b = PF::Ship(TEXT("gkstand22")); return b; }
-	const FName NSet(TEXT("gks_set")), NChest(TEXT("gks_chest")), NOver(TEXT("gks_over")), NLow(TEXT("gks_low")), NPunch(TEXT("gks_punch")), NSpread(TEXT("gks_spread")),
-		NTipL(TEXT("gks_tipl")), NTipR(TEXT("gks_tipr")), NParL(TEXT("gks_parryl")), NParR(TEXT("gks_parryr")), NShL(TEXT("gks_shufl")), NShR(TEXT("gks_shufr"));
+	// (made on first use: a name made before the engine has started stops the packaged game at its start)
+	struct FNm { const FName Set{ TEXT("gks_set") }, Chest{ TEXT("gks_chest") }, Over{ TEXT("gks_over") }, Low{ TEXT("gks_low") }, Punch{ TEXT("gks_punch") }, Spread{ TEXT("gks_spread") }, TipL{ TEXT("gks_tipl") }, TipR{ TEXT("gks_tipr") }, ParL{ TEXT("gks_parryl") }, ParR{ TEXT("gks_parryr") }, ShL{ TEXT("gks_shufl") }, ShR{ TEXT("gks_shufr") }; };
+	const FNm& Nm() { static const FNm N; return N; }
 	const float Lead22 = 0.30f, After22 = 0.62f;   // seconds of a save drawn before the ball is there, and after it is in his hands
 	bool Standing22(const FPFPlayer& Pl) { return Pl.Act == EPFAct::None || Pl.Act == EPFAct::Clip || (Pl.Act == EPFAct::Dive && Pl.DiveDir.IsNearlyZero()); }
 }
@@ -27,7 +28,7 @@ namespace
 // each tick: what is coming at him and when, the stance he is in, and his side steps
 void FPFMatch::GkStandTick(FPFPlayer& K, float Ds)
 {
-	if (!On22() || !K.bKeeper || !Sets.IsValidIndex(K.SpriteSet) || !Sets[K.SpriteSet].Anims.Contains(NSet)) return;
+	if (!On22() || !K.bKeeper || !Sets.IsValidIndex(K.SpriteSet) || !Sets[K.SpriteSet].Anims.Contains(Nm().Set)) return;
 	const bool bMine = Ball.Owner == K.Index && bKeeperHands;
 	const FVector2D B2(Ball.Pos.X, Ball.Pos.Y);
 	// the ball on its way to him
@@ -51,7 +52,7 @@ void FPFMatch::GkStandTick(FPFPlayer& K, float Ds)
 		if (K.StTake.IsNone() || K.StT > 0.f)   // picked once for a ball, as it comes into reach
 		{
 			const float Sx = Proj.DirToScreen(FVector2D(At.X, At.Y) - K.Pos).X; K.bStR = Sx >= 0.f;
-			K.StTake = Z < 0.55f ? NLow : Z < 1.5f ? NChest : Ball.Vel.Size() > 14.f ? (Sx < 0.f ? NTipL : NTipR) : NOver;
+			K.StTake = Z < 0.55f ? Nm().Low : Z < 1.5f ? Nm().Chest : Ball.Vel.Size() > 14.f ? (Sx < 0.f ? Nm().TipL : Nm().TipR) : Nm().Over;
 		}
 		K.StLead = FMath::Min(T, K.StLead > 0.f && K.StT <= 0.f ? K.StLead : 9.f); K.StT = 0.f;
 	}
@@ -85,7 +86,7 @@ void FPFMatch::GkStandTick(FPFPlayer& K, float Ds)
 // the drawing for now, or none (then everything is drawn as before)
 FName FPFMatch::GkStandPose(const FPFPlayer& K, const FPFSpriteSet& S) const
 {
-	if (!On22() || !K.bKeeper || !S.Anims.Contains(NSet) || K.Act == EPFAct::Celebrate || !Standing22(K) && K.Clip != FName(TEXT("gk_smother"))) return NAME_None;
+	if (!On22() || !K.bKeeper || !S.Anims.Contains(Nm().Set) || K.Act == EPFAct::Celebrate || !Standing22(K) && K.Clip != FName(TEXT("gk_smother"))) return NAME_None;
 	auto F = [&](FName T, float I) { const FPFAnim* A = S.Anims.Find(T); return A ? FPFSpriteSet::AnimFrame(T, FMath::Clamp(int32(I), 0, A->N - 1)) : FName(NAME_None); };
 	auto Ev = [&](FName T) { const FPFAnim* A = S.Anims.Find(T); return A ? float(FMath::Max(1, A->Ev)) : 4.f; };
 	const bool bMine = Ball.Owner == K.Index && bKeeperHands;
@@ -96,37 +97,37 @@ FName FPFMatch::GkStandPose(const FPFPlayer& K, const FPFSpriteSet& S) const
 	auto On = [&](FName T, float V) { const float E = Ev(T); return F(T, E + (12.99f - E) * FMath::Clamp(V, 0.f, 1.f)); };
 	if (C == CTip || C == CPar)
 	{
-		const FName T = C == CTip ? (K.bStR ? NTipR : NTipL) : (K.bStR ? NParR : NParL);
+		const FName T = C == CTip ? (K.bStR ? Nm().TipR : Nm().TipL) : (K.bStR ? Nm().ParR : Nm().ParL);
 		const float E = Ev(T), Hold = C == CTip ? 0.2f : 0.12f;   // (the game turns the ball a metre before it is at his hand: at full stretch until it has gone by)
 		return K.ActT < 0.05f ? F(T, E - 1.f) : K.ActT < Hold ? F(T, E) : On(T, (K.ActT - Hold) / FMath::Max(0.1f, Len - Hold));
 	}
-	if (C == CPun) return K.ActT < 0.25f ? F(NPunch, 1.f + (Ev(NPunch) - 1.f) * K.ActT / 0.25f) : On(NPunch, (K.ActT - 0.25f) / FMath::Max(0.1f, Len - 0.25f));
+	if (C == CPun) return K.ActT < 0.25f ? F(Nm().Punch, 1.f + (Ev(Nm().Punch) - 1.f) * K.ActT / 0.25f) : On(Nm().Punch, (K.ActT - 0.25f) / FMath::Max(0.1f, Len - 0.25f));
 	if (C == CSm)   // down at a man's feet: the ball smothered is drawn as before (PresentPose), the block is the spread
 	{
 		if (bMine || K.ActT < 0.f) return NAME_None;
-		const float E = Ev(NSpread), T = K.ActT;
-		return T < 0.16f ? F(NSpread, 1.f + (E - 1.f) * T / 0.16f) : T < Len - 0.24f ? F(NSpread, E + 4.f * (T - 0.16f) / FMath::Max(0.05f, Len - 0.4f)) : F(NSpread, 8.f + 4.99f * (T - Len + 0.24f) / 0.24f);
+		const float E = Ev(Nm().Spread), T = K.ActT;
+		return T < 0.16f ? F(Nm().Spread, 1.f + (E - 1.f) * T / 0.16f) : T < Len - 0.24f ? F(Nm().Spread, E + 4.f * (T - 0.16f) / FMath::Max(0.05f, Len - 0.4f)) : F(Nm().Spread, 8.f + 4.99f * (T - Len + 0.24f) / 0.24f);
 	}
 	const bool bCatch = C == CCat || C == CHi || C == CPick;
 	if (bMine && HoldT < After22 && (bCatch || (C.IsNone() && K.Vel.Size() < 0.35f && !K.StTake.IsNone())))
 	{
-		FName T = K.StTake; if (T == NTipL || T == NTipR || T.IsNone()) T = C == CHi ? NOver : C == CPick ? NLow : T.IsNone() ? NChest : NOver;
+		FName T = K.StTake; if (T == Nm().TipL || T == Nm().TipR || T.IsNone()) T = C == CHi ? Nm().Over : C == CPick ? Nm().Low : T.IsNone() ? Nm().Chest : Nm().Over;
 		return On(T, HoldT / After22);
 	}
-	if (bMine) return bCatch && K.Vel.Size() < 0.35f ? F(K.StTake.IsNone() ? (C == CHi ? NOver : C == CPick ? NLow : NChest) : K.StTake == NTipL || K.StTake == NTipR ? NOver : K.StTake, 12.f) : FName(NAME_None);
+	if (bMine) return bCatch && K.Vel.Size() < 0.35f ? F(K.StTake.IsNone() ? (C == CHi ? Nm().Over : C == CPick ? Nm().Low : Nm().Chest) : K.StTake == Nm().TipL || K.StTake == Nm().TipR ? Nm().Over : K.StTake, 12.f) : FName(NAME_None);
 	// on its way to him
 	if (!K.StTake.IsNone() && K.StT < 0.12f && K.StLead >= 0.f && (C.IsNone() || bCatch))
 	{
 		const float E = Ev(K.StTake); return F(K.StTake, FMath::Max(1.f, E * (1.f - K.StLead / Lead22)));
 	}
-	if (bCatch && Ball.Owner != K.Index) return F(C == CHi ? NOver : C == CPick ? NLow : NChest, K.StTake.IsNone() ? FMath::Min(Ev(NChest), K.ActT / 0.05f) : Ev(NChest) + 8.f * U);
+	if (bCatch && Ball.Owner != K.Index) return F(C == CHi ? Nm().Over : C == CPick ? Nm().Low : Nm().Chest, K.StTake.IsNone() ? FMath::Min(Ev(Nm().Chest), K.ActT / 0.05f) : Ev(Nm().Chest) + 8.f * U);
 	if (!C.IsNone() || K.Act != EPFAct::None) return NAME_None;
-	if (K.ShufT > 0.f) return F(K.bShufR ? NShR : NShL, K.ShufPh * 12.f);
+	if (K.ShufT > 0.f) return F(K.bShufR ? Nm().ShR : Nm().ShL, K.ShufPh * 12.f);
 	if (K.StSet > 0.2f)
 	{
-		if (K.StSet < 6.f) return F(NSet, K.StSet);
+		if (K.StSet < 6.f) return F(Nm().Set, K.StSet);
 		const float B = FMath::Fmod(K.StBob, K.SetT > 0.f ? 0.5f : 2.2f);   // still, with two light bounces now and then; on his toes as it is struck
-		return F(NSet, B < 0.5f ? 6.f + B / 0.5f * 6.f : 12.f);
+		return F(Nm().Set, B < 0.5f ? 6.f + B / 0.5f * 6.f : 12.f);
 	}
 	return NAME_None;
 }
