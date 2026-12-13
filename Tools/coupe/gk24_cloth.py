@@ -19,10 +19,10 @@ TORSO, UARM, FARM, THIGH, SHIN, FOOT, HAND, HEAD = range(8)
 
 def poses(role, js):
     """rect -> {joint: (x, y) in that drawing}"""
-    view = "back" if "back" in role else "front"; face = "north" if view == "back" else "south"; out = {}
+    view = "back" if "back" in role else "front"; face = "north" if view == "back" else "south"; out = {}; names = {}
     def add(key, r, kf):
         e = js["frames"].get("%s/%s" % (face, key))
-        if e and r: out[tuple(e[:2] + e[3:5])] = {p["label"]: np.array([p["x"], p["y"]]) * 256 * S - np.array([r["sx0"], r["sy0"]]) for p in kf}
+        if e and r: names[tuple(e[:2] + e[3:5])] = key; out[tuple(e[:2] + e[3:5])] = {p["label"]: np.array([p["x"], p["y"]]) * 256 * S - np.array([r["sx0"], r["sy0"]]) for p in kf}
     tk = g22.load(view)
     for (t, s), v in tk.items():
         for dd in ("dl", "dr"):
@@ -31,7 +31,21 @@ def poses(role, js):
     tk = g23.load(view)
     for t, s, name in g23.entries(tk, view):
         for i, r in enumerate(tk[t, s]["frames"]): add("%s_f%02d" % (name, i), r, tk[t, s]["kps"][i])
+    for q, f in out.items(): f["KEY"] = names[q]; f["BACK"] = view == "back"
     return out
+
+
+def hidden(f, c):
+    """from behind, a hand that lies over his trunk or thigh is in front of him: not a pixel of it is in the drawing (c), unless a
+    glove's white is there (the hand he pushes himself up with)"""
+    h, w = c.shape[:2]; lim, _, d = limbs(dict(f, HID=("LEFT", "RIGHT")), h, w); out = []; at = {}; yy, xx = np.mgrid[0:h, 0:w]
+    rgb = c[..., :3].astype(int); L = rgb @ np.array([.299, .587, .114]); white = (c[..., 3] > 0) & (L > 184) & (rgb[..., 2] > 110) & (rgb.max(2) - rgb.min(2) < 90)
+    for q in ("LEFT", "RIGHT"):
+        wr, el = f[q + " ARM"], f[q + " ELBOW"]; at[q] = wr + (wr - el) / max(np.linalg.norm(wr - el), 1e-6) * 4
+    for q, o in (("LEFT", "RIGHT"), ("RIGHT", "LEFT")):
+        x, y = np.round(at[q]).astype(int); dq = np.hypot(xx - at[q][0], yy - at[q][1]); seen = (white & (dq < 10) & (dq < np.hypot(xx - at[o][0], yy - at[o][1]))).sum() >= 4
+        if 0 <= x < w and 0 <= y < h and lim[y, x] in (TORSO, THIGH) and d[y, x] < 1. and not seen: out.append(q)
+    return tuple(out)
 
 
 def limbs(f, h, w):
@@ -44,7 +58,8 @@ def limbs(f, h, w):
     mid = (f["LEFT HIP"] + f["RIGHT HIP"]) / 2
     for q in ("LEFT", "RIGHT"):
         seg(f["NECK"] * .35 + f[q + " SHOULDER"] * .65, mid * .35 + f[q + " HIP"] * .65, 7., TORSO); seg(f[q + " SHOULDER"], f[q + " ELBOW"], 5.5, UARM); seg(f[q + " ELBOW"], f[q + " ARM"], 5., FARM)
-        u = f[q + " ARM"] - f[q + " ELBOW"]; seg(f[q + " ARM"], f[q + " ARM"] + u / max(np.hypot(*u), 1e-6) * 9, 6., HAND)
+        u = f[q + " ARM"] - f[q + " ELBOW"]
+        if q not in f.get("HID", ()): seg(f[q + " ARM"], f[q + " ARM"] + u / max(np.hypot(*u), 1e-6) * 9, 6., HAND)
         seg(f[q + " HIP"], f[q + " KNEE"], 7.5, THIGH); seg(f[q + " KNEE"], f[q + " LEG"], 5.5, SHIN)
         u = f[q + " LEG"] - f[q + " KNEE"]; seg(f[q + " LEG"] + u / max(np.hypot(*u), 1e-6) * 3, f[q + " LEG"] + u / max(np.hypot(*u), 1e-6) * 9, 6.5, FOOT)
     seg(f["NECK"], mid, 8., TORSO)
@@ -77,7 +92,7 @@ def drawing(c, hd, f):
         m = lab == i; k = int(m.sum()); ft = (lim[m] == FOOT).mean(); hp = hip[m].mean(); sh = (lim[m] == SHIN).mean(); ar = np.isin(lim[m], (UARM, FARM)).mean()
         if ft + sh > .6: q[m] = np.where(q[m] == 7, 7, 0)
         elif k >= 60 and hp > .45:   # the shorts' patch, with whatever pad or shadow it runs into left to its own limb
-            q[m & (hip | (lim == THIGH) | ((lim == TORSO) & (at > .7)) | (q == 3))] = 3; q[m & np.isin(lim, (UARM, FARM)) & (dist < .9)] = 2; q[m & ((lim == FOOT) | ((lim == SHIN) & (at > .55)))] = 0
+            q[m & (hip | (lim == THIGH) | ((lim == TORSO) & (at > .7)) | (q == 3))] = 3; q[m & np.isin(lim, (UARM, FARM)) & (dist < .9)] = 3 if f.get("BACK") else 2; q[m & ((lim == FOOT) | ((lim == SHIN) & (at > .55)))] = 0
         elif ar > .6 and k < 120: q[m] = 2
         elif (q[m] == 3).any() and hp < .1: q[m] = np.where(up[m] & (lim[m] != HAND), 2, 0)
     light = G & (l >= .42) & ~head; q[light & (lim == FOOT)] = 0
@@ -85,7 +100,19 @@ def drawing(c, hd, f):
     for i in range(1, n + 1):
         m = lab == i
         if hip[m].mean() > .6 and (binary_dilation(m, S3) & (q == 3)).sum() > 3 and not np.isin(lim[m], (HAND,)).any(): q[m] = 6
-    q[np.isin(lim, (SHIN, FOOT)) & np.isin(q, (1, 2, 3, 5, 6))] = 0; q[(lim == FOOT) & ~Y] = 0   # no shirt and no shorts below the knee; what is not yellow on a foot is boot
+    pan = np.zeros_like(light)
+    if f.get("BACK"):   # the light panel down the side of his shorts (never as white as a glove), whatever limb the hand in front of him makes of it
+        L = c[..., :3].astype(float) @ np.array([.299, .587, .114]); lab, n = label(G & (l >= .36) & (L < 186) & ~head, structure=S3)
+        for i in range(1, n + 1):
+            m = lab == i; ring = binary_dilation(m, S3) & ~m
+            if 6 <= m.sum() <= 140 and (lim[m] == HAND).mean() < .3 and (ring & np.isin(q, (3, 6))).sum() >= .22 * ring.sum() and L[binary_dilation(m, S3, iterations=2) & G].max() < 200: pan |= m
+        q[pan] = 6
+    if f.get("KEY", "").startswith("gks_punt"):   # the kicking leg passes under his hand: yellow below the hips is sock
+        lab, n = label(Ya, structure=S3); hy = max(f["LEFT HIP"][1], f["RIGHT HIP"][1]) + 6
+        for i in range(1, n + 1):
+            m = lab == i
+            if np.nonzero(m)[0].min() > hy: q[m] = 4; pan |= m
+    q[~pan & np.isin(lim, (SHIN, FOOT)) & np.isin(q, (1, 2, 3, 5, 6))] = 0; q[(lim == FOOT) & ~Y] = 0   # no shirt and no shorts below the knee; what is not yellow on a foot is boot
     # the shorts are one patch round the hips: a boot by the other knee is not shorts, nor the dark band at the top of a sock
     sh = np.isin(q, (3, 6)); lab, n = label(binary_opening(sh, S3))
     if n:
@@ -94,12 +121,23 @@ def drawing(c, hd, f):
             m = lab == i
             if i == sz.argmax() or hip[m].mean() > .4: keep |= m
         keep = binary_dilation(keep, S3) & sh; by = binary_dilation(q == 4, S3, iterations=3); off = sh & ~keep; q[off] = np.where(by & ((lim == SHIN) | ((lim == THIGH) & (at > .7))) & (cc < .3), 7, 0)[off]
-    q[~op | head | (skin & ~np.isin(p, (1, 2, 3, 4, 5, 6, 7)))] = 0; q[lim == HAND] = np.where(Y[lim == HAND], q[lim == HAND], 0)
+    q[~op | head | (skin & ~np.isin(p, (1, 2, 3, 4, 5, 6, 7)))] = 0; hn = (lim == HAND) & ~pan; q[hn] = np.where(Y[hn], q[hn], 0); f["PAN"] = pan
+    if f.get("BACK"):   # a speck of shirt in the middle of the shorts is the pad of the arm in front of him: shorts
+        lab, n = label(np.isin(q, (1, 2)), structure=S3)
+        for i in range(1, n + 1):
+            m = lab == i; ring = binary_dilation(m, S3) & ~m
+            if m.sum() <= 45 and (ring & np.isin(q, (3, 6))).sum() > .5 * ring.sum(): q[m] = 3
     return q, head, lim, up
 
 
-def run(role, write=True):
-    js, a = K2.load(role); po = poses(role, js); rects = sorted(po); hd = K2.head_mask(role, a, rects); dirs = K2.rect_dirs(js)
+def run(role, write=True, only=""):
+    """only: just the drawings with this in their name"""
+    js, a = K2.load(role); po = poses(role, js); rects = sorted(po)
+    if "back" in role:
+        for q in rects: po[q]["HID"] = hidden(po[q], a[q[1]:q[1] + q[3], q[0]:q[0] + q[2]])
+    keys = {}; [keys.setdefault(tuple(e[:2] + e[3:5]), k) for k, e in js["frames"].items()]; todo = [q for q in rects if not only or only in po[q]["KEY"]]
+    if only: print(len(todo), "drawings,", sum(bool(po[q].get("HID")) for q in todo), "with a hidden hand")
+    hd = K2.head_mask(role, a, rects); dirs = K2.rect_dirs(js)
     g = np.zeros(a.shape[:2], np.uint8); src = np.zeros_like(g); part = np.zeros_like(g); head = np.zeros(g.shape, bool); body = {}; ns = 0
     old = np.array(Image.open(os.path.join(W, role + "_uv.png")))
     for r in rects:
@@ -113,10 +151,11 @@ def run(role, write=True):
         x, y, w, h = r; s = (slice(y, y + h), slice(x, x + w)); slot, take, _ = dirs.get(r, (0, "", False)); i = K2.uv_drawing(g[s], src[s], head[s], slot, 9, keeper=True, body=body[r])[3]
         if "r" in i: rs.setdefault((slot, take), []).append(i["r"])
     med = {k: float(np.median(v)) for k, v in rs.items()}; U = old.copy(); P = np.array(Image.open(os.path.join(W, role + "_parts.png")))
-    for r in rects:
+    for r in todo:
         x, y, w, h = r; s = (slice(y, y + h), slice(x, x + w)); slot, take, _ = dirs.get(r, (0, "", False)); u, v, G, _ = K2.uv_drawing(g[s], src[s], head[s], slot, 9, med.get((slot, take)), keeper=True, body=body[r])
         o = np.zeros((h, w, 3), np.uint8); m = G > 0; o[..., 0][m] = u[m]; o[..., 1][m] = v[m]; o[..., 2][m] = (G * 16 + src[s])[m]; pp = np.where(part[s] > 0, part[s] * 16 + src[s], 0).astype(np.uint8)
-        gl = (U[s][..., 2] == 0) & (a[s][..., :3].max(2).astype(int) - a[s][..., :3].min(2) < 56) & near_hand(po[r], h, w)   # his gloves stay out of the kit
+        gl = (U[s][..., 2] == 0) & (a[s][..., :3].max(2).astype(int) - a[s][..., :3].min(2) < 56) & near_hand(po[r], h, w) & ~po[r]["PAN"]   # his gloves stay out of the kit
+        L = a[s][..., :3] @ np.array([.299, .587, .114]); dk = (g[s] == 3) & (L < 92); gl &= ~(binary_dilation(binary_opening(dk, np.ones((5, 5), bool)), S3, iterations=2) & (g[s] == 3) & (L < 150))   # a solid piece of black is shorts, not glove
         o[gl] = 0; pp[gl] = 0; ga, gb = U[s][..., 2] // 16, o[..., 2] // 16; ns += int((((ga == 4) != (gb == 4)) & (ga > 0) & (gb > 0)).sum()); U[s] = o; P[s] = pp
     print(role, len(rects), "drawings with their pose;", ns, "pixels changed between sock and shirt", flush=True)
     if write: g22.put(U, "RGB", os.path.join(W, role + "_uv.png")); g22.put(P, "L", os.path.join(W, role + "_parts.png"))
@@ -125,6 +164,7 @@ def run(role, write=True):
 def near_hand(f, h, w):
     yy, xx = np.mgrid[0:h, 0:w]; n = np.zeros((h, w), bool)
     for L in ("RIGHT", "LEFT"):
+        if L in f.get("HID", ()): continue
         wr, el = f[L + " ARM"], f[L + " ELBOW"]; d = (wr - el) / max(np.linalg.norm(wr - el), 1e-6); c = wr + d * 5; n |= (xx - c[0]) ** 2 + (yy - c[1]) ** 2 < 11.5 ** 2
     return n
 
