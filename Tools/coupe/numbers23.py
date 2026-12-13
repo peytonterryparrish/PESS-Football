@@ -13,9 +13,9 @@ The atlas itself is not touched: without the switch (number23) the game draws th
 import sys, json, pickle, numpy as np, time
 from PIL import Image
 from multiprocessing import Pool
-from scipy.ndimage import gaussian_filter, binary_dilation, label
+from scipy.ndimage import gaussian_filter, binary_dilation, binary_opening, label
 sys.path.insert(0, __file__.replace("\\", "/").rsplit("/", 1)[0])
-from numbers23_fit import load, turned, FIT, W, D as DN
+from numbers23_fit import load, turned, FIT, W, NP, LIE, D as DN
 NOM = dict(b=(12., 13.), c=(6., 5.), s=(6., 5.))           # the fits' boxes, texels
 NEW = dict(b=(14.4, 15.6), c=(9.2, 8.), s=(10.4, 8.4))     # the new ones (a fit's own squeeze comes on top: shorts are drawn at .67)
 LO = dict(b=.72, c=.80, s=.72)                              # a fit below this is not trusted
@@ -78,6 +78,30 @@ DOUBT = {("b", "north-east", "shot_hard_00", 11)}   # misread; taken from its ne
 PRONE = {("south-east", "celebrate_02", 13): [69.29, 19.63, 1.16, .75, .47, -.48], ("south-east", "celebrate_02", 14): [65.3, 31.61, 1.2, .75, .51, -.52]}
 BITS = {("east", "celebrate_02", 14), ("north-east", "volley_01", 5), ("north-west", "volley_01", 9), ("north-west", "volley_01", 13), ("north", "volley_01", 12), ("north", "volley_01", 13), ("south", "header_02", 14), ("south", "header_02", 13), ("north-east", "shot_hard_00", 10),
         ("south-east", "celebrate_02", 12), ("south", "pass_04", 9)}
+# v0.23, a man on the ground (takes LIE): his back may be in sight whichever way he fell, small, upside down or past an arm. Looked at one by
+# one: "show" = the number's place set by hand (centre, its width and its height as they lie in the drawing), "plain" = the same for a back seen
+# edge on: the old number is taken off and none is written, "read" = the fit is right, "move" = the old one was drawn thin at
+# the side of a back seen flat: taken off there, the new one goes here. Any other back of these that faces the camera has none.
+LYING = json.load(open(__file__.replace("\\", "/").rsplit("/", 1)[0] + "/numbers23_lying.json")); PLAIN = {keyparts(k) for k in LYING["plain"]}; MOVE = {keyparts(k): v for k, v in LYING["move"].items()}
+def byhand(v):
+    """a box set by hand (centre, width and height as they lie in the drawing) as one of the fits' boxes"""
+    (cx, cy, wx, wy, hx, hy), (nw, nh) = v, NOM["b"]; an = np.arctan2(-hx, hy); a, b = np.cos(an), np.sin(an); x = a * wx + b * wy; y = a * wy - b * wx
+    return [cx - .5, cy - .5, an, x / nw, np.hypot(hx, hy) / nh, y / x]
+def lying(fits, dr):
+    for r, e in dr.items():
+        d, t, n = k = DN[e["dir"]], e["take"], e["n"]; q = "%s/%s_f%02d" % k; v = LYING["show"].get(q) or LYING["plain"].get(q); north = d.startswith("north")
+        if v: fits["b"][r] = (1., byhand(v))
+        elif q in LYING["read"]: fits["b"][r] = (1., fits["b"][r][1])
+        elif t.startswith(LIE) and (not north or fits["b"].get(r, (0,))[0] < .6): fits["b"].pop(r, None)
+        if t.startswith(LIE) and (north or (d == "south-east" and t == "tk23_fall_R" and 1 < n < 7)): fits["c"].pop(r, None)
+        if care(e) > 1 and (d.endswith("east") or d == "south"): fits["s"].pop(r, None)
+def care(e):
+    """0: a drawing of the first sheet; 1, 2: one of the tackles (his seam between shirt and shorts is left alone); 2: no number on his shorts in sight, nothing to take off them; 3: it lies on
+    a raised thigh, too flat to write on: taken off"""
+    d, t, n = DN[e["dir"]], e["take"], e["n"]
+    if not t.startswith("tk23_"): return 0
+    if d == "east" and t == "tk23_poke_R" and 2 < n < 7: return 3
+    return 2 if d.startswith("north") or d in ("west", "south-west") or (t.startswith(LIE) and (d == "south" and (n > 1 if "fall_" in t else n < 6) or d == "east" and t == "tk23_fall_R" and n > 5 or d == "south-east" and t == "tk23_fall_R" and 2 < n < 8)) else 1
 def inside(c, M, w, h, hw, hh):
     """box coordinates of every texel of a w x h rectangle, -1..1 inside the box of half size hw, hh (fit units)"""
     I = np.linalg.inv(M); y, x = np.mgrid[0:h, 0:w]; dx, dy = x - c[0], y - c[1]
@@ -98,7 +122,7 @@ def specks(m, cloth, op, n0, size):
         if q.sum() >= n0 and np.ptp(y) <= size and np.ptp(x) <= size and ring.any() and cloth[ring].mean() > (.3 if size < 20 else .75): o |= q
     return o
 def drawing(job):
-    r, a, u, bx, bits = job; h, w = a.shape[:2]; g = (u[..., 2] >> 4).astype(int); src = u[..., 2] & 15; a0 = a
+    r, a, u, bx, bits, new = job; h, w = a.shape[:2]; g = (u[..., 2] >> 4).astype(int); src = u[..., 2] & 15; a0 = a
     a = a.copy(); u = u.copy(); rgb = a[..., :3].astype(float); R, G, B = rgb[..., 0], rgb[..., 1], rgb[..., 2]; op = a[..., 3] > 127; sk = skin(a)
     red = (R > 120) & (G < R * .42) & (B < R * .45); blue = (np.minimum(R, G) < 62) & (B > 110) & ~red   # France's shirt as drawn
     ch = np.zeros((h, w), bool); was = {}
@@ -109,18 +133,19 @@ def drawing(job):
             if q.sum() > 40: continue
             ring = binary_dilation(q) & ~q & op
             if ring.any() and np.isin(g[ring], (1, 5)).mean() > .8: g[q] = 5
+    plain = "b" in bx and bx["b"]["seq"] in PLAIN; seam = binary_dilation(binary_opening((g == 3) & (np.minimum(R, G) > 130), np.ones((3, 3))) if plain else g == 3, np.ones((3, 3)), iterations=1 if plain else 2) if new else np.zeros_like(ch)
     # ---- the old 10 off the shirt
     for kd in "bc":
         if kd not in bx: continue
         b = bx[kd]; nw, nh = NOM[kd]; gr = 2. if kd == "b" else 1.6
         for c, M in ((b["c0"], b["M0"]),):
-            p, q = inside(c, M, w, h, 1., 1.); z = (abs(p) <= nw / 2 + gr / max(.5, np.linalg.norm(M[:, 0]))) & (abs(q) <= nh / 2 + gr)
-            tor = np.isin(g, (1, 5)) | ((g == 0) & op & ~sk & (B > 90))
+            p, q = inside(c, M, w, h, 1., 1.); z = (abs(p) <= nw / 2 + gr / max(.5, np.linalg.norm(M[:, 0]))) & (abs(q) <= nh / 2 + gr) & ~seam
+            tor = np.isin(g, (1, 5)) | ((g == 0) & op & ~sk & (B > 90)) | (plain & (g == 3))
             m = z & tor & op & ~blue & ~red & (~sk | np.isin(g, (1, 5)))
             m |= z & tor & op & (g == 5); m |= binary_dilation(m) & z & tor & op & ~red & ~sk
             ch |= m; was[kd] = int(m.sum())
             if kd == "b":   # what of it lies a little beside the box: white pieces on the shirt round it
-                far = (abs(p) <= nw * .8 + 2) & (abs(q) <= nh * .8 + 1); e = far & ~ch & op & (g != 3) & (np.minimum(R, G) > 88) & (abs(R - G) < 45) & ~sk & ~red & (np.isin(g, (1, 5)) | (B > 90))
+                far = (abs(p) <= nw * .8 + 2) & (abs(q) <= nh * .8 + 1) & ~seam; e = far & ~ch & op & (g != 3) & (np.minimum(R, G) > 88) & (abs(R - G) < 45) & ~sk & ~red & (np.isin(g, (1, 5)) | (B > 90))
                 ch |= binary_dilation(specks(e, ((g == 1) & blue) | ch, op, 1, 14), np.ones((3, 3))) & (specks(e, ((g == 1) & blue) | ch, op, 1, 14) | (np.isin(g, (1, 5)) & ~blue & ~sk & ~red)) & far
     if bits: ch |= binary_dilation(specks(op & (np.minimum(R, G) > 100) & (abs(R - G) < 45) & np.isin(g, (1, 5)), (g == 1) & blue, op, 3, 99), np.ones((3, 3))) & np.isin(g, (1, 5)) & ~red
     if ch.any():
@@ -138,10 +163,14 @@ def drawing(job):
             u[..., 0][ch] = uu[ch]; u[..., 1][ch] = np.clip(V[..., 1], 0, 255).round().astype(int)[ch]; u[..., 2][ch] = 16
     # ---- and off the shorts: the light blue patch, wherever it is (the darker blue is the stripe down the side)
     d_ = B - R; leg = np.isin(g, (3, 5)) | ((g == 2) & (B > 192) & (G > 84)); patch = leg & op & (d_ > 48) & (G > 84) & (G < 205) & ~sk; chs = np.zeros_like(ch)
+    if new > 1: patch[:] = False
     if "s" in bx:
         b = bx["s"]; p, q = inside(b["c0"], b["M0"], w, h, 1., 1.); z = (abs(p) <= 3 + 2.2) & (abs(q) <= 2.5 + 2.2)
         soft = leg & op & (d_ > 22) & (G > 80) & ~sk; chs = z & soft & ~((d_ > 120) & (G < 88)); chs = (binary_dilation(chs & patch, iterations=2) & chs) | (z & patch); was["s"] = int((z & patch).sum())
     chs |= binary_dilation(specks(patch & ~ch & ((B > 192) | (G > 110)), op & (g != 1) & ~ch & (np.minimum(R, G) > 170), op & ~sk, 2, 9), np.ones((3, 3))) & leg & ~ch & op & (d_ > 22) & ~sk & ~((d_ > 100) & (G < 90) & (B < 192))
+    if new == 1 and "s" in bx:   # what of the patch the UV map calls shirt
+        z = (abs(p) <= 6) & (abs(q) <= 5.5) & op & ~sk & (g != 4) & binary_dilation(g == 3, iterations=2); e = z & (d_ > 48) & (G > 108) & (B > 185) & (R < 150); chs |= binary_dilation(e, np.ones((3, 3))) & z & (d_ > 22) & (G > 92)
+    if new == 3: chs = binary_dilation(op & (R < 150) & (G > 140) & (B > 232) & binary_dilation(g == 3, iterations=3), np.ones((3, 3))) & op & (d_ > 18) & (G > 95) & ~sk   # (the UV map calls the patch shirt)
     if chs.any():
         ys, xs = np.nonzero(chs); near = np.zeros_like(ch); near[max(0, ys.min() - 5):ys.max() + 6, max(0, xs.min() - 5):xs.max() + 6] = True
         good = near & (g == 3) & (src == 1) & (np.minimum(R, G) > 150) & ~chs & op
@@ -155,7 +184,9 @@ def drawing(job):
     g2 = (u[..., 2] >> 4).astype(int); B2 = {}
     for kd, b in bx.items():
         if was.get(kd, 0) < dict(b=7, c=4, s=9 if b["seq"][0] in ("west", "south-west") else 4)[kd]: continue   # none of the old one in sight here: none of the new one
+        if kd == "b" and b["seq"] in PLAIN: continue
         hw, hh = NEW[kd][0] / 2, NEW[kd][1] / 2; c, M = b["c"].copy(), b["M"].copy()
+        if kd == "b" and b["seq"] in MOVE: p = byhand(MOVE[b["seq"]]); c, M = np.array(p[:2]), mat(p)
         if kd == "c": c = c + M[:, 1] * (NEW[kd][1] - NOM[kd][1]) / 2 * .8   # its top stays under the chest band
         # as tall as on every other drawing, unless he bends
         L = np.linalg.norm(M[:, 1]); M[:, 1] *= np.clip(max(L, .9) / L, 1., 1.25)
@@ -210,7 +241,7 @@ def main(role):
     t0 = time.time(); js, A, UV, heads = load(role); F = js["frames"]; P = pickle.load(open(FIT + role + ".pkl", "rb")); dr = P["dr"]; fits = dict(b=P["back"], c=P["chest"], s=P["shorts"])
     for r, e in dr.items():
         if (DN[e["dir"]], e["take"], e["n"]) in PRONE: fits["b"][r] = (1., PRONE[DN[e["dir"]], e["take"], e["n"]])
-    bx, seq = boxes(js, heads, dr, fits)
+    lying(fits, dr); bx, seq = boxes(js, heads, dr, fits)
     # the turned-round copies (v0.18: a drawing that is shown mirrored, its 10 turned round beforehand) have their original's boxes
     twin = {}
     for k, v in F.items():
@@ -221,8 +252,8 @@ def main(role):
         for kd, b in bx.get(ro, {}).items():
             bx[r][kd] = dict(b, seq=(d,) + b["seq"][1:])
     cut = lambda X, r: X[r[1]:r[1] + r[3], r[0]:r[0] + r[2]]
-    jobs = [(r, cut(A, r), cut(UV, r), b, r in dr and (DN[dr[r]["dir"]], dr[r]["take"], dr[r]["n"]) in BITS) for r, b in bx.items()]
-    with Pool(20) as P:
+    jobs = [(r, cut(A, r), cut(UV, r), b, r in dr and (DN[dr[r]["dir"]], dr[r]["take"], dr[r]["n"]) in BITS, care(dr[r]) if r in dr else 0) for r, b in bx.items()]
+    with Pool(NP) as P:
         res = {q[0]: q[1:] for q in P.imap_unordered(drawing, jobs, 16)}; B = {r: v[3] for r, v in res.items()}; settle(B, js)
         pl = dict(P.imap_unordered(place, [(r, res[r][0], res[r][1], cut(A, r)[..., 3], res[r][2], B[r]) for r in res], 16))
     print(len(jobs), "drawings", {k: sum(k in b for b in B.values()) for k in "bcs"}, "with a number", sum(bool(v and v[4]) for v in pl.values()), "changed", sum(bool(v) for v in pl.values()), "%.0f s" % (time.time() - t0))

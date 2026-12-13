@@ -4,19 +4,25 @@ The drawn number is matched with an affine box (centre, angle clockwise, width, 
 a score over the box of the standing man's number, started from the neck and the body's axis, then from the neighbouring frames of the
 same take. About 4 minutes on 20 cores. The results are kept by the drawing's rectangle and its pixels, so a sheet that only grew
 (player_tk23 over player_run22) is measured only where it is new.
-    python Tools/coupe/numbers23_fit.py [role]      -> Saved/n23/fit/<role>.pkl   (read by numbers23.py)"""
+    python Tools/coupe/numbers23_fit.py [role]      -> Saved/n23/fit/<role>.pkl   (read by numbers23.py)
+PF_W98A=<folder>: the sheets of another folder (one still being made) are read there, and numbers23.py writes there; PF_CORES: how many cores"""
 import sys, json, os, pickle, time, hashlib, numpy as np
 from PIL import Image
 from multiprocessing import Pool
 from scipy.ndimage import map_coordinates, binary_dilation, label
 from scipy.optimize import minimize
-W = "GameData/Sprites/W98A/"; FIT = "Saved/n23/fit/"; NP = 20
+W = os.environ.get("PF_W98A", "GameData/Sprites/W98A").replace("\\", "/").rstrip("/") + "/"; FIT = "Saved/n23/fit/"; NP = int(os.environ.get("PF_CORES", 20))
 D = ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"]
+LIE = ("tk23_fall",)   # takes that end on the ground: his back, or his chest, may be in sight whichever way he fell
 ANG = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
 
 def load(role):
     Image.MAX_IMAGE_PIXELS = None
-    return (json.load(open(W + role + ".json")), np.array(Image.open(W + role + ".png").convert("RGBA")), np.array(Image.open(W + role + "_uv.png")), json.load(open(W + role + "_heads.json"))["frames"])
+    js = json.load(open(W + role + ".json")); q = js.get("anim18", {})
+    if "base" in q and "numbers" not in q:   # a sheet that grew from another has that one's turned-round copies, down to its own new rows
+        b = json.load(open("GameData/Sprites/W98A/%s.json" % q["base"])).get("anim18", {}).get("numbers")
+        if b: q["numbers"] = [b[0], min(b[1], q["new_rows"][0])]
+    return (js, np.array(Image.open(W + role + ".png").convert("RGBA")), np.array(Image.open(W + role + "_uv.png")), json.load(open(W + role + "_heads.json"))["frames"])
 def drawings(js, heads):
     """rectangle -> the first key that shows it; one that is only shown mirrored has the mirrored facing"""
     out = {}
@@ -162,7 +168,7 @@ def main(role):
     fits = {}
     with Pool(NP) as P:
         for kind, (dirs, key, box, m, lim) in KINDS.items():
-            TB = template(a, g, js, key, kind, box, m, **lim); rs = [r for r, e in dr.items() if e["dir"] in dirs]; res = {r: old[sig[r]][kind] for r in rs if old.get(sig[r], {}).get(kind)}; new = [r for r in rs if r not in res]; seq = {}
+            TB = template(a, g, js, key, kind, box, m, **lim); rs = [r for r, e in dr.items() if e["dir"] in dirs or (kind != "shorts" and e["take"].startswith(LIE))]; res = {r: old[sig[r]][kind] for r in rs if old.get(sig[r], {}).get(kind)}; new = [r for r in rs if r not in res]; seq = {}
             for r in rs: e = dr[r]; seq.setdefault((e["dir"], e["take"]), {})[e["n"]] = r
             def near(r, lo, reach):
                 e = dr[r]; q = seq[(e["dir"], e["take"])]; st = []

@@ -1,9 +1,9 @@
 """contact sheets of numbers23.py's result, drawn as the game's material draws them:
 python Tools/coupe/numbers23_look.py <out.png> <number> <what> [count]   what: a direction/take (north/run22), 'seed:7:n' random drawings of facing n, or 'old' beside"""
-import sys, json, numpy as np, random
+import sys, os, json, numpy as np, random
 from PIL import Image, ImageDraw
 from scipy.ndimage import map_coordinates
-W = "GameData/Sprites/W98A/"; R = "player_run22"; Image.MAX_IMAGE_PIXELS = None
+W = os.environ.get("PF_W98A", "GameData/Sprites/W98A").replace("\\", "/").rstrip("/") + "/"; R = os.environ.get("PF_ROLE", "player_run22"); Image.MAX_IMAGE_PIXELS = None
 def sets():
     js = json.load(open(W + R + ".json"))["frames"]; A = Image.open(W + R + ".png").convert("RGBA"); nj = json.load(open(W + R + "_num23.json"))["rects"]
     return js, A, nj, np.array(Image.open(W + R + "_num23.png")), np.array(Image.open(W + R + "_num23_px.png")), np.array(Image.open(W + "numbers23.png"))[..., 0] / 255.
