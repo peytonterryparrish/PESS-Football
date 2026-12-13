@@ -31,7 +31,7 @@ from scipy.ndimage import (label, binary_dilation, binary_opening, binary_fill_h
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit_parts as kp
 ROOT = kp.ROOT
-W98 = os.path.join(ROOT, "GameData", "Sprites", "W98A")
+W98 = os.environ.get("PF_W98A") or os.path.join(ROOT, "GameData", "Sprites", "W98A")
 KITS = os.path.join(ROOT, "GameData", "Kits")
 S3 = np.ones((3, 3), bool)
 # luma of each source colour as drawn: France blue, white, red (kit_parts.REF), then the keeper's yellow, black and grey

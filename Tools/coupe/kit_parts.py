@@ -24,7 +24,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import uniform_filter
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-W = os.path.join(ROOT, "GameData", "Sprites", "W98A")
+W = os.environ.get("PF_W98A") or os.path.join(ROOT, "GameData", "Sprites", "W98A")
 REF = (.25, .945, .354)
 
 def classes(a):
