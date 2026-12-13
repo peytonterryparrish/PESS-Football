@@ -6,9 +6,10 @@ drawing, its maps and its heads are player_run22's as they are. The game takes i
   python Tools/coupe/tackle23_atlas.py maps      the kit, part and look maps of the new rows (anim18_atlas.maps on them alone)
   python Tools/coupe/tackle23_atlas.py heads     heads for the new rows, from their poses (heads_pose.py)
   python Tools/coupe/player24_cloth.py player_tk23         boots, socks and shorts against the pose
+  python Tools/coupe/tackle23_atlas.py turn      front and back of the kit on men lying, sliding and getting up, from the body model; mirrored twins
   python Tools/coupe/tackle23_atlas.py ground    men lying down lowered onto the grass
   python Tools/coupe/tackle23_atlas.py check     sizes, old rows unchanged, frames without a head
-  then copy player_tk23* into GameData/Sprites/W98A. When player_run22 changes, make it again (all six steps, some ten minutes).
+  then copy player_tk23* into GameData/Sprites/W98A. When player_run22 changes, make it again (all seven steps, some ten minutes), then numbers23_fit.py and numbers23.py.
 
 Each figure hangs on the grass under his hips (meta.json "ground"), so a tackle, a fall and the run stand on the same spot."""
 import os, sys, json, math, shutil
@@ -24,6 +25,8 @@ BASE, NAME = "player_run22", "player_tk23"; SUF = ("", "_parts", "_uv", "_looks"
 SEED = json.load(open(os.path.join(HERE, "tackle23_pick.json"))) if os.path.exists(os.path.join(HERE, "tackle23_pick.json")) else {}   # "<take>_<foot>/<facing>": seed, or a list of seeds, one a drawing
 SHADOW = SEED.pop("shadow", {})   # the same keys: drawings with a shadow drawn under him, "g" a grey one, "p" a purple one as well; "b" a ball drawn at his foot
 SWAP = SEED.pop("swap", {})   # the same keys: {"0": 1} shows drawing 1 in place of drawing 0
+CLOTH = SEED.pop("cloth", {})   # "<take>_<foot>/<facing>/<drawing>": [x0, y0, x1, y1, garment]: what the kit map took there for another garment (3 shorts, 5 the number's white)
+TWIN = SEED.pop("twin", {})   # "<take>_<foot>/<facing>": [the take of the other side, drawings]: these show its drawing mirrored (a man drawn chest up for a moment)
 
 
 def takes():
@@ -70,6 +73,7 @@ def poses(js):
         g = np.array(m["ground"]) * S
         if "%s/%s_f00" % (f, name) not in js["frames"]: continue
         for i, k in enumerate(kps):
+            if js["frames"]["%s/%s_f%02d" % (f, name, i)][2] > .5: continue   # (a mirrored twin)
             x, y, _, w, h, ox, oy = js["frames"]["%s/%s_f%02d" % (f, name, i)][:7]; oy -= js.get("drop23", {}).get("%s/%s_f%02d" % (f, name, i), 0); out[x, y, w, h] = {p["label"]: np.array([p["x"], p["y"]]) * 256 * S - g - np.array([ox, oy]) for p in k}
     return out
 
@@ -79,6 +83,8 @@ def bodies(js, top):
     out = {}
     for (x, y, w, h), J in poses(js).items():
         sh, hp = (J["LEFT SHOULDER"] + J["RIGHT SHOULDER"]) / 2, (J["LEFT HIP"] + J["RIGHT HIP"]) / 2; ax = hp - sh; L = max(np.linalg.norm(ax), 1); ax /= L; nr = np.array([-ax[1], ax[0]])
+        if L < 11:   # he leans straight at the viewer or away: his back hides his hips, and nothing blue beyond them is shorts
+            yy, xx = np.mgrid[0:h, 0:w]; q = np.stack([xx - sh[0], yy - sh[1]], -1); d = np.linalg.norm(q - np.clip(q @ ax, 0, L)[..., None] * ax, axis=-1); out[x, y - top, w, h] = (d < 11, np.zeros((h, w), bool)); continue
         ws, wh = max(abs((J["LEFT SHOULDER"] - J["RIGHT SHOULDER"]) @ nr) / 2 - 1, 7.5), max(abs((J["LEFT HIP"] - J["RIGHT HIP"]) @ nr) / 2 + 4, 8.)
         yy, xx = np.mgrid[0:h, 0:w]; q = np.stack([xx - sh[0], yy - sh[1]], -1); t = q @ ax / L; out[x, y - top, w, h] = ((t > -.12) & (t < 1.15) & (abs(q @ nr) <= ws + (wh - ws) * np.clip(t, 0, 1)), t > 1.12)
     return out
@@ -101,7 +107,7 @@ def shorts_white(P, bod):
 
 def maps():
     import kits2 as K2, kit_parts as kp
-    js = json.load(open(os.path.join(W, NAME + ".json"))); top = int(js["anim18"]["new_rows"][0]); K2.BODY = bodies(js, top); was = kp.parts; po = {(x, y - top, w, h): J for (x, y, w, h), J in poses(js).items()}
+    js = json.load(open(os.path.join(W, NAME + ".json"))); js.pop("turn23", None); json.dump(js, open(os.path.join(W, NAME + ".json"), "w"), separators=(",", ":")); top = int(js["anim18"]["new_rows"][0]); K2.BODY = bodies(js, top); was = kp.parts; po = {(x, y - top, w, h): J for (x, y, w, h), J in poses(js).items()}
     kp.parts = lambda c, hair=None: shorts_white(was(c, hair=hair), po); lent = [BASE + s for s in (".json", "_uv.png", "_parts.png", "_looks.png") if not os.path.exists(os.path.join(W, BASE + s))]
     try:
         for f in lent: shutil.copy(os.path.join(B, f), W)
@@ -121,7 +127,7 @@ def heads():
     for f in D: R = {p["label"]: np.array([p["x"], p["y"]]) for p in G.base("france", "player", f)[1]}; bias[f] = ang(np.mean([R[q] for q in E], 0) - R["NECK"])   # (a face seen from the side is in front of the neck: no tilt)
     print("face in front of the neck, degrees:", {k: round(v) for k, v in bias.items()}); seqs, jobs, Gs = {}, [], {}
     for k, v in js["frames"].items():
-        if "/tk23_" not in k: continue
+        if "/tk23_" not in k or v[2] > .5: continue
         t, i = k.rsplit("_f", 1); r = tuple(v[:2] + v[3:5]); seqs.setdefault(t, {})[int(i)] = r; f = po[r]; face = k.split("/")[0]
         c = np.mean([f[q] for q in E], 0); u = c - f["NECK"]; tr = f["NECK"] - (f["LEFT HIP"] + f["RIGHT HIP"]) / 2; lying = min(1., max(0., (abs(ang(tr)) - 25) / 45)); an = ang(u) - bias[face] * (1 - lying)
         x, y, w, h = r; m = hm[y:y + h, x:x + w]; yy, xx = np.nonzero(m); q = np.hypot(xx - c[0], yy - c[1]) < 16; cc = np.array([xx[q].mean(), yy[q].mean()]) if q.sum() > 30 else c; cc = c + np.clip(cc - c, -5, 5); Gs[r] = (cc, an, D.index(face), lying); jobs.append((r, a[y:y + h, x:x + w], m, cc, an, off))
@@ -141,6 +147,47 @@ def heads():
             n = round(float(n) / 5) * 5; P = Gs[r][0] - HP.rot(off[v["dir"]], n) + e; final[r] = dict(dir=v["dir"], ang=float((n + 180) % 360 - 180), P=[float(P[0]), float(P[1])], s=v["s"], src="pose"); z = abs((q - Gs[r][2] + 4) % 8 - 4); far[z] = far.get(z, 0) + 1
     print(len(final), "heads from the pose,", turns, "turns in", len(seqs), "takes; steps from his body's facing:", dict(sorted(far.items())), flush=True)
     HP.write(NAME, js, a, hm, final, Tm)
+
+
+def sides(t, foot, face):
+    """for every drawing of a take, from the body model: which side of his chest and of his hips the viewer sees, 0 the front, 90 his left, 180 the back"""
+    fr = T.frames(t, foot); out = []
+    for p in fr if T.T[t].get("rev") else fr[1:]:
+        J = T.body(p); fl = T.flat_of(J); a, s = T.view(face, fl, T.SKEW.get((t, face, foot), 0.)); ax = J["NECK"] - (J["LEFT HIP"] + J["RIGHT HIP"]) / 2; r = []
+        near = lambda v: (math.sin(a) * v[0] + math.cos(a) * v[2]) * math.sqrt(1 - s * s) + v[1] * s
+        for j in ("SHOULDER", "HIP"): l = J["LEFT " + j] - J["RIGHT " + j]; l = l / np.linalg.norm(l); n = np.cross(ax, l); r.append(math.degrees(math.atan2(near(l), near(n / np.linalg.norm(n)))))
+        out.append(r)
+    return out
+
+
+def turn():
+    """kits2 turns the shirt by the way he faces, so a man face down with his head to the viewer had his chest band on his back: here by the side he
+    really shows. Then the mirrored twins. Done again it changes nothing"""
+    import kits2 as K2
+    p = os.path.join(W, NAME + ".json"); js = json.load(open(p)); Fr, was, now, n = js["frames"], js.get("turn23", {}), {}, 0; q = os.path.join(W, NAME + "_uv.png"); U = np.array(Image.open(q)); hp = os.path.join(W, NAME + "_heads.json"); H = json.load(open(hp)); twin = {"%s/tk23_%s_f%02d" % (k.split("/")[1], k.split("/")[0], i) for k, (_, ns) in TWIN.items() for i in ns}
+    for t in T.LOW:
+        for ft in T.feet(t):
+            for f in T.FACES:
+                for i, (a, b) in enumerate(sides(t, ft, f)):
+                    k = "%s/tk23_%s_%s_f%02d" % (f, t, ft, i)
+                    if k not in Fr or k in twin: continue
+                    if (t == "fall" and i >= 3) or (t == "fallup" and i <= 3):   # on the grass every man was drawn with his side or his back up, also where the model has rolled a little further
+                        g = lambda v, m: math.copysign(max(abs(v), m), v if abs(v) > 12 else 1); a, b = g(a, 95), g(b, 130 if f in ("north-east", "north-west") else 110)
+                    slot = K2.DIRS.index(f); d = [int(round(((v + 15 * slot + 180) % 360 - 180) * 256 / 360)) for v in (a, b)]; old = was.get(k, [0, 0]); now[k] = d; x, y, _, w, h = [int(v) for v in Fr[k][:5]]; u = U[y:y + h, x:x + w]; g = u[..., 2] >> 4
+                    u[..., 0] = np.where(g == 1, (u[..., 0].astype(int) + d[0] - old[0]) % 256, np.where(g == 3, (u[..., 0].astype(int) + d[1] - old[1]) % 256, u[..., 0])); u[..., 1] = np.where(g == 2, (u[..., 1].astype(int) + d[0] - old[0]) % 256, u[..., 1])
+    from scipy.ndimage import distance_transform_edt
+    for k, boxes in CLOTH.items():
+        t, f, i = k.split("/"); x, y, _, w, h = [int(v) for v in Fr["%s/tk23_%s_f%02d" % (f, t, int(i))][:5]]; u = U[y:y + h, x:x + w]; g = u[..., 2] >> 4
+        for x0, y0, x1, y1, to in boxes:
+            m = np.zeros(g.shape, bool); m[y0:y1, x0:x1] = True; m &= np.isin(g, (3,) if to == 5 else (1, 2, 5)); j = distance_transform_edt(g != 3, return_distances=False, return_indices=True)
+            u[m] = np.dstack([np.zeros_like(g), np.zeros_like(g), 5 * 16 + (u[..., 2] & 15)])[m] if to == 5 else np.dstack([u[..., 0][tuple(j)], u[..., 1][tuple(j)], 3 * 16 + (u[..., 2] & 15)])[m]
+    for k, (o, ns) in TWIN.items():
+        (t, f), (t2, f2) = k.split("/"), o.split("/")
+        for i in ns:
+            a, b = "%s/tk23_%s_f%02d" % (f, t, i), "%s/tk23_%s_f%02d" % (f2, t2, i); v = Fr[b]; Fr[a] = [v[0], v[1], 1, v[3], v[4], round(-v[5] - v[3], 2), v[6]]; H["frames"][a] = H["frames"][b]; n += 1
+            dr = js.get("drop23", {}); dr.pop(a, None)
+            if b in dr: dr[a] = dr[b]
+    js["turn23"] = now; json.dump(js, open(p, "w"), separators=(",", ":")); json.dump(H, open(hp, "w"), separators=(",", ":")); Image.fromarray(U).save(q, optimize=True); print("turned %d drawings, %d mirrored" % (len(now), n))
 
 
 def ground():
@@ -170,4 +217,4 @@ def check():
 
 if __name__ == "__main__":
     c = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"pack": pack, "maps": maps, "heads": heads, "ground": ground, "check": check}.get(c, lambda: print(__doc__))()
+    {"pack": pack, "maps": maps, "heads": heads, "turn": turn, "ground": ground, "check": check}.get(c, lambda: print(__doc__))()

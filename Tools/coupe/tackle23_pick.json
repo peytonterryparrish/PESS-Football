@@ -29,5 +29,15 @@
   "fallup_R/east": {
    "0": 1
   }
+ },
+ "twin": {
+  "fall_R/south-east": ["fall_L/south-west", [7, 8, 9, 10, 11]],
+  "fall_L/west": ["fall_R/east", [7, 8, 9, 10, 11]],
+  "fallup_L/west": ["fallup_R/east", [0]]
+ },
+ "cloth": {
+  "slideup_L/north-east/3": [[21, 36, 45, 41, 3], [18, 41, 45, 47, 3]],
+  "fallup_R/south/2": [[7, 6, 17, 12, 5]],
+  "fallup_R/south/3": [[3, 1, 24, 4, 3]]
  }
 }
