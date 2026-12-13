@@ -11,6 +11,7 @@
 #include "PFMatch.h"
 #include "PFMoves.h"
 #include "PFAnim18.h"
+#include "PFRun22.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "CanvasItem.h"
@@ -55,6 +56,7 @@ namespace PFPresentNS
 	constexpr int32 KickMaxOff = 60;        // a kick drawn more than this many degrees off its facing uses the 8-direction poses
 	constexpr float FollowAnySpeed = 0.15f; // the follow-through draws at any speed this long after the lock ends
 
+	float KickLead(const FKickMap& K) { float E = 0.f; for (int32 i = 0; i < K.NPre; ++i) E += K.PreT[i]; return E; }   // when the ball leaves
 	int32 KickFrame(const FKickMap& K, const FPFAnim& A, int32 EvIn, float T, bool& bDone)
 	{
 		const int32 Ev = EvIn >= 0 ? FMath::Min(EvIn, A.N - 1) : A.Ev >= 0 ? FMath::Min(A.Ev, A.N - 1) : A.N / 2;
@@ -144,19 +146,22 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	const float Spd = Pl.Vel.Size();
 	auto Frame = [&](FName Anim, int32 I) { bHandled = true; return FPFSpriteSet::AnimFrame(Anim, I); };
 	if (Pl.bKeeper) { const FName G = GkStandPose(Pl, S); if (!G.IsNone()) { bHandled = true; return G; } }   // v0.21.2: his saves and steps drawn for this camera (PFGkStand22.cpp)
+	if (const FName R2 = Run22Pose(Pl, S); !R2.IsNone()) { bHandled = true; return R2; }   // v0.21.3: pushing off, pulling up
 	// v0.19.4: hopping a tackler's leg: his stride held in the air
 	if (Pl.HopT > 0.f && Pl.Act == EPFAct::None) if (const FPFAnim* A = S.Anims.Find(TEXT("run"))) return Frame(TEXT("run"), FMath::Clamp(int32(FMath::Frac(Pl.Gait) * A->N), 0, A->N - 1));
 	// the goal show: run off, then the approved celebration takes (each man his own); the beaten side's heads go down
 	if (Pl.Act == EPFAct::Celebrate)
 	{
 		if (Pl.Clip == TEXT("celeb_run") || (Pl.Clip == TEXT("celeb_wait") && Spd > 0.5f))
-			if (const FPFAnim* A = S.Anims.Find(Spd > 6.5f && S.Anims.Contains(TEXT("sprint")) ? TEXT("sprint") : TEXT("run")))
-				return Frame(Spd > 6.5f && S.Anims.Contains(TEXT("sprint")) ? FName(TEXT("sprint")) : FName(TEXT("run")), FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N)));
+		{
+			const FName N2 = PFRun22::Cycle(S, Spd > 6.5f && S.Anims.Contains(TEXT("sprint")) ? FName(TEXT("sprint")) : FName(TEXT("run")));
+			if (const FPFAnim* A = S.Anims.Find(N2)) return Frame(N2, FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N)));
+		}
 		// v0.10.3 (E05): team-mates jogging over or back, and the beaten side walking back with their heads down
 		if ((Pl.Clip == TEXT("celeb_jog") || Pl.Clip == TEXT("dejected_walk")) && Spd > 0.3f)
 		{
 			const TCHAR* Nm = Spd < 2.2f ? TEXT("walk") : TEXT("run");
-			if (const FPFAnim* A = S.Anims.Find(Nm)) return Frame(Nm, FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N)));
+			{ const FName N2 = PFRun22::Cycle(S, Nm); if (const FPFAnim* A = S.Anims.Find(N2)) return Frame(N2, FMath::Min(A->N - 1, int32(FMath::Frac(Pl.Gait) * A->N))); }
 		}
 		// v0.11.4: the beaten keeper's approved takes; the beaten outfielders, hands on knees (some just stand)
 		if (Pl.Clip == TEXT("dejected") || Pl.Clip == TEXT("dejected_walk"))
@@ -197,6 +202,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 				if (S.DirOff(Take, Slot) <= KickMaxOff)   // else PoseFor draws the clip's 8-direction poses
 				{
 					bool bDone = false;
+					if (PFRun22::IsStrike(Take)) { bHandled = true; return PFRun22::Strike(S, Take, Pl.ActT * Pl.A.AnimRate, KickLead(*K), Spd < 1.f, bDone); }   // v0.21.3
 					return Frame(Take, KickFrame(*K, *A, S.EvFor(Take, Slot), Pl.ActT * Pl.A.AnimRate, bDone));
 				}
 		}
@@ -420,7 +426,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 		}
 	// a kick's follow-through finishing while he stands or jogs; v0.10.1: at any speed for the first 0.15 s after the lock
 	// (a passer on the move used to snap to the run cycle before his leg had swung)
-	if (!Pl.PresClip.IsNone() && (Spd < 2.5f || (!S.bLegacy && Pl.PresT - Pl.PresT0 < FollowAnySpeed)) && !Pl.bCharging)
+	if (!Pl.PresClip.IsNone() && (Spd < 2.5f || (!S.bLegacy && (Pl.PresT - Pl.PresT0 < FollowAnySpeed || PFRun22::IsStrike(Pl.KickAnim)))) && !Pl.bCharging)
 		if (const FKickMap* K = FindKick(Pl.PresClip, S.bLegacy))
 		{
 			FName Take;
@@ -431,8 +437,10 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 				if (S.DirOff(Take, Slot) <= KickMaxOff)
 				{
 					bool bDone = false;
+					if (PFRun22::IsStrike(Take)) { const FName F22 = PFRun22::Strike(S, Take, Pl.PresT, KickLead(*K), Spd < 1.f, bDone); if (!bDone) { bHandled = true; return F22; } }   // v0.21.3
+					else {
 					const int32 F = KickFrame(*K, *A, S.EvFor(Take, Slot), Pl.PresT, bDone);
-					if (!bDone) return Frame(Take, F);
+					if (!bDone) return Frame(Take, F); }
 				}
 		}
 	// v0.14.1: the owner's approved first touch, from its contact as the ball reaches him
@@ -561,7 +569,7 @@ void FPFMatch::PresentTick(float Dt)
 			Pl.SkillLen = Pl.SkillT = 0.5f; Pl.bSkillTurn = true; Pl.TurnFrom = Pl.TurnRef;
 		}
 		Pl.SetT = Pl.bKeeper && Pl.ReactWait != 0.f && Pl.Act == EPFAct::None ? Pl.SetT + Ds : 0.f;
-		if (Pl.bKeeper) GkStandTick(Pl, Ds);   // v0.21.2
+		if (Pl.bKeeper) GkStandTick(Pl, Ds); else Run22Tick(Pl, Ds);   // v0.21.2, v0.21.3
 		Pl.bJog = !Pl.bKeeper && (Pl.bJog ? S < 4.9f : S < 4.3f);
 		Pl.TurnRef = PSafeN(FMath::Lerp(Pl.TurnRef, Pl.Facing, 1.f - FMath::Exp(-Ds / 0.3f)), Pl.Facing);
 		// v0.10.1 (P8): which locomotion take is drawn, with hysteresis so a man hovering at a threshold does not flip
@@ -1270,6 +1278,14 @@ FName FPFMatch::ChooseKickAnim(const FPFPlayer& Pl) const
 	const float Dist = FVector2D::Distance(To, Pl.Pos);
 	// v0.14.1 (owner: lean forward, strike, a little hop): a hard shot is struck with the hop takes
 	// v0.16: the pad's finesse shot is a side-foot curler: the inside-foot pass takes (the power shot is the hop take above)
+	if (PFRun22::Shots() && Sets.IsValidIndex(Pl.SpriteSet) && Sets[Pl.SpriteSet].Anims.Contains(TEXT("shot22_power")) && (Pl.Clip == TEXT("shot") || (Pl.Clip == TEXT("lob") && Pl.KickKind == EPFKick::Chip)))
+	{
+		// v0.21.3: a first-time shot snaps, a finesse shot or a chip is placed, the power shot swings right through; in between it goes by the man and the bar
+		const bool bPad = Pl.Index == Human && !Setup.bWatchOnly;
+		if (Pl.KickKind == EPFKick::Chip || (bPad && PadShotType == PS_Finesse)) return TEXT("shot22_place");
+		if (Pl.Strike) return TEXT("shot22_snap");
+		return Pl.KickPower >= 0.62f ? TEXT("shot22_power") : (Pl.Index + Pl.ActN) % 2 ? TEXT("shot22_place") : TEXT("shot22_snap");
+	}
 	if (Pl.Clip == TEXT("shot") && Pl.Index == Human && !Setup.bWatchOnly && PadShotType == PS_Finesse && !FParse::Param(FCommandLine::Get(), TEXT("pfoldshot"))) return TEXT("pass");
 	if (Pl.Clip == TEXT("shot")) return Pl.KickPower >= 0.78f ? TEXT("shot_hard") : TEXT("-");
 	if (Pl.Clip == TEXT("pass"))

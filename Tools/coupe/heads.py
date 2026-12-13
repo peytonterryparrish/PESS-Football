@@ -24,12 +24,18 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 W98A = os.environ.get("PF_W98A") or os.path.join(ROOT, "GameData", "Sprites", "W98A")   # PF_W98A: a working copy, while the game is being packaged
+_CV = None
 def _cv():
-    """OpenCV, or the three calls of it used here (cv2lite.py) where it is not installed"""
-    try: import cv2
-    except ImportError:
-        sys.path.append(HERE); import cv2lite as cv2
-    return cv2
+    """OpenCV, or the three calls of it used here (cv2lite.py) where it is not installed. Looked for once: each failed look
+    searched a path that grew by a line a call, and a long set of drawings spent all its time there"""
+    global _CV
+    if _CV is None:
+        try: import cv2
+        except ImportError:
+            if HERE not in sys.path: sys.path.append(HERE)
+            import cv2lite as cv2
+        _CV = cv2
+    return _CV
 
 HEADS_ART = os.path.join(ROOT, "ArtWork", "heads")
 DIRS8 = ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"]

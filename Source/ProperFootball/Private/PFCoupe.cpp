@@ -342,7 +342,7 @@ void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float
 // ------------------------------------------------------------------------------------------------ screens
 void UPFFlow::CDrawTitle(UCanvas* C)
 {
-	CBg(C, U2(TEXT("2005"), TEXT("ui2/28_france_globe")));
+	CBg(C, U2(TEXT("2005"), TEXT("ui2/28_france_globe"))); FilmDraw(C, TEXT("title"), 0.18f);
 	for (int32 i = 0; i < 10; ++i) Box(C, 0, C->ClipY * (0.62f + i * 0.038f), C->ClipX, C->ClipY * 0.038f + 1, PFHex(0x050A1E, i * 0.07f));
 	// the logo on a tricolour banner
 	const float Bob = 4.f * FMath::Sin(Time * 1.6f);
@@ -398,6 +398,8 @@ TArray<FPFMenuItem> UPFFlow::CItems(EPFScreen S)
 		Add(TEXT("GAME SPEED"), TEXT(""), [this]() { return FString(SpL[FMath::Clamp(SpeedOpt, 0, 2)]); }, [this](int32 D) { SpeedOpt = (SpeedOpt + D + 3) % 3; SaveOptions(); }, nullptr);
 		static const TCHAR* NmL[] = { TEXT("EVERY PLAYER"), TEXT("NEAR THE BALL"), TEXT("OFF") };
 		Add(TEXT("RATINGS IN PLAY"), TEXT(""), [this]() { return FString(NmL[FMath::Clamp(RateOpt, 0, 2)]); }, [this](int32 D) { RateOpt = (RateOpt + D + 3) % 3; SaveOptions(); }, nullptr);   // v0.19.4
+		Add(TEXT("MENU MOVEMENT"), TEXT(""), [this]() { return FString(MenuLife ? TEXT("ON") : TEXT("OFF")); }, [this](int32) { MenuLife = 1 - MenuLife; SaveOptions(); }, nullptr);   // v0.21.2: the living pictures and the films
+		Add(TEXT("CONTROLS"), TEXT(""), nullptr, nullptr, [this]() { bCtl = true; });
 		Add(TEXT("BACK"), TEXT(""), nullptr, nullptr, [this]() { Go(EPFScreen::Main); Sel = 5; });
 	}
 	return I;
@@ -422,7 +424,7 @@ void UPFFlow::CTickMain(const FPFPadState& Pad)
 
 void UPFFlow::CDrawMain(UCanvas* C)
 {
-	CBg(C, U2(TEXT("2068"), TEXT("ui2/01_opening_day")), UI2() ? 0.30f : 0.42f);
+	CBg(C, U2(TEXT("2068"), TEXT("ui2/01_opening_day")), UI2() ? 0.30f : 0.42f); FilmDraw(C, TEXT("main"), 0.45f);
 	CHead(C, TEXT("COUPE 98"), TEXT("MAIN MENU"), TEXT("32 NATIONS"), PFVersion());
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Main);
 	const TArray<FPFClub>& N = PFWorld::Nations(); UPFNation* Na = UPFNation::Get(this);
@@ -530,8 +532,9 @@ void UPFFlow::CDrawOptions(UCanvas* C)
 {
 	CBg(C, U2(TEXT("2041"), TEXT("ui2/15_tactics_blue")), UI2() ? 0.2f : 0.45f);
 	CHead(C, TEXT("OPTIONS"), TEXT("SETTINGS"), FString(), PFVersion());
+	if (bCtl) { CDrawControls(C); return; }
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Options);
-	CWin(C, 420, 214, 1080, 676, TEXT("OPTIONS"), true); CList(C, Items, &Sel, 460, 264, 1000, 74, 12, 7);
+	CWin(C, 420, 138, 1080, 816, TEXT("OPTIONS"), true); CList(C, Items, &Sel, 460, 192, 1000, 72, 8, 9);
 	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:SELECT"), TEXT("B:BACK") });
 }
 
@@ -589,21 +592,59 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	if (bKickBack && ShotsLeft <= 0) { if (PreTactics()) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), TEXT("B:BACK") }); else CHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") }); } else CHints(C, { TEXT("A:KICK OFF") });
 }
 
+// v0.21.2: every button, with the ball and without it (options and pause)
+void UPFFlow::CDrawControls(UCanvas* C)
+{
+	struct FRow { const TCHAR* Ic[2]; const TCHAR* Kb; const TCHAR* Ball; const TCHAR* Not; };
+	static const FRow R[] = {
+		{ { TEXT("dpad"), nullptr }, TEXT("WASD / ARROWS"), TEXT("MOVE, AIM EVERY PASS AND SHOT"), TEXT("MOVE") },
+		{ { TEXT("pad_a"), nullptr }, TEXT("J / ENTER"), TEXT("PASS - HOLD FOR POWER"), TEXT("SWITCH PLAYER") },
+		{ { TEXT("pad_b"), nullptr }, TEXT("L"), TEXT("SHOOT - HOLD FOR POWER"), TEXT("SLIDE TACKLE") },
+		{ { TEXT("pad_x"), nullptr }, TEXT("K"), TEXT("CROSS OR LONG BALL - HOLD FOR LENGTH"), TEXT("TACKLE") },
+		{ { TEXT("pad_y"), nullptr }, TEXT("I"), TEXT("THROUGH BALL"), TEXT("TACKLE") },
+		{ { TEXT("pad_l1"), TEXT("pad_b") }, TEXT("Q + L"), TEXT("CHIP"), TEXT("LB ALONE: SWITCH PLAYER") },
+		{ { TEXT("pad_r1"), TEXT("pad_b") }, TEXT("E + L"), TEXT("PLACED SHOT, BENT INTO THE CORNER"), nullptr },
+		{ { TEXT("pad_r2"), nullptr }, TEXT("SHIFT"), TEXT("SPRINT"), TEXT("SPRINT") },
+		{ { TEXT("stick_r"), nullptr }, TEXT("Z / C"), TEXT("FEINT, STEP-OVER"), nullptr },
+		{ { TEXT("dpad_ud"), nullptr }, TEXT("1 / 2"), TEXT("THE WHOLE SIDE BACK OR FORWARD"), TEXT("THE WHOLE SIDE BACK OR FORWARD") },
+	};
+	CWin(C, 110, 138, 1700, 846, TEXT("CONTROLS"), true);
+	CTxV(C, TEXT("PAD"), 250, 178, 40, 28, PFHex(0xA9B0D0), EPFAlign::Center); CTxV(C, TEXT("KEYBOARD"), 490, 178, 40, 28, PFHex(0xA9B0D0), EPFAlign::Center);
+	CTxV(C, TEXT("WITH THE BALL"), 680, 178, 40, 28, PFHex(0xFFD23C), EPFAlign::Left, true); CTxV(C, TEXT("WITHOUT IT"), 1290, 178, 40, 28, PFHex(0xFFD23C), EPFAlign::Left, true);
+	for (int32 i = 0; i < UE_ARRAY_COUNT(R); ++i)
+	{
+		const float Y = 222 + i * 63; const FRow& Q = R[i]; if (i % 2 == 0) DBox(C, 140, Y, 1640, 60, PFHex(0x2A3A78, 0.45f));
+		const FString I0 = Q.Ic[0];
+		if (I0 == TEXT("stick_r")) CTxV(C, TEXT("RIGHT STICK"), 250, Y, 60, 26, PFHex(0xF4F1E6), EPFAlign::Center, true);
+		else if (I0 == TEXT("dpad_ud")) { CIcon(C, TEXT("dpad"), 194, Y + 7, 46, 46); CTxV(C, TEXT("UP, DOWN"), 250, Y, 60, 24, PFHex(0xF4F1E6)); }
+		else if (i == 0) CTxV(C, TEXT("LEFT STICK"), 250, Y, 60, 26, PFHex(0xF4F1E6), EPFAlign::Center, true);
+		else if (Q.Ic[1]) { CIcon(C, Q.Ic[0], 184, Y + 7, 54, 46); CTxV(C, TEXT("+"), 250, Y, 60, 30, PFHex(0xF4F1E6), EPFAlign::Center, true); CIcon(C, Q.Ic[1], 266, Y + 7, 46, 46); }
+		else { const float W = I0 == TEXT("pad_r2") ? 54.f : 46.f; CIcon(C, Q.Ic[0], 250 - W * 0.5f, Y + 7, W, 46); }
+		CTxV(C, Q.Kb, 490, Y, 60, 26, PFHex(0xDCE6FF), EPFAlign::Center, false, 260); CTxV(C, Q.Ball, 680, Y, 60, 28, FLinearColor::White, EPFAlign::Left, false, 590);
+		if (Q.Not) CTxV(C, Q.Not, 1290, Y, 60, 28, FLinearColor::White, EPFAlign::Left, false, 480);
+	}
+	CTxV(C, TEXT("A LOOSE BALL: B STRIKES OR HEADS IT AT GOAL (FAR OUT IT CLEARS IT), A, X AND Y PLAY IT TO A MAN. PRESS EARLY FOR A FIRST-TIME SHOT. NO BUTTON, NO STRIKE."), 960, 862, 40, 25, PFHex(0xFFE680), EPFAlign::Center, false, 1620);
+	CTxV(C, TEXT("YOUR KEEPER WITH THE BALL: A THROWS IT, Y ROLLS IT, X THROWS IT LONG, B KICKS IT OUT OF HIS HANDS."), 960, 904, 40, 25, PFHex(0xDCE6FF), EPFAlign::Center, false, 1620);
+	CHints(C, { TEXT("B:BACK") });
+}
+
 void UPFFlow::CDrawPause(UCanvas* C)
 {
 	BeginLayout(C);
 	if (Tac.bOpen) { TacDraw(C); return; }   // v0.19
 	Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x050A1E, 0.62f));
+	if (bCtl) { CDrawControls(C); return; }
 	const FPFMatch& M = MatchActor->Match;
-	CWin(C, 560, 196, 800, 692, TEXT("PAUSE"), true);
-	CPx(C, FString::Printf(TEXT("%s %d - %d %s"), *M.Setup.Home.Short, M.Score[0], M.Score[1], *M.Setup.Away.Short), 960, 266, 3.f, EPFAlign::Center, true, 660);
-	TArray<FPFMenuItem> Items; Items.SetNum(4);
+	CWin(C, 560, 136, 800, 820, TEXT("PAUSE"), true);
+	CPx(C, FString::Printf(TEXT("%s %d - %d %s"), *M.Setup.Home.Short, M.Score[0], M.Score[1], *M.Setup.Away.Short), 960, 206, 3.f, EPFAlign::Center, true, 660);
+	TArray<FPFMenuItem> Items; Items.SetNum(5);
 	Items[0].Label = TEXT("RESUME"); Items[0].Icon = TEXT("BACK TO THE GAME");
 	Items[1].Label = TEXT("TACTICS"); Items[1].Icon = TEXT("FORMATION, STYLE, WHAT EACH MAN IS TOLD");   // v0.19
 	Items[2].Label = TEXT("CAMERA"); Items[2].Icon = TEXT("TAB / VIEW CHANGES IT IN PLAY TOO");   // v0.15
 	Items[2].Value = [this]() { return FString(CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }; Items[2].OnChange = [](int32) {};
-	Items[3].Label = TEXT("QUIT MATCH"); Items[3].Icon = TEXT("LEAVE THE MATCH");
-	CMenu(C, Items, PauseSel, 610, 388, 700, 96, 18);
+	Items[3].Label = TEXT("CONTROLS"); Items[3].Icon = TEXT("WHAT EVERY BUTTON DOES");   // v0.21.2
+	Items[4].Label = TEXT("QUIT MATCH"); Items[4].Icon = TEXT("LEAVE THE MATCH");
+	CMenu(C, Items, PauseSel, 610, 330, 700, 96, 20);
 	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CAMERA"), TEXT("A:SELECT"), TEXT("B:RESUME") });
 }
 

@@ -102,6 +102,7 @@ void UPFFlow::CBg(UCanvas* C, const FString& Scene, float Scrim)
 			const float K = FMath::Max(C->ClipX / T->GetSizeX(), C->ClipY / T->GetSizeY());   // fills the screen; whole pixels on 16:9
 			const float W = T->GetSizeX() * K, H = T->GetSizeY() * K;
 			TexUV(C, T, FMath::RoundToFloat((C->ClipX - W) * 0.5f), FMath::RoundToFloat((C->ClipY - H) * 0.5f), W, H, 0, 0, T->GetSizeX(), T->GetSizeY(), FLinearColor::White);
+			LifeDraw(C, Scene.Mid(4), FMath::RoundToFloat((C->ClipX - W) * 0.5f), FMath::RoundToFloat((C->ClipY - H) * 0.5f), K);   // v0.21.4
 		}
 		if (Scrim > 0.f) Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x050A1E, Scrim));
 		return;

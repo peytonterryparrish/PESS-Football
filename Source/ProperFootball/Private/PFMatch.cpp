@@ -4,6 +4,7 @@
 #include "PFFans19.h"
 #include "PFMoves.h"
 #include "PFAnim18.h"
+#include "PFRun22.h"
 #include "UnrealClient.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
@@ -3070,6 +3071,9 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 	}
 }
 
+// v0.21.2 (balance22): at the slower speed a half holds a fifth less play; the computer shoots sooner, crosses from a little deeper and plays the ball behind a line more readily (2.05 -> 2.55 goals, 9.7 -> 12.0 shots a match)
+static bool Bal22() { static const bool b = PF::Ship(TEXT("balance22")); return b; }
+
 void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 {
 	const FVector2D Goal = GoalCentre(Pl.Team, true);
@@ -3113,7 +3117,8 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 		const int32 Aw = AttackDir(Pl.Team); int32 Up = 0; for (const FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Index != Pl.Index && !Q.bSentOff && Q.Pos.X * Aw > Pl.Pos.X * Aw + 2.f) Up++;
 		const bool bBreak = WonT[Pl.Team] < 4.f + 1.5f * FPFTactics::K(TacOf(Pl.Team).Tempo), bLine = FMath::Abs(Pl.Pos.Y) > 18.f && Pl.Pos.X * Aw > -5.f;
 		static const int32 NeedUp = []() { int32 V = 4; FParse::Value(FCommandLine::Get(), TEXT("pfbup="), V); return V; }();
-		if (!bBreak && !bLine && Up < NeedUp - FMath::RoundToInt(FPFTactics::K(TacOf(Pl.Team).Tempo) * 1.5f)) Pl.bSprint = false;
+		const bool bVsP = Bal22() && !Setup.bWatchOnly && (Pl.Team == 0 ? Setup.Away.bHuman : Setup.Home.bHuman);
+		if (!bBreak && !bLine && Up < NeedUp - (bVsP ? 2 : 0) - FMath::RoundToInt(FPFTactics::K(TacOf(Pl.Team).Tempo) * 1.5f)) Pl.bSprint = false;
 	}
 	Pl.AIThink -= Dt;
 	if (Pl.Act != EPFAct::None) return;
@@ -3125,8 +3130,11 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 	// packed box less, so the 11-26 m sight of goal is taken a little more often (real shots average ~16 m; ours were 11)
 	static const bool bOldShot = FParse::Param(FCommandLine::Get(), TEXT("pfoldattack")) || PFAB(25);
 	const float Mid = bOldShot ? 0.34f : 0.44f, Far = bOldShot ? 0.1f : 0.15f;
-	static const float ShK = []() { float V = BallOn() ? 2.8f : 2.2f; FParse::Value(FCommandLine::Get(), TEXT("pfbshot="), V); return V; }();   // v0.19: the side keeps the ball better and gets to the edge of the box in shape: he shoots when he sees it
-	const float ShM = BrainOn() ? ShK : 1.f;
+	static const float ShK = []() { float V = Bal22() ? 4.2f : BallOn() ? 2.8f : 2.2f; FParse::Value(FCommandLine::Get(), TEXT("pfbshot="), V); return V; }();   // v0.19: the side keeps the ball better and gets to the edge of the box in shape: he shoots when he sees it
+	// v0.21.2: against a player the computer got three shots a match to his thirteen: it goes for goal sooner against him, and runs at him with fewer men up
+	const bool bVsPad = Bal22() && !Setup.bWatchOnly && (Pl.Team == 0 ? Setup.Away.bHuman : Setup.Home.bHuman);
+	static const float VsK = []() { float V = 1.5f; FParse::Value(FCommandLine::Get(), TEXT("pfbvspad="), V); return V; }();
+	const float ShM = (BrainOn() ? ShK : 1.f) * (bVsPad ? VsK : 1.f);
 	const float ShootWill = DG < 7.f ? 1.f : DG < 11.f ? FMath::Min(1.f, 0.6f * ShM) : DG < 18.f ? FMath::Min(0.95f, ShM * Mid * (0.6f + T01(Pl.Setup.Stats.Shooting))) : DG < 26.f ? ShM * ShM * Far * (0.4f + T01(Pl.Setup.Stats.Shooting)) : 0.f;
 	// a body in the shooting lane puts most players off (they look for a pass or keep going)
 	int32 InLane = 0;
@@ -3156,7 +3164,7 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 		// v0.10 the cross: wide in the last 30 m with men in the box: the most open of them (far post first), the ball's
 		// height and length by the distance (CrossCharge: low and driven near, high and hanging far)
 		const float Xa = Pl.Pos.X * Ad0;
-		static const float XsX = []() { float V = 24.f; FParse::Value(FCommandLine::Get(), TEXT("pfbcross="), V); return V; }();   // v0.19: crossed from level with the box too, not only from the byline
+		static const float XsX = []() { float V = Bal22() ? 28.f : 24.f; FParse::Value(FCommandLine::Get(), TEXT("pfbcross="), V); return V; }();   // v0.19: crossed from level with the box too, not only from the byline
 		if (!PFAB(12) && (Xa > HalfLen - (BrainOn() ? XsX : 17.f) || (bPressured && Xa > HalfLen - 30.f)) && FMath::Abs(Pl.Pos.Y) > 17.f && Rng.Unit() < 0.6f)
 		{
 			int32 R = -1; float BS = -1e9f;
@@ -3206,7 +3214,7 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 		{
 			float Tt = 0.f; DbgThroughMargin = -9.f;
 			ThroughSpace(Pl, P[Rn], Tt);
-			static const float ThNeed = []() { float V = 0.05f; FParse::Value(FCommandLine::Get(), TEXT("pfbthru="), V); return V; }();   // v0.19: a higher line leaves room behind it: he plays it when the runner is level in the race
+			static const float ThNeed = []() { float V = Bal22() ? 0.f : 0.05f; FParse::Value(FCommandLine::Get(), TEXT("pfbthru="), V); return V; }();   // v0.19: a higher line leaves room behind it: he plays it when the runner is level in the race
 			DefDiag[23]++; if (DbgThroughMargin >= 0.2f) DefDiag[24]++; if (DbgThroughMargin >= 0.f) DefDiag[25]++; if (DbgThroughMargin >= -0.2f) DefDiag[26]++;
 			if (DbgThroughMargin >= (BrainOn() ? ThNeed : 0.2f))
 			{
@@ -5006,7 +5014,10 @@ void FPFMatch::BallPhysics(float Dt)
 		{
 			for (float PY : { -GoalHalf, GoalHalf })
 				if (FMath::Abs(Ball.Pos.Y - PY) < 0.2f && Ball.Pos.Z < GoalH) { V.Y = -V.Y * 0.6f; V.X = -V.X * 0.5f; Ball.Pos.Y = PY + FMath::Sign(Ball.Pos.Y - PY) * 0.21f; if (!PFAB(45)) Ball.bBeatsKeeper = false; SetBanner(TEXT("POST!"), 0.8f); Sfx.Add(TEXT("post")); Sfx.Add(TEXT("crowd_ooh")); Woodwork(); }
-			if (FMath::Abs(Ball.Pos.Y) < GoalHalf && FMath::Abs(Ball.Pos.Z - GoalH) < 0.2f) { V.Z = -FMath::Abs(V.Z) * 0.5f; V.X = -V.X * 0.5f; if (!PFAB(45)) Ball.bBeatsKeeper = false; SetBanner(TEXT("CROSSBAR!"), 0.8f); Sfx.Add(TEXT("post")); Sfx.Add(TEXT("crowd_ooh")); Woodwork(); }
+			// v0.21.2: off the round of the bar, the way it was hit, and clear of it. It used to be halved and turned round every tick
+			// it was near: about one match in a hundred it stopped dead in the air against the bar, and nobody could get it
+			const FVector2D Bd(Ball.Pos.X - GX, Ball.Pos.Z - GoalH); const float Bl = Bd.Size(), Bv = Bl > 1e-3f ? (V.X * Bd.X + V.Z * Bd.Y) / Bl : 0.f;
+			if (FMath::Abs(Ball.Pos.Y) < GoalHalf && Bl < 0.22f && Bl > 1e-3f && Bv < 0.f) { const FVector2D Bn = Bd / Bl; V.X -= 1.5f * Bv * Bn.X; V.Z -= 1.5f * Bv * Bn.Y; V.X *= 0.8f; Ball.Pos.X = GX + Bn.X * 0.23f; Ball.Pos.Z = GoalH + Bn.Y * 0.23f; if (!PFAB(45)) Ball.bBeatsKeeper = false; SetBanner(TEXT("CROSSBAR!"), 0.8f); Sfx.Add(TEXT("post")); Sfx.Add(TEXT("crowd_ooh")); Woodwork(); }
 		}
 	}
 }
@@ -5520,7 +5531,9 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 		return FMath::Fmod(Pl.Index * 0.73f + MatchClock * 60.f, 4.5f) < 3.6f ? FName(TEXT("idle")) : FName(TEXT("idle_breathe"));
 	}
 	// v0.9.9: while a shot is charged he holds the approved shot's wind-up (just before contact)
-	if (Pl.bCharging)
+	if (Pl.bCharging && PFRun22::Shots() && S >= 1.f) {}   // v0.21.3: he keeps running while the bar fills
+	else if (Pl.bCharging && PFRun22::Shots() && AS && !bOldAnims && AS->Anims.Contains(TEXT("shot22_power"))) return FPFSpriteSet::AnimFrame(TEXT("shot22_power"), 2);
+	else if (Pl.bCharging)
 	{
 		// v0.10.1 (fable P3): the top of the back swing, Ev-3 of the direction drawn (v0.10.0 held Ev-2 of south's Ev: a stance)
 		if (AS && !bOldAnims) if (const FPFAnim* A = AS->Anims.Find(TEXT("shot"))) if (A->Ev > 0)
@@ -5548,13 +5561,15 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 			// within 15 degrees (dirs_ok: the hands-up sprint from behind) draws the run instead
 			static const TCHAR* Band[4] = { TEXT("walk"), TEXT("run"), TEXT("sprint"), TEXT("dribble") };
 			Nm = Band[Pl.LocoBand];
-			if (Pl.LocoBand >= 2 && AS->DirOff(Nm, WantSlot(Pl, *AS)) > 15) Nm = TEXT("run");
+			const bool b22 = !Pl.bKeeper && PFRun22::Cycle(*AS, TEXT("sprint")) != TEXT("sprint");   // v0.21.3: drawn in all eight facings, and he pushes off into it (go22)
+			if (Pl.LocoBand >= 2 && !b22 && AS->DirOff(Nm, WantSlot(Pl, *AS)) > 15) Nm = TEXT("run");
 			// v0.11.4: the approved jog (a steady pace off the ball) and the burst into a sprint
 			FName Tk;
 			// v0.14.1: the owner's relaxed jog (jog_easy, the first take) for two men in three, the other approved jog for the rest
-			if (Pl.LocoBand == 1 && Pl.bJog) if (const FPFAnim* A = AS->FindAnim(TEXT("jog"), AS->bTakes ? (Pl.Index % 3 == 2 ? 1 : 0) : Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Min(A->N - 1, int32(Ph * A->N)));
-			if (Pl.LocoBand == 2 && Pl.BandT < 0.45f) if (const FPFAnim* A = AS->FindAnim(TEXT("burst"), Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Clamp(3 + int32(Pl.BandT / 0.45f * (A->N - 3)), 0, A->N - 1));
+			if (Pl.LocoBand == 1 && Pl.bJog) if (const FName J2 = PFRun22::Cycle(*AS, TEXT("jog")); J2 != TEXT("jog")) return FPFSpriteSet::AnimFrame(J2, FMath::Min(23, int32(Ph * 24.f))); else if (const FPFAnim* A = AS->FindAnim(TEXT("jog"), AS->bTakes ? (Pl.Index % 3 == 2 ? 1 : 0) : Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Min(A->N - 1, int32(Ph * A->N)));
+			if (!b22 && Pl.LocoBand == 2 && Pl.BandT < 0.45f) if (const FPFAnim* A = AS->FindAnim(TEXT("burst"), Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Clamp(3 + int32(Pl.BandT / 0.45f * (A->N - 3)), 0, A->N - 1));
 		}
+		if (!Pl.bKeeper) if (const FName C2 = PFRun22::Cycle(*AS, Nm); C2 != Nm) if (const FPFAnim* A = AS->Anims.Find(C2)) return FPFSpriteSet::AnimFrame(C2, FMath::Min(A->N - 1, int32(Ph * A->N)));   // v0.21.3
 		// v0.18 -pfdribble2 candidate: the dribble with his arms across his chest (its legs and 12 frames are today's: in step with the ball)
 		if (FCString::Strcmp(Nm, TEXT("dribble")) == 0) { const FName D2 = PFAnim18::DribbleTake(*AS); if (const FPFAnim* A = D2.IsNone() ? nullptr : AS->Anims.Find(D2)) return FPFSpriteSet::AnimFrame(D2, FMath::Min(A->N - 1, int32(Ph * A->N))); }
 		{ FName Tk; if (const FPFAnim* A = AS->FindAnim(Nm, Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, FMath::Min(A->N - 1, int32(Ph * A->N))); }   // v0.14.1: several takes vary by man
@@ -6019,6 +6034,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	{
 		const FVector2D S = ToScreen(Proj.GroundToAtlas(Ground)) + FVector2D(FMath::RoundToFloat(5.f * SpriteScale * Scale), FMath::RoundToFloat(1.f * SpriteScale * Scale));   // cast toward the lower right (ISS)
 		const FVector2D Sz = FVector2D(FMath::RoundToFloat(26 * SpriteScale * Scale), FMath::RoundToFloat(9 * SpriteScale * Scale));
+		if (!ShadowTex) return;
 		FCanvasTileItem T(S - Sz * 0.5f, ShadowTex->GetResource(), Sz, FLinearColor::White);
 		T.BlendMode = SE_BLEND_Translucent;
 		C->DrawItem(T);

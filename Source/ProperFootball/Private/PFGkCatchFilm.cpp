@@ -111,9 +111,70 @@ bool FPFMatch::FreeMoveFilm(float Dt)
 	return true;
 }
 
+// -pfrunfilm (v0.21.3, test only): one man of the pad's side on a scripted stick, both cameras on him. Scene 0 without the ball: off the mark,
+// sprint, pull up, run, walk, turn round; scenes 1-8: he runs with the ball along each of the eight screen directions and strikes it (the
+// bar filled on the run: driven, then placed with RB held); 9-16: a shot from standing, 17-24 the ball struck first time as it comes to him
+bool FPFMatch::RunFilm22(float Dt)
+{
+	using namespace PFGkCatchFilmN;
+	static int32 On = -1; if (On < 0) On = FParse::Param(FCommandLine::Get(), TEXT("pfrunfilm")) ? 1 : 0;
+	if (!On || P.Num() < 22) return false;
+	static int32 Fr = 0, Parity = 0, Who = -1, Sc = -1, Last = 24; static float T = 0.f, Wait = 5.f, Z0 = 1.f, End = 0.f, Zb = 2.2f; static bool bStarted = false, bHeld = false; static TArray<FVector2D> Hold;
+	if (Wait > 0.f) { Wait -= Dt; Phase = EPFPhase::Play; PresentTick(Dt); return true; }
+	if (Sc > Last) { static float Q = 0.f; Q += Dt; if (Q > 1.5f) FPlatformMisc::RequestExit(false); return true; }
+	if (!bStarted) { bStarted = true; Z0 = CamZoom; int32 F = 0, N = 25; FParse::Value(FCommandLine::Get(), TEXT("pfrunfrom="), F); FParse::Value(FCommandLine::Get(), TEXT("pfruncount="), N); FParse::Value(FCommandLine::Get(), TEXT("pfrunzoom="), Zb); Sc = F - 1; Last = F + N - 1; T = 99.f; }
+	const FVector2D Mid(-4.f, 0.f);
+	if (T > End)
+	{
+		++Sc; T = 0.f; Fr = 0; bHeld = false; if (Sc > Last) return true;
+		for (const FPFPlayer& Q : P) if (!Q.bKeeper && Q.Team == 0) { Who = Q.Index; break; }
+		for (FPFPlayer& Q : P) { Q.Act = EPFAct::None; Q.Vel = FVector2D::ZeroVector; Q.PresClip = NAME_None; Q.DrawDir = 255; Q.PendingKick = EPFKick::None; Q.bCharging = false; Q.NoTouch = 0.f; Q.KickAnim = NAME_None; Q.Strike = 0; Q.GoT = Q.StopT = Q.StillT = Q.TopT = 0.f; }
+		if (Hold.Num() == 0) { Hold.SetNum(P.Num()); for (FPFPlayer& Q : P) { if (Q.Index != Who && FVector2D::Distance(Q.Pos, Mid) < 22.f) Q.Pos.Y = Q.Pos.Y < 0.f ? -27.f - Q.Index % 5 : 27.f + Q.Index % 5; Hold[Q.Index] = Q.Pos; } }
+		Setup.bWatchOnly = false; Setup.Home.bHuman = true; Phase = EPFPhase::Play; PhaseT = 5.f; SetBanner(TEXT(""), 0); GoalT = -1.f; Highlight = 0.f; bPreShot = bPreShotHeld = false; BufPass = BufLob = BufThrough = BufShoot = 0.f;
+		FPFPlayer& H = P[Who]; Human = Who; H.Pos = Mid; H.Facing = FVector2D(1, 0); Ball = FPFBall(); Ball.Pos = FVector(-40.f, 30.f, 0.11f);
+		End = Sc == 0 ? 8.6f : Sc <= 8 ? 1.9f : Sc <= 16 ? 1.6f : 1.7f;
+		if (Sc > 0)
+		{
+			// the way on the grass that the screen shows as direction k (0 down the screen, then anticlockwise by 45 degrees)
+			const int32 k = (Sc - 1) % 8; const float A = k * PI / 4.f; const FVector2D Want(FMath::Sin(A), FMath::Cos(A)); float Best = -2.f; FVector2D Dir(1, 0);
+			for (int32 d = 0; d < 72; ++d) { const FVector2D W(FMath::Cos(d * PI / 36.f), FMath::Sin(d * PI / 36.f)); const float C0 = FVector2D::DotProduct(Proj.DirToScreen(W), Want); if (C0 > Best) { Best = C0; Dir = W; } }
+			H.Facing = Dir; if (Sc <= 8) H.Pos = Mid - Dir * 4.f;
+			if (Sc <= 16) { Ball.Owner = Who; Ball.LastTouch = Who; Ball.LastTeam = H.Team; Ball.Pos = FVector(H.Pos + Dir * 0.5f, 0.11f); }
+			else { Ball.Pos = FVector(H.Pos + Dir * 9.f + FVector2D(-Dir.Y, Dir.X) * 3.f, 0.11f); Ball.Vel = FVector((H.Pos + Dir * 0.4f - FVector2D(Ball.Pos.X, Ball.Pos.Y)).GetSafeNormal() * 12.f, 0.f); Ball.LastTeam = H.Team; Ball.LastTouch = Who == 1 ? 2 : 1; Ball.LastKind = int32(EPFKick::Pass); }
+		}
+		UE_LOG(LogPF, Display, TEXT("PFHOLD scene %d | run film"), Sc);
+	}
+	FPFPlayer& H = P[Who];
+	if (Parity == 1) { CamZoom = Z0 * Zb; CamCenter = CamFocusS = Proj.ToAtlas(FVector(H.Pos.X, H.Pos.Y, 0.9f)); CamVel = FVector2D::ZeroVector; FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_%02d_B_%03d.png"), Sc, Fr), false, false); Parity = 0; ++Fr; return true; }
+	const int32 NS = 8; const float Hs = FrameDt() / NS;
+	for (int32 s = 0; s < NS; ++s)
+	{
+		T += Hs; FPFPadInput In; const FVector2D Ds = Proj.DirToScreen(H.Facing).GetSafeNormal();
+		static FVector2D Way(1, 0); if (T <= Hs * 1.5f) Way = Ds;
+		if (Sc == 0)
+		{
+			struct FLeg { float To; FVector2D M; bool bSp; }; static const FLeg L[] = { { .6f, { 0, 0 }, false }, { 2.1f, { 1, .25f }, true }, { 3.1f, { 0, 0 }, false }, { 4.3f, { -.8f, .6f }, false }, { 5.1f, { 0, 0 }, false }, { 6.1f, { .42f, 0 }, false }, { 7.3f, { 0, -1 }, false }, { 8.6f, { .2f, 1 }, false } };
+			for (const FLeg& Q : L) if (T < Q.To) { In.Move = Q.M; In.bSprint = Q.bSp; break; }
+		}
+		else
+		{
+			const float On0 = Sc <= 8 ? 0.7f : Sc <= 16 ? 0.3f : 0.15f, Off = On0 + (Sc % 2 ? 0.42f : 0.2f);
+			if (Sc <= 8) In.Move = Way;   // (he keeps running as he strikes)
+			const bool bDown = T > On0 && T < Off; In.bFinesseMod = Sc % 2 == 0; In.bShootPressed = bDown && !bHeld; In.bShootHeld = bDown; In.bShootReleased = !bDown && bHeld; bHeld = bDown;
+		}
+		Step(Hs, In); Phase = EPFPhase::Play; Human = Who;
+		for (FPFPlayer& Q : P) if (Q.Index != Who) { Q.Pos = Hold[Q.Index]; Q.Vel = FVector2D::ZeroVector; Q.Wish = FVector2D::ZeroVector; Q.Act = EPFAct::None; }
+		MatchClock += Hs / 60.f;
+	}
+	PresentTick(FrameDt());
+	CamZoom = Z0; CamCenter = CamFocusS = Proj.ToAtlas(FVector(Mid.X, Mid.Y, 0.f)); CamVel = FVector2D::ZeroVector; FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_%02d_A_%03d.png"), Sc, Fr), false, false);
+	Parity = 1; return true;
+}
+
 bool FPFMatch::GkCatchFilm(float Dt)
 {
 	using namespace PFGkCatchFilmN;
+	if (RunFilm22(Dt)) return true;
 	if (FreeMoveFilm(Dt)) return true;
 	static int32 On = -1;
 	static const bool bSave = FParse::Param(FCommandLine::Get(), TEXT("pfsavefilm"));

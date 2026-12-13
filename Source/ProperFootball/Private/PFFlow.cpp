@@ -918,7 +918,14 @@ void UPFFlow::RunMatchTest(int32 N)
 			if (m < 2 && f % 12 == 0 && M.Phase == EPFPhase::Play) { static FString TrF; static const bool bTr = FParse::Value(FCommandLine::Get(), TEXT("pftrace="), TrF); if (bTr) { FString Ln = FString::Printf(TEXT("%d,%.2f,%d,%d,%.1f,%.1f,%.1f"), m, M.MatchClock, M.Ball.Owner, M.AttackSign(0), M.Ball.Pos.X, M.Ball.Pos.Y, M.Ball.Pos.Z); for (const FPFPlayer& Q : M.P) Ln += FString::Printf(TEXT(",%.1f,%.1f,%d"), Q.Pos.X, Q.Pos.Y, int32(Q.AtkRun)); FFileHelper::SaveStringToFile(Ln + TEXT("\n"), *TrF, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append); } }
 			if (M.Phase == EPFPhase::Restart && Prev != EPFPhase::Restart) Restarts++;
 			Prev = M.Phase;
-			if (M.Phase == EPFPhase::Play && M.Ball.Vel.Size() < 0.2f && M.Ball.Owner < 0) { BallStill += 1.f / 60.f; MaxStill = FMath::Max(MaxStill, BallStill); } else BallStill = 0;
+			if (M.Phase == EPFPhase::Play && M.Ball.Vel.Size() < 0.2f && M.Ball.Owner < 0) { BallStill += 1.f / 60.f; MaxStill = FMath::Max(MaxStill, BallStill);
+				if (BallStill > 1.5f && BallStill <= 1.5f + 1.f / 59.f)   // v0.21.2: who is near a ball that lies still, and why nobody takes it
+				{
+					TArray<int32> Nr; for (const FPFPlayer& Q : M.P) if (!Q.bSentOff) Nr.Add(Q.Index); Nr.Sort([&](int32 A, int32 B) { return FVector2D::DistSquared(M.P[A].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) < FVector2D::DistSquared(M.P[B].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)); });
+					FString L; for (int32 q = 0; q < 4 && q < Nr.Num(); ++q) { const FPFPlayer& Q = M.P[Nr[q]]; L += FString::Printf(TEXT(" | %d%s team %d at %.1f,%.1f (%.2f m) v %.1f act %d %s t %.2f/%.2f notouch %.2f wish %.2f strike %d"), Q.Index, Q.bKeeper ? TEXT("K") : TEXT(""), Q.Team, Q.Pos.X, Q.Pos.Y, FVector2D::Distance(Q.Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)), Q.Vel.Size(), int32(Q.Act), *Q.Clip.ToString(), Q.ActT, Q.ActLen, Q.NoTouch, Q.Wish.Size(), Q.Strike); }
+					UE_LOG(LogPF, Display, TEXT("PFSTILL clock %.1f ball %.2f %.2f %.2f last touch %d kind %d owner %d%s"), M.MatchClock, M.Ball.Pos.X, M.Ball.Pos.Y, M.Ball.Pos.Z, M.Ball.LastTouch, M.Ball.LastKind, M.Ball.Owner, *L);
+				}
+			} else BallStill = 0;
 		}
 		if (MaxStill > 6.f) Stuck++;
 		(M.Score[0] > M.Score[1] ? Wins : M.Score[0] == M.Score[1] ? Draws : Losses)++;
@@ -1091,6 +1098,7 @@ void UPFFlow::LoadOptions()
 			if (K == TEXT("cam12b")) CameraOpt = FMath::Clamp(FCString::Atoi(*V), 0, NumCameras - 1);   // v0.11.1: twelve presets (older keys are ignored)
 			if (K == TEXT("size")) SizeOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
 			if (K == TEXT("numbers")) RateOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);   // v0.19.4
+			if (K == TEXT("menulife")) MenuLife = FCString::Atoi(*V) ? 1 : 0;   // v0.21.2
 			if (K == TEXT("speed")) SpeedOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
 		}
 	}
@@ -1126,7 +1134,7 @@ void UPFFlow::ApplyCamera()
 void UPFFlow::SaveOptions()
 {
 	ApplyCamera();
-	FFileHelper::SaveStringToFile(FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
+	FFileHelper::SaveStringToFile(FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
 	if (Music) Music->SetVolumeMultiplier((MusicName == TEXT("crowd_loop") ? 0.55f * SfxVol : 0.45f * MusicVol) / 10.f);
 }
 
@@ -1323,7 +1331,7 @@ void UPFFlow::StartFriendly()
 // each to Saved/Screenshots/<platform>/menu_<nn>_<name>.png, then quit
 void UPFFlow::MenuShotsTick(float Dt)
 {
-	static const TCHAR* Names[] = { TEXT("title"), TEXT("nation_store_street"), TEXT("nation_store_street2"), TEXT("nation_store_tap"), TEXT("nation_store_tap_wall"), TEXT("nation_club_type"), TEXT("main"), TEXT("main_play"), TEXT("main_nation"), TEXT("main_album"), TEXT("main_editor"), TEXT("friendly"), TEXT("friendly_away"), TEXT("friendly_rows"), TEXT("friendly_rain"), TEXT("friendly_snow"), TEXT("friendly_night"), TEXT("options"),
+	static const TCHAR* Names[] = { TEXT("title"), TEXT("nation_store_street"), TEXT("nation_store_street2"), TEXT("nation_store_tap"), TEXT("nation_store_tap_wall"), TEXT("nation_club_type"), TEXT("main"), TEXT("main_play"), TEXT("main_nation"), TEXT("main_album"), TEXT("main_editor"), TEXT("friendly"), TEXT("friendly_away"), TEXT("friendly_rows"), TEXT("friendly_rain"), TEXT("friendly_snow"), TEXT("friendly_night"), TEXT("options"), TEXT("options_controls"),
 		TEXT("cup_pick"), TEXT("cup_groups"), TEXT("cup_bracket"), TEXT("cup_pens"), TEXT("cup_trophy"), TEXT("nation_hub"), TEXT("nation_opponent"),
 		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"), TEXT("nation_store"), TEXT("nation_store_wall"), TEXT("nation_store_counter"), TEXT("nation_store_promo"), TEXT("nation_open_promo"), TEXT("intcup_start"), TEXT("intcup_groups"),
 		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("pause"), TEXT("pause_tactics"), TEXT("result"), TEXT("nation_zoom_grey"), TEXT("nation_tactics"), TEXT("nation_tactics_men"), TEXT("nation_tactics_men2") };   // v0.18: a man's prints not found yet, in grey
@@ -1426,6 +1434,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 		else if (Nm == TEXT("friendly")) { Go(EPFScreen::Friendly); PNStage = 0; Sel = FriendlyHome = 8; FriendlyAway = 0; }
 		else if (Nm == TEXT("friendly_rows")) { Go(EPFScreen::Friendly); PNStage = 2; Sel = 1; }
 		else if (Nm == TEXT("options")) Go(EPFScreen::Options);
+		else if (Nm == TEXT("options_controls")) { Go(EPFScreen::Options); bCtl = true; }
 		else if (Nm == TEXT("prematch") || Nm == TEXT("prematch_ground")) { FriendlyStage = 0; FriendlyVenue = 0; StartFriendly(); if (Nm == TEXT("prematch_ground")) PreMatchT = 4.f; }
 		else if (Nm == TEXT("pause")) { Go(EPFScreen::Match); bPause = true; PauseSel = 0; }
 		else if (Nm == TEXT("pause_tactics")) { bTacNoSave = true; Go(EPFScreen::Match); bPause = true; PauseSel = 1; TacOpenMatch(); }
@@ -1532,7 +1541,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		if (!MatchActor) break;
 		FPFMatch& M = MatchActor->Match;
 		CrowdMix(Dt, M);   // v0.10.3: the crowd bed follows the heat
-		if (Pad.pStart && !(bPause && Tac.bOpen)) { bPause = !bPause; PauseSel = 0; }
+		if (Pad.pStart && !(bPause && (Tac.bOpen || bCtl))) { bPause = !bPause; PauseSel = 0; }
 		// v0.19: push the side up or pull it back (the d-pad while the stick plays, or the keys 1 and 2)
 		if (Pad.Push != 0 && !bPause && !M.bFinished && (M.Setup.Home.bHuman || M.Setup.Away.bHuman) && !M.Setup.bWatchOnly) { M.Push(M.Setup.Home.bHuman ? 0 : 1, Pad.Push); PlaySfx(TEXT("ui_move"), 0.5f); }
 		// v0.11.1: Back (Tab / View) cycles the camera presets during play, with a toast naming the new one
@@ -1542,10 +1551,12 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		{
 			TArray<FPFMenuItem> Items;
 			if (Tac.bOpen) { TacTick(Pad); break; }   // v0.19
+			if (bCtl) { if (Pad.pB || Pad.pA || Pad.pStart) { bCtl = false; PlaySfx(TEXT("ui_back"), 0.6f); } break; }   // v0.21.2
 			Items.Add({ TEXT("RESUME"), nullptr, nullptr, [this]() { bPause = false; } });
 			Items.Add({ TEXT("TACTICS"), nullptr, nullptr, [this]() { TacOpenMatch(); } });
 			// v0.15 (owner looked for the camera switch): CAMERA in the pause menu, left/right changes it
 			Items.Add({ TEXT("CAMERA"), nullptr, [this](int32 D) { CameraOpt = (CameraOpt + D + NumCameras) % NumCameras; SaveOptions(); }, [this]() { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); } });
+			Items.Add({ TEXT("CONTROLS"), nullptr, nullptr, [this]() { bCtl = true; } });
 			Items.Add({ TEXT("QUIT MATCH"), nullptr, nullptr, [this, &M]() { bPause = false; M.bQuit = true; M.bFinished = true; } });
 			MenuInput(Items, PauseSel, Pad);
 			if (Pad.pB) bPause = false;
@@ -1598,6 +1609,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		break;
 	case EPFScreen::Options:
 	{
+		if (bCtl) { if (Pad.pB || Pad.pA || Pad.pStart) { bCtl = false; PlaySfx(TEXT("ui_back"), 0.6f); } break; }
 		TArray<FPFMenuItem> Items = CItems(EPFScreen::Options);
 		if (MenuInput(Items, Sel, Pad)) break;
 		if (Pad.pB) { Go(EPFScreen::Main); Sel = 5; }
@@ -2113,6 +2125,7 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			bDotsNow = bManageView && MatchActor->Match.Highlight <= 0.f && MatchActor->Match.Phase == EPFPhase::Play;
 			if (bDotsNow) DrawDots(C, MatchActor->Match);
 			else { MatchActor->Match.Draw(C, SpriteMat); if (!PFWeather19::On()) CWeather(C, MatchActor->Match.Setup.Weather); }
+			if (FilmShoot(MatchActor->Match)) break;   // v0.21.4: the menu films are recorded with nothing over the pitch
 			DrawMatchHUD(C, MatchActor->Match);
 			if (const FPFMatch& Mh = MatchActor->Match; Mh.MoodToast > 0.f && !bPause)
 			{

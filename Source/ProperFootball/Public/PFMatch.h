@@ -145,6 +145,7 @@ struct FPFPlayer
 	// the old way), the one he wants and for how long; and the view he is seen from, which turns one drawn view at a time
 	uint8 MoveSt = 255, MoveWant = 255; float MoveWantT = 0.f, MoveT = 9.f;
 	uint8 LookDir = 255, LookPrev = 255; float LookT = 0.f;
+	float GoT = 0.f, StopT = 0.f, StillT = 0.f, TopT = 0.f;   // v0.21.3 (PFRun22.cpp), drawing only: the push-off and the stop being drawn (s left), how long he stood, his recent top speed
 	float PlantT = 0.f, PrevSpeed = 0.f; // a brake / plant pose after a fast run stops (PrevSpeed: his recent top speed, decaying)
 	// v0.10.2 (round 3 picks): which approved kick take a clip draws (pass_short, pass_long, through_ball, cross, corner;
 	// chosen on the clip's first tick, kept through the follow-through; "-" = the clip's own), and the turn-back
@@ -365,6 +366,7 @@ public:
 	PF::FRng AtmosRng;                            // added time and other presentation dice (the match's own stream is untouched)
 	bool InReplay() const { return ReplayIdx >= 0; }
 	void PresentTick(float Dt);      // per drawn frame: brake poses, follow-through clocks, the replay recorder
+	void Run22Tick(FPFPlayer& Pl, float Ds); FName Run22Pose(const FPFPlayer& Pl, const FPFSpriteSet& S) const;   // v0.21.3 (PFRun22.cpp)
 	void GkStandTick(FPFPlayer& K, float Ds); FName GkStandPose(const FPFPlayer& K, const FPFSpriteSet& S) const;   // v0.21.2 (PFGkStand22.cpp)
 	bool AnimDrill(float Dt);        // v0.10.1 -pfanimdrill: a scripted player for sprite A/B footage; true while it runs (no match step)
 	// v0.17 test hooks (PFGkReel.cpp): -pfgkreel stages every keeper take in a match scene and records it from two cameras;
@@ -790,7 +792,7 @@ private:
 	void GiveKeeperHands(FPFPlayer& K);
 	bool GKHoldFilm(float Dt);   // v0.17 test hook -pfholdfilm (PFGkHold.cpp): films the keeper's catch, hold and walk with the ball
 	bool GkCatchFilm(float Dt);  // v0.18 test hook -pfcatchfilm (PFGkCatchFilm.cpp): diving catches, the ball in his gloves
-	bool FreeMoveFilm(float Dt); // v0.18 test hook -pfmovefilm (PFGkCatchFilm.cpp): the stick swept round, free movement
+	bool FreeMoveFilm(float Dt); bool RunFilm22(float Dt); // v0.18 test hook -pfmovefilm (PFGkCatchFilm.cpp): the stick swept round, free movement
 	// v0.17 anim-moves (PFGkMotion.cpp): the overhead kick's lead (s from going up to meeting the ball), the reel's hook that
 	// lets the overhead kick happen every time it may, and the keeper motion probe (foot slide, teleports, into the net)
 	static constexpr float BikeLead = 0.32f;

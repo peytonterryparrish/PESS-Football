@@ -1,0 +1,14 @@
+#pragma once
+#include "CoreMinimal.h"
+struct FPFSpriteSet;
+
+// v0.21.3 (PFRun22.cpp): the strides, strikes and the steps between standing and running of the player_run22 sheet
+namespace PFRun22
+{
+	bool Strides(); bool Shots(); bool StopGo(); bool Any();
+	FName Cycle(const FPFSpriteSet& S, FName Nm);   // "run" -> "run22" and so on, when the sheet has it
+	bool IsStrike(FName Take);
+	FName Strike(const FPFSpriteSet& S, FName Take, float T, float E, bool bStand, bool& bDone);
+	float StrikeLen(float E);
+	constexpr float GoLen = 0.40f, StopLen = 0.46f;
+}

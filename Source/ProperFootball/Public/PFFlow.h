@@ -176,6 +176,7 @@ public:
 	void CNine(UCanvas* C, const TCHAR* Part, float X, float Y, float W, float H, float A = 1.f, float S = 3.f);
 	void CPart(UCanvas* C, const TCHAR* Part, float X, float Y, float S = 3.f, FLinearColor Tint = FLinearColor::White);   // a px part, S units a pixel
 	void CIcon(UCanvas* C, const TCHAR* Icon, float X, float Y, float W, float H, float A = 1.f);                          // an ic picture fitted into the box
+	void LifeDraw(UCanvas* C, const FString& Scene, float X, float Y, float K); void FilmDraw(UCanvas* C, const TCHAR* Where, float Wash); bool FilmShoot(const FPFMatch& M);   // v0.21.4 (PFLife22.cpp)
 	void CBg(UCanvas* C, const FString& Scene, float Scrim = 0.f);    // a painted scene; "" = the workshop grid, "album" = the album desk
 	void CKitPic(UCanvas* C, const FPFKit& K, float X, float Y, float H, float A = 1.f, bool bShirt = false);
 	// ---- v0.17 candidate, -pfui2 only (PFUI2.cpp): the owner's second 1998 drop, cut by Tools/ui2/build_ui2.py into GameData/UI/c98/ui2
@@ -266,6 +267,7 @@ public:
 	int32 Sel = 0;
 	bool bPause = false;
 	int32 PauseSel = 0;
+	bool bCtl = false; int32 MenuLife = 1; void CDrawControls(UCanvas* C);   // v0.21.2: the page of the controls (options, pause); MENU MOVEMENT
 	int32 FriendlyHome = 0, FriendlyAway = 1, FriendlySide = 0, FriendlyStage = 0, FriendlyLen = 1, CameraOpt = 0;
 	bool PreTactics() const;   // v0.19.4: the kick-off screen may open the tactics (a side of mine in an ordinary match)
 	int32 RateOpt = 0;    // v0.19.4 NUMBERS over the men in a match: 0 all (the owner's wish of v0.11.4), 1 the man on the ball, the pad's man and those within 12 m, 2 none

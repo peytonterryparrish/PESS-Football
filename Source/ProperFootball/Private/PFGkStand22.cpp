@@ -99,7 +99,7 @@ FName FPFMatch::GkStandPose(const FPFPlayer& K, const FPFSpriteSet& S) const
 	{
 		const FName T = C == CTip ? (K.bStR ? Nm().TipR : Nm().TipL) : (K.bStR ? Nm().ParR : Nm().ParL);
 		const float E = Ev(T), Hold = C == CTip ? 0.2f : 0.12f;   // (the game turns the ball a metre before it is at his hand: at full stretch until it has gone by)
-		return K.ActT < 0.05f ? F(T, E - 1.f) : K.ActT < Hold ? F(T, E) : On(T, (K.ActT - Hold) / FMath::Max(0.1f, Len - Hold));
+		return K.ActT < 0.05f ? F(T, E - 1.f) : K.ActT < Hold ? F(T, E) : On(T, (K.ActT - Hold) / FMath::Clamp(Len - Hold, 0.1f, 0.5f));   // (back on his guard in half a second, however long the game keeps him from the next ball)
 	}
 	if (C == CPun) return K.ActT < 0.25f ? F(Nm().Punch, 1.f + (Ev(Nm().Punch) - 1.f) * K.ActT / 0.25f) : On(Nm().Punch, (K.ActT - 0.25f) / FMath::Max(0.1f, Len - 0.25f));
 	if (C == CSm)   // down at a man's feet: the ball smothered is drawn as before (PresentPose), the block is the spread

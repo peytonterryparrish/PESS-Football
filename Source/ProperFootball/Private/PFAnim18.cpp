@@ -5,6 +5,7 @@
 // Drawn by Tools/wc98/dribble2.py and Tools/wc98/gk_moves18.py, packed by Tools/coupe/anim18_atlas.py onto twins of the
 // sets the game loads, so no approved frame moves and no existing file changes. Off by default: nothing ships on.
 #include "PFAnim18.h"
+#include "PFRun22.h"
 #include "PFSprites.h"
 #include "PFCore.h"
 #include "Misc/CommandLine.h"
@@ -44,7 +45,9 @@ namespace PFAnim18
 	bool Role(FString& Role, TMap<FName, FVector2D>& Hands)
 	{
 		FString R;
-		if (Role == TEXT("player")) { if (!Dribble2()) return false; R = TEXT("player_drib18"); }
+		if (Role == TEXT("player")) { if (!Dribble2()) return false; R = TEXT("player_drib18");
+			// v0.21.3: the same set with the new strides, strikes and stops in rows below
+			if (PFRun22::Any() && FPaths::FileExists(PF::DataPath(TEXT("GameData/Sprites/W98A/player_run22.json")))) R = TEXT("player_run22"); }
 		else if (Role.StartsWith(TEXT("keeper")) && !Role.EndsWith(TEXT("_gk18")) && !Role.EndsWith(TEXT("_gk22")) && !Role.EndsWith(TEXT("_gk23")))
 		{
 			if (!GkThrow2() && !GkGetBall()) return false;
