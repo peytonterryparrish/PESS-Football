@@ -9,6 +9,7 @@ namespace PFRun22
 	FName Cycle(const FPFSpriteSet& S, FName Nm);   // "run" -> "run22" and so on, when the sheet has it
 	bool IsStrike(FName Take);
 	FName Strike(const FPFSpriteSet& S, FName Take, float T, float E, bool bStand, bool& bDone);
+	FName Stand(const FPFSpriteSet& S, int32 Idx, float Tm, bool bNear);   // how he stands in open play (NAME_None: as before)
 	float StrikeLen(float E);
 	constexpr float GoLen = 0.40f, StopLen = 0.46f;
 }

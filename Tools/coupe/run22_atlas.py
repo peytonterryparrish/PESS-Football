@@ -57,7 +57,42 @@ def build():
     a18.write_twin(ROLE, OUT, js, atlas, new, items, frames, anims, dict(new_rows=[top, bot], source="Tools/wc98/run22.py, shot22.py, Tools/coupe/run22_atlas.py"))
 
 
+def shorts_white(P, rects):
+    """the white at the top of his shorts, marked as the number (it is the same white, below the shirt's hem): it is shorts"""
+    from scipy.ndimage import label, distance_transform_edt, find_objects
+    n = fr = 0
+    for x, y, w, h in rects:
+        p = P[y:y + h, x:x + w]; q = p // 16; sh = q == 3
+        if sh.sum() < 20: continue
+        top = np.percentile(np.nonzero(sh)[0], 10); low = np.percentile(np.nonzero(q == 1)[0], 60) if (q == 1).any() else 0; d = distance_transform_edt(~sh); L, c = label(q == 5, np.ones((3, 3))); hit = 0
+        for i, o in enumerate(find_objects(L), 1):
+            m = L == i; my = np.nonzero(m)[0].mean()
+            if (d[m].min() <= 1.5 and my >= top - 4) or (d[m].min() <= 7 and m.sum() > 4 and my >= max(top - 11, low)): p[m] = 3 * 16 + p[m] % 16; hit += int(m.sum())
+        n += hit; fr += hit > 0
+    print("number -> shorts: %d texels in %d drawings" % (n, fr), flush=True); return P
+
+
+def bodies(js, top):
+    """rect of every new drawing (in the cut of the new rows) -> where his trunk is, neck to hips"""
+    out = {}
+    for name, (d0, n, *_) in SETS.items():
+        fr = poses(name)
+        for f in R.FACES:
+            d = os.path.join(d0, f)
+            if not os.path.exists(d + "/meta.json"): continue
+            kps = json.load(open(d + "/kps.json")); g = ground(kps, fr, f)
+            for i in range(n):
+                x, y, _, w, h, ox, oy = js["frames"]["%s/%s_f%02d" % (f, name, i)][:7]; J = {p["label"]: np.array([p["x"], p["y"]]) * 256 * S - g * S - np.array([ox, oy]) for p in kps[i]}
+                sh, hp = (J["LEFT SHOULDER"] + J["RIGHT SHOULDER"]) / 2, (J["LEFT HIP"] + J["RIGHT HIP"]) / 2; ax = hp - sh; L = max(np.linalg.norm(ax), 1); ax /= L; nr = np.array([-ax[1], ax[0]])
+                ws, wh = max(abs((J["LEFT SHOULDER"] - J["RIGHT SHOULDER"]) @ nr) / 2 - 1, 7.5), max(abs((J["LEFT HIP"] - J["RIGHT HIP"]) @ nr) / 2 + 4, 8.)
+                yy, xx = np.mgrid[0:h, 0:w]; q = np.stack([xx - sh[0], yy - sh[1]], -1); t = q @ ax / L; out[x, y - top, w, h] = ((t > -.12) & (t < 1.15) & (abs(q @ nr) <= ws + (wh - ws) * np.clip(t, 0, 1)), t > 1.12)
+    return out
+
+
 def maps():
+    import kits2 as K2, kit_parts as kp
+    js = json.load(open(os.path.join(W, OUT + ".json"))); top = int(js["anim18"]["new_rows"][0]); K2.BODY = bodies(js, top); was = kp.parts
+    kp.parts = lambda c, hair=None: shorts_white(was(c, hair=hair), list(K2.BODY))
     src = open(os.path.join(HERE, "anim18_atlas.py"), encoding="utf-8").read(); ns = {"__file__": os.path.join(HERE, "anim18_atlas.py"), "__name__": "a18x"}
     exec(compile(src.replace('role = twin.rsplit("_", 1)[0]', 'role = %r' % ROLE), "anim18_atlas_run22", "exec"), ns); ns["maps"]([OUT])
 

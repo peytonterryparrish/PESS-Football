@@ -282,11 +282,14 @@ def cylinder(mask, axis, centre=None):
     else: mid, r = 0., max(2., (s.max() - s.min() + 1) / 2)
     return ys, xs, s - mid, t, r
 
-def uv_drawing(g, src, head, slot, open_px, rhint=None, keeper=False):
+BODY = {}   # rect -> where his body is in that drawing (run22_atlas.py, from its skeleton): an arm across the chest cuts the shirt in two, and the smaller half was taken for a sleeve
+
+def uv_drawing(g, src, head, slot, open_px, rhint=None, keeper=False, body=None):
     """U, V and garment for one drawing (garment g 1 shirt, 3 shorts, 4 socks, 5 number); rhint: the take's torso
     half-width, so stripes keep their place on the body from frame to frame"""
     H, W = g.shape; U = np.zeros((H, W), np.uint8); V = np.zeros((H, W), np.uint8); G = np.zeros((H, W), np.uint8)
     phic = -15. * slot
+    if body is not None: g = np.where((g == 1) & body[1], 3, g); body = body[0]   # (the stripe down the side of the shorts, in the shirt's blue)
     S = g == 1
     # a stray shirt-blue patch far from the shirt (the boots' blue sheen) is not the shirt
     sl_, sn_ = label(S, structure=S3)
@@ -306,7 +309,7 @@ def uv_drawing(g, src, head, slot, open_px, rhint=None, keeper=False):
         if op.sum() < 20: op = S
         lab, n = label(op)
         if n > 1: szs = np.bincount(lab.ravel()); szs[0] = 0; op = lab == np.argmax(szs)
-        torso = S & binary_dilation(op, S3)
+        torso = S & binary_dilation(op if body is None else op | (S & body), S3)
         sleeve = S & ~torso
         tc = np.argwhere(torso)[:, ::-1].mean(0)
         if head.any():
@@ -384,12 +387,12 @@ def build_uv(role, write=True):
     rs = {}
     for r in rects:
         x, y, w, h = r; sl = (slice(y, y + h), slice(x, x + w)); slot, take, _ = dirs.get(r, (0, "", False))
-        _, _, _, info = uv_drawing(g[sl], src[sl], head[sl], slot, openpx, keeper=not is_player(role))
+        _, _, _, info = uv_drawing(g[sl], src[sl], head[sl], slot, openpx, keeper=not is_player(role), body=BODY.get(tuple(r)))
         if "r" in info: rs.setdefault((slot, take), []).append(info["r"])
     med = {k: float(np.median(v)) for k, v in rs.items()}
     for r in rects:
         x, y, w, h = r; sl = (slice(y, y + h), slice(x, x + w)); slot, take, _ = dirs.get(r, (0, "", False))
-        U, V, G, info = uv_drawing(g[sl], src[sl], head[sl], slot, openpx, med.get((slot, take)), keeper=not is_player(role))
+        U, V, G, info = uv_drawing(g[sl], src[sl], head[sl], slot, openpx, med.get((slot, take)), keeper=not is_player(role), body=BODY.get(tuple(r)))
         o = out[sl]; m = G > 0
         o[..., 0] = np.where(m, U, o[..., 0]); o[..., 1] = np.where(m, V, o[..., 1]); o[..., 2] = np.where(m, G * 16 + src[sl], o[..., 2])
     if write:

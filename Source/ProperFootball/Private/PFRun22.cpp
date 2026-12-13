@@ -43,6 +43,17 @@ namespace PFRun22
 		if (F > 12) { bDone = true; F = 12; }
 		return FPFSpriteSet::AnimFrame(Take, F);
 	}
+	// standing in open play. He used to hold one of four loops for as long as he stood, and two of them are a held gesture (a hand on the
+	// brow, a leg stretched behind him). Near the ball he is on his toes now, the stance the stop ends in, with a breath now and then; far
+	// from it he stands easy, and makes the gesture for a moment every quarter of a minute
+	FName Stand(const FPFSpriteSet& S, int32 Idx, float Tm, bool bNear)
+	{
+		if (!StopGo() || !S.Anims.Contains(TEXT("stop22"))) return NAME_None;
+		if (bNear) return FPFSpriteSet::AnimFrame(TEXT("stop22"), FMath::Fmod(Tm + Idx * 0.73f, 3.1f) < 2.5f ? 12 : 11);
+		static const FName Easy[] = { TEXT("idle_00"), TEXT("idle_01") }, Gest[] = { TEXT("idle_02"), TEXT("idle_03") };
+		const float G = FMath::Fmod(Tm + Idx * 5.3f, 16.f); const FName Tk = G < 1.5f ? Gest[Idx & 1] : Easy[(Idx >> 1) & 1];
+		const FPFAnim* A = S.Anims.Find(Tk); return A ? FPFSpriteSet::AnimFrame(Tk, int32(Tm / FMath::Max(0.05f, A->Dt)) % A->N) : NAME_None;
+	}
 	float StrikeLen(float E) { return E + Hold + Post * 7.f; }
 }
 

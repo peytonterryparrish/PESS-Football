@@ -45,9 +45,13 @@ namespace PFAnim18
 	bool Role(FString& Role, TMap<FName, FVector2D>& Hands)
 	{
 		FString R;
-		if (Role == TEXT("player")) { if (!Dribble2()) return false; R = TEXT("player_drib18");
-			// v0.21.3: the same set with the new strides, strikes and stops in rows below
-			if (PFRun22::Any() && FPaths::FileExists(PF::DataPath(TEXT("GameData/Sprites/W98A/player_run22.json")))) R = TEXT("player_run22"); }
+		if (Role == TEXT("player"))
+		{
+			// v0.21.3: the outfield set with the new strides, strikes and stops in rows below (it holds the dribble trials' rows too)
+			const bool b22 = PFRun22::Any() && FPaths::FileExists(PF::DataPath(TEXT("GameData/Sprites/W98A/player_run22.json")));
+			if (!b22 && !Dribble2()) return false;
+			R = b22 ? TEXT("player_run22") : TEXT("player_drib18");
+		}
 		else if (Role.StartsWith(TEXT("keeper")) && !Role.EndsWith(TEXT("_gk18")) && !Role.EndsWith(TEXT("_gk22")) && !Role.EndsWith(TEXT("_gk23")))
 		{
 			if (!GkThrow2() && !GkGetBall()) return false;

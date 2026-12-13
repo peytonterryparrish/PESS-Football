@@ -209,9 +209,23 @@ APFHUD::APFHUD()
 	if (M.Succeeded()) SpriteMat = M.Object;
 }
 
+// v0.21.3 -pfperf (test only): every 5 s the frame times (average, the slowest 1 in 100, the slowest) and the memory held, in the log
+static void PerfLine()
+{
+	static const bool bOn = FParse::Param(FCommandLine::Get(), TEXT("pfperf")); if (!bOn) return;
+	static double Last = 0., From = 0.; static TArray<float> Ms; const double Now = FPlatformTime::Seconds();
+	if (Last > 0.) Ms.Add(float((Now - Last) * 1000.)); else From = Now;
+	Last = Now; if (Now - From < 5. || Ms.Num() < 2) return;
+	Ms.Sort(); float Sum = 0.f; for (float M : Ms) Sum += M;
+	const FPlatformMemoryStats St = FPlatformMemory::GetStats();
+	UE_LOG(LogPF, Display, TEXT("PFPERF %d frames: average %.2f ms, 1 in 100 %.2f ms, slowest %.2f ms; memory %.2f GB (most %.2f GB)"), Ms.Num(), Sum / Ms.Num(), Ms[FMath::Min(Ms.Num() - 1, Ms.Num() * 99 / 100)], Ms.Last(), St.UsedPhysical / 1073741824., St.PeakUsedPhysical / 1073741824.);
+	Ms.Reset(); From = Now;
+}
+
 void APFHUD::DrawHUD()
 {
 	Super::DrawHUD();
+	PerfLine();
 	if (UPFFlow* Flow = UPFFlow::Get(this)) Flow->Draw(Canvas, SpriteMat);
 }
 

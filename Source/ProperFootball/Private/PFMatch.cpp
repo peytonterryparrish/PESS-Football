@@ -5525,6 +5525,7 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 			return TEXT("gk_ready");
 		}
 		if (AS && !bOldAnims && Phase != EPFPhase::Play && PFStance::On()) { const FName Tk = PFStance::Planted(*AS); if (const FPFAnim* A = Tk.IsNone() ? nullptr : AS->Anims.Find(Tk)) return FPFSpriteSet::AnimFrame(Tk, int32(Tm / FMath::Max(0.05f, A->Dt)) % A->N); }   // v0.18: waiting for a restart, both feet planted (PFStance.cpp)
+		if (AS && !bOldAnims && !Pl.bKeeper && Phase == EPFPhase::Play) { const FName P22 = PFRun22::Stand(*AS, Pl.Index, Tm, Pl.Index == Human || FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) < 24.f); if (!P22.IsNone()) return P22; }   // v0.21.3
 		if (AS && !bOldAnims) { FName Tk; if (const FPFAnim* A = AS->FindAnim(TEXT("idle"), Pl.Index, &Tk)) return FPFSpriteSet::AnimFrame(Tk, int32(Tm / FMath::Max(0.05f, A->Dt)) % A->N); }   // v0.14.1: each man his own idle
 		// v0.9.2 (owner: idle players "twerking out ... stuttering ... shaking"): a calm stance - the breathing frame
 		// only briefly every few seconds, not every 0.8 s

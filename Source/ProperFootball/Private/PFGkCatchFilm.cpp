@@ -128,7 +128,7 @@ bool FPFMatch::RunFilm22(float Dt)
 	{
 		++Sc; T = 0.f; Fr = 0; bHeld = false; if (Sc > Last) return true;
 		for (const FPFPlayer& Q : P) if (!Q.bKeeper && Q.Team == 0) { Who = Q.Index; break; }
-		for (FPFPlayer& Q : P) { Q.Act = EPFAct::None; Q.Vel = FVector2D::ZeroVector; Q.PresClip = NAME_None; Q.DrawDir = 255; Q.PendingKick = EPFKick::None; Q.bCharging = false; Q.NoTouch = 0.f; Q.KickAnim = NAME_None; Q.Strike = 0; Q.GoT = Q.StopT = Q.StillT = Q.TopT = 0.f; }
+		for (FPFPlayer& Q : P) { Q.Act = EPFAct::None; Q.Vel = FVector2D::ZeroVector; Q.PresClip = NAME_None; Q.DrawDir = Q.LookDir = 255; Q.PendingKick = EPFKick::None; Q.bCharging = false; Q.NoTouch = 0.f; Q.KickAnim = NAME_None; Q.Strike = 0; Q.GoT = Q.StopT = Q.StillT = Q.TopT = 0.f; }
 		if (Hold.Num() == 0) { Hold.SetNum(P.Num()); for (FPFPlayer& Q : P) { if (Q.Index != Who && FVector2D::Distance(Q.Pos, Mid) < 22.f) Q.Pos.Y = Q.Pos.Y < 0.f ? -27.f - Q.Index % 5 : 27.f + Q.Index % 5; Hold[Q.Index] = Q.Pos; } }
 		Setup.bWatchOnly = false; Setup.Home.bHuman = true; Phase = EPFPhase::Play; PhaseT = 5.f; SetBanner(TEXT(""), 0); GoalT = -1.f; Highlight = 0.f; bPreShot = bPreShotHeld = false; BufPass = BufLob = BufThrough = BufShoot = 0.f;
 		FPFPlayer& H = P[Who]; Human = Who; H.Pos = Mid; H.Facing = FVector2D(1, 0); Ball = FPFBall(); Ball.Pos = FVector(-40.f, 30.f, 0.11f);
@@ -166,7 +166,7 @@ bool FPFMatch::RunFilm22(float Dt)
 		for (FPFPlayer& Q : P) if (Q.Index != Who) { Q.Pos = Hold[Q.Index]; Q.Vel = FVector2D::ZeroVector; Q.Wish = FVector2D::ZeroVector; Q.Act = EPFAct::None; }
 		MatchClock += Hs / 60.f;
 	}
-	PresentTick(FrameDt());
+	PresentTick(FrameDt()); AtmosTime += FrameDt();   // (he turns by this clock)
 	CamZoom = Z0; CamCenter = CamFocusS = Proj.ToAtlas(FVector(Mid.X, Mid.Y, 0.f)); CamVel = FVector2D::ZeroVector; FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("ghold_%02d_A_%03d.png"), Sc, Fr), false, false);
 	Parity = 1; return true;
 }
