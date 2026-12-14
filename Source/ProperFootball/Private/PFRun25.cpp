@@ -18,7 +18,7 @@
 //                                  (a guard: 0 of 1589 saves measured did)
 //   spill25     (-pfnospill25)     a shot he blocks out in front of his goal goes off to the side their nearest man is not on, not back to him
 //   keepoff25   (-pfnokeepoff25)   his own men leave a keeper with the ball ten metres and go wide and up the pitch (the review of build 2: a defender
-//                                  walked into him)
+//                                  walked into him), and the outside men of the computer's back line show for it out by the touchline
 // The numbers behind them: PFTest25.cpp (-pf24test=kickoff|rebound|gkball) and the PF25 lines of -pfsimtest.
 #include "PFMatch.h"
 #include "PFCore.h"
@@ -201,8 +201,20 @@ FVector2D FPFMatch::KeepOff25(const FPFPlayer& Pl, FVector2D Wish) const
 	static const bool b = PF::Ship(TEXT("keepoff25"));
 	if (!b || Phase != EPFPhase::Play || Pl.bKeeper || !P.IsValidIndex(Ball.Owner) || Ball.Owner == Pl.Index || (Pl.Index == Human && !Setup.bWatchOnly) || Pl.Strike != 0 || Pl.Act != EPFAct::None) return Wish;
 	const FPFPlayer& K = P[Ball.Owner]; if (!K.bKeeper || K.Team != Pl.Team) return Wish;
-	const FVector2D R = Pl.Pos - (K.Pos + K.Vel * 0.5f); const float D = R.Size(); if (D > 11.5f) return Wish;
-	const float Dr = AttackDir(K.Team), Sd = FMath::Abs((float)Pl.Pos.Y) > 2.f ? FMath::Sign((float)Pl.Pos.Y) : Pl.Setup.Slot.Y * Dr >= 0.f ? 1.f : -1.f;
+	const FVector2D R = Pl.Pos - (K.Pos + K.Vel * 0.5f); const float D = R.Size(), Dr = AttackDir(K.Team);
+	// the computer's keeper has it in his hands: the outside man of the back line on either side shows for it, out by the touchline level with the edge of the area
+	if (bKeeperHands && Pl.Setup.Role == EPFRole::DEF && ComputersTeam(K.Team) && FMath::Abs((float)Pl.Pos.Y) > 4.f)
+	{
+		const float Sw = FMath::Sign((float)Pl.Pos.Y); bool bOut = true;
+		for (const FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Index != Pl.Index && Q.Setup.Role == EPFRole::DEF && !Q.bSentOff && Q.Pos.Y * Sw > Pl.Pos.Y * Sw) bOut = false;
+		if (bOut)
+		{
+			const FVector2D To = FVector2D(Dr * (17.f - HalfLen), Sw * 27.f) - Pl.Pos; const float L = To.Size();
+			return L < 0.8f ? FVector2D::ZeroVector : SafeN(To) * FMath::Clamp(L / 3.f, 0.3f, 1.f);
+		}
+	}
+	if (D > 11.5f) return Wish;
+	const float Sd = FMath::Abs((float)Pl.Pos.Y) > 2.f ? FMath::Sign((float)Pl.Pos.Y) : Pl.Setup.Slot.Y * Dr >= 0.f ? 1.f : -1.f;
 	const FVector2D N = SafeN(SafeN(R, FVector2D(Dr, Sd)) + FVector2D(Dr * 0.5f, Sd * 0.45f));
 	const float In = FVector2D::DotProduct(Wish, SafeN(R, N)); if (In < 0.f) Wish -= SafeN(R, N) * In * FMath::Clamp((11.5f - D) / 1.5f, 0.f, 1.f);
 	if (D < 10.f) Wish += N * FMath::Clamp(0.25f + (10.f - D) / 6.f, 0.25f, 0.95f);
@@ -252,18 +264,18 @@ float FPFMatch::GkShort25(const FPFPlayer& K, int32& Man, int32& Kind, bool bDef
 		static const float Free = Tune(TEXT("pfgkfree="), 10.5f);
 		const bool bRoll = L <= 19.f; const float Tf = FMath::Clamp(L / 13.f, 0.5f, 2.f);
 		if (Q.Pos.X * D > 0.f && Q.Pos.X * D > SecondLastX(1 - K.Team, D)) continue;   // offside
-		float Open = 30.f, Ahead = 30.f; bool bShut = false;
+		float Open = 30.f, Then = 30.f, Ahead = 30.f; bool bShut = false;
 		for (const FPFPlayer& E : P)
 		{
 			if (E.Team == K.Team && !E.bSentOff && !E.bKeeper && E.Index != Q.Index) { const float Tm = FMath::Clamp((float)FVector2D::DotProduct(E.Pos - K.Pos, To) / FMath::Max(1.f, L * L), 0.f, 1.f); if (Tm < 0.93f && FVector2D::Distance(E.Pos, K.Pos + To * Tm) < (bRoll ? 2.f : Tm < 0.65f ? 1.f : 2.f)) bShut = true; }   // (his own man in the ball's way)
 			if (E.Team == K.Team || E.bSentOff || E.bKeeper) continue;
-			Open = FMath::Min3(Open, (float)FVector2D::Distance(E.Pos, Q.Pos), (float)FVector2D::Distance(E.Pos + E.Vel * Tf, Q.Pos));   // (now, and as he is when it gets there)
+			Open = FMath::Min(Open, (float)FVector2D::Distance(E.Pos, Q.Pos)); Then = FMath::Min(Then, (float)FVector2D::Distance(E.Pos + E.Vel * Tf, Q.Pos));   // (now, and as he is when it gets there)
 			const float Al = (E.Pos.X - Q.Pos.X) * D; if (Al > 0.f && FMath::Abs(E.Pos.Y - Q.Pos.Y) < 4.f + 0.4f * Al) Ahead = FMath::Min(Ahead, Al);
 			const float T = FMath::Clamp((float)FVector2D::DotProduct(E.Pos - K.Pos, To) / FMath::Max(1.f, L * L), 0.f, 1.f);
 			if (T > 0.05f && FVector2D::Distance(E.Pos, K.Pos + To * T) < (bRoll ? 2.5f : T < 0.65f ? 1.2f : 2.5f) + 2.f * T) bShut = true;   // (a throw goes over a man in the first half of its way)
 		}
-		if (bShut || Open < FMath::Max(Free, 5.5f + 7.f * (Tf - 0.1f)) || (!bRoll && Q.Setup.Role == EPFRole::DEF && FMath::Abs(To.Y) > 20.f)) continue;   // (theirs start running as it leaves his hand; no long throw across his own area)
-		const float V = 1.f + 0.22f * FMath::Min(Open - 7.f, 9.f) + 0.07f * FMath::Min(Up, 26.f) + 0.07f * FMath::Min(Ahead, 22.f) + (Gk25.Side != 0.f && Q.Pos.Y * Gk25.Side > 4.f ? 0.5f : 0.f) - (bRoll ? 0.f : 0.3f);
+		if (bShut || Then < Free || Open < FMath::Max(Free, 5.5f + 7.f * (Tf - 0.1f)) || (!bRoll && Q.Setup.Role == EPFRole::DEF && FMath::Abs(To.Y) > 20.f)) continue;   // (theirs start running as it leaves his hand; no long throw across his own area)
+		Open = FMath::Min(Open, Then); const float V = 1.f + 0.22f * FMath::Min(Open - 7.f, 9.f) + 0.07f * FMath::Min(Up, 26.f) + 0.07f * FMath::Min(Ahead, 22.f) + (Gk25.Side != 0.f && Q.Pos.Y * Gk25.Side > 4.f ? 0.5f : 0.f) - (bRoll ? 0.f : 0.3f);
 		if (V > Bv) { Bv = V; Man = Q.Index; Kind = bRoll ? 1 : 2; }
 	}
 	return Bv;
@@ -344,6 +356,11 @@ bool FPFMatch::GkPlay25(FPFPlayer& K, float Dt)
 		}
 		if (G0.Side != 0.f) { D25[45]++; D25[46] += (K.KickAim.Y - K.Pos.Y * 0.f) * G0.Side > 3.f; D25[47] += K.Pos.Y * G0.Side > 5.f; }
 		static const bool bLog = FParse::Param(FCommandLine::Get(), TEXT("pfgklog25"));
+		if (bLog) for (const FPFPlayer& Q : P) if (Q.Team == K.Team && Q.Setup.Role == EPFRole::DEF && !Q.bSentOff)
+		{
+			float Nr = 99.f; int32 Ni = -1; for (const FPFPlayer& E : P) if (E.Team != K.Team && !E.bSentOff && FVector2D::Distance(E.Pos, Q.Pos) < Nr) { Nr = FVector2D::Distance(E.Pos, Q.Pos); Ni = E.Index; }
+			UE_LOG(LogPF, Display, TEXT("PFGKDEF man %d at %.1f,%.1f, nearest of theirs %d at %.1f,%.1f going %.1f,%.1f, %.1f m%s, his speed %.1f"), Q.Index, (Q.Pos.X + D * HalfLen) * D, Q.Pos.Y, Ni, Ni < 0 ? 0.f : (P[Ni].Pos.X + D * HalfLen) * D, Ni < 0 ? 0.f : P[Ni].Pos.Y, Ni < 0 ? 0.f : P[Ni].Vel.X * D, Ni < 0 ? 0.f : P[Ni].Vel.Y, Nr, Ni == Human ? TEXT(" (the pad's)") : TEXT(""), Q.Vel.Size());
+		}
 		if (bLog) UE_LOG(LogPF, Display, TEXT("PFGK25 %s %s: start %.1f,%.1f to %.1f,%.1f now %.1f,%.1f side %.0f gain %.1f turns %d, T %.2f held %.2f there %d late %d press %d, short %d worth %.1f kind %d"), bHands ? TEXT("hands") : TEXT("feet"), bShort ? TEXT("short") : TEXT("long"), (G0.From.X + D * HalfLen) * D, G0.From.Y, (G0.To.X + D * HalfLen) * D, G0.To.Y, Rel, K.Pos.Y, G0.Side, G0.Gain, G0.Turns, G0.T, HoldT, G0.bThere, bLate, bPress, Man, V, Kind);
 		D25[48] += int64(Rel * 100.f); D25[49]++; D25[50] += int64((bHands ? HoldT : G0.T) * 100.f);
 		return true;
