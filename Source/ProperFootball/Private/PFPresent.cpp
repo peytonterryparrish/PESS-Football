@@ -535,7 +535,7 @@ void FPFMatch::OnDiveTouch(FPFPlayer& K, bool bHeld)
 	// (missed: the clip's own length, 0.70 down and a 0.55 get-up after the flight)
 	static const FRest DiveHeldOld = { 0.60f, 0.25f, 0.20f };   // -pfoldatmos: v0.10.2's timing (the A/B sim stays exact)
 	const FRest& R = bHeld ? (bOldAtmos ? DiveHeldOld : DiveHeld) : DiveParried;
-	K.ActLen = FMath::Max(K.ActT, PDiveFlight(K)) + R.Lie + R.GetUp + R.Stand;
+	K.ActLen = FMath::Max(K.ActT, PDiveFlight(K)) + R.Lie + R.GetUp + R.Stand - (bHeld ? 0.f : 0.1f * Reb25K());   // v0.25 gkreb25: he lies a tenth of a second less after a parry
 	// v0.18 -pfgkgetball candidate: his get-up with the ball takes GetBallRise (PresentPose), so the dive is as much longer
 	if (bHeld && K.bKeeper && !GkOldMotion() && Sets.IsValidIndex(K.SpriteSet) && Sets[K.SpriteSet].Id != TEXT("PK1") && PFAnim18::GetBallPool(Sets[K.SpriteSet], K.Clip.ToString().Contains(TEXT("high")))) K.ActLen += FMath::Max(0.f, PFAnim18::GetBallRise - R.GetUp);
 	K.bRestAdded = !bHeld;

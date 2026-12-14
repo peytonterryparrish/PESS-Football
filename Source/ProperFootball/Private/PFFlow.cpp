@@ -151,7 +151,7 @@ void UPFFlow::Begin(UWorld* World)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfanimtest"))) { PFAnimTests(); QuitAt = Time + 0.5f; return; }   // v0.14.1
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfballtest"))) { PFBallTests(); QuitAt = Time + 0.5f; return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfroundtest")) || FCString::Strifind(FCommandLine::Get(), TEXT("-pfroundtest="))) { PFRoundTests(); QuitAt = Time + 0.5f; return; }   // v0.16: loose balls, first-time strikes, 1v1s, dribbles, the goal hold   // v0.14: ball physics and pass error
-	{ FString T24; if (FParse::Value(FCommandLine::Get(), TEXT("pf24test="), T24)) { PF24Tests(T24); QuitAt = Time + 0.5f; return; } }   // v0.23.1: keepers on 1v1s and crosses, aimed shots, loose balls (PFTest24.cpp)
+	{ FString T24; if (FParse::Value(FCommandLine::Get(), TEXT("pf24test="), T24)) { FPFMatch::Tests25(T24); PF24Tests(T24); QuitAt = Time + 0.5f; return; } }   // v0.23.1: keepers on 1v1s and crosses, aimed shots, loose balls (PFTest24.cpp)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfhandsofftest"))) { PFHandsOffTests(); QuitAt = Time + 0.5f; return; }   // v0.21.1: no buttons, balls in the air: the pad's side strikes nothing (PFControl.cpp)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfstuckprobe")) || FCString::Strifind(FCommandLine::Get(), TEXT("-pfstuckprobe="))) { PFStuckProbe(); QuitAt = Time + 0.5f; return; }   // v0.23 (PFStuck23.cpp)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfsynctest"))) { PFSyncTests(); QuitAt = Time + 0.5f; return; }   // v0.18 match-ball: kick contact frames (PFBallPlay.cpp)
@@ -996,7 +996,7 @@ void UPFFlow::RunMatchTest(int32 N)
 		UE_LOG(LogPF, Display, TEXT("PFSIM crowd loud %.0f%% of open play, %.1f bursts a match, median burst %.1f s, mean calm gap %.1f s; near misses %.1f a match"),
 			Hd[0] ? 100.0 * Hd[1] / Hd[0] : 0.0, Hd[2] / float(FMath::Max(1, N)), Med, Hd[4] ? Hd[5] / 1e6 / Hd[4] : 0.0, Hd[3] / float(FMath::Max(1, N)));
 	}
-	FPFMatch::Report23(N);
+	FPFMatch::Report23(N); FPFMatch::Report25(N);
 	PFBallPlayReport(TEXT("sim"));   // v0.18 match-ball: kick timing, the ball in the net, crosses
 	{ const int64* A = FPFMatch::D24; UE_LOG(LogPF, Display, TEXT("PFSIM one to a ball: ball loose, two of a side in each other %.2f%%, within 2 m %.1f%% of the time; a keeper dived and a team-mate had it: %lld, he stayed up %lld"), A[25] ? 100.0 * A[26] / A[25] : 0.0, A[25] ? 100.0 * A[27] / A[25] : 0.0, (long long)A[24], (long long)A[29]); }
 	UE_LOG(LogPF, Display, TEXT("PFSIM total: %d matches, %.2f goals/match, %.1f shots/match, stuck %d, %.1fs"), N, TotGoals / float(FMath::Max(1, N)), TotShots / float(FMath::Max(1, N)), Stuck, FPlatformTime::Seconds() - T0);

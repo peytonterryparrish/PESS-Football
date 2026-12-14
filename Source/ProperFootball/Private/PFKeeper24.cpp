@@ -139,12 +139,12 @@ bool FPFMatch::KeeperOut24(FPFPlayer& K, float Dt)
 	}
 	K.GkThru += (Thru - K.GkThru) * FMath::Min(1.f, Dt * (Thru > K.GkThru ? 9.f : 5.f));
 	// ---- where he stands: at home by the ball's distance, further out the clearer the man's way is
-	const float HomeD = Db > 50.f ? FMath::Min(6.f + (Db - 50.f) * (AttackOn() ? 0.27f : 0.15f), AttackOn() ? 17.f : 11.f) : FMath::Clamp(Db * 0.14f, 1.f, 6.f);
+	const float HomeD = Db > 50.f ? FMath::Min(6.f + (Db - 50.f) * (AttackOn() ? 0.27f : 0.15f), AttackOn() ? 17.f : 11.f) : Angle25() ? KeeperHome25(Db) : FMath::Clamp(Db * 0.14f, 1.f, 6.f);   // (v0.25 gkangle25, PFRun25.cpp)
 	float Out = HomeD;
 	if (K.GkThru > 0.02f && Th >= 0)
 	{
 		const float Wide = FMath::Atan2(FMath::Abs((float)At.Y), FMath::Max(0.5f, FMath::Abs((float)(At.X - Goal.X))));
-		float Full = OutFor(Da) * FMath::Clamp(1.f - (Wide - 0.65f) / 0.9f, 0.35f, 1.f);
+		float Full = (Angle25() ? KeeperOutFor25(Da) : OutFor(Da)) * FMath::Clamp(1.f - (Wide - 0.65f) / 0.9f, 0.35f, 1.f);
 		// a second man free in the middle: he does not sell himself to the first
 		for (const FPFPlayer& O : P)
 			if (O.Team != K.Team && !O.bKeeper && !O.bSentOff && O.Index != Th && FVector2D::Distance(O.Pos, Goal) < 15.f && FMath::Abs(O.Pos.Y - At.Y) > 3.5f
@@ -239,7 +239,8 @@ void FPFMatch::GkSmother24(FPFPlayer& K, float Dt)
 	// his body across the ball's way: a metre from his hips to his hands
 	const float Al = FMath::Clamp((float)FVector2D::DotProduct(B - K.Pos, K.GkGoDir), -0.1f, 0.9f);
 	const float Off = FVector2D::Distance(B, K.Pos + K.GkGoDir * Al);
-	if (Off > (Ball.bSaved ? 0.95f : 0.40f + 0.22f * Q)) return;
+	static const float Arm = Angle25() ? Tune(TEXT("pfgkarm25="), 0.07f) : 0.f;
+	if (Off > (Ball.bSaved ? 0.95f : 0.40f + Arm + 0.22f * Q)) return;
 	const bool bBox = InOwnBox(K.Team, B);
 	auto Hold = [&]() { GiveKeeperHands(K); K.ActLen = FMath::Max(K.ActLen, K.ActT + 0.55f); SetBanner(TEXT("SAVE!"), 0.8f); Sfx.Add(TEXT("catch")); Diag[2]++; D24[2]++; };
 	auto Knock = [&](float Sp)
@@ -257,7 +258,7 @@ void FPFMatch::GkSmother24(FPFPlayer& K, float Dt)
 		const float Ds = DribbleSkill(O.Setup.Stats), Loose = FMath::Clamp(((float)FVector2D::Distance(B, O.Pos) - 0.55f) / 0.9f, 0.f, 1.f);
 		// how squarely he meets it: the nearest the ball comes to his body as it runs on (not where it first came within his arms)
 		float Near = Off; for (int32 i = 1; i <= 5; ++i) { const FVector2D Bn = B + O.Vel * (0.03f * i); const float An = FMath::Clamp((float)FVector2D::DotProduct(Bn - K.Pos, K.GkGoDir), -0.1f, 0.9f); Near = FMath::Min(Near, (float)FVector2D::Distance(Bn, K.Pos + K.GkGoDir * An)); }
-		static const float WinK = Tune(TEXT("pfgkwin="), 0.90f);
+		static const float WinK = Tune(TEXT("pfgkwin="), 0.90f) + (Angle25() ? Tune(TEXT("pfgkwin25="), 0.08f) : 0.f);   // v0.25 gkangle25: out this far he has to win it there
 		if (bBox && Rng.Unit() < FMath::Clamp(WinK - 0.45f * Near / FMath::Max(0.2f, 0.40f + 0.22f * Q) + 0.36f * (Q - Ds) + 0.2f * Loose, 0.25f, 0.96f))
 		{
 			O.NoTouch = 0.55f; if (O.Vel.Size() > 1.5) O.HopT = 0.36f;

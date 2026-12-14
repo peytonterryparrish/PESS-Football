@@ -3,6 +3,8 @@
 // Scenes: 0 shot from 14 m, 1 slotted late, 2 round him, 3 over him, 4 straight at him, 5-7 the computer's man, 8-11 crosses, 12-15 corners,
 // 16 near post, 17 middle, 18 far post, 19 halfway, 20 volley to a post, 21 header to a post, 22-25 a ball in the air and B, 26-27 the same and A,
 // 28 nobody presses, 29 loose on the ground and B, 30-31 a rebound off the keeper and B
+// v0.25: 33 the computer's keeper has it in his hands, the room on the far side, 34 on the near side, 35 at his feet, 36 nobody free near him;
+// 37 the first kick-off, 38 after a home goal, 39 after an away goal, 40 the second half (the whole middle of the pitch)
 #include "PFMatch.h"
 #include "PFWorld.h"
 #include "PFCore.h"
@@ -67,6 +69,28 @@ bool FPFMatch::Film24(float Dt)
 			A.Pos = FVector2D(Gc.X - Ad * 15.f, 5.f); A.Facing = SafeN(Gc - A.Pos); Ball.Owner = Att; Ball.LastTouch = Att; Ball.LastTeam = 0; Ball.Pos = FVector(A.Pos + A.Facing * 0.5f, 0.11f); Len = 2.6f;
 			const float An = N == 16 ? 60.f : N == 17 ? 0.f : N == 18 ? -60.f : -25.f; Aim = FVector2D(Ad * FMath::Cos(FMath::DegreesToRadians(An)), FMath::Sin(FMath::DegreesToRadians(An)));
 		}
+		else if (N >= 33 && N <= 36)
+		{
+			// the computer's keeper with the ball, all of ours on one side of the pitch
+			const int32 At1 = AttackDir(1); const float Sd = N == 34 ? -1.f : 1.f;
+			for (FPFPlayer& Q : P)
+			{
+				if (Q.bKeeper) continue;
+				if (Q.Team == 0) Q.Pos = FVector2D(Gc.X + At1 * R.FRandRange(20.f, 48.f), N == 36 ? (Q.Index % 10 - 4.5f) * 6.f : -Sd * R.FRandRange(2.f, 28.f));
+				else Q.Pos = FVector2D(Gc.X + At1 * (Q.Setup.Role == EPFRole::DEF ? R.FRandRange(16.f, 24.f) : Q.Setup.Role == EPFRole::MID ? R.FRandRange(28.f, 40.f) : R.FRandRange(44.f, 54.f)), FMath::Clamp((float)Q.Setup.Slot.Y * At1 * 26.f, -30.f, 30.f));
+				Q.Facing = FVector2D(Q.Team == 0 ? Ad : At1, 0);
+			}
+			if (N == 36) { int32 q = 0; for (int32 i : Th) if (P[i].Setup.Role != EPFRole::FWD && Us.IsValidIndex(q)) P[Us[q++]].Pos = P[i].Pos + FVector2D(-At1 * 2.5f, 1.f); }
+			K.Pos = Gc + FVector2D(At1 * 3.f, 0.f); K.Facing = FVector2D(At1, 0); Ball.Pos = FVector(K.Pos, 1.f); Gk25 = FGk25(); GkPlan = -1; HoldT = 0.f;
+			if (N == 35) { Ball.Owner = Gk; Ball.Pos.Z = 0.11f; Ball.LastTouch = Gk; Ball.LastTeam = 1; } else GiveKeeperHands(K);
+			Len = 9.f;
+		}
+		else if (N >= 37)
+		{
+			// the kick-offs: after a goal the scorers had their back line at halfway
+			const int32 Kick = N == 38 ? 1 : N == 40 ? 1 : 0; LineX[0] = N == 38 ? -2.f : -24.f; LineX[1] = N == 39 ? -2.f : -24.f; Half = N == 40 ? 2 : 1;
+			Phase = N == 37 ? EPFPhase::PreKick : N == 40 ? EPFPhase::HalfTime : EPFPhase::Goal; PlaceForKickoff(Kick); Phase = EPFPhase::PreKick; PhaseT = 0.f; Len = 1.6f;
+		}
 		else if (N <= 21 || N == 32)
 		{
 			A.Pos = FVector2D(Gc.X - Ad * (N == 32 ? 15.f : 10.f), 1.f); A.Facing = FVector2D(Ad, 0); const FVector2D F(Gc.X - Ad * 18.f, 20.f); P[Us[0]].Pos = F; Ball.Pos = FVector(F.X, F.Y, 0.2f); Ball.Vel = Launch(Ball.Pos, A.Pos, N == 32 ? 1.38f : N == 20 ? 0.8f : 2.f, 1.4f); Ball.LastTouch = Us[0]; P[Us[0]].NoTouch = 1.f; Ball.LastTeam = 0; Ball.LastKind = int32(EPFKick::Lob); ++KickN; Aim = FVector2D(Ad * 0.5f, -0.87f); Len = 3.2f; K.Pos = Gc - FVector2D(Ad * 1.6f, 0.f);
@@ -101,7 +125,7 @@ bool FPFMatch::Film24(float Dt)
 			if (Press < 0 && (N <= 19 ? T > 0.5f : FVector2D::Distance(B, A.Pos) < 8.f)) Press = k;
 			if (Press >= 0) { const int32 q = k - Press; In.bShootPressed = q == 0; In.bShootHeld = q < 22; In.bShootReleased = q == 22; In.Move = Stick(Aim); }
 		}
-		else if (N >= 22 && N != 28 && Human >= 0)
+		else if (N >= 22 && N < 33 && N != 28 && Human >= 0)
 		{
 			FVector2D At; float Tm = 99.f; if (Ball.Owner < 0) InterceptFor(P[Human], At, Tm, 0.f, 2.2f);
 			if (Press < 0 && Tm < 0.6f) Press = k;
@@ -117,11 +141,12 @@ bool FPFMatch::Film24(float Dt)
 		if (Human != Hu) Note += FString::Printf(TEXT(" [%.2f control %d]"), T, Human);
 		if (P[Gk].Act != Ka && P[Gk].Act != EPFAct::None) Note += FString::Printf(TEXT(" [%.2f keeper %s, %.1f m out]"), T, *P[Gk].Clip.ToString(), FVector2D::Distance(P[Gk].Pos, Gc));
 		if (KickN != Kn) Note += FString::Printf(TEXT(" [%.2f kick %d by %d %s]"), T, Ball.LastKind, Ball.LastTouch, P.IsValidIndex(Ball.LastTouch) ? *P[Ball.LastTouch].Clip.ToString() : TEXT("-"));
-		if (EndT < 0.f && (Phase != EPFPhase::Play || KeeperHolding())) { EndT = T + 0.8f; Note += Phase == EPFPhase::Goal ? TEXT(" GOAL") : KeeperHolding() ? TEXT(" HELD") : TEXT(" OUT"); }
+		if (N < 33 && EndT < 0.f && (Phase != EPFPhase::Play || KeeperHolding())) { EndT = T + 0.8f; Note += Phase == EPFPhase::Goal ? TEXT(" GOAL") : KeeperHolding() ? TEXT(" HELD") : TEXT(" OUT"); }
 	}
 	SaveTagT = FMath::Max(0.f, SaveTagT - Fd / GameSpeed); BannerT = FMath::Max(0.f, BannerT - Fd / GameSpeed); if (BannerT <= 0.f && Phase == EPFPhase::Play) SetBanner(TEXT(""), 0.f);
 	PresentTick(Fd / GameSpeed); AtmosTime += Fd;
 	const FVector2D Cw = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, 0.8f)); Cam = FMath::Lerp(Cam, Cw, 0.25f);
-	CamZoom = Z0 * Zb; CamCenter = CamFocusS = Cam; CamVel = FVector2D::ZeroVector; FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("f24_%02d_%03d.png"), N, Fr++), false, false);
+	if (N >= 37) Cam = Proj.ToAtlas(FVector(0.f, 0.f, 0.f));   // the whole of both sides
+	CamZoom = Z0 * (N >= 37 ? 0.48f : Zb); CamCenter = CamFocusS = Cam; CamVel = FVector2D::ZeroVector; FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("f24_%02d_%03d.png"), N, Fr++), false, false);
 	return true;
 }

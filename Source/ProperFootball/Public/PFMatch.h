@@ -797,6 +797,14 @@ public:
 	void LooseControl24(); bool LooseReach24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const; bool ChestSet24(const FPFPlayer& Pl) const; bool ChestPlan24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const; bool ChestOwn24(const FPFPlayer& Pl) const; bool bChestOn = false, bPress24 = false; FVector2D ChestAt = FVector2D::ZeroVector; float ChestT = 99.f;
 	int32 LooseN = 0, LooseSwN = 0, LooseKick = -1; int64 LooseEv = -1; FVector2D AftRef = FVector2D::ZeroVector;
 	int32 GkPlan = -1, SpBy = -1; bool bSpLive = false; static inline int64 D23[16] = {};   // his choice for this ball (-1 none yet), the set piece still on its way, sim counters
+	// ---- v0.25 (PFRun25.cpp): the shape at every kick-off, keepers on rebounds and further out, the computer's keeper with the ball
+	static bool Kickoff25(); static bool Reb25(); static float Reb25K(); bool PalmWide25(const FPFPlayer& K); float KeeperSpread25(const FPFPlayer& K, float Away) const; static bool Angle25(); static bool Dist25();
+	FVector2D KickoffSpot25(const FPFPlayer& Pl) const; void PlaceKickoff25(int32 KickTeam); bool ComputersTeam(int32 Team) const;
+	struct FGk25 { float T = 0.f, LookT = 0.f, Side = 0.f, Gain = 0.f; FVector2D To = FVector2D::ZeroVector, Aim = FVector2D::ZeroVector, From = FVector2D::ZeroVector; int32 Man = -1, Kind = 0, Turns = 0; bool bRoll = false, bThere = false, bKick = false; };
+	FGk25 Gk25; bool GkPlay25(FPFPlayer& K, float Dt); void GkSide25(const FPFPlayer& K, bool bHands); float GkShort25(const FPFPlayer& K, int32& Man, int32& Kind, bool bDef = false) const; int32 GkLong25(const FPFPlayer& K, FVector2D From, float Side, FVector2D& Aim);
+	FVector GkFlight25(const FVector& From, FVector2D To, float Zt, float T) const; float KeeperOutFor25(float Db) const; float KeeperHome25(float Db) const;
+	int32 KickoffLook25(FString* Bad) const; void GkReset25(); void Audit25(float Dt); static void Report25(int32 N); static int32 Tests25(const FString& Which); static inline int64 D25[96] = {};
+	struct FAud25 { int32 Reb = -1, RebSc = 0, RebSh = 0, DistBy = -1, DistKind = 0, Sh[2] = { 0, 0 }; float RebT = 0.f, DistT = 0.f, DistSide = 0.f; bool bRebShot = false, bDist1 = false; int32 DistGoal = 0; } Aud25;
 	static int32 HandsOffTests(); static int32 BallPlayTests(const FString& Which);        // the match-ball measurements (tap, sync, cross, setpiece, net); returns failures
 	bool bStrikeDefer = false; int32 StrikeDeferBy = -1, StrikeDeferN = -1; float BP_PlanActT = -1.f;
 	int32 BP_Owner = -2; float BP_OwnT = 0.f, BP_Clock = 0.f, BP_PlanCool = 0.f, BP_XPeak = 0.f; bool bBP_GoalSeen = false;

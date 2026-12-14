@@ -616,9 +616,9 @@ void FPFMatch::PlaceForKickoff(int32 KickTeam)
 	{
 		if (Pl.bSentOff) { Pl.Pos = FVector2D(Pl.Pos.X, -HalfWid - 6.f); Pl.Vel = FVector2D::ZeroVector; Pl.Act = EPFAct::None; continue; }
 		const int32 D = AttackDir(Pl.Team);
-		FVector2D S = FormationSpot(Pl);
-		S.X = FMath::Clamp(S.X * D, -50.f, -1.5f) * D;   // own half
-		if (Pl.Team != KickTeam && FMath::Abs(S.X) < 10.f && FMath::Abs(S.Y) < 10.f) S.X = -10.5f * D;
+		FVector2D S = Kickoff25() ? KickoffSpot25(Pl) : FormationSpot(Pl);   // v0.25 kickoff25: the same shape at every kick-off, whatever the phase of play was
+		if (!Kickoff25()) S.X = FMath::Clamp(S.X * D, -50.f, -1.5f) * D;   // own half
+		if (!Kickoff25() && Pl.Team != KickTeam && FMath::Abs(S.X) < 10.f && FMath::Abs(S.Y) < 10.f) S.X = -10.5f * D;
 		Pl.Pos = S; Pl.Vel = FVector2D::ZeroVector; Pl.Facing = FVector2D(D, 0);
 		Pl.Act = EPFAct::None; Pl.PendingKick = EPFKick::None; Pl.bCharging = false; Pl.NoTouch = 0; Pl.BoostT = 0; Pl.RunT = 0; Pl.CarryT = 0; bPassCharging = false;
 	}
@@ -632,6 +632,7 @@ void FPFMatch::PlaceForKickoff(int32 KickTeam)
 		}
 	if (Taker >= 0) { P[Taker].Pos = FVector2D(-0.6f * AttackDir(KickTeam), 0.f); Ball.Owner = -1; }
 	if (Mate >= 0) P[Mate].Pos = FVector2D(-1.f * AttackDir(KickTeam), 6.f);
+	if (Kickoff25()) PlaceKickoff25(KickTeam);
 	Restart = EPFRestart::Kickoff; RestartTeam = KickTeam; RestartTaker = Taker; PenShotT = -1.f;
 	OffsideMask = 0; bKeeperHands = false; HoldT = 0; bIndirectFK = bIndirectLive = false; 					Wall.Reset(); ThrowCands.Reset(); ThrowPick = 0;
 Phase = EPFPhase::PreKick; PhaseT = 0;
@@ -1192,7 +1193,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 {
 	PhaseT += Dt;
-	Audit24(); DiveStop24(); DriftT += Dt; ChestAge += Dt; StepTouch = Ball.LastTouch; StepKind = Ball.LastKind;   // v0.24
+	Audit25(Dt); Audit24(); DiveStop24(); DriftT += Dt; ChestAge += Dt; StepTouch = Ball.LastTouch; StepKind = Ball.LastKind;   // v0.24
 	BallPlayStep(Dt);   // v0.18 match-ball: the net, kick-timing and cross watches (PFBallPlay.cpp)
 	switch (Phase)
 	{
@@ -1401,6 +1402,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 				{
 					StartClip(T, bGKRoutine ? TEXT("goal_kick") : TEXT("lob"), EPFKick::Clear);    // a goal kick is kicked off the ground, never punted from the hands
 					T.KickAim = FVector2D(D * Rng.Range(0.f, 20.f), Rng.Range(-20.f, 20.f)); T.KickPower = 1.f; T.KickTarget = -1;
+					if (Dist25() && ComputersTeam(T.Team)) { Gk25 = FGk25(); T.KickTarget = GkLong25(T, T.Pos, 0.f, T.KickAim); Gk25.bKick = T.KickTarget >= 0; }   // v0.25 gkdist25
 					if (bHumanTaker)
 					{
 						// v0.9.4: the pad's goal kick: A plays it short to the man the stick picks, X / Y / B launch it where it points
@@ -1443,7 +1445,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 	Ball.ThroughT += Dt;
 	if (PenShotT >= 0.f) { PenShotT += Dt; if (PenShotT > 1.5f || Ball.Owner >= 0) PenShotT = -1.f; }   // v0.10 bug pass: the penalty keeper's guess lasts while the kick is on its way
 	// hands: only while a keeper owns it; the 8-second limit gives the opponents a corner (Law 12, 2025/26)
-	if (Ball.Owner < 0 || !P[Ball.Owner].bKeeper) { bKeeperHands = false; HoldT = 0; GkPlan = -1; }
+	if (Ball.Owner < 0 || !P[Ball.Owner].bKeeper) { bKeeperHands = false; HoldT = 0; GkPlan = -1; GkReset25(); }
 	else if (bKeeperHands)
 	{
 		HoldT += Dt;
@@ -3667,6 +3669,7 @@ void FPFMatch::KeeperAI(FPFPlayer& K, float Dt)
 	if (K.Act == EPFAct::Dive) return;
 	const FVector2D Goal = GoalCentre(K.Team, false);
 	const FVector2D BallG = V2(Ball.Pos);
+	if (Ball.Owner == K.Index && GkPlay25(K, Dt)) return;   // v0.25 gkdist25 (PFRun25.cpp)
 	if (Ball.Owner == K.Index && !bKeeperHands && !PFAB(6))
 	{
 		// at his feet (outside the area, or a back-pass): play it like an outfielder, quickly and safely
@@ -4009,7 +4012,7 @@ void FPFMatch::MovePlayers(float Dt)
 							Ball.LastKind = 18;
 							const bool bStand = Pl.DiveDir.IsNearlyZero() && !bOldAtmos;
 							const float Gx = GoalCentre(Pl.Team, false).X, Dg = FMath::Abs(Gx - Ball.Pos.X);
-							if (SaveBehind(Pl)) {}   // v0.19.3: over the bar or round the post (PFOnBall.cpp)
+							if (SaveBehind(Pl) || PalmWide25(Pl)) {}   // v0.19.3: over the bar or round the post (PFOnBall.cpp); v0.25 gkreb25: past the post from further out
 							else if (Pl.bOneHand)   // v0.11.4: one hand pushes it wide of the post
 								Ball.Vel = FVector(-Ball.Vel.X * 0.15f, FMath::Sign(Pl.DiveDir.Y) * FMath::Max(7.f, FMath::Abs(Ball.Vel.Y) * 0.5f), 2.5f);
 							else if (bStand && Ball.Pos.Z > 1.5f && Dg > 0.3f && Dg < 4.f && Ball.Pos.X * FMath::Sign(Gx) < FMath::Abs(Gx))
@@ -4026,7 +4029,7 @@ void FPFMatch::MovePlayers(float Dt)
 								static const bool bOldParry = FParse::Param(FCommandLine::Get(), TEXT("pfoldbounce"));
 								const float PSide = !Pl.DiveDir.IsNearlyZero() ? FMath::Sign(Pl.DiveDir.Y) : (FMath::Abs(Ball.Pos.Y - GoalCentre(Pl.Team, false).Y) > 0.2f ? FMath::Sign(Ball.Pos.Y - GoalCentre(Pl.Team, false).Y) : 1.f);
 								if (bOldParry) Ball.Vel = FVector(-Ball.Vel.X * 0.35f, Ball.Vel.Y * 0.4f + Pl.DiveDir.Y * 5.f, 3.f);
-								else Ball.Vel = FVector(-Ball.Vel.X * 0.22f, PSide * FMath::Max(6.5f, FMath::Abs(Ball.Vel.Y) * 0.5f + 3.f), 3.f);
+								else Ball.Vel = FVector(-Ball.Vel.X * (0.22f - 0.05f * Reb25K()), PSide * FMath::Max(6.5f + 1.5f * Reb25K(), FMath::Abs(Ball.Vel.Y) * 0.5f + 3.f + 1.2f * Reb25K()), 3.f);   // v0.25 gkreb25: wider, and less of it back in front of the goal
 								if (bStand) { Pl.Clip = TEXT("gk_parry"); Pl.ActT = 0.f; Diag[62]++; Pl.ActLen = PFClips::Get(Pl.Clip).Length() + GkRiseTime(Pl); }
 							}
 						SetBanner(TEXT("SAVE!"), 1.0f); Sfx.Add(TEXT("crowd_ooh")); Diag[10]++;
@@ -4240,7 +4243,7 @@ void FPFMatch::FireKick(FPFPlayer& Pl)
 	ON_SCOPE_EXIT { Pl.CrossPeak = -1.f; PadKickDone(Pl); };   // v0.18: (PadKickDone) a pad kick held for its contact frame is done
 	if (!bInReach) return;
 	FVector2D Aim = Pl.KickAim;
-	if (Pl.KickTarget >= 0 && Pl.PendingKick != EPFKick::Shot && !bPendSpace)
+	if (Pl.KickTarget >= 0 && Pl.PendingKick != EPFKick::Shot && !bPendSpace && !(Gk25.bKick && Pl.bKeeper))   // (v0.25 gkdist25: the keeper's long ball goes where he aimed it)
 	{
 		const FPFPlayer& R = P[Pl.KickTarget];
 		const float D = FVector2D::Distance(R.Pos, Pl.Pos);
@@ -4832,6 +4835,7 @@ void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, 
 			V = FVector(Dir * FMath::Clamp(Dc / FMath::Max(0.3f, Tf), 8.f, 30.f), Vz);
 			Pl.CrossPeak = -1.f;
 		}
+		else if (Gk25.bKick && Pl.bKeeper) V = GkFlight25(Ball.Pos, From + Dir * Dd, 1.2f, Tflight);   // v0.25 gkdist25: it comes down where he aimed it
 		break;
 	}
 	case EPFKick::Chip:
@@ -4857,6 +4861,7 @@ void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, 
 	{
 		const float Vh = FMath::Clamp(D * 0.9f + 3.f, 6.f, 16.f);
 		V = FVector(Dir * Vh, Pl.bKeeper ? 1.f : 3.5f);
+		if (Gk25.bKick && Pl.bKeeper && D > 19.f) V = GkFlight25(Ball.Pos, From + Dir * (D - 3.5f), 0.11f, FMath::Clamp(D / 17.f, 0.9f, 1.9f));   // v0.25: over an opponent's reach, down in front of his man
 		break;
 	}
 	case EPFKick::Header:
@@ -4998,7 +5003,7 @@ FVector FPFMatch::KeeperSpill(const FVector& V, const FPFPlayer& K)
 	const float Gy = GoalCentre(K.Team, false).Y;
 	const float Off = (float)Ball.Pos.Y - Gy;
 	const float Side = FMath::Abs(Off) > 0.25f ? FMath::Sign(Off) : (FMath::Abs(V.Y) > 0.5f ? FMath::Sign(V.Y) : (FMath::Sign((float)K.Pos.Y - Gy) != 0.f ? FMath::Sign((float)K.Pos.Y - Gy) : 1.f));
-	return FVector(-V.X * 0.22f, V.Y * 0.35f + Side * (4.5f + Rng.Range(-0.8f, 0.8f)), 1.8f);
+	return FVector(-V.X * (0.22f - 0.04f * Reb25K()), V.Y * 0.35f + Side * (4.5f + 1.3f * Reb25K() + Rng.Range(-0.8f, 0.8f)), 1.8f);
 }
 
 void FPFMatch::BallPhysics(float Dt)

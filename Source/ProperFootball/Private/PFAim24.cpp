@@ -59,7 +59,8 @@ float FPFMatch::BeatChance24(const FPFPlayer& Sh, const FPFPlayer& K, FVector2D 
 	const float Kq = KeeperQ(Sh.Team), Mv = FMath::Clamp(float(K.Vel.Size()) / 4.f, 0.f, 1.f);
 	static const float Body = Tune(TEXT("pfaimbody="), 1.02f), Gain = Tune(TEXT("pfaimgain="), 3.4f), Mid = Tune(TEXT("pfaimmid="), 0.97f), RateW = Tune(TEXT("pfaimrate="), 1.0f), Div = Tune(TEXT("pfaimdiv="), 0.36f), Far = Tune(TEXT("pfaimfar="), 1.3f);
 	float Room = FMath::Lerp(Body + 0.28f * Kq, K.A.KeeperReach * 0.98f, FMath::Clamp((T - 0.5f * K.A.KeeperReact - 0.1f * Mv) / Div, 0.f, 1.f)) + FMath::Max(0.f, T - 0.55f) * 3.f;
-	if (K.Act == EPFAct::Dive) Room = K.Clip == TEXT("gk_smother") ? (K.ActT < 0.5f ? 0.9f : 0.6f) : 0.6f;   // he is on the ground
+	Room += KeeperSpread25(K, FMath::Abs(Dk));   // v0.25 gkangle25: close to the man he makes himself big
+	if (K.Act == EPFAct::Dive) Room = K.Clip == TEXT("gk_smother") ? (K.ActT < 0.5f ? 0.9f : 0.6f) : 0.6f + (K.bRestAdded ? 0.28f * Reb25K() : 0.f);   // he is on the ground (v0.25 gkreb25: after his own parry he gets a hand or a leg out)
 	if (OutOff) *OutOff = Off;
 	if (OutRoom) *OutRoom = Room;
 	static const bool bLog = FParse::Param(FCommandLine::Get(), TEXT("pfaimlog"));

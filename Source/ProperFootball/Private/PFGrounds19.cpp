@@ -22,6 +22,9 @@ namespace
 {
 	bool Grounds19() { static const bool b = PF::Ship(TEXT("grounds19")); return b; }
 	bool City19() { static const bool b = PF::Ship(TEXT("city19")); return b; }
+	// v0.25 stone25 (owner: "in the corners of the stadiums some of the sponsorship banners were getting cut off ... by the stone"): no run of boards goes
+	// in behind a corner's wall (a board of its own stands in front of each slanted one), and the wall round the pitch has no holes left in it
+	bool Stone25() { static const bool b = PF::Ship(TEXT("stone25")); return b; }
 	bool Weather19On() { static const bool b = PF::Ship(TEXT("weather19")); return b; }
 }
 
@@ -200,6 +203,12 @@ struct FPFGrounds19
 		K.VT(F, W, U0, U1, 0.f, 1.1f, NP, M);
 		K.HT(F, 1.1f, U0, U1, W, W + 0.15f, S3::MCoping, FitT);
 	}
+	// the same wall on the west and the near side: there the camera sees the outside of it
+	void BackWall(const FPFFr& F, float U0, float U1, float W, int32 M)
+	{
+		K.HT(F, 1.1f, U0, U1, W, W + 0.15f, S3::MCoping, FitT);
+		K.VT(F, W + 0.15f, U0, U1, 0.f, 1.1f, NO, M);
+	}
 	void Banners(const FPFFr& F, float W, std::initializer_list<float> Us) { for (float U : Us) K.VT(F, W - 0.02f, U - 1.3f, U + 1.3f, 0.15f, 1.1f, NP, S3::MBanner, FitS | FitT); }
 	// a roof whose front and back edges run different lengths (the mitred ring); its fascia; lamps under its front
 	void RoofTrap(const FPFFr& F, float Wf, float Wb, float Zf, float Zb, float U0f, float U1f, float U0b, float U1b, int32 M, bool bLamps)
@@ -273,7 +282,7 @@ struct FPFGrounds19
 			const float Bw = St.Rows.Last().W + 0.8f; K.VT(*K.Far, Bw, -64.f, 64.f, St.Rows.Last().Z, St.Rows.Last().Z + 2.6f, NP, S3::MGlass, 0, One, 0.8f, true);
 			K.BuildStand(St); Ring(St, 37.6f, Ext);
 			PitchWall(*K.Far, -54.f, 54.f, 37.45f, S3::MPanel); Banners(*K.Far, 37.45f, { -44.f, -30.f, -16.f, 18.f, 32.f, 46.f });
-			K.Boards(*K.Far, -57.f, 57.f, 36.05f);
+			K.Boards(*K.Far, Stone25() ? -54.f : -57.f, Stone25() ? 54.f : 57.f, 36.05f);
 		}
 		// the two corners on the far side (their rows meet the neighbours' on the mitre)
 		auto Corner = [&](const FPFFr& F, int32 Ix)
@@ -284,6 +293,7 @@ struct FPFGrounds19
 			St.Pick = [&](int32, float) { return Home(); };
 			K.BuildStand(St); Ring(St, 64.77f, Ext);
 			const FVector2f A = Ext(0.f); PitchWall(F, A.X, A.Y, 64.62f, S3::MPanel);
+			if (Stone25()) K.Boards(F, -18.6f, -12.5f, 63.2f);
 		};
 		Corner(NE, 0);
 		Corner(NW, 0);
@@ -300,13 +310,13 @@ struct FPFGrounds19
 			K.Gable(St, 59.4f + RoofAt, Zr, Zr + 1.6f, 59.4f + 26.f, NU);
 			K.BigScreen(*K.East, 0.f, 59.4f + RoofAt + 1.f, Zr);
 			PitchWall(*K.East, -39.f, 32.2f, 59.25f, S3::MPanel); Banners(*K.East, 59.25f, { -30.f, -14.f, 14.f, 26.f });
-			K.Boards(*K.East, -37.f, 35.f, 58.05f);
+			K.Boards(*K.East, Stone25() ? -38.f : -37.f, Stone25() ? 31.f : 35.f, 58.05f);
 			Photographers(true);
 		}
 		// the west end, the same from behind: its outside is ribs and glass
 		{
 			Photographers(false);
-			K.Boards(*K.West, -37.f, 35.f, 58.05f);
+			K.Boards(*K.West, Stone25() ? -38.f : -37.f, Stone25() ? 31.f : 35.f, 58.05f);
 			FPFStand St; St.F = K.West; St.U0 = -39.f; St.U1 = 44.f; St.bBack = true; Rows(St.Rows, 59.4f);
 			auto Ext = [&](float D) { return FVector2f(-39.f, 32.2f + Q * D); };
 			St.RowU = [&](int32 k) { return Ext(St.Rows[k].W - 59.4f); };
@@ -343,13 +353,14 @@ struct FPFGrounds19
 			// a short concrete roof over the middle
 			RoofTrap(*K.Far, RoofW - 0.5f, Bw + 0.6f, RoofZ, RoofZ - 0.5f, -31.f, 31.f, -31.f, 31.f, S3::MPanel, true);
 			PitchWall(*K.Far, -54.f, 64.f, 37.45f, S3::MPanel); Banners(*K.Far, 37.45f, { -48.f, -37.f, -20.f, -9.f, 12.f, 24.f, 41.f, 53.f });
-			K.Boards(*K.Far, -57.f, 57.f, 36.05f);
+			K.Boards(*K.Far, Stone25() ? -54.f : -57.f, 57.f, 36.05f);
 		}
 		{
 			FPFStand St; St.F = &NW; St.U0 = -34.f; St.U1 = 3.f; St.Ix = 0; Rows(St.Rows, 64.77f);
 			St.RowU = [&](int32 k) { const float D = St.Rows[k].W - 64.77f; return FVector2f((-27.2f - 0.5858f * D) * 0.70711f, (-16.4f + 0.5858f * D) * 0.70711f); };
 			St.Pick = [&](int32, float) { return Home(); };
 			K.BuildStand(St); PitchWall(NW, -19.2f, -11.6f, 64.62f, S3::MPanel);
+			if (Stone25()) K.Boards(NW, -18.6f, -12.5f, 63.2f);
 		}
 		// the open end: six steps of terrace, the away fans on the north side of it, a railing and the town
 		{
@@ -366,7 +377,7 @@ struct FPFGrounds19
 		}
 		{
 			Photographers(false);
-			K.Boards(*K.West, -37.f, 35.f, 58.05f);
+			K.Boards(*K.West, Stone25() ? -38.f : -37.f, Stone25() ? 31.f : 35.f, 58.05f);
 			FPFStand St; St.F = K.West; St.U0 = -39.f; St.U1 = 42.f; St.bBack = true; Rows(St.Rows, 59.4f);
 			St.RowU = [&](int32 k) { return FVector2f(-39.f, 32.2f + Q * (St.Rows[k].W - 59.4f)); };
 			St.DarkAt = [](int32 k, float U) { return k >= 8 && k <= 10 && (FMath::Abs(U + 18.f) < 1.2f || FMath::Abs(U - 4.f) < 1.2f); };
@@ -395,7 +406,8 @@ struct FPFGrounds19
 			RoofTrap(*K.Far, RoofW - 0.5f, Bw + 0.6f, RoofZ, RoofZ + 1.4f, -47.6f, 47.6f, -47.6f, 47.6f, S3::MRoof, false);
 			// the gable on the roof's front edge, with the club's board in it
 			const float Wg = RoofW - 0.6f;
-			K.Solid(*K.Far, FVector(-9.2f, Wg, RoofZ), FVector(0, Wg, RoofZ + 3.8f), FVector(0, Wg + 7.f, RoofZ + 3.8f), FVector(-9.2f, Wg + 7.f, RoofZ), FVector(-0.36f, 0, 0.93f).GetSafeNormal(), FPFStadKit::Lin(120, 128, 136));
+			if (Stone25()) K.TPoly(*K.Far, FVector(-9.2f, Wg, RoofZ), FVector(0, 1, 0), FVector(9.2f, 0, 3.8f).GetSafeNormal(), FPFStadKit::RectP(0, 7.f, 0, FVector(9.2f, 0, 3.8f).Size()), FVector(-0.36f, 0, 0.93f).GetSafeNormal(), S3::MRoof, One, 1.f, 0);   // (slated like the roof it stands on: it was one flat grey shape)
+			else K.Solid(*K.Far, FVector(-9.2f, Wg, RoofZ), FVector(0, Wg, RoofZ + 3.8f), FVector(0, Wg + 7.f, RoofZ + 3.8f), FVector(-9.2f, Wg + 7.f, RoofZ), FVector(-0.36f, 0, 0.93f).GetSafeNormal(), FPFStadKit::Lin(120, 128, 136));
 			K.TPoly(*K.Far, FVector(0, Wg, RoofZ), FVector(1, 0, 0), FVector(0, 0, -1), { FVector2D(-9.f, 0), FVector2D(0, -3.6f), FVector2D(9.f, 0) }, NP, S3::MBrickPale, One, 1.f, 0);
 			K.VT(*K.Far, Wg - 0.02f, -4.2f, 4.2f, RoofZ + 0.35f, RoofZ + 1.6f, NP, S3::MBoard0 + 1, FitS | FitT);
 			PitchWall(*K.Far, -47.f, 47.f, 37.45f, S3::MBrick); Banners(*K.Far, 37.45f, { -38.f, -22.f, 11.f, 24.f, 39.f });
@@ -416,18 +428,20 @@ struct FPFGrounds19
 			K.BuildStand(St); K.Gable(St, RoofW - 0.5f, RoofZ, RoofZ - 0.8f, Bw + 0.6f, NU);
 			RoofTrap(*K.East, RoofW - 0.5f, Bw + 0.6f, RoofZ, RoofZ - 0.8f, -27.6f, 27.6f, -27.6f, 27.6f, S3::MRoof, true);
 			K.BigScreen(*K.East, 0.f, RoofW + 1.2f, RoofZ);
-			PitchWall(*K.East, -37.f, 37.f, 59.25f, S3::MBrick); Banners(*K.East, 59.25f, { -20.f, -9.f, 13.f, 22.f });
+			PitchWall(*K.East, Stone25() ? -39.35f : -37.f, Stone25() ? 37.6f : 37.f, 59.25f, S3::MBrick); Banners(*K.East, 59.25f, { -20.f, -9.f, 13.f, 22.f });
 			K.Boards(*K.East, -37.f, 35.f, 58.05f);
 			Photographers(true);
 		}
 		{
 			Photographers(false);
 			K.Boards(*K.West, -37.f, 35.f, 58.05f);
+			if (Stone25()) BackWall(*K.West, 28.f, 37.6f, 59.25f, S3::MBrick);
 			FPFStand St; St.F = K.West; St.U0 = -28.f; St.U1 = 28.f; St.bBack = true; St.bTerrace = true;
 			FPFStadKit::RowsFrom(St.Rows, 59.4f, 0.9f, 16, 0.7f, 0.4f, 0.9f);
 			St.Pick = [&](int32, float) { return Home(); };
 			K.BuildStand(St); K.Gable(St, -1.f, 0.f, 0.f, 0.f, NU);
 			Facade(*K.West, St.Rows.Last().W + 0.7f, -28.3f, 28.f, St.Rows.Last().Z + 1.2f, S3::MBrick, 11.f, false);
+			if (Stone25()) BackWall(*K.West, -39.35f, -28.3f, 59.25f, S3::MBrick);
 		}
 	}
 	// an open corner: a low wall, a grass bank with people standing on it, a railing
@@ -458,7 +472,7 @@ struct FPFGrounds19
 				K.BuildStand(St);
 				if (Sg > 0) Pavilion(); else K.Gable(St, -1.f, 0.f, 0.f, 0.f, NU);
 			}
-			PitchWall(*K.Far, -58.f, 58.f, 37.45f, S3::MPanel); Banners(*K.Far, 37.45f, { -50.f, -38.f, -24.f, 18.f, 33.f, 48.f });
+			{ const float Uw = Stone25() ? 59.4f : 58.f; PitchWall(*K.Far, -Uw, Uw, 37.45f, S3::MPanel); } Banners(*K.Far, 37.45f, { -50.f, -38.f, -24.f, 18.f, 33.f, 48.f });
 			K.Boards(*K.Far, -57.f, 57.f, 36.05f);
 		}
 		{
@@ -473,13 +487,14 @@ struct FPFGrounds19
 			K.BuildStand(St); K.Gable(St, RoofW - 0.5f, RoofZ, RoofZ + 1.2f, Bw + 0.6f, NU);
 			RoofTrap(*K.East, RoofW - 0.5f, Bw + 0.6f, RoofZ, RoofZ + 1.2f, -39.5f, 33.5f, -39.5f, 33.5f, S3::MRoofWhite, true);
 			K.BigScreen(*K.East, 0.f, RoofW + 1.2f, RoofZ);
-			PitchWall(*K.East, -39.f, 33.f, 59.25f, S3::MPanel); Banners(*K.East, 59.25f, { -30.f, -12.f, 15.f, 25.f });
+			PitchWall(*K.East, -39.f, Stone25() ? 37.6f : 33.f, 59.25f, S3::MPanel); Banners(*K.East, 59.25f, { -30.f, -12.f, 15.f, 25.f });
 			K.Boards(*K.East, -37.f, 35.f, 58.05f);
 			Photographers(true);
 		}
 		{
 			Photographers(false);
 			K.Boards(*K.West, -37.f, 35.f, 58.05f);
+			if (Stone25()) BackWall(*K.West, 30.f, 37.6f, 59.25f, S3::MPanel);
 			FPFStand St; St.F = K.West; St.U0 = -39.f; St.U1 = 30.f; St.bBack = true;
 			FPFStadKit::RowsFrom(St.Rows, 59.4f, 1.1f, 12, 0.8f, 0.42f, 1.1f);
 			St.Pick = [&](int32, float) { return Home(); };
@@ -525,7 +540,7 @@ struct FPFGrounds19
 			St.After = [&, RoofW, RoofZ](int32 k) { if (k == 0) Tunnel(*K.Far, 37.45f, 0.f); if (k == 4) Columns(*K.Far, -50.f, 50.f, 10.f, RoofW, RoofZ - 0.4f); };
 			K.BuildStand(St); K.Gable(St, RoofW - 0.4f, RoofZ, RoofZ + 0.5f, Bw + 0.4f, NU);
 			RoofTrap(*K.Far, RoofW - 0.4f, Bw + 0.4f, RoofZ, RoofZ + 0.5f, -56.6f, 56.6f, -56.6f, 56.6f, S3::MZinc, false);
-			PitchWall(*K.Far, -58.f, 58.f, 37.45f); Banners(*K.Far, 37.45f, { -48.f, -35.f, -18.f, 14.f, 30.f, 46.f });
+			{ const float Uw = Stone25() ? 59.4f : 58.f; PitchWall(*K.Far, -Uw, Uw, 37.45f); } Banners(*K.Far, 37.45f, { -48.f, -35.f, -18.f, 14.f, 30.f, 46.f });
 			K.Boards(*K.Far, -57.f, 57.f, 36.05f);
 		}
 		{
@@ -541,13 +556,14 @@ struct FPFGrounds19
 			K.BuildStand(St); K.Gable(St, RoofW - 0.5f, RoofZ, RoofZ - 1.0f, Bw + 0.6f, NU);
 			RoofTrap(*K.East, RoofW - 0.5f, Bw + 0.6f, RoofZ, RoofZ - 1.0f, -39.5f, 31.5f, -39.5f, 31.5f, S3::MZinc, true);
 			K.BigScreen(*K.East, 0.f, RoofW + 1.2f, RoofZ);
-			PitchWall(*K.East, -39.f, 31.f, 59.25f); Banners(*K.East, 59.25f, { -30.f, -12.f, 14.f, 24.f });
+			PitchWall(*K.East, -39.f, Stone25() ? 37.6f : 31.f, 59.25f); Banners(*K.East, 59.25f, { -30.f, -12.f, 14.f, 24.f });
 			K.Boards(*K.East, -37.f, 35.f, 58.05f);
 			Photographers(true);
 		}
 		{
 			Photographers(false);
 			K.Boards(*K.West, -37.f, 35.f, 58.05f);
+			if (Stone25()) BackWall(*K.West, 31.f, 37.6f, 59.25f, S3::MWallGreen);
 			FPFStand St; St.F = K.West; St.U0 = -39.f; St.U1 = 31.f; St.bBack = true;
 			FPFStadKit::RowsFrom(St.Rows, 59.4f, 1.1f, 15, 0.8f, 0.45f, 1.1f);
 			St.DarkAt = [](int32 k, float U) { return k >= 6 && k <= 8 && (FMath::Abs(U + 18.f) < 1.2f || FMath::Abs(U - 4.f) < 1.2f); };
@@ -561,6 +577,7 @@ struct FPFGrounds19
 	void Near(float Un, int32 NRows, int32 Wall, bool bRibs)
 	{
 		K.Boards(*K.Near, -57.f, 57.f, 38.05f);
+		if (Stone25() && Un < 59.f) { BackWall(*K.Near, Un, 59.4f, 39.2f, Wall); BackWall(*K.Near, -59.4f, -Un - 0.3f, 39.2f, Wall); }
 		FPFStand St; St.F = K.Near; St.U0 = -Un; St.U1 = Un; St.bBack = true;
 		FPFStadKit::RowsFrom(St.Rows, 39.2f, 1.0f, NRows, 0.85f, 0.28f, 1.0f);
 		auto InDugout = [](float U) { const float A = FMath::Abs(U); return A > 4.2f && A < 13.8f; };

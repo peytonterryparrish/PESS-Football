@@ -246,6 +246,8 @@ struct FPFCity19
 		K.Tint = K.ConcourseTint;
 		// pavement round the ground and the four streets
 		Flat(Pv, -WB - 9.f, EB + 9.f, -64.f, FB + 8.f);
+		// v0.25 stone25: the little square between two houses of the street behind the ground (Paris, Bordeaux) is paved like the street: it was bare grey
+		static const bool bSq = PF::Ship(TEXT("stone25")); if (bSq && Town == Paris) Flat(Pv, 0.f, 20.f, FB + 8.f, FB + 26.f); if (bSq && Town == Bordeaux) Flat(Pv, -44.f, -22.f, FB + 8.f, FB + 24.f);
 		K.Tint = K.TownTint;
 		const float Y = FB + 3.2f; const float Xe = EB + 4.f, Xw = -WB - 4.f;
 		if (!Waterside()) { Flat(S3::MTarmac, -150.f, 150.f, Y - 2.7f, Y + 2.7f, Lin(168, 170, 176)); K.Strip(-150.f, 150.f, Y - 2.85f, Y - 2.7f, Kerb); K.Strip(-150.f, 150.f, Y + 2.7f, Y + 2.85f, Kerb); for (float X = -148.f; X < 150.f; X += 5.f) K.Strip(X, X + 2.2f, Y - 0.07f, Y + 0.07f, Paint); }

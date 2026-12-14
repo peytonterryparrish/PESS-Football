@@ -90,7 +90,7 @@ int32 FPFMatch::Tests24(const FString& Which)
 			int32 AllN = 0, AllG = 0;
 			for (int32 W = 0; W < (Ai ? 1 : 5); ++W)
 			{
-				const int32 N = Ai ? 300 : 120; int32 Goal = 0, Held = 0, Away = 0, Wide = 0, Other = 0, Down = 0, Lost = 0, Stood = 0, NGap = 0, Early = 0, Round = 0, Chip = 0; double GapSum = 0, OutSum = 0, VelSum = 0, MaxSum = 0, TSum = 0, BeatSum = 0; float MaxOut = 0.f; int32 SavN = 0, SavG = 0, BtN = 0, BtG = 0; int64 D0[8]; for (int32 d = 0; d < 8; ++d) D0[d] = D24[d];
+				static int32 Nx = 0; if (Nx == 0) { Nx = 1; FParse::Value(FCommandLine::Get(), TEXT("pf24times="), Nx); Nx = FMath::Max(1, Nx); } const int32 N = (Ai ? 300 : 120) * Nx; int32 Goal = 0, Held = 0, Away = 0, Wide = 0, Other = 0, Down = 0, Lost = 0, Stood = 0, NGap = 0, Early = 0, Round = 0, Chip = 0; double GapSum = 0, OutSum = 0, VelSum = 0, MaxSum = 0, TSum = 0, BeatSum = 0; float MaxOut = 0.f; int32 SavN = 0, SavG = 0, BtN = 0, BtG = 0; int64 D0[8]; for (int32 d = 0; d < 8; ++d) D0[d] = D24[d];
 				for (int32 n = 0; n < N; ++n)
 				{
 					FPFMatch& M = NewMatch(31000 + n * 7 + W, n % 16, !Ai);
