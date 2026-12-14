@@ -538,6 +538,55 @@ void UPFFlow::CDrawOptions(UCanvas* C)
 	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:SELECT"), TEXT("B:BACK") });
 }
 
+// v0.23.2 kitpick24 (owner: "did you create the away kits"): they come out by themselves only when the shirts clash; here Y
+// on the kick-off screen puts your side in its second kit or back in its first, in the friendly, both cups and My Nation
+bool UPFFlow::PreKits24() const
+{
+	static const bool bOn = PF::Ship(TEXT("kitpick24")); if (!bOn || !MatchActor) return false; const FPFMatchSetup& S = MatchActor->Match.Setup;
+	return !S.bTraining && !S.bWatchOnly && (S.Home.bHuman || S.Away.bHuman) && MatchActor->Match.P.Num() >= 22 && !S.Home.Figure.IsEmpty() && !S.Away.Figure.IsEmpty() && PFWorld::FindNation(S.Home.Figure) && PFWorld::FindNation(S.Away.Figure);
+}
+
+// may that side wear that shirt: the other side has one that can be told from it (in 4 pairings of 100 it has not: then no change is offered)
+bool UPFFlow::KitOk24(const FPFMatchSetup& S, int32 Side, bool bSecond) const
+{
+	const FPFClub *Nt = PFWorld::FindNation((Side ? S.Away : S.Home).Figure), *No = PFWorld::FindNation((Side ? S.Home : S.Away).Figure); if (!Nt || !No) return false;
+	const FPFKit& K = bSecond ? Nt->Kits.Away : Nt->Kits.Home; return !PFWorld::KitsClash(K, No->Kits.Home) || !PFWorld::KitsClash(K, No->Kits.Away);
+}
+
+// the other side keeps what it wears unless the two would be too alike, then it wears whichever of its two is further off
+void UPFFlow::KitSwap24(FPFMatchSetup& S, int32 Side, bool bSecond)
+{
+	FPFTeamSetup &T = Side ? S.Away : S.Home, &O = Side ? S.Home : S.Away; const FPFClub *Nt = PFWorld::FindNation(T.Figure), *No = PFWorld::FindNation(O.Figure); if (!Nt || !No) return;
+	T.bAwayKit = bSecond; T.Kit = bSecond ? Nt->Kits.Away : Nt->Kits.Home;
+	auto D = [&T](const FPFKit& K) { return FMath::Abs(K.Shirt.R - T.Kit.Shirt.R) + FMath::Abs(K.Shirt.G - T.Kit.Shirt.G) + FMath::Abs(K.Shirt.B - T.Kit.Shirt.B); };
+	const bool b1 = PFWorld::KitsClash(T.Kit, No->Kits.Home), b2 = PFWorld::KitsClash(T.Kit, No->Kits.Away);
+	O.bAwayKit = b1 && (!b2 || D(No->Kits.Away) > D(No->Kits.Home)); O.Kit = O.bAwayKit ? No->Kits.Away : No->Kits.Home;
+	PFWorld::DressKeepers(S);
+}
+
+void UPFFlow::KitToggle24()
+{
+	FPFMatch& M = MatchActor->Match; const int32 Side = M.Setup.Home.bHuman ? 0 : 1; FPFTeamSetup& T = Side ? M.Setup.Away : M.Setup.Home;
+	const bool bSecond = !T.bAwayKit; if (!KitOk24(M.Setup, Side, bSecond)) return; KitSwap24(M.Setup, Side, bSecond); M.Dress24();
+	if (PreMatchFrom != EPFScreen::Friendly && ShotsLeft <= 0) { KitOwn.Add(T.TacKey.IsEmpty() ? T.ClubSlug : T.TacKey, bSecond ? 2 : 1); SaveOptions(); }
+	UE_LOG(LogPF, Display, TEXT("PFKIT24 %s in their %s kit, %s in their %s kit"), *M.Setup.Home.Name, M.Setup.Home.bAwayKit ? TEXT("second") : TEXT("first"), *M.Setup.Away.Name, M.Setup.Away.bAwayKit ? TEXT("second") : TEXT("first"));
+}
+
+// -pfkittest24: every pairing, each side in each of its two kits: can the shirts be told apart, and has every nation a second sheet
+void UPFFlow::KitTest24()
+{
+	const TArray<FPFClub>& N = PFWorld::Nations(); int32 Pairs = 0, None = 0, Alike = 0, Gk = 0, Sheets = 0, Same = 0; TMap<FString, int32> Who;
+	for (const FPFClub& X : N) { const bool b = FPaths::FileExists(PF::DataPath(FString::Printf(TEXT("GameData/Kits/away23/%s_away.png"), *X.Id))); Sheets += b; if (!b) UE_LOG(LogPF, Display, TEXT("PFKIT24 %s has no second kit sheet of its own"), *X.Id); if (PFWorld::KitsClash(X.Kits.Home, X.Kits.Away)) { ++Same; UE_LOG(LogPF, Display, TEXT("PFKIT24 %s: its two shirts are alike"), *X.Id); } }
+	for (int32 a = 0; a < N.Num(); ++a) for (int32 b = 0; b < N.Num(); ++b) if (a != b) for (int32 k = 0; k < 2; ++k)
+	{
+		FPFMatchSetup S; S.Home.Figure = N[a].Id; S.Away.Figure = N[b].Id; PFWorld::DressTeams(S, N[a].Kits, N[b].Kits); if (!KitOk24(S, 0, k == 1)) { ++None; continue; } KitSwap24(S, 0, k == 1); ++Pairs;
+		if (PFWorld::KitsClash(S.Home.Kit, S.Away.Kit)) { ++Alike; Who.FindOrAdd(FString::Printf(TEXT("%s %s"), *N[a].Id, k ? TEXT("second") : TEXT("first")))++; }
+		for (const FPFKit* K : { &S.Home.KeeperKit, &S.Away.KeeperKit }) Gk += PFWorld::KitsClash(*K, S.Home.Kit) || PFWorld::KitsClash(*K, S.Away.Kit);
+	}
+	FString W; for (const auto& K : Who) W += FString::Printf(TEXT("%s %d, "), *K.Key, K.Value);
+	UE_LOG(LogPF, Display, TEXT("PFKIT24 %d of %d nations have a second kit sheet; %d choices (%d more not offered, too like both of theirs): shirts too alike %d, a keeper like the men %d, a nation's two shirts alike %d. %s"), Sheets, N.Num(), Pairs, None, Alike, Gk, Same, *W);
+}
+
 void UPFFlow::CDrawPreMatch(UCanvas* C)
 {
 	if (!MatchActor) return;
@@ -577,6 +626,11 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 			for (int32 k = 0; k < FMath::Min(2, Bst.Num()); ++k) { const int32 Pn = Na->FindPerson(T.XI[Bst[k]].Portrait); if (Pn >= 0) Na->DrawSticker(C, Pn, 0, X + 28 + k * 180, 596 + Dy, 168, 1.f, 1.f, 4); }
 		}
 		if (UI2()) { CCrest(C, T.Figure, X + W - 126, 448 + Dy, 104); CKitArt(C, T.Figure, T.Kit, X + 150, 832 + Dy, 150); } else CKitPic(C, T.Kit, X + 140, 836 + Dy, 140);
+		if (PreKits24())
+		{
+			CTxV(C, T.bAwayKit ? TEXT("SECOND") : TEXT("FIRST"), X + 84, 878 + Dy, 30, 26, PFHex(0xFFD23C), EPFAlign::Center, false, 120); CTxV(C, TEXT("KIT"), X + 84, 908 + Dy, 30, 26, PFHex(0xFFD23C), EPFAlign::Center, false, 120);
+			if (T.bHuman && ShotsLeft <= 0 && KitOk24(S, t, !T.bAwayKit)) CIcon(C, TEXT("pad_y"), X + 62, 832 + Dy, 44, 44);
+		}
 		for (int32 i = 0; i < T.XI.Num(); ++i)
 		{
 			const FPFPlayerSetup& P = T.XI[i]; const float Y = 584 + Dy + i * 36;
@@ -589,7 +643,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	CPx(C, TEXT("VS"), 960, bKickMid ? Py + 297.f - 17.f * 5.f * 0.5f : 640.f, 5.f, EPFAlign::Center);
 	// v0.18 (owner: "if we want to back out, allow us to back out. Right now it just says kickoff"): B or Esc goes back
 	static const bool bKickBack = PF::Ship(TEXT("kickback"));
-	if (bKickBack && ShotsLeft <= 0) { if (PreTactics()) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), TEXT("B:BACK") }); else CHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") }); } else CHints(C, { TEXT("A:KICK OFF") });
+	if (bKickBack && ShotsLeft <= 0) { if (PreTactics() && PreKits24() && KitOk24(S, S.Home.bHuman ? 0 : 1, !(S.Home.bHuman ? S.Home : S.Away).bAwayKit)) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), (S.Home.bHuman ? S.Home : S.Away).bAwayKit ? TEXT("Y:FIRST KIT") : TEXT("Y:SECOND KIT"), TEXT("B:BACK") }); else if (PreTactics()) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), TEXT("B:BACK") }); else CHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") }); } else CHints(C, { TEXT("A:KICK OFF") });
 }
 
 // v0.21.2: every button, with the ball and without it (options and pause)

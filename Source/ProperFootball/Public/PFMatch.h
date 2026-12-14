@@ -217,7 +217,7 @@ struct FPFPlayer
 	uint8 Strike = 0, StrikeBtn = 4; int32 StrikeN = -1; int32 FtN = -1;   // FtN: the kick he last thought of hitting first time
 	// v0.23.1 the keeper off his line and on crosses (PFKeeper24.cpp): the man he watches and where that man has (or will have) the ball, how
 	// clear his way is (0 covered .. 1 through), how long he has been winding up, the dive at his feet (its way, its length, tried already)
-	int32 GkTh = -1; FVector2D GkThAt = FVector2D::ZeroVector, GkGoDir = FVector2D(1, 0); float GkThT = 0.f, GkThru = 0.f, GkSeeT = 0.f, GkWindT = 0.f, GkGoT = 0.f, GkGoLen = 0.f; bool bGkTry = false, bGkRush = false;
+	int32 GkTh = -1; FVector2D GkThAt = FVector2D::ZeroVector, GkGoDir = FVector2D(1, 0); float GkThT = 0.f, GkThru = 0.f, GkApp = 0.f, GkThZ = 0.f, GkSeeT = 0.f, GkWindT = 0.f, GkGoT = 0.f, GkGoLen = 0.f; bool bGkTry = false, bGkRush = false;
 	// ... and what he does about this ball in the air (0 stays, 1 catches, 2 punches; -1 not looked at yet), for which touch, when he gets it
 	int32 GkCross = -1; int64 GkCrossEv = -1; float GkCrossT = 0.f, GkCrossReact = 0.f;
 	uint8 OneV = 0; float OneVT = 0.f, OneVGap = 0.f, OneVSide = 0.f;   // the computer's man through on the keeper: 1 shoots, 2 goes round him, 3 chips him
@@ -441,6 +441,8 @@ public:
 	const FPFTactics& TacOf(int32 Team) const { return bTacLive ? TacLive[Team] : Team == 0 ? Setup.Home.Tac : Setup.Away.Tac; }
 	FPFTactics TacLive[2]; bool bTacLive = false; float TacT = 0.f;
 	// v0.19.4 the opening shot (PFOpen19.cpp, switch opening19)
+	void Dress24();
+	bool HoldsIt24(int32 I) const { return bKeeperHands && Ball.Owner == I; }   // v0.23.2: the ball is in this keeper's hands   // v0.23.2: the men in the kits Setup says
 	void ReKickoff() { if (Phase == EPFPhase::PreKick) PlaceForKickoff(KickoffTeam); }   // v0.19.4: the tactics changed on the kick-off screen
 	float SpZoom = 1.f;   // v0.19.4: the camera pulls back a fifth while a corner is taken, and eases in again
 	float OpenT = -1.f; bool OpeningNow() const; void OpeningStart(); bool OpeningStep(float Dt, const FPFPadInput& Pad); bool OpeningCam(FVector2D& Cam, float& Zoom, float ScreenH) const;
@@ -775,7 +777,7 @@ public:
 	int32 OpenDefender(const FPFPlayer& K) const; bool KeeperOut(FPFPlayer& K, bool bHands); static void Report23(int32 N);
 	// ---- v0.23.1 (run 3): keepers come off their line and judge crosses (PFKeeper24.cpp), shots go where the stick points (PFAim24.cpp), one man
 	// per loose ball (PFLoose24.cpp); the measurements (PFTest24.cpp, -pf24test=)
-	static bool Out24(); static bool Cross24(); static bool Aim24(); static bool Loose24(); static int32 Tests24(const FString& Which); static inline int64 D24[40] = {};
+	static bool Out24(); static bool Come24(); static bool Near24(); static bool GoFor24(); static bool Cross24(); static bool Aim24(); static bool Loose24(); static int32 Tests24(const FString& Which); static inline int64 D24[40] = {};
 	float Through24(FVector2D At, int32 AtkTeam, float* OutHelp = nullptr) const; FVector2D AngleSpot24(int32 KTeam, FVector2D At, float Out) const;
 	bool KeeperOut24(FPFPlayer& K, float Dt); void GkGoDown24(FPFPlayer& K, const FPFPlayer& O); void GkSmother24(FPFPlayer& K, float Dt); bool KeeperCross24(FPFPlayer& K, float Dt); void KeeperClaim24(float Dt);
 	bool CarrierOneV24(FPFPlayer& Pl, float Dt); int64 BallEvent24() const { return int64(KickN) * 4096 + (Ball.LastTouch + 1) * 32 + (Ball.LastKind & 31) + (int64(LooseN) << 40); }

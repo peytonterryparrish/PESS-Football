@@ -265,13 +265,40 @@ int32 FPFMatch::Tests24(const FString& Which)
 		}
 	}
 
+	// ------------------------------------------------------------------------------------------------ is he at home when nobody is through
+	if (Want(TEXT("home")))
+	{
+		static const TCHAR* Hn[6] = { TEXT("stands 20 m out, a defender by him"), TEXT("stands 20 m out, two goal-side"), TEXT("stands 20 m out alone"), TEXT("goes across at 19 m, a defender by him"), TEXT("stands 25 m out alone"), TEXT("runs through from 26 m") };
+		for (int32 Sc = 0; Sc < 6; ++Sc)
+		{
+			double Sum = 0, Mx = 0; int32 Cn = 0, Far = 0;
+			for (int32 n = 0; n < 60; ++n)
+			{
+				FPFMatch& M = NewMatch(81000 + n * 5 + Sc * 17, n % 16, true); int32 Gk; Kinds(M, Gk); TArray<int32> Us, Th; for (const FPFPlayer& Q : M.P) if (!Q.bKeeper) (Q.Team == 0 ? Us : Th).Add(Q.Index);
+				FRandomStream R(2100 + n * 7 + Sc); const int32 Ad = M.AttackDir(0), Att = Us.Last(); const FVector2D Gc = M.GoalCentre(0, true); FPFPlayer& A = M.P[Att]; M.Human = Att;
+				for (FPFPlayer& Q : M.P) if (!Q.bKeeper && Q.Index != Att && Q.Index != Th[0] && Q.Index != Th[1]) { Q.Pos = FVector2D(-Ad * 20.f + (Q.Index % 11) * 2.f, Q.Team ? 25.f : -25.f); Q.bSentOff = true; }
+				const float D0 = Sc == 3 ? 19.f : Sc == 4 ? 25.f : Sc == 5 ? 26.f : 20.f; A.Pos = FVector2D(Gc.X - Ad * D0, R.FRandRange(-8.f, 8.f)); A.Facing = SafeN(Gc - A.Pos); const FVector2D L = A.Facing, Sd(-L.Y, L.X);
+				auto Hold = [&] { M.P[Th[0]].Pos = Sc <= 1 || Sc == 3 ? A.Pos + L * 1.2f + Sd * (Sc == 1 ? 0.6f : 1.9f) : A.Pos - L * 12.f + Sd * 6.f; M.P[Th[1]].Pos = Sc == 1 ? A.Pos + L * 4.f - Sd * 0.8f : A.Pos - L * 14.f; for (int32 q = 0; q < 2; ++q) { M.P[Th[q]].Vel = FVector2D::ZeroVector; M.P[Th[q]].NoTouch = 1.f; } };
+				Hold(); M.P[Gk].Pos = Gc - FVector2D(Ad * 3.f, 0.f); M.P[Gk].Facing = FVector2D(-Ad, 0.f); M.Ball.Owner = Att; M.Ball.LastTouch = Att; M.Ball.LastTeam = 0; M.Ball.Pos = FVector(A.Pos + A.Facing * 0.5f, 0.11f);
+				double S1 = 0; int32 C1 = 0;
+				for (float T = 0.f; T < 3.f && M.Phase == EPFPhase::Play && M.Ball.Owner == Att; T += Dt)
+				{
+					FPFPadInput In; In.Move = Sc == 3 ? Stick(M, Sd * (n % 2 ? 1.f : -1.f)) * 0.5f : Sc == 5 ? Stick(M, L) : FVector2D::ZeroVector; Hold(); M.Tick(Dt, In);
+					if (T > (Sc == 5 ? 0.9f : 1.2f) && (Sc != 5 || FVector2D::Distance(V2(M.Ball.Pos), Gc) > 11.f)) { const float O = FVector2D::Distance(M.P[Gk].Pos, Gc); S1 += O; ++C1; Mx = FMath::Max(Mx, (double)O); }
+				}
+				if (C1) { Sum += S1 / C1; ++Cn; Far += S1 / C1 > 4.5; }
+			}
+			UE_LOG(LogPF, Display, TEXT("PF24 home: a man %s: the keeper is %.1f m off his line on average (the furthest %.1f), over 4.5 m in %d of %d"), Hn[Sc], Sum / FMath::Max(1, Cn), Mx, Far, Cn);
+		}
+	}
+
 	// ------------------------------------------------------------------------------------------------ loose balls
 	if (Want(TEXT("loose")))
 	{
 		static const TCHAR* Sn[6] = { TEXT("off the keeper"), TEXT("a tackle on the ground"), TEXT("a block"), TEXT("a clearance coming down"), TEXT("a cross headed out"), TEXT("off the post") };
-		for (int32 Press = 0; Press < 2; ++Press)
+		for (int32 Press = 0; Press < 3; ++Press)
 		{
-			int32 AllN = 0, AllRight = 0, AllSw = 0, AllLate = 0, Strikes = 0, OursAll = 0; FString Row; int32 By[12] = { 0 }, ChestN = 0;
+			int32 NearN = 0; double DhSum = 0, DnSum = 0; int32 AllN = 0, AllRight = 0, AllSw = 0, AllLate = 0, Strikes = 0, OursAll = 0; FString Row; int32 By[12] = { 0 }, ChestN = 0;
 			for (int32 Sc = 0; Sc < 6; ++Sc)
 			{
 				int32 N = 0, RightN = 0, Sw = 0, Late = 0, Ours = 0;
@@ -296,6 +323,8 @@ int32 FPFMatch::Tests24(const FString& Which)
 					// the best placed man now, by the match's own reckoning
 					float Bt = 99.f, Ht = 99.f; int32 Bi = -1; for (const FPFPlayer& Q : M.P) if (Q.Team == 0 && !Q.bKeeper && !Q.bSentOff && Q.Index != M.Ball.LastTouch) { FVector2D At; float T = 99.f; M.InterceptFor(Q, At, T, 0.1f, 2.2f); if (Q.Index == M.Human) Ht = T; if (T < Bt) { Bt = T; Bi = Q.Index; } }
 					if (Bi < 0 || Bt > 4.f) continue;
+					// of those who can be there as soon: is ours the nearest to where it comes?
+					{ float Dn = 99.f, Dh = 99.f; for (const FPFPlayer& Q : M.P) if (Q.Team == 0 && !Q.bKeeper && !Q.bSentOff && Q.Index != M.Ball.LastTouch) { FVector2D At; float Tq = 99.f; M.InterceptFor(Q, At, Tq, 0.1f, 2.2f); if (Tq > Bt + 0.2f) continue; const float Dq = FVector2D::Distance(Q.Pos, At); Dn = FMath::Min(Dn, Dq); if (Q.Index == M.Human) Dh = Dq; } NearN += Dh <= Dn + 1.5f; DhSum += FMath::Min(Dh, 20.f); DnSum += Dn; }
 					++N; RightN += Ht <= Bt + 0.2f;
 					int32 H0 = M.Human, Kn0 = M.KickN, Own = -1; bool bArm = false; const int32 Dk = M.HandsOffN[3]; int32 PrK = -1, k = 0;
 					for (float T = 0.f; T < 5.f; T += Dt, ++k)
@@ -305,14 +334,14 @@ int32 FPFMatch::Tests24(const FString& Which)
 						{
 							FVector2D At; float Tm = 99.f; M.InterceptFor(M.P[M.Human], At, Tm, 0.f, 2.2f);
 							if (PrK < 0 && Tm < 0.55f) { PrK = k; bArm = true; }
-							if (PrK >= 0) { const int32 q = k - PrK; In.bShootPressed = q == 0; In.bShootHeld = q < 16; In.bShootReleased = q == 16; }
+							if (PrK >= 0) { const int32 q = k - PrK; In.bShootPressed = q == 0; In.bShootHeld = q < 16; In.bShootReleased = q == 16; if (Press == 2) In.Move = Stick(M, FVector2D(Ad, n % 2 ? 1.f : -1.f)); }
 						}
 						M.Tick(Dt, In);
 						if (M.Human != H0) { H0 = M.Human; if (M.Ball.Owner < 0) { ++Sw; } else if (M.Ball.Owner != M.Human) ++Late; }
 						if (M.KickN != Kn0)
 						{
 							Kn0 = M.KickN; const int32 Lt = M.Ball.LastTouch;
-							if (M.P.IsValidIndex(Lt) && M.P[Lt].Team == 0 && !M.P[Lt].bKeeper) { ++Strikes; const FName Cl = M.P[Lt].Clip; By[Cl == TEXT("bicycle") ? 1 : Cl == TEXT("volley") ? 2 : Cl == TEXT("header_dive") ? 4 : M.Ball.LastKind == int32(EPFKick::Header) ? 3 : M.Ball.LastKind == int32(EPFKick::Shot) ? 5 : 6]++; if (Own < 0) Own = 0; }
+							if (M.P.IsValidIndex(Lt) && M.P[Lt].Team == 0 && !M.P[Lt].bKeeper) { if (M.Ball.LastKind != 0) ++Strikes;   /* 0: it came off his body */ const FName Cl = M.P[Lt].Clip; if (!Press && M.Ball.LastKind != 0) UE_LOG(LogPF, Display, TEXT("PF24 struck with no button: ball %d of kind %d, what it was %d, clip %s, controlled %d, struck by %d, %.2f s after"), n, Sc, M.Ball.LastKind, *Cl.ToString(), M.Human, Lt, T); By[Cl == TEXT("bicycle") ? 1 : Cl == TEXT("volley") ? 2 : Cl == TEXT("header_dive") ? 4 : M.Ball.LastKind == int32(EPFKick::Header) ? 3 : M.Ball.LastKind == int32(EPFKick::Shot) ? 5 : M.Ball.LastKind == 0 ? 7 : 6]++; if (Own < 0) Own = 0; }
 							else if (Own < 0) Own = 1;
 							break;
 						}
@@ -324,8 +353,8 @@ int32 FPFMatch::Tests24(const FString& Which)
 				AllN += N; AllRight += RightN; AllSw += Sw; AllLate += Late; OursAll += Ours;
 				Row += FString::Printf(TEXT(" | %s: right man %d of %d, %.2f switches, ours %d"), Sn[Sc], RightN, N, float(Sw) / FMath::Max(1, N), Ours);
 			}
-			UE_LOG(LogPF, Display, TEXT("PF24 loose balls, %s: the best placed man had control at once %d of %d (%.0f%%); control changed %.2f times a ball before somebody had it; ours %d; struck by our side %d times (overhead %d, volley %d, header %d, diving header %d, shot %d, pass %d), taken on the chest %d%s"),
-				Press ? TEXT("B pressed as it comes") : TEXT("no button"), AllRight, AllN, 100.f * AllRight / FMath::Max(1, AllN), float(AllSw) / FMath::Max(1, AllN), OursAll, Strikes, By[1], By[2], By[3], By[4], By[5], By[6], ChestN, *Row);
+			UE_LOG(LogPF, Display, TEXT("PF24 loose balls, %s: the best placed man had control at once %d of %d (%.0f%%); control changed %.2f times a ball before somebody had it; ours %d; the man who has control stood %.1f m from where it comes (the nearest of those who can be there %.1f), nearest or level %d of %d; struck by our side %d times (overhead %d, volley %d, header %d, diving header %d, shot %d, pass %d), taken on the chest %d%s"),
+				Press == 2 ? TEXT("B pressed, the stick at a far corner") : Press ? TEXT("B pressed as it comes") : TEXT("no button"), AllRight, AllN, 100.f * AllRight / FMath::Max(1, AllN), float(AllSw) / FMath::Max(1, AllN), OursAll, DhSum / FMath::Max(1, AllN), DnSum / FMath::Max(1, AllN), NearN, AllN, Strikes, By[1], By[2], By[3], By[4], By[5], By[6], ChestN, *Row);
 		}
 	}
 	return 0;

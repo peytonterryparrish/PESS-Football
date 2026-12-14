@@ -1401,7 +1401,9 @@ void UPFNation::Draw(UCanvas* C)
 			if (Fl->UI2() && Fl->CKitMock(C, K->Id, K->Kits.Home, 960 - 240 * 264 / 314.f, 330, 480, 1.f, 2)) {}   // -pfui2: the nation's own 2D kit, framed
 			else if (UTexture2D* T = Fl->GetTex(Kh)) { const float S = 5.f, W = T->GetSizeX() * S, H = T->GetSizeY() * S; Fl->DBox(C, 960 - W * 0.5f - 16, 316, W + 32, H + 20, PFHex(0x050A1E, 0.45f)); Fl->DTex(C, Kh, 960 - W * 0.5f, 326, W, H); }
 			Fl->CTxV(C, TEXT("HOME"), 960, 846, 30, 24, PFHex(0xA9B0D0), EPFAlign::Center);
-			if (UTexture2D* T = Fl->GetTex(Ka)) { const float W = T->GetSizeX() * 1.5f, H = T->GetSizeY() * 1.5f; Fl->DBox(C, 1236, 652, W + 8, H + 8, PFHex(0x050A1E, 0.45f)); Fl->DTex(C, Ka, 1240, 656, W, H); Fl->CTxV(C, TEXT("CHANGE KIT"), 1240 + W * 0.5f, 664 + H, 26, 20, PFHex(0xA9B0D0), EPFAlign::Center); }
+			static const bool bK24 = PF::Ship(TEXT("kitpick24"));
+			if (bK24 && Fl->UI2()) { Fl->CKitArt(C, K->Id, K->Kits.Away, 1216, 606, 220); Fl->CTxV(C, TEXT("SECOND KIT"), 1216 + 92, 838, 30, 24, PFHex(0xA9B0D0), EPFAlign::Center); }
+			else if (UTexture2D* T = Fl->GetTex(Ka)) { const float W = T->GetSizeX() * 1.5f, H = T->GetSizeY() * 1.5f; Fl->DBox(C, 1236, 652, W + 8, H + 8, PFHex(0x050A1E, 0.45f)); Fl->DTex(C, Ka, 1240, 656, W, H); Fl->CTxV(C, TEXT("CHANGE KIT"), 1240 + W * 0.5f, 664 + H, 26, 20, PFHex(0xA9B0D0), EPFAlign::Center); }
 			if (Fl->UI2()) { Fl->CCrest(C, K->Id, 960 - 330, 336, 140); }
 			Fl->CPx(C, Kn, 960, 878, 2.f, EPFAlign::Center, false, 900);
 			Fl->CTxV(C, TEXT("Your whole team wears this nation's kit. Edit a kit in the EDITOR and it shows here."), 960, 930, 32, 24, Soft, EPFAlign::Center, false, 1700);

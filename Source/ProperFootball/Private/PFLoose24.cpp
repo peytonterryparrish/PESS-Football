@@ -6,6 +6,8 @@
 //
 //   LooseControl24  each touch that leaves the ball loose (a kick, a save, a block, a tackle, the post) is looked at once, at that moment:
 //                   our man who can be at it first has control, and keeps it until somebody has the ball or touches it again
+//                 (switch loosenear24, v0.23.2: of the men who can all be there, the nearest to where it comes down)
+//   GoFor24         (switch gofor24, v0.23.2) with a button down for the ball the stick aims and he goes to it (PFMatch.cpp, PFBallPlay.cpp)
 //   LooseReach24    the pad's man can get to it, or can challenge for it in the air: a press now waits for the ball
 //   ChestSet24      B with the ball coming at his chest and room round him: he takes it on his chest and volleys it as it drops
 #include "PFMatch.h"
@@ -13,6 +15,8 @@
 #include "PFMoves.h"
 #include "Misc/CommandLine.h"
 
+bool FPFMatch::Near24() { static const bool b = PF::Ship(TEXT("loosenear24")); return b; }
+bool FPFMatch::GoFor24() { static const bool b = PF::Ship(TEXT("gofor24")); return b; }
 bool FPFMatch::Loose24() { static const bool b = PF::Ship(TEXT("loose24")); return b; }
 
 void FPFMatch::LooseControl24()
@@ -21,7 +25,7 @@ void FPFMatch::LooseControl24()
 	const int64 Ev = BallEvent24();
 	if (Ball.Owner >= 0) { LooseEv = -1; return; }
 	if (Ev == LooseEv || PathPos.Num() < 2) return;
-	LooseEv = Ev;   // looked at once
+	const bool bAgain = LooseEv != -1 && LooseEv != -2; LooseEv = Ev;   // looked at once; bAgain: touched again before anybody had it
 	const bool bKicked = KickN != LooseKick; LooseKick = KickN;
 	const FPFPlayer& H = P[Human]; const int32 Team = H.Team;
 	const FPFTeamSetup& TS = Team == 0 ? Setup.Home : Setup.Away; if (!TS.bHuman) return;
@@ -32,7 +36,13 @@ void FPFMatch::LooseControl24()
 		&& P[P[Ball.LastTouch].KickTarget].Team == Team) return;   // a pass: its man has control already
 	if (bOwn && !bKicked && Ball.LastTouch == Human) return;   // his own touch (on his chest, a heavy one): it is still his
 	if (Kd == EPFKick::Shot || Kd == EPFKick::Chip) return;   // a shot on its way: what comes off the keeper, the post or a body is the next touch
+	if (Near24() && bOwn && (Kd == EPFKick::Header || Kd == EPFKick::Volley))   // our header or volley on its way at goal: as a shot
+	{
+		const FVector2D Gc = GoalCentre(Team, true); const float Dx = Gc.X - Ball.Pos.X, T = Dx / (FMath::Abs(Ball.Vel.X) > 1. ? (float)Ball.Vel.X : 1.f);
+		if (T > 0.f && T < 1.6f && FMath::Abs(Ball.Pos.Y + Ball.Vel.Y * T) < 5.f) return;
+	}
 	float Best = 99.f, To = 99.f; int32 Who = -1; FVector2D At;
+	static const bool bLog = FParse::Param(FCommandLine::Get(), TEXT("pflooselog")); FString Lg;
 	for (const FPFPlayer& Q : P)
 	{
 		if (Q.bSentOff || Q.Act == EPFAct::Fall) continue;
@@ -43,9 +53,14 @@ void FPFMatch::LooseControl24()
 		// a man busy with something (a slide, a follow-through) is on his way later
 		if (Q.Act != EPFAct::None) T = FMath::Max(T, Q.ActLen - Q.ActT) + 0.1f;
 		T = FMath::Max(T, Q.NoTouch);
-		if (Q.Index == Human) T -= 0.12f;   // level: the one the player has
+		// v0.23.2 (Fable's first review): under a high ball five men are all there in time, and the first on the list got it. Now the one
+		// nearest to where it comes down; and once he has control another touch moves it only to a man clearly better placed
+		if (Near24()) T += 0.055f * FVector2D::Distance(Q.Pos + Q.Vel * 0.2f, At);
+		if (Q.Index == Human) T -= Near24() && bAgain ? 0.35f : 0.12f;   // level: the one the player has
+		if (bLog) Lg += FString::Printf(TEXT(" %d:%.2f%s"), Q.Index, T, Q.Index == Human ? TEXT("*") : TEXT(""));
 		if (T < Best) { Best = T; Who = Q.Index; }
 	}
+	if (bLog) UE_LOG(LogPF, Display, TEXT("PFLOOSE %.2f touch %d kind %d, theirs %.2f, best %d %.2f |%s"), MatchClock, Ball.LastTouch, Ball.LastKind, To, Who, Best, *Lg);
 	// their pass along the ground is theirs unless one of ours cuts it out
 	if (!bReb && Ball.LastTeam != Team && (Kd == EPFKick::Pass || Kd == EPFKick::Through || Kd == EPFKick::Throw) && Ball.Vel.Z < 3.f && Best > To - 0.05f) return;
 	if (Who < 0 || Who == Human || Best > 4.f) return;

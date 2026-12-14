@@ -405,10 +405,11 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 		{
 			// on his way into it: with the stick let go he steps onto the ball's line
 			float T, Z; FVector2D At;
-			if (Pad.Move.SizeSquared() < 0.03f && StrikeArrival(H, T, Z, At, H.Strike == uint8(EPFKick::Header)))
+			if ((Pad.Move.SizeSquared() < 0.03f || GoFor24()) && StrikeArrival(H, T, Z, At, H.Strike == uint8(EPFKick::Header)))
 			{
 				const FVector2D C0 = H.Strike == uint8(EPFKick::Header) ? H.Pos : H.Pos + H.Facing * 0.35f;
 				const FVector2D To = At - C0;
+				if (Pad.Move.SizeSquared() < 0.03f || To.Size() < 0.5f || FVector2D::DotProduct(To.GetSafeNormal(), RawDir) < 0.6f)   // v0.23.2: the stick aims, he meets the ball
 				H.Wish = To.Size() > 0.15f ? SafeN(To) * FMath::Clamp(To.Size() / 1.2f, 0.f, 0.7f) : FVector2D::ZeroVector;
 			}
 			return true;

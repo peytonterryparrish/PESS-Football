@@ -40,10 +40,16 @@ bool FPFMatch::Film24(float Dt)
 		if (++Li >= List.Num()) { static float Q = 0.f; --Li; T = 99.f; Li = List.Num(); Q += Dt; if (Q > 1.5f) FPlatformMisc::RequestExit(false); return true; }
 		const int32 N = List[Li]; T = 0.f; Fr = 0; k = 0; Press = -1; CutT = -1.f; EndT = -1.f; Len = 4.5f; Note = TEXT(""); Rng = PF::FRng(1000 + Seed * 97 + N * 13); FRandomStream R(50 + Seed * 31 + N * 7);
 		static TArray<FPFPlayer> P0; if (P0.Num() == 0) { for (FPFPlayer& Q : P) { Q.Act = EPFAct::None; Q.Vel = Q.Wish = FVector2D::ZeroVector; Q.PresClip = NAME_None; Q.PendingKick = EPFKick::None; Q.NoTouch = 0.f; Q.Strike = 0; Q.bCharging = false; } P0 = P; }
-		P = P0; Phase = EPFPhase::Play; PhaseT = 5.f; SetBanner(TEXT(""), 0); GoalT = -1.f; Highlight = 0.f; MatchClock = 10.f; HalfT = 10.f; Half = 1; Dust.Reset(); bPreShot = bPreShotHeld = false; BufPass = BufLob = BufThrough = BufShoot = 0.f; bKeeperHands = false; OffsideMask = 0; OffsideTeam = -1; PenShotT = -1.f; PadBeats = -1; CarOwner = -2; LooseEv = -2; AntT = 99.f; BP_PlanCool = 0.f; PathPos.Reset(); Score[0] = Score[1] = 0; HitStop = 0.f;
+		P = P0; Phase = EPFPhase::Play; PhaseT = 5.f; SetBanner(TEXT(""), 0); GoalT = -1.f; Highlight = 0.f; MatchClock = 10.f; HalfT = 10.f; Half = 1; Dust.Reset(); bPreShot = bPreShotHeld = false; BufPass = BufLob = BufThrough = BufShoot = 0.f; bKeeperHands = false; OffsideMask = 0; OffsideTeam = -1; PenShotT = -1.f; PadBeats = -1; CarOwner = -2; LooseEv = -2; AntT = 99.f; BP_PlanCool = 0.f; PathPos.Reset(); Score[0] = Score[1] = 0; HitStop = 0.f; bSPAim = bSPShot = bSPCharging = false; RestartTaker = OutTaker = -1;
 		Gk = -1; Att = -1; TArray<int32> Us, Th; for (FPFPlayer& Q : P) { if (Q.bKeeper) { if (Q.Team == 1) Gk = Q.Index; continue; } (Q.Team == 0 ? Us : Th).Add(Q.Index); } Att = Us.Last();
 		const bool bPad = !(N >= 5 && N <= 15); Setup.bWatchOnly = !bPad; Setup.Home.bHuman = bPad; Human = bPad ? Att : -1; Ball = FPFBall(); Aim = FVector2D::ZeroVector;
 		for (int32 i = 0; i < Us.Num(); ++i) P[Us[i]].Pos = FVector2D(Gc.X - Ad * (34.f + i * 1.5f), (i % 5 - 2) * 9.f); for (int32 i = 0; i < Th.Num(); ++i) P[Th[i]].Pos = FVector2D(Gc.X - Ad * (31.f + i * 1.5f), (i % 5 - 2) * 10.f + 3.f);
+		static const bool bKits = FParse::Param(FCommandLine::Get(), TEXT("pffilmkits"));   // test: each scene played by two more nations, both in their second kits
+		if (bKits)
+		{
+			const TArray<FPFClub>& Nn = PFWorld::Nations(); for (int32 t = 0; t < 2; ++t) { FPFTeamSetup& S = t ? Setup.Away : Setup.Home; const FPFClub& X = Nn[(Li + t * 16) % Nn.Num()]; S.Figure = X.Id; S.Name = X.Name; S.Short = X.Name.Left(3).ToUpper(); S.Kit = X.Kits.Away; S.KeeperKit = X.Kits.Keeper1; S.KeeperFigure.Reset(); S.bAwayKit = true; Note += X.Id + TEXT(" "); }
+			PFWorld::DressKeepers(Setup); Dress24();
+		}
 		FPFPlayer& A = P[Att]; FPFPlayer& K = P[Gk]; K.Pos = Gc - FVector2D(Ad * 3.5f, 0.f); K.Facing = FVector2D(-Ad, 0);
 		const float Side = (N + Seed) % 2 ? 1.f : -1.f;
 		if (N <= 7) { A.Pos = FVector2D(Gc.X - Ad * 27.f, Side * R.FRandRange(0.f, 7.f)); A.Facing = SafeN(Gc - A.Pos); A.Vel = A.Facing * 5.f; Ball.Owner = Att; Ball.LastTouch = Att; Ball.LastTeam = 0; Ball.Pos = FVector(A.Pos + A.Facing * 0.5f, 0.11f); P[Th[0]].Pos = A.Pos - FVector2D(Ad * 4.5f, 2.5f); P[Th[1]].Pos = A.Pos - FVector2D(Ad * 6.f, -4.f); Len = 5.5f; }
@@ -63,7 +69,7 @@ bool FPFMatch::Film24(float Dt)
 		}
 		else if (N <= 21)
 		{
-			A.Pos = FVector2D(Gc.X - Ad * 10.f, 1.f); A.Facing = FVector2D(Ad, 0); const FVector2D F(Gc.X - Ad * 18.f, 20.f); P[Us[0]].Pos = F; Ball.Pos = FVector(F.X, F.Y, 0.2f); Ball.Vel = Launch(Ball.Pos, A.Pos, N == 20 ? 0.8f : 2.f, 1.4f); Ball.LastTouch = Us[0]; Ball.LastTeam = 0; Ball.LastKind = int32(EPFKick::Lob); ++KickN; Aim = FVector2D(Ad * 0.5f, -0.87f); Len = 3.2f; K.Pos = Gc - FVector2D(Ad * 1.6f, 0.f);
+			A.Pos = FVector2D(Gc.X - Ad * 10.f, 1.f); A.Facing = FVector2D(Ad, 0); const FVector2D F(Gc.X - Ad * 18.f, 20.f); P[Us[0]].Pos = F; Ball.Pos = FVector(F.X, F.Y, 0.2f); Ball.Vel = Launch(Ball.Pos, A.Pos, N == 20 ? 0.8f : 2.f, 1.4f); Ball.LastTouch = Us[0]; P[Us[0]].NoTouch = 1.f; Ball.LastTeam = 0; Ball.LastKind = int32(EPFKick::Lob); ++KickN; Aim = FVector2D(Ad * 0.5f, -0.87f); Len = 3.2f; K.Pos = Gc - FVector2D(Ad * 1.6f, 0.f);
 		}
 		else
 		{
@@ -103,6 +109,8 @@ bool FPFMatch::Film24(float Dt)
 		}
 		const int32 Hu = Human; const FName Kc = K.Clip; const EPFAct Ka = K.Act; const int32 Kn = KickN;
 		Step(Hs, In); MatchClock = 10.f;
+		static int32 Ow0 = -1; if (Ball.Owner != Ow0) { Ow0 = Ball.Owner; if (Ow0 >= 0) Note += FString::Printf(TEXT(" [%.2f ball to %d%s]"), T, Ow0, P[Ow0].Team == 0 ? TEXT("") : TEXT(" theirs")); }
+		if (EndT > 0.f && Phase == EPFPhase::Goal && T < EndT - 0.35f) GoalT = -1.f;   // the GOAL letters wait until the ball has been seen in the net
 		if (Human != Hu) Note += FString::Printf(TEXT(" [%.2f control %d]"), T, Human);
 		if (P[Gk].Act != Ka && P[Gk].Act != EPFAct::None) Note += FString::Printf(TEXT(" [%.2f keeper %s, %.1f m out]"), T, *P[Gk].Clip.ToString(), FVector2D::Distance(P[Gk].Pos, Gc));
 		if (KickN != Kn) Note += FString::Printf(TEXT(" [%.2f kick %d by %d %s]"), T, Ball.LastKind, Ball.LastTouch, P.IsValidIndex(Ball.LastTouch) ? *P[Ball.LastTouch].Clip.ToString() : TEXT("-"));

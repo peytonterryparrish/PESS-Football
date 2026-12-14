@@ -134,6 +134,20 @@ int32 FPFMatch::SpriteFor(const FString& Id)
 	return I;
 }
 
+// v0.23.2 kitpick24: another kit chosen on the kick-off screen: the men put on the shirts Setup now says
+void FPFMatch::Dress24()
+{
+	for (FPFPlayer& Pl : P)
+	{
+		const FPFTeamSetup& TS = Pl.Team == 0 ? Setup.Home : Setup.Away; if (TS.Figure.IsEmpty()) continue;
+		const FString Fig = Pl.bKeeper && !TS.KeeperFigure.IsEmpty() ? TS.KeeperFigure : TS.Figure;
+		Pl.SpriteSet = SpriteFor(FString::Printf(TEXT("W98/%s_%s"), *Fig, Pl.bKeeper ? TEXT("keeper") : TS.bAwayKit ? TEXT("away") : TEXT("player")));
+		if (!Pl.bKeeper) continue;
+		const bool bFrontNow = Pl.SetFront >= 0; if (bFrontNow) Pl.SetFront = Pl.SpriteSet;
+		if (Pl.SetBack >= 0) { const FString Bid = FString::Printf(TEXT("W98/%s_keeperback"), *Fig); const int32 B = SpriteFor(Bid); if (SetIndex.Contains(Bid)) Pl.SetBack = B; }
+	}
+}
+
 // ------------------------------------------------------------------------------------------------ laws of the game
 static constexpr float DiveMoveT = 0.35f;     // keeper dive: seconds to cover his reach (v0.7 balance; he lands and slides the rest)
 static constexpr float DiveFlightT = 0.22f;   // keeper dive: seconds in the air (ISS: a short lunge, then he lies flat; docs/ISS_STUDY.md)
@@ -778,11 +792,14 @@ FPFPadInput FPFMatch::AutoPad(float Dt)
 			static int32 ShotN = 0;
 			AutoHold -= Dt; In.bShootHeld = true; In.bChipMod = bAutoChip; In.bFinesseMod = !bAutoChip && ShotN % 4 == 1;
 			if (ShotN % 5 == 3) In.Look = FVector2D(0, -1);
+			static const bool bB24 = FParse::Param(FCommandLine::Get(), TEXT("pfbot24"));   // test: the bot as a player uses the pad since v0.23.1: the place held on the stick while the bar fills, a chip only near the keeper
+			if (bB24) In.Move = ToScr(FVector2D(AttackDir(H.Team) * 0.5f, ShotN % 2 ? 1.f : -1.f));
 			if (AutoHold <= 0)
 			{
 				In.bShootHeld = false; In.bShootReleased = true;
 				const int32 Z = ShotN % 3;
 				In.Move = Z == 0 ? ToScr(FVector2D(0, 1)) : Z == 1 ? ToScr(FVector2D(0, -1)) : ToScr(Dir);
+				if (bB24) In.Move = ToScr(FVector2D(AttackDir(H.Team) * 0.5f, ShotN % 2 ? 1.f : -1.f));
 				++ShotN;
 			}
 			return In;
@@ -791,7 +808,10 @@ FPFPadInput FPFMatch::AutoPad(float Dt)
 		if (DG < 25.f && Every(0.5f, 0.1f))   // v0.9.4: the bot shoots when it gets a sight of goal (it rarely did)
 		{
 			float KD = 99; for (const FPFPlayer& K : P) if (K.bKeeper && K.Team != H.Team) KD = FVector2D::Distance(K.Pos, GoalCentre(H.Team, true));
-			bAutoChip = KD > 6.f && DG < 20.f; AutoHold = 0.18f + 0.3f * FMath::Frac(AutoT * 3.7f);
+			bAutoChip = KD > 6.f && DG < 20.f;
+			static const bool bB24 = FParse::Param(FCommandLine::Get(), TEXT("pfbot24"));
+			if (bB24) { float Gap = 99.f; for (const FPFPlayer& K : P) if (K.bKeeper && K.Team != H.Team) Gap = FVector2D::Distance(K.Pos, H.Pos); bAutoChip = KD > 6.f && Gap < 7.f && FMath::Frac(AutoT * 2.1f) < 0.35f; if (DG > 18.f && Gap > 9.f && Near > 3.f && FMath::Frac(AutoT * 1.9f) < 0.7f) return In; }
+			AutoHold = 0.18f + 0.3f * FMath::Frac(AutoT * 3.7f);
 			if (FMath::Frac(AutoT * 1.3f) < 0.2f) AutoHold = 0.7f;   // v0.16: now and then the full bar (a power shot)
 			In.bShootPressed = true; In.bShootHeld = true; In.bChipMod = bAutoChip;
 			if (bAutoChip) PT_Chips++; else PT_Shots++;
@@ -820,6 +840,7 @@ FPFPadInput FPFMatch::AutoPad(float Dt)
 		static float PreHold = 0.f;
 		const float DGo = FVector2D::Distance(H.Pos, Goal);
 		if (AntT < 90.f) In.Move = FVector2D::ZeroVector;
+		static const bool bB24 = FParse::Param(FCommandLine::Get(), TEXT("pfbot24")); if (bB24 && PreHold > 0.f) In.Move = ToScr(FVector2D(AttackDir(H.Team) * 0.5f, FMath::Frac(AutoT * 1.7f) < 0.5f ? 1.f : -1.f));
 		if (PreHold > 0.f) { PreHold -= Dt; In.bShootHeld = PreHold > 0.f; In.bShootReleased = PreHold <= 0.f; }
 		else if (AntT < 1.2f && AntT > 0.25f && DGo < 24.f && !bPreShot && Ball.Owner < 0) { In.bShootPressed = true; In.bShootHeld = true; PreHold = FMath::Min(AntT - 0.1f, 0.35f); PT_Shots++; }
 	}
@@ -1872,7 +1893,10 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 	// v0.16 (owner: "the game knows the ball is going to get to our feet"): a rebound or a loose ball he is first to - with
 	// the stick let go he runs onto it, to where its path meets him (shown by a ring), as he does for a pass; pushed, the
 	// stick is his. Buttons pressed now are played first time as it reaches him.
-	if (bAnt && Stick.IsZero() && (H.Act == EPFAct::None || (H.Act == EPFAct::Clip && H.PendingKick == EPFKick::None)))
+	// v0.23.2 (Fable's first review: pressed with the stick pointing where the ball should go, he ran off that way and left it): with a
+	// button down for the ball the stick aims and he goes to it. Pointing at the ball the stick still runs him (his full stride)
+	const bool bAims = GoFor24() && bAnt && !Stick.IsZero() && (PadAsks() || bPassCharging) && (FVector2D::Distance(AntAt, H.Pos) < 0.7f || FVector2D::DotProduct(SafeN(AntAt - H.Pos), WDir) < 0.6f);
+	if (bAnt && (Stick.IsZero() || bAims) && (H.Act == EPFAct::None || (H.Act == EPFAct::Clip && H.PendingKick == EPFKick::None)))
 	{
 		const FVector2D To = AntAt - H.Pos;
 		H.bSprint = To.Size() > 5.f;

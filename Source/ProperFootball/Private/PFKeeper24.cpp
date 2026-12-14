@@ -12,6 +12,7 @@
 //                 he runs out to a loose ball, and the way back once he is beaten. Never more than 8.5 m out but for a ball he is first to
 //   GkSmother24   the dive at his feet: where he believed the ball would be when he went. A late cut takes it round him
 //   CarrierOneV24 the computer's man through on him: shoots early, goes round him or chips him
+//   Come24        (switch gkcome24, v0.23.2) he comes only to a man who is coming himself
 // switch gkcross24 (-pfnogkcross24)
 //   KeeperCross24 one decision for each ball in the air near his goal: catch, punch or stay
 //   KeeperClaim24 the catch and the punch themselves, before anybody's header
@@ -46,6 +47,7 @@ namespace PFKeeper24N
 using namespace PFKeeper24N;
 
 bool FPFMatch::Out24() { static const bool b = PF::Ship(TEXT("gkout24")); return b; }
+bool FPFMatch::Come24() { static const bool b = PF::Ship(TEXT("gkcome24")); return b; }
 bool FPFMatch::Cross24() { static const bool b = PF::Ship(TEXT("gkcross24")); return b; }
 
 float FPFMatch::Through24(FVector2D At, int32 AtkTeam, float* OutHelp) const
@@ -84,7 +86,7 @@ bool FPFMatch::KeeperOut24(FPFPlayer& K, float Dt)
 	const float In = AttackDir(K.Team), Db = FVector2D::Distance(BallG, Goal), KOut = FVector2D::Distance(K.Pos, Goal);
 	K.GkGoT -= Dt;
 	// ---- whose ball it is, and where
-	if (Ball.Owner >= 0) { K.bGkRush = false; K.GkTh = P[Ball.Owner].Team != K.Team ? Ball.Owner : -1; K.GkThAt = BallG; K.GkThT = 0.f; K.GkSeeT = 0.f; }
+	if (Ball.Owner >= 0) { K.bGkRush = false; K.GkTh = P[Ball.Owner].Team != K.Team ? Ball.Owner : -1; K.GkThAt = BallG; K.GkThT = 0.f; K.GkThZ = 0.f; K.GkSeeT = 0.f; }
 	else if (Db > 46.f || PathPos.Num() == 0) { K.bGkRush = false; K.GkTh = -1; }
 	else
 	{
@@ -109,7 +111,7 @@ bool FPFMatch::KeeperOut24(FPFPlayer& K, float Dt)
 			if (bGo && Tk > 1.6f && Db > 24.f) bGo = false;                           // not yet
 			if (bGo && !K.bGkRush) D24[0]++;
 			K.bGkRush = bGo;
-			if (!bGo && To < Tm - 0.10f && To < 2.6f) { K.GkTh = O1; K.GkThAt = Ao; K.GkThT = To; } else K.GkTh = -1;
+			if (!bGo && To < Tm - 0.10f && To < 2.6f) { K.GkTh = O1; K.GkThAt = Ao; K.GkThT = To; K.GkThZ = PathPos[FMath::Clamp(FMath::RoundToInt(To / PathDt), 0, PathPos.Num() - 1)].Z; } else K.GkTh = -1;
 		}
 		if (K.bGkRush)
 		{
@@ -125,6 +127,16 @@ bool FPFMatch::KeeperOut24(FPFPlayer& K, float Dt)
 	const float Da = FVector2D::Distance(At, Goal), Gap = FVector2D::Distance(K.Pos, BallG);
 	float Help = 99.f, Thru = 0.f;
 	if (Th >= 0 && Da < 36.f && (At.X - Goal.X) * In > 0.5) Thru = Through24(At, 1 - K.Team, &Help);
+	// v0.23.2 (Fable's first review: he stood on the edge of the six-yard box for twenty seconds while a man stood with the ball 20 m
+	// out): a man who is not coming is not through. With a defender by him, or standing still outside the area, he stays at home
+	if (Come24() && Thru > 0.f)
+	{
+		const FPFPlayer& A = P[Th]; const FVector2D Tg = SafeN(Goal - A.Pos);
+		const float Ap = Ball.Owner == Th ? FVector2D::DotProduct(A.Vel, Tg) : 3.f;   // on his way to a loose ball: he is coming
+		K.GkApp += (Ap - K.GkApp) * FMath::Min(1.f, Dt * 4.f);
+		const float Slow = FMath::Clamp((3.2f - K.GkApp) / 2.2f, 0.f, 1.f) * FMath::Clamp((Da - 12.5f) / 4.f, 0.f, 1.f), Near = FMath::Clamp((4.2f - Help) / 2.f, 0.f, 1.f);
+		Thru *= 1.f - Slow * (0.5f + 0.5f * Near);
+	}
 	K.GkThru += (Thru - K.GkThru) * FMath::Min(1.f, Dt * (Thru > K.GkThru ? 9.f : 5.f));
 	// ---- where he stands: at home by the ball's distance, further out the clearer the man's way is
 	const float HomeD = Db > 50.f ? FMath::Min(6.f + (Db - 50.f) * (AttackOn() ? 0.27f : 0.15f), AttackOn() ? 17.f : 11.f) : FMath::Clamp(Db * 0.14f, 1.f, 6.f);
@@ -137,6 +149,8 @@ bool FPFMatch::KeeperOut24(FPFPlayer& K, float Dt)
 		for (const FPFPlayer& O : P)
 			if (O.Team != K.Team && !O.bKeeper && !O.bSentOff && O.Index != Th && FVector2D::Distance(O.Pos, Goal) < 15.f && FMath::Abs(O.Pos.Y - At.Y) > 3.5f
 				&& (At.X - O.Pos.X) * In > -2.f && Through24(O.Pos, 1 - K.Team) > 0.6f) { Full *= 0.72f; break; }
+		// v0.23.2: a ball he cannot get to himself, about to be headed or volleyed: near his line, to have time for it
+		if (Come24() && Ball.Owner < 0 && K.GkThZ > 0.9f) Full = FMath::Min(Full, 3.2f);
 		Out = FMath::Lerp(HomeD, FMath::Max(Full, FMath::Min(HomeD, 3.f)), FMath::Clamp(K.GkThru, 0.f, 1.f));
 	}
 	const bool bPast = Th >= 0 && Ball.Owner == Th && KOut > Db - 0.1f && Db < 24.f;   // the man is past him: back to his goal as fast as he can

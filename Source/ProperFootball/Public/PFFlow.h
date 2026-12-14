@@ -269,6 +269,7 @@ public:
 	int32 PauseSel = 0;
 	bool bCtl = false; int32 MenuLife = 1; void CDrawControls(UCanvas* C);   // v0.21.2: the page of the controls (options, pause); MENU MOVEMENT
 	int32 FriendlyHome = 0, FriendlyAway = 1, FriendlySide = 0, FriendlyStage = 0, FriendlyLen = 1, CameraOpt = 0;
+	bool PreKits24() const; bool KitOk24(const FPFMatchSetup& S, int32 Side, bool bSecond) const; void KitSwap24(FPFMatchSetup& S, int32 Side, bool bSecond); void KitToggle24(); void KitTest24(); TMap<FString, int32> KitOwn;   // v0.23.2 kitpick24: your first or second kit on the kick-off screen, remembered for each side you play as
 	bool PreTactics() const;   // v0.19.4: the kick-off screen may open the tactics (a side of mine in an ordinary match)
 	int32 RateOpt = 0;    // v0.19.4 NUMBERS over the men in a match: 0 all (the owner's wish of v0.11.4), 1 the man on the ball, the pad's man and those within 12 m, 2 none
 	int32 SpeedOpt = 1;   // v0.10 GAME SPEED: 0 slow, 1 normal (FPFMatch::NormalSpeed), 2 fast (the v0.9.9 pace)   // v0.9.2: WIDE (owner's pick)

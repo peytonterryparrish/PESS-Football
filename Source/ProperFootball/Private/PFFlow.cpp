@@ -127,6 +127,7 @@ void UPFFlow::Begin(UWorld* World)
 		FString HS, AS;
 		if (FParse::Value(FCommandLine::Get(), TEXT("pfhome="), HS)) for (int32 i = 0; i < C.Num(); ++i) if (C[i].Slug == HS) FriendlyHome = i;
 		if (FParse::Value(FCommandLine::Get(), TEXT("pfaway="), AS)) for (int32 i = 0; i < C.Num(); ++i) if (C[i].Slug == AS) FriendlyAway = i;
+		for (const FString& X : { HS, AS }) if (!X.IsEmpty() && !C.ContainsByPredicate([&](const FPFClub& Q) { return Q.Slug == X; })) UE_LOG(LogPF, Warning, TEXT("PF: there is no nation called '%s' (-pfhome= / -pfaway=): a random one plays"), *X);
 		FParse::Value(FCommandLine::Get(), TEXT("pfstage="), FriendlyStage);   // 0 3 pm, 1 evening, 2 floodlights
 	}
 	FParse::Value(FCommandLine::Get(), TEXT("pfweather="), FriendlyWx); FParse::Value(FCommandLine::Get(), TEXT("pfvenue="), FriendlyVenue);   // v0.13
@@ -139,6 +140,7 @@ void UPFFlow::Begin(UWorld* World)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pftacticstest"))) { PFTactics::SelfTest(); TacTest(); QuitAt = Time + 0.5f; return; }   // v0.19
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfnationtest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->SelfTest(); QuitAt = Time + 0.5f; return; }   // v0.12: packs, odds, kit clashes
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfstickertest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->StickerTest(); QuitAt = Time + 0.5f; return; }   // v0.19: the sticker layouts against every head
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfkittest24"))) { KitTest24(); QuitAt = Time + 0.5f; return; }   // v0.23.2
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfchemtest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->ChemTest(); QuitAt = Time + 0.5f; return; }   // v0.16: chemistry and the living crowd, headless
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfedittest"))) { PFEdit::SelfTest(); QuitAt = Time + 0.5f; return; }   // v0.13
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfcuptest"))) { if (UPFCup* Cu = UPFCup::Get(this)) Cu->SelfTest(); QuitAt = Time + 0.5f; return; }
@@ -1105,6 +1107,7 @@ void UPFFlow::LoadOptions()
 			if (K == TEXT("size")) SizeOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
 			if (K == TEXT("numbers")) RateOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);   // v0.19.4
 			if (K == TEXT("menulife")) MenuLife = FCString::Atoi(*V) ? 1 : 0;   // v0.21.2
+			if (K.StartsWith(TEXT("kit24_")) && FCString::Atoi(*V) == 2) KitOwn.Add(K.Mid(6), 2);   // v0.23.2
 			if (K == TEXT("speed")) SpeedOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
 		}
 	}
@@ -1140,7 +1143,8 @@ void UPFFlow::ApplyCamera()
 void UPFFlow::SaveOptions()
 {
 	ApplyCamera();
-	FFileHelper::SaveStringToFile(FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
+	FString Kits24; for (const auto& K : KitOwn) if (K.Value == 2) Kits24 += FString::Printf(TEXT("kit24_%s=2\n"), *K.Key);
+	FFileHelper::SaveStringToFile(Kits24 + FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
 	if (Music) Music->SetVolumeMultiplier((MusicName == TEXT("crowd_loop") ? 0.55f * SfxVol : 0.45f * MusicVol) / 10.f);
 }
 
@@ -1290,7 +1294,9 @@ void UPFFlow::StartMatch(const FPFMatchSetup& S, TFunction<void(const FPFMatch&)
 	if (!MatchActor && WorldRef.IsValid()) MatchActor = WorldRef->SpawnActor<APFMatchActor>();
 	for (auto It = TexCache.CreateIterator(); It; ++It) if (It.Key().Contains(TEXT("/c98/bg/"))) It.RemoveCurrent();   // v0.13: the painted scenes make room for the ground
 	BgUse.Reset();
-	{ static const bool bTac = PF::Ship(TEXT("tactics19")); FPFMatchSetup S2 = S; if (bTac) TacApply(S2); Tac.bOpen = false; MatchActor->StartMatch(S2); }   // v0.19: the player's side as he last set it
+	{ static const bool bTac = PF::Ship(TEXT("tactics19")); FPFMatchSetup S2 = S; if (bTac) TacApply(S2); Tac.bOpen = false;
+		if (Screen != EPFScreen::Friendly && Screen != EPFScreen::PreMatch && PF::Ship(TEXT("kitpick24"))) for (int32 t = 0; t < 2; ++t) { const FPFTeamSetup& T = t ? S2.Away : S2.Home; if (T.bHuman && !S2.bTraining && KitOwn.FindRef(T.TacKey.IsEmpty() ? T.ClubSlug : T.TacKey) == 2 && KitOk24(S2, t, true)) KitSwap24(S2, t, true); }   // v0.23.2: the kit you chose for this side last time
+		MatchActor->StartMatch(S2); }   // v0.19: the player's side as he last set it
 	MatchDone = OnDone; AfterResult = nullptr;
 	// v0.18: B on the kick-off screen goes back here (the friendly's last screen, the cup, My Nation, the career)
 	PreMatchFrom = Screen == EPFScreen::Match || Screen == EPFScreen::Result || Screen == EPFScreen::PreMatch ? EPFScreen::Main : Screen; PreMatchSel = Sel;
@@ -1340,7 +1346,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 	static const TCHAR* Names[] = { TEXT("title"), TEXT("nation_store_street"), TEXT("nation_store_street2"), TEXT("nation_store_tap"), TEXT("nation_store_tap_wall"), TEXT("nation_club_type"), TEXT("main"), TEXT("main_play"), TEXT("main_nation"), TEXT("main_album"), TEXT("main_editor"), TEXT("friendly"), TEXT("friendly_away"), TEXT("friendly_rows"), TEXT("friendly_rain"), TEXT("friendly_snow"), TEXT("friendly_night"), TEXT("options"), TEXT("options_controls"),
 		TEXT("cup_pick"), TEXT("cup_groups"), TEXT("cup_bracket"), TEXT("cup_pens"), TEXT("cup_trophy"), TEXT("nation_hub"), TEXT("nation_opponent"),
 		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"), TEXT("nation_store"), TEXT("nation_store_wall"), TEXT("nation_store_counter"), TEXT("nation_store_promo"), TEXT("nation_open_promo"), TEXT("intcup_start"), TEXT("intcup_groups"),
-		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("pause"), TEXT("pause_tactics"), TEXT("result"), TEXT("nation_zoom_grey"), TEXT("nation_tactics"), TEXT("nation_tactics_men"), TEXT("nation_tactics_men2") };   // v0.18: a man's prints not found yet, in grey
+		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("prematch_second"), TEXT("pause"), TEXT("pause_tactics"), TEXT("result"), TEXT("nation_zoom_grey"), TEXT("nation_tactics"), TEXT("nation_tactics_men"), TEXT("nation_tactics_men2") };   // v0.18: a man's prints not found yet, in grey
 	const int32 N = UE_ARRAY_COUNT(Names);
 	// v0.19 -pfstickers=0,1,..: the shots again for each sticker layout (file names end _s<layout>), one run for the board
 	static TArray<int32> Sty; static int32 StyAt = 0; static bool bSty = false;
@@ -1442,6 +1448,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 		else if (Nm == TEXT("options")) Go(EPFScreen::Options);
 		else if (Nm == TEXT("options_controls")) { Go(EPFScreen::Options); bCtl = true; }
 		else if (Nm == TEXT("prematch") || Nm == TEXT("prematch_ground")) { FriendlyStage = 0; FriendlyVenue = 0; StartFriendly(); if (Nm == TEXT("prematch_ground")) PreMatchT = 4.f; }
+		else if (Nm == TEXT("prematch_second")) { StartFriendly(); if (PreKits24()) KitToggle24(); PreMatchT = 4.f; }
 		else if (Nm == TEXT("pause")) { Go(EPFScreen::Match); bPause = true; PauseSel = 0; }
 		else if (Nm == TEXT("pause_tactics")) { bTacNoSave = true; Go(EPFScreen::Match); bPause = true; PauseSel = 1; TacOpenMatch(); }
 		else if (Nm == TEXT("result")) { Screen = EPFScreen::Result; ScreenT = 0; bPause = false; }
@@ -1627,6 +1634,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 	case EPFScreen::PreMatch:
 		if (Tac.bOpen) { TacTick(Pad); break; }   // v0.19.4: the tactics from the kick-off screen
 		PreMatchT += Dt;
+		if (Pad.pY && PreMatchT > 0.3f && ShotsLeft <= 0 && PreKits24()) { KitToggle24(); PlaySfx(TEXT("ui_select"), 0.6f); break; }   // v0.23.2
 		if (Pad.pX && PreMatchT > 0.3f && ShotsLeft <= 0 && PreTactics()) { TacOpenMatch(); PlaySfx(TEXT("ui_select"), 0.6f); break; }
 		{
 			// v0.18 (owner: "When we go into kickoff, and if we want to back out, allow us to back out. Right now it just says
@@ -1894,7 +1902,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		if (Dy > (b19 ? 982 : 962) - Vo && (L < (b19 ? 326 : 468) + Ho || Rr < (b19 ? 326 : 468) + Ho)) return true;
 		return Dy > (b19 ? 955 : 928) - Vo && FMath::Abs(Dx - 960.f) < (b19 ? 200 : 280) + Ho;
 	};
-	auto ShowRating = [&](int32 i) { if (InBoxes(i) || (bKey20 && M.P[i].bKeeper && M.P[i].Act == EPFAct::Dive)) return false; if (bNew && (RateOpt == 2 || (bSaveTag && i == M.SaveTagBy) || (RateOpt == 1 && i != M.Ball.Owner && !(bPadMan && i == M.Human) && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) > 12.f))) return false; return bRatingsNow || (!bNew && M.GoalT < 0.f && ((bPadMan && i == M.Human) || i == M.Ball.Owner || (M.bPassCharging && i == M.PassPick))); };   // v0.10.3: off in matches (screenshot fix 1)
+	auto ShowRating = [&](int32 i) { if (InBoxes(i) || (bKey20 && M.P[i].bKeeper && M.P[i].Act == EPFAct::Dive)) return false; if (bNew && (M.HoldsIt24(i) || (M.Ball.Pos.Z > 1.35f && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) < 1.8f))) return false;   /* v0.23.2: not over the ball in his hands or at his head */ if (bNew && (RateOpt == 2 || (bSaveTag && i == M.SaveTagBy) || (RateOpt == 1 && i != M.Ball.Owner && !(bPadMan && i == M.Human) && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) > 12.f))) return false; return bRatingsNow || (!bNew && M.GoalT < 0.f && ((bPadMan && i == M.Human) || i == M.Ball.Owner || (M.bPassCharging && i == M.PassPick))); };   // v0.10.3: off in matches (screenshot fix 1)
 	// v0.19.3: in a crowd the numbers stacked up and none could be read: the pad's man's and the man on the ball's first, then
 	// by how near the ball; one that would sit on another is left out
 	TArray<int32, TInlineAllocator<32>> Ro; for (int32 i = 0; i < M.P.Num() && i < M.HeadScreen.Num() && !bDotsNow; ++i) Ro.Add(i);   // v0.9.4: not over the manage view's dots
