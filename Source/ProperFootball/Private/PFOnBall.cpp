@@ -271,6 +271,33 @@ bool FPFMatch::SaveBehind(const FPFPlayer& K)
 	return false;
 }
 
+// test only, -pfposeaudit: a man whose way to go jumps by more than 60 degrees and back, or stops and goes again, within 0.25 s (PFSTEER lines)
+void FPFMatch::SteerAudit(const FPFPlayer& Pl, FVector2D Wish, float Dt)
+{
+	struct FS { float T = 0.f, JumpT = -9.f, StopT = -9.f, A = 0.f, A0 = 0.f; bool bOn = false; };
+	static FS Ss[64]; static TMap<FString, int32> Cn; static float Sum = 0.f, Next = 20.f; static int32 Shown = 0;
+	if (Pl.Index < 0 || Pl.Index >= 64) return;
+	FS& S = Ss[Pl.Index]; S.T += Dt; Sum += Dt;
+	const bool bOn = Wish.SizeSquared() > 0.02f; const float A = bOn ? FMath::RadiansToDegrees(FMath::Atan2(Wish.Y, Wish.X)) : S.A;
+	static const TCHAR* PhN[] = { TEXT("pre"), TEXT("play"), TEXT("goal"), TEXT("restart"), TEXT("half"), TEXT("full"), TEXT("out") };
+	auto Hit = [&](const TCHAR* K)
+	{
+		const float Db = FVector2D::Distance(Pl.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y));
+		const FString W = FString::Printf(TEXT("%s%s %s %s %s"), K, Pl.bKeeper ? TEXT(" K") : Pl.Index == Human ? TEXT(" pad") : TEXT(""), PhN[FMath::Min(6, int32(Phase))], Ball.Owner < 0 ? TEXT("loose") : Ball.Owner == Pl.Index ? TEXT("on ball") : P[Ball.Owner].bKeeper ? TEXT("keeper has it") : P[Ball.Owner].Team == Pl.Team ? TEXT("ours") : TEXT("theirs"), Db < 4.f ? TEXT("<4m") : Db < 12.f ? TEXT("<12m") : TEXT("far"));
+		Cn.FindOrAdd(W)++;
+		static int32 Nth = 0; if (Shown < 400 && ++Nth % 19 < 2) { ++Shown; const int32* Jb = Job24[Pl.Team & 1]; UE_LOG(LogPF, Display, TEXT("PFSTEERX %s | man %d t %.2f from %.0f over %.0f to %.0f wish %.2f v %.1f at %.1f %.1f run %d settled %d kind %d sprint %d | jobs p%d c%d l%d s%d %d q%d target %d boost %.1f"), *W, Pl.Index, S.T, S.A0, S.A, A, Wish.Size(), Pl.Vel.Size(), Pl.Pos.X, Pl.Pos.Y, int32(Pl.AtkRun), Pl.bSettled ? 1 : 0, Ball.LastKind, Pl.bSprint ? 1 : 0, Jb[0], Jb[1], Jb[2], Jb[3], Jb[4], Jb[5], P.IsValidIndex(Ball.LastTouch) ? P[Ball.LastTouch].KickTarget : -9, Pl.BoostT); }
+	};
+	if (bOn && S.bOn && FMath::Abs(FMath::FindDeltaAngleDegrees(S.A, A)) > 60.f)
+	{
+		if (S.T - S.JumpT < 0.25f && FMath::Abs(FMath::FindDeltaAngleDegrees(S.A0, A)) < 40.f) Hit(TEXT("zigzag"));
+		S.A0 = S.A; S.JumpT = S.T;
+	}
+	if (S.bOn && !bOn) S.StopT = S.T;
+	if (!S.bOn && bOn && S.T - S.StopT < 0.25f && Pl.Vel.SizeSquared() > 0.f) Hit(TEXT("stop-go"));
+	if (bOn) S.A = A; S.bOn = bOn;
+	if (Sum > Next * 22.f) { Next += 20.f; Cn.ValueSort([](int32 X, int32 Y) { return X > Y; }); int32 i = 0, Tot = 0; for (const auto& KV : Cn) Tot += KV.Value; UE_LOG(LogPF, Display, TEXT("PFSTEER %.0f s of play, %d"), Sum / 22.f, Tot); for (const auto& KV : Cn) if (++i < 30) UE_LOG(LogPF, Display, TEXT("PFSTEER  %5d %s"), KV.Value, *KV.Key); }
+}
+
 // test only, -pfposeaudit: every drawn frame of every man is compared with the one before it. Counted: a take shown for less
 // than 0.08 s between two others (a flash), a take left and come back to within 0.25 s (a flicker), a drawn direction that
 // swings a quarter turn or more in one frame, or goes and comes back, a running cycle that jumps frames or runs backwards,
@@ -286,7 +313,15 @@ void FPFMatch::PoseAudit(const FPFPlayer& Pl, FName Pose, uint8 Dir, int32 N)
 	if (Ps.Split(TEXT("_f"), &Take, &Fn, ESearchCase::CaseSensitive, ESearchDir::FromEnd) && Fn.IsNumeric()) Fr = FCString::Atoi(*Fn); else Take = Ps;
 	// the family: run_03 -> run
 	FString Fam = Take; { int32 U; if (Fam.FindLastChar('_', U) && Fam.Mid(U + 1).IsNumeric()) Fam = Fam.Left(U); }
-	auto Hit = [&](const FString& K, const FString& E) { int32& C = Cnt.FindOrAdd(K); if (++C <= 1) Ex.Add(K, E); };
+	static TMap<FString, double> Tm; if (Dt > 0. && Dt < 0.12) Tm.FindOrAdd(Take) += Dt;   // seconds each take is on the screen
+	static const TCHAR* PhN[] = { TEXT("pre"), TEXT(""), TEXT("goal"), TEXT("restart"), TEXT("half"), TEXT("full"), TEXT("out") };
+	auto Hit = [&](const FString& K0, const FString& E)
+	{
+		const FString K = (Pl.bKeeper ? TEXT("K ") : TEXT("")) + K0 + (Phase == EPFPhase::Play ? TEXT("") : *FString::Printf(TEXT(" @%s"), PhN[FMath::Min(6, int32(Phase))]));
+		int32& C = Cnt.FindOrAdd(K); if (++C <= 1) Ex.Add(K, E);
+		if (C <= 6 && (K0.StartsWith(TEXT("flicker")) || K0.StartsWith(TEXT("direction")) || K0.StartsWith(TEXT("swings")))) UE_LOG(LogPF, Display, TEXT("PFPOSEX %s | %s | clock %.3f dt %.3f held %.3f face %.0f vel %.1f at %.0f wish %.2f slot %d<%d<%d stop %.2f go %.2f settled %d human %d own %d ball %.1f"), *K, *E, AtmosTime, Dt, Now - H.At,
+			FMath::RadiansToDegrees(FMath::Atan2(Pl.Facing.Y, Pl.Facing.X)), Pl.Vel.Size(), FMath::RadiansToDegrees(FMath::Atan2(Pl.Vel.Y, Pl.Vel.X)), Pl.Wish.Size(), int32(Dir), H.Slot, H.SlotP, Pl.StopT, Pl.GoT, Pl.bSettled ? 1 : 0, Pl.Index == Human ? 1 : 0, Ball.Owner, FVector2D::Distance(Pl.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)));
+	};
 	const bool bFresh = Dt <= 0. || Dt > 0.12 || H.Ph != int32(Phase) || InReplay();
 	if (!bFresh)
 	{
@@ -322,6 +357,7 @@ void FPFMatch::PoseAudit(const FPFPlayer& Pl, FName Pose, uint8 Dir, int32 N)
 		int32 Tot = 0, i = 0; for (const auto& KV : Cnt) Tot += KV.Value;
 		UE_LOG(LogPF, Display, TEXT("PFPOSE %.0f man-seconds, %d marks (%.2f a man-minute)"), ManS, Tot, ManS > 0 ? Tot / ManS * 60. : 0.);
 		for (const auto& KV : Cnt) { if (++i > 45) break; UE_LOG(LogPF, Display, TEXT("PFPOSE   %5d  %s  (%s)"), KV.Value, *KV.Key, *Ex[KV.Key]); }
+		Tm.ValueSort([](double A, double B) { return A > B; }); FString Ln; for (const auto& KV : Tm) Ln += FString::Printf(TEXT("%s %.1f, "), *KV.Key, KV.Value); UE_LOG(LogPF, Display, TEXT("PFPOSETIME %s"), *Ln);
 	}
 }
 

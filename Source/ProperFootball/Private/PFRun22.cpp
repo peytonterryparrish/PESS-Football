@@ -83,7 +83,8 @@ void FPFMatch::Run22Tick(FPFPlayer& Pl, float Ds)
 		if (bFree && !bBall && Pl.GoT <= 0.f && Pl.StillT > 0.15f && S > 1.0f && Want > 0.55f) { Pl.GoT = PFRun22::GoLen; Pl.StopT = 0.f; Pl.StillT = 0.f; }
 		else if (S > 2.f) Pl.StillT = 0.f;
 		// pulling up: he was running and wants to stand
-		if (bFree && !bBall && Pl.StopT <= 0.f && Pl.TopT > 4.2f && S < Pl.TopT * 0.72f && Want < 0.2f && S > 0.3f) { Pl.StopT = PFRun22::StopLen; Pl.GoT = 0.f; Pl.TopT = 0.f; }
+		static const bool bSteady = PF::Ship(TEXT("steady24")); Pl.LowT = Want < 0.2f ? Pl.LowT + Ds : 0.f;   // (not for a moment without a way to go)
+		if (bFree && !bBall && Pl.StopT <= 0.f && (!bSteady || Pl.LowT > 0.09f) && Pl.TopT > 4.2f && S < Pl.TopT * 0.72f && Want < 0.2f && S > 0.3f) { Pl.StopT = PFRun22::StopLen; Pl.GoT = 0.f; Pl.TopT = 0.f; }
 		if (!bFree || bBall) Pl.GoT = Pl.StopT = 0.f;
 		if (Want > 0.35f) Pl.StopT = 0.f;
 		if (S < 0.6f || Want < 0.2f) Pl.GoT = 0.f;
@@ -99,7 +100,7 @@ void FPFMatch::Run22Tick(FPFPlayer& Pl, float Ds)
 	if (!PFRun22::Heads()) return;
 	Pl.RiseRest = FMath::Max(0.f, Pl.RiseRest - Ds);
 	if (Pl.RiseT >= 0.f) { Pl.RiseT += Ds; if (!bFree || bBall || Ball.Owner >= 0 || Pl.RiseT > 0.44f) { if (bFree && PFRun23::HeadWait()) Pl.RiseRest = 0.7f; Pl.RiseT = -1.f; } }   // v0.23: one jump, not one after another
-	else if (bFree && Pl.RiseRest <= 0.f && Ball.Owner < 0 && Phase == EPFPhase::Play && Pl.NoTouch <= 0.f && Ball.Pos.Z > 0.9f && Ball.Pos.Z < 5.f && Ball.LastTouch != Pl.Index && FVector2D::DistSquared(Pl.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)) < 64.f)
+	else if (bFree && !(Pl.Index == Human && (bChestOn || ChestOwn24(Pl))) && Pl.RiseRest <= 0.f && Ball.Owner < 0 && Phase == EPFPhase::Play && Pl.NoTouch <= 0.f && Ball.Pos.Z > 0.9f && Ball.Pos.Z < 5.f && Ball.LastTouch != Pl.Index && FVector2D::DistSquared(Pl.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)) < 64.f)
 	{
 		const bool bAuto = !HandsOff(Pl); float T = 99.f, Z = 0.f; FVector2D At;
 		if ((bAuto || (Pl.Index == Human && PadAsks())) && StrikeArrival(Pl, T, Z, At, true) && T <= 0.24f && T > 0.05f && Z > (bAuto ? 1.6f : 1.15f) && Z < 2.6f) Pl.RiseT = 0.24f - T;

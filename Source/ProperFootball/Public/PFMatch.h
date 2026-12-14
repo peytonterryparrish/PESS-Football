@@ -205,6 +205,7 @@ struct FPFPlayer
 	// v0.18 match-keepers: the drawn glove the ball is in for frame GkHandPose (texels from his feet point, the frame before the
 	// game's mirror; PFGkCatch.cpp GkGlovePre: the hand it was in stays the hand it is in)
 	FVector2D GkHand = FVector2D::ZeroVector; FName GkHandPose; bool bGkHand = false;
+	float LowT = 0.f;   // v0.24 steady24 (drawing only): how long he has had nowhere to go
 	float CelSide = 0.f, CelLie = 0.f;   // v0.23.3 celshadow24 (drawing only): where his celebration drawing lies about his spot, and how flat
 	float HopT = 0.f;   // v0.19.4: seconds left of his hop over the leg of a man who slid the ball off him (drawing only)
 	// v0.21.2 gkstand22 (PFGkStand22.cpp, drawing only): the save he is about to make, the time the ball still needs and since it was coming; how
@@ -757,6 +758,16 @@ public:
 	bool AimHeader(FPFPlayer& Pl, const FVector2D& From, const FVector2D& Target, int32 Receiver, FVector& V);
 	FLinearColor SideColour(int32 Team) const;   // v0.19.3: the radar's dots: the shirt he wears, told apart from the other side's
 	void RivalJumps(const FPFPlayer& Pl, FVector2D At); bool TripFoul(FPFPlayer& Off, FPFPlayer& Vic); bool bSoftFoul = false;
+	FVector PunchWay24(const FPFPlayer& K); bool KeeperFling24(FPFPlayer& K, float Off, float Z, float TimeTo);   // PFKeeper24.cpp
+	int32 StepTouch = -1, StepKind = 0; bool MatesBall24() const;   // v0.24 savetag24: who had played it as this step began
+	static bool Quick24();
+	static bool ChestLow24(); void ChestFace24(float Dt); FVector2D ChestDir = FVector2D::ZeroVector;
+	float ChestAge = 9.f;   // v0.24 chestlow24: seconds since it came off the pad's man's chest
+	FName ChestPose24(const FPFPlayer& Pl, const FPFSpriteSet& S) const;
+	struct FMeet24 { FVector2D At = FVector2D::ZeroVector; int32 Key = -1; }; FMeet24 Meet24[64];   // v0.24 steady24: where each man has settled to meet this ball
+	void MeetHold24(const FPFPlayer& Pl, FVector2D& At, float& T, float React, float MaxZ);
+	int32 Job24[2][6] = { { -1, -1, -1, -1, -1, -1 }, { -1, -1, -1, -1, -1, -1 } };   // v0.24 steady24: who had the job last tick: press, cover, loose ball, the two who show, the third man
+	void SteerAudit(const FPFPlayer& Pl, FVector2D Wish, float Dt);
 	void PoseAudit(const FPFPlayer& Pl, FName Pose, uint8 Dir, int32 N);   // test only: -pfposeaudit
 	void HeadTarget(FPFPlayer& Pl); void PlanFirstTime(); bool SaveBehind(const FPFPlayer& K);
 	// v0.21.1 full control (PFControl.cpp; owner: "anytime the ball is loose in the air, the game is not making decisions for us. We
@@ -891,6 +902,7 @@ private:
 	TMap<uint32, int32> HeadTypes;                               // v0.17 heads: team * 256 + index -> head type
 	void SetBanner(const FString& S, float T = 1.6f)
 	{
+		if (S == TEXT("SAVE!") && MatesBall24()) return;   // v0.24
 		// v0.10.3 (fable_iss_advice_v3 P1.4): no dark SAVE! box over the players; small letters by the keeper instead
 		if (S == TEXT("SAVE!") && !bOldAtmos)
 		{

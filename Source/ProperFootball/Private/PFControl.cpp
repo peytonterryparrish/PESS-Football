@@ -70,18 +70,20 @@ void FPFMatch::AirControl(float Dt)
 // no button down and the ball at his chest: he takes the pace off it and it drops in front of him (then it is his, Possession)
 bool FPFMatch::ChestDown(float Dt)
 {
-	if (Ball.Owner >= 0 || Ball.Pos.Z <= 1.15f || Ball.Pos.Z > 1.62f || Ball.Vel.Z > 1.f || Ball.Vel.Size() > 24.f) return false;
+	static const bool bLow = PF::Ship(TEXT("chestlow24"));   // v0.24 (Fable's third review: the ball hung at his head): met where his chest is drawn
+	if (Ball.Owner >= 0 || Ball.Pos.Z <= (bLow ? 0.95f : 1.15f) || Ball.Pos.Z > (bLow ? 1.45f : 1.62f) || Ball.Vel.Z > 1.f || Ball.Vel.Size() > 24.f) return false;
 	for (FPFPlayer& Pl : P)
 	{
 		if (!HandsOff(Pl) || Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0.f || Pl.Act != EPFAct::None || Pl.Strike != 0 || Pl.Index == Ball.LastTouch) continue;
 		const bool bSet = Pl.Index == Human && ChestSet24(Pl);   // v0.23.1 loose24: B is down: on the chest, up a little, and the volley as it drops
 		if (Pl.Index == Human && PadAsks() && !bSet) continue;
+		if (bLow && bSet && Ball.Pos.Z > 1.29f) continue;   // (not yet)
 		if (FVector2D::Distance(Pl.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)) > 0.55f) continue;
 		if (Pl.Team == OffsideTeam && Pl.Index < 32 && (OffsideMask & (1u << Pl.Index))) return false;   // (given as the ball comes to his feet)
-		const FVector2D In(Ball.Vel.X, Ball.Vel.Y); if (In.SizeSquared() > 4.f) Pl.Facing = (-In).GetSafeNormal();
+		const FVector2D In(Ball.Vel.X, Ball.Vel.Y); if (In.SizeSquared() > 4.f && !(bSet && bLow && bChestOn)) Pl.Facing = (-In).GetSafeNormal();
 		const FVector2D Run = Pl.Vel.Size() > 2.f ? Pl.Vel * 0.9f : Pl.Facing * 0.8f;
 		StartClip(Pl, TEXT("chest"));
-		if (bSet) { const FVector2D Gd = (GoalCentre(Pl.Team, true) - Pl.Pos).GetSafeNormal(); Pl.Facing = Gd; Ball.Vel = FVector(Gd.X * 1.3f + Pl.Vel.X * 0.6f, Gd.Y * 1.3f + Pl.Vel.Y * 0.6f, 1.9f); Ball.LastKind = 16; Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Ball.Guide = -1; Ball.Curl = 0.f; Pl.NoTouch = 0.16f; for (FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Index != Pl.Index) Q.NoTouch = FMath::Max(Q.NoTouch, 0.4f); LooseEv = BallEvent24(); Sfx.Add(TEXT("ball_bounce")); ++HandsOffN[3]; D24[21]++; return true; }
+		if (bSet) { const FVector2D Gd = (GoalCentre(Pl.Team, true) - Pl.Pos).GetSafeNormal(); if (!bLow) Pl.Facing = Gd; ChestAge = 0.f; Ball.Vel = FVector(Gd.X * 1.3f + Pl.Vel.X * 0.6f, Gd.Y * 1.3f + Pl.Vel.Y * 0.6f, bLow ? 1.25f : 1.9f); Ball.LastKind = 16; Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Ball.Guide = -1; Ball.Curl = 0.f; Pl.NoTouch = 0.16f; for (FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Index != Pl.Index) Q.NoTouch = FMath::Max(Q.NoTouch, 0.4f); LooseEv = BallEvent24(); Sfx.Add(TEXT("ball_bounce")); ++HandsOffN[3]; D24[21]++; return true; }
 		Ball.Vel = FVector(Run.X, Run.Y, -0.4f); Ball.LastKind = 0; Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Ball.Guide = -1;
 		Pl.NoTouch = 0.22f; if (Pl.Index != Human) SwitchHuman(Pl.Index);
 		for (FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Index != Pl.Index) Q.NoTouch = FMath::Max(Q.NoTouch, 0.25f);

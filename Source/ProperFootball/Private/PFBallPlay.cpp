@@ -354,9 +354,10 @@ bool FPFMatch::StrikeArrival(const FPFPlayer& Pl, float& OutT, float& OutZ, FVec
 	const FVector2D C0 = bHead ? Pl.Pos : Pl.Pos + Pl.Facing * 0.35f;
 	if (ChestOwn24(Pl))   // v0.23.3 chest24: off his own chest: struck as it drops through hip height
 	{
+		static const bool bLow = PF::Ship(TEXT("chestlow24")); const float ZDrop = bLow ? 0.66f : 0.8f, Far = bLow ? 1.6f : 1.2f; const FVector2D C1 = bLow ? Pl.Pos + (GoalCentre(Pl.Team, true) - Pl.Pos).GetSafeNormal() * 0.35f : C0;   // (v0.24: he is still turning to it)
 		if (bHead) return false;
 		for (int32 k = 1; k < PathPos.Num(); ++k)
-			if (PathPos[k].Z < 0.8f && PathPos[k].Z < PathPos[k - 1].Z) { OutT = k * PathDt; OutZ = 0.8f; OutAt = V2(PathPos[k]); if (OutReachT) *OutReachT = Ball.Pos.Z < 0.95f ? 0.f : OutT; return FVector2D::Distance(OutAt, C0 + Pl.Vel * FMath::Min(OutT, 0.4f)) < 1.2f; }
+			if (PathPos[k].Z < ZDrop && PathPos[k].Z < PathPos[k - 1].Z) { OutT = k * PathDt; OutZ = ZDrop; OutAt = V2(PathPos[k]); if (OutReachT) *OutReachT = Ball.Pos.Z < ZDrop + 0.15f ? 0.f : OutT; return FVector2D::Distance(OutAt, C1 + Pl.Vel * FMath::Min(OutT, 0.4f)) < Far; }
 		return false;
 	}
 	const float Reach = bHead ? 0.6f + Pl.A.HeadReach * 0.25f : 1.0f;
@@ -427,6 +428,7 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 	if (!(H.Act == EPFAct::None || (H.Act == EPFAct::Clip && H.PendingKick == EPFKick::None))) return false;
 	const uint8 Btn = bPreShot ? 0 : BufPass > 0.f ? 1 : BufThrough > 0.f ? 2 : BufLob > 0.f ? 3 : 4;
 	if (Btn == 4 || (Btn != 0 && bPassCharging)) return false;
+	if (Btn == 0 && bChestOn && ChestLow24()) return false;   // v0.24: down on his chest first
 	if (Ball.LastTouch == H.Index && Ball.LastKind != 16 && Ball.LastKind != 17 && Ball.LastKind != 18) { GWhy[0]++; return false; }   // his own kick
 	float T = 99.f, Z = 0.f, ReachT = 99.f; FVector2D At;
 	if (!StrikeArrival(H, T, Z, At, false, &ReachT))
@@ -450,6 +452,11 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 	// reach for a ball meant for him is 1.2 m from his middle: ~0.1 s before it reaches his boot) - the wind-up waits on its
 	// first frame for it (StrikeStep)
 	if (T > Lead + 0.6f * PathDt && (bHead || ReachT > 1.5f / 120.f)) { GWhy[4]++; return false; }
+	if (Quick24() && Btn == 0 && !bHead && !bVolley && Ball.Vel.Size() < 8.f && Ball.Pos.Z < 0.5f)
+	{
+		const int32 k = FMath::Clamp(FMath::RoundToInt(Lead / PathDt), 0, PathPos.Num() - 1);
+		if (FVector2D::Distance(V2(PathPos[k]), H.Pos + H.Facing * 0.35f + H.Vel * FMath::Min(Lead, 0.4f)) > 0.6f) { GWhy[4]++; return false; }   // not there yet: he runs on
+	}
 	GWhy[5]++;
 	BP_PlanActT = FMath::Max(0.f, Lead - T);
 	H.StrikeBtn = Btn; H.bCharging = false;
@@ -564,7 +571,7 @@ void FPFMatch::StrikeStep(float Dt)
 			{
 				const float Want = Ct - T;
 				if (Want > Pl.ActT + 0.5f * Dt) { Pl.ActT = FMath::Min(Ct, Want); if (!bHead) Pl.StrikeWait = 0.f; }
-				else if (Want < Pl.ActT - 0.5f * Dt)
+				else if (Want < Pl.ActT - 0.5f * Dt && !(Quick24() && !bHead && Pl.Index == Human && !Setup.bWatchOnly && Pl.Clip != TEXT("volley") && Ball.Vel.Size() < 8.f && FVector2D::Distance(Pl.Pos + Pl.Facing * 0.35f, V2(Ball.Pos)) < 0.7f))   // (v0.24: there already: he does not wait over it)
 				{
 					Pl.ActT = FMath::Max(Pl.ActT - Dt, Want); Pl.StrikeWait += Dt;
 					// v0.23 headwait23: a man in the air cannot wait for it. There now: he heads it; not there: he comes down and runs on

@@ -77,7 +77,7 @@ bool FPFMatch::Film24(float Dt)
 			const FVector2D Mid(Gc.X - Ad * (N >= 30 ? 9.f : 12.f), 0.f);
 			for (int32 i = 0; i < 5; ++i) { P[Us[i]].Pos = Mid + FVector2D(R.FRandRange(-8.f, 6.f), R.FRandRange(-10.f, 10.f)); P[Th[i]].Pos = Mid + FVector2D(Ad * R.FRandRange(-2.f, 7.f), R.FRandRange(-10.f, 10.f)); }
 			Human = Us[9]; const FVector2D To = Mid + FVector2D(R.FRandRange(-4.f, 3.f), R.FRandRange(-5.f, 5.f));
-			if (N == 29) { Ball.Pos = FVector(Mid.X + Ad * 4.f, 4.f, 0.11f); Ball.Vel = FVector(SafeN(To - V2(Ball.Pos)) * 6.f, 0.f); Ball.LastKind = 16; Ball.LastTouch = Th[0]; }
+			if (N == 29) { Ball.Pos = FVector(Mid.X + Ad * 4.f, 4.f, 0.11f); Ball.Vel = FVector(SafeN(To - V2(Ball.Pos)) * 6.f, 0.f); Ball.LastKind = 16; Ball.LastTouch = Th[0]; if (Seed % 2 == 0) { P[Us[0]].Pos = To + FVector2D(-Ad * 3.5f, 1.5f); for (int32 i = 0; i < Th.Num(); ++i) P[Th[i]].Pos = To + FVector2D(Ad * (i - 3) * 1.6f, -9.f - i * 1.2f); } }   // (even seeds: he is there first)
 			else if (N >= 30) { Ball.Pos = FVector(Gc.X - Ad * 1.5f, 1.5f, 0.8f); Ball.Vel = Launch(Ball.Pos, To, 0.12f, 0.9f); Ball.LastKind = 18; Ball.LastTouch = Gk; P[Gk].NoTouch = 1.f; }
 			else { Ball.Pos = FVector(Gc.X - Ad * 6.f, 0.f, 2.f); Ball.Vel = Launch(Ball.Pos, To, 1.3f, 1.5f); Ball.LastKind = int32(EPFKick::Header); Ball.LastTouch = Th[0]; P[Th[0]].NoTouch = 1.f; }
 			Ball.LastTeam = 1; ++KickN; Len = 4.2f;
@@ -107,6 +107,9 @@ bool FPFMatch::Film24(float Dt)
 			if (Press < 0 && Tm < 0.6f) Press = k;
 			if (Press >= 0) { const int32 q = k - Press; const bool bA = N == 26 || N == 27; if (bA) { In.bPass = q == 0; In.bPassHeld = q < 14; } else { In.bShootPressed = q == 0; In.bShootHeld = q < 16; In.bShootReleased = q == 16; } if (bA) In.Move = Stick(FVector2D(-Ad, 0.4f)); }
 		}
+		static int64 Ev0 = 0; static const bool bTl = FParse::Param(FCommandLine::Get(), TEXT("pftouchlog"));
+		if (bTl && BallEvent24() != Ev0) { Ev0 = BallEvent24(); UE_LOG(LogPF, Display, TEXT("PFTOUCH scene %d pic %d t %.2f: man %d team %d kind %d clip %s, ball at %.1f %.1f %.1f going %.1f %.1f %.1f"), N, Fr, T, Ball.LastTouch, Ball.LastTeam, Ball.LastKind, P.IsValidIndex(Ball.LastTouch) ? *P[Ball.LastTouch].Clip.ToString() : TEXT("-"), Ball.Pos.X, Ball.Pos.Y, Ball.Pos.Z, Ball.Vel.X, Ball.Vel.Y, Ball.Vel.Z); }
+		if (bTl && (N == 32 || N == 29) && s == 0 && Human >= 0) { const FPFPlayer& Hq = P[Human]; UE_LOG(LogPF, Display, TEXT("PFMAN pic %d man %d face %.0f act %d %s strike %d actt %.2f chest %d age %.2f pre %d view %d"), Fr, Human, FMath::RadiansToDegrees(FMath::Atan2(Hq.Facing.Y, Hq.Facing.X)), int32(Hq.Act), *Hq.Clip.ToString(), Hq.Strike, Hq.ActT, bChestOn, ChestAge, bPreShot, Hq.DrawDir); UE_LOG(LogPF, Display, TEXT("PFMAN   wish %.2f v %.1f ball %.2f %.2f off vel %.1f owner %d"), Hq.Wish.Size(), Hq.Vel.Size(), Ball.Pos.X - Hq.Pos.X, Ball.Pos.Y - Hq.Pos.Y, Ball.Vel.Size(), Ball.Owner); }
 		const int32 Hu = Human; const FName Kc = K.Clip; const EPFAct Ka = K.Act; const int32 Kn = KickN;
 		Step(Hs, In); MatchClock = 10.f;
 		static int32 Ow0 = -1; if (Ball.Owner != Ow0) { Ow0 = Ball.Owner; if (Ow0 >= 0) Note += FString::Printf(TEXT(" [%.2f ball to %d%s]"), T, Ow0, P[Ow0].Team == 0 ? TEXT("") : TEXT(" theirs")); }

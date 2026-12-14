@@ -300,7 +300,7 @@ int32 FPFMatch::Tests24(const FString& Which)
 		static const float Gap[5] = { 1.5f, 2.5f, 4.f, 6.f, 9.f };
 		for (int32 Sc = 0; Sc < 5; ++Sc)
 		{
-			int32 N = 0, Slide = 0, SlideGot = 0, Shot = 0, Ours = 0, Their = 0, None = 0; float SlD = 0.f;
+			int32 N = 0, Slide = 0, SlideGot = 0, Shot = 0, Ours = 0, Their = 0, None = 0, Rn[3] = {}, Rw[3] = {}; float SlD = 0.f;
 			for (int32 n = 0; n < 120; ++n)
 			{
 				FPFMatch& M = NewMatch(93000 + n * 5 + Sc * 17, n % 16, true); int32 Gk; Kinds(M, Gk); TArray<int32> Us, Th; for (const FPFPlayer& Q : M.P) if (!Q.bKeeper) (Q.Team == 0 ? Us : Th).Add(Q.Index);
@@ -310,18 +310,18 @@ int32 FPFMatch::Tests24(const FString& Which)
 				A.Pos = Bp + FVector2D(FMath::Cos(Aa), FMath::Sin(Aa)) * Gap[Sc]; A.Facing = SafeN(Bp - A.Pos); A.Vel = A.Facing * R.FRandRange(0.f, 4.f);
 				M.P[Th[0]].Pos = Bp + FVector2D(FMath::Cos(Ab), FMath::Sin(Ab)) * Gap[Sc] * R.FRandRange(0.4f, 1.4f); M.P[Th[0]].Facing = SafeN(Bp - M.P[Th[0]].Pos);
 				M.Ball.Pos = FVector(Bp.X, Bp.Y, 0.11f); const float Bs = R.FRandRange(0.f, 5.f); M.Ball.Vel = FVector(FMath::Cos(Av) * Bs, FMath::Sin(Av) * Bs, 0.f); M.Ball.Owner = -1; M.Ball.LastTouch = Th[1]; M.Ball.LastTeam = 1; M.Ball.LastKind = 17; ++M.KickN;
-				const int32 Kn = M.KickN; bool bS = false, bEnd = false; const float D0 = FVector2D::Distance(A.Pos, Bp), D1 = FVector2D::Distance(M.P[Th[0]].Pos, Bp);
+				const int32 Kn = M.KickN; bool bS = false, bEnd = false, bMine = false; const float D0 = FVector2D::Distance(A.Pos, Bp), D1 = FVector2D::Distance(M.P[Th[0]].Pos, Bp);
 				for (int32 k = 0; k < 360 && !bEnd; ++k)
 				{
 					FPFPadInput In; In.bShootPressed = k == 12; In.bShootHeld = k >= 12 && k < 30; In.bShootReleased = k == 30; M.Tick(Dt, In);
 					if (!bS && A.Act == EPFAct::Slide) { bS = true; ++Slide; SlD += FVector2D::Distance(A.Pos, V2(M.Ball.Pos)); }
-					if (M.KickN != Kn) { bEnd = true; if (M.Ball.LastTouch == Att) { if (bS) ++SlideGot; else ++Shot; } else ++Their; }
+					if (M.KickN != Kn) { bEnd = true; bMine = M.Ball.LastTouch == Att || (M.Ball.LastKind == 17 && A.Act == EPFAct::Clip); if (bMine) { if (bS) ++SlideGot; else ++Shot; } else ++Their; }
 					else if (M.Ball.Owner >= 0 && M.Ball.Owner != Att) { bEnd = true; ++Their; } else if (M.Ball.Owner == Att && k > 60) { bEnd = true; ++Ours; }
 				}
-				++N; if (!bEnd) ++None;
+				++N; if (!bEnd) ++None; { const int32 q = D0 < D1 - 0.2f ? 0 : D0 > D1 + 0.2f ? 2 : 1; ++Rn[q]; Rw[q] += bMine; }
 				if (n < 12) UE_LOG(LogPF, Display, TEXT("PF24 gr sc %d n %d: his start %.1f m, theirs %.1f m | last touch %d kind %d (he %d, they %d) owner %d, his clip %s act %d"), Sc, n, D0, D1, M.Ball.LastTouch, M.Ball.LastKind, Att, Th[0], M.Ball.Owner, *A.Clip.ToString(), int32(A.Act));
 			}
-			UE_LOG(LogPF, Display, TEXT("PF24 ground, B at a loose ball %.1f m off: %d balls, struck first time %d, his %d, theirs %d, nobody's %d; slides %d (the ball %.1f m off as he went down), got it with the slide %d"), Gap[Sc], N, Shot, Ours, Their, None, Slide, Slide ? SlD / Slide : 0.f, SlideGot);
+			UE_LOG(LogPF, Display, TEXT("PF24 ground, B at a loose ball %.1f m off: %d balls, struck first time %d, his %d, theirs %d, nobody's %d; slides %d (the ball %.1f m off as he went down), got it with the slide %d | he struck it: nearer than theirs %d of %d, level %d of %d, further %d of %d"), Gap[Sc], N, Shot, Ours, Their, None, Slide, Slide ? SlD / Slide : 0.f, SlideGot, Rw[0], Rn[0], Rw[1], Rn[1], Rw[2], Rn[2]);
 		}
 	}
 
@@ -346,7 +346,7 @@ int32 FPFMatch::Tests24(const FString& Which)
 					FPFPadInput In; if (Press < 0 && FVector2D::Distance(V2(M.Ball.Pos), A.Pos) < 8.f) Press = k;
 					if (Press >= 0) { const int32 q = k - Press; In.bShootPressed = q == 0; In.bShootHeld = q < 22; In.bShootReleased = q == 22; if (Sc == 3) In.Move = Stick(M, FVector2D(Ad, n % 3 ? 1.f : -1.f)); }
 					M.Tick(Dt, In); bCh |= M.HandsOffN[3] > C0 || A.Clip == TEXT("chest");
-					if (bCh && !bDone && k % 6 == 0 && (n == 4 || n == 21) && FParse::Param(FCommandLine::Get(), TEXT("pfchestlog"))) UE_LOG(LogPF, Display, TEXT("PF24 ct sc %d n %d t %.2f: man vel %.1f %.1f act %d clip %s strike %d notouch %.2f pre %d | ball rel %.2f %.2f z %.2f vel %.1f %.1f %.1f owner %d kind %d human %d opp %.1f"), Sc, n, T, A.Vel.X * Ad, A.Vel.Y, int32(A.Act), *A.Clip.ToString(), A.Strike, A.NoTouch, M.bPreShot, (M.Ball.Pos.X - A.Pos.X) * Ad, M.Ball.Pos.Y - A.Pos.Y, M.Ball.Pos.Z, M.Ball.Vel.X * Ad, M.Ball.Vel.Y, M.Ball.Vel.Z, M.Ball.Owner, M.Ball.LastKind, M.Human == Att, FVector2D::Distance(M.P[Th[0]].Pos, A.Pos));
+					if (bCh && !bDone && k % 6 == 0 && (n == 1 || n == 5 || n == 39) && FParse::Param(FCommandLine::Get(), TEXT("pfchestlog"))) UE_LOG(LogPF, Display, TEXT("PF24 ct sc %d n %d t %.2f: man vel %.1f %.1f act %d clip %s strike %d notouch %.2f pre %d | ball rel %.2f %.2f z %.2f vel %.1f %.1f %.1f owner %d kind %d human %d opp %.1f"), Sc, n, T, A.Vel.X * Ad, A.Vel.Y, int32(A.Act), *A.Clip.ToString(), A.Strike, A.NoTouch, M.bPreShot, (M.Ball.Pos.X - A.Pos.X) * Ad, M.Ball.Pos.Y - A.Pos.Y, M.Ball.Pos.Z, M.Ball.Vel.X * Ad, M.Ball.Vel.Y, M.Ball.Vel.Z, M.Ball.Owner, M.Ball.LastKind, M.Human == Att, FVector2D::Distance(M.P[Th[0]].Pos, A.Pos));
 					if (!bDone && M.KickN != Kn) { bDone = true; const FName Cl = A.Clip; if (M.Ball.LastTouch != Att) No++; else if (bCh) { Ch++; UE_LOG(LogPF, Display, TEXT("PF24 chest strike: clip %s, ball %.2f high, kind %d, %.1f m/s, %.1f m from him"), *Cl.ToString(), M.Ball.Pos.Z, M.Ball.LastKind, M.Ball.Vel.Size(), FVector2D::Distance(A.Pos, V2(M.Ball.Pos))); ChV += Cl == TEXT("volley") || Cl == TEXT("bicycle"); } else if (Cl == TEXT("bicycle")) Bic++; else if (Cl == TEXT("volley")) Vol++; else if (M.Ball.LastKind == int32(EPFKick::Header)) Head++; else Shot++; }
 					if (M.Score[0] > G0) { Goal++; break; } if (M.Phase != EPFPhase::Play) break;
 				}

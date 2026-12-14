@@ -1192,7 +1192,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 {
 	PhaseT += Dt;
-	DriftT += Dt;
+	DriftT += Dt; ChestAge += Dt; StepTouch = Ball.LastTouch; StepKind = Ball.LastKind;   // v0.24
 	BallPlayStep(Dt);   // v0.18 match-ball: the net, kick-timing and cross watches (PFBallPlay.cpp)
 	switch (Phase)
 	{
@@ -1492,7 +1492,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 	if (Loose24()) LooseControl24(); else AirControl(Dt);   // v0.21.1: control goes early to the man who can reach a ball in the air; v0.23.1: to the best placed man for any loose ball, once (PFLoose24.cpp)
 	if (Human >= 0 && !Setup.bWatchOnly) HumanControl(Dt, Pad);
 	if (Ball.Owner >= 0) PossT[P[Ball.Owner].Team] += Dt; else if (Ball.LastTeam >= 0 && Ball.LastTeam < 2) PossT[Ball.LastTeam] += Dt;
-	MovePlayers(Dt);
+	MovePlayers(Dt); ChestFace24(Dt);
 	MoveOfficials(Dt);
 	MoveManagers(Dt);
 	KeeperClaim24(Dt);   // v0.23.1 gkcross24: his hands are there before a head (PFKeeper24.cpp)
@@ -2820,6 +2820,10 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 	if (bOurBall && !bOldAttack && !PFAB(23)) PlanRuns(Team, Dt);
 	else for (FPFPlayer& Pl : P) if (Pl.Team == Team && Pl.AtkRun != AR_None) { Pl.AtkRun = AR_None; Pl.AtkRunCool = 1.5f; }
 	// presser = nearest outfielder to the ball (the human team's AI presses too, except the controlled player)
+	// v0.24 steady24: the jobs were handed out afresh every tick, and two men about as near to the ball had them in turns, many times
+	// a second: each ran at it, turned away, ran at it, and stood there twitching. A man keeps his job until another is clearly better placed
+	static const bool bSteady = PF::Ship(TEXT("steady24"));
+	int32* Job = Job24[Team & 1]; auto Keep = [&](const FPFPlayer& Q, int32 J, float V, float K) { return bSteady && Job[J] == Q.Index ? V * K : V; };
 	int32 Press = -1, Cover = -1; float B1 = 1e9, B2 = 1e9;
 	const FVector2D BallG = V2(Ball.Pos) + V2(Ball.Vel) * 0.35f;
 	for (const FPFPlayer& Pl : P)
@@ -2827,6 +2831,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 		if (Pl.Team != Team || Pl.bKeeper || Pl.bSentOff) continue;
 		float D = FVector2D::DistSquared(Pl.Pos, BallG) / FMath::Square(FMath::Max(Pl.A.MaxSpeed, 1.f));
 		if (BrainOn() && !bInPoss) D = PressCost(Pl, D);   // v0.19
+		D = Keep(Pl, 0, D, 0.64f);
 		if (D < B1) { B2 = B1; Cover = Press; B1 = D; Press = Pl.Index; }
 		else if (D < B2) { B2 = D; Cover = Pl.Index; }
 	}
@@ -2843,19 +2848,34 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 			if (Pl.Team != Team || Pl.bKeeper || Pl.bSentOff || Pl.Act == EPFAct::Fall || Pl.Act == EPFAct::Slide || (Pl.Index == Human && bHumanTeam)) continue;
 			if (Pl.Team == OffsideTeam && Pl.Index < 32 && (OffsideMask & (1u << Pl.Index))) continue;   // he may not play it
 			FVector2D At; float T = 99.f;
-			if (InterceptFor(Pl, At, T, Pl.A.ReactSec * CutReact(Team), 1.2f) && T < LooseT) { LooseT = T; LooseAt = At; Loose = Pl.Index; }
+			if (InterceptFor(Pl, At, T, Pl.A.ReactSec * CutReact(Team), 1.2f) && T - (bSteady && Job[2] == Pl.Index ? 0.15f : 0.f) < LooseT) { LooseT = T - (bSteady && Job[2] == Pl.Index ? 0.15f : 0.f); LooseAt = At; Loose = Pl.Index; }
 		}
+		if (bSteady && Loose >= 0 && Job[2] == Loose) LooseT += 0.15f;
+		if (Loose >= 0) MeetHold24(P[Loose], LooseAt, LooseT, P[Loose].A.ReactSec * CutReact(Team), 1.2f);
 		// our pass on its way: its man takes it if he is about as quick to it as anyone (else the first man goes as well)
 		if (Loose >= 0 && OurPassInFlight(Team) && P.IsValidIndex(P[Ball.LastTouch].KickTarget))
 		{
 			FVector2D At; float T = 99.f;
 			InterceptFor(P[P[Ball.LastTouch].KickTarget], At, T, 0.05f, 1.2f);
-			if (T <= LooseT + 0.6f || P[Ball.LastTouch].KickTarget == Loose) Loose = -1;
+			if (T <= LooseT + (bSteady && Job[2] >= 0 ? 0.45f : 0.6f) || P[Ball.LastTouch].KickTarget == Loose) Loose = -1;
 		}
 		// a through ball's runner and the first defender are left to their own races (TeamAI's through-ball jobs)
 		if (Ball.LastKind == int32(EPFKick::Through) && Ball.ThroughT < 1.5f) Loose = -1;
 		if (Loose >= 0 && !OurPassInFlight(Team)) Press = Loose;
 	}
+	if (bSteady)   // the cover: the best placed of the others
+	{
+		Cover = -1; B2 = 1e9f;
+		for (const FPFPlayer& Pl : P)
+		{
+			if (Pl.Team != Team || Pl.bKeeper || Pl.bSentOff || Pl.Index == Press) continue;
+			float D = FVector2D::DistSquared(Pl.Pos, BallG) / FMath::Square(FMath::Max(Pl.A.MaxSpeed, 1.f));
+			if (BrainOn() && !bInPoss) D = PressCost(Pl, D);
+			D = Keep(Pl, 1, D, 0.64f);
+			if (D < B2) { B2 = D; Cover = Pl.Index; }
+		}
+	}
+	Job[0] = Press; Job[1] = Cover; Job[2] = Loose;
 	// v0.10 support (ISS: "a man always showing"): the two nearest team-mates not on a run show for the carrier - one
 	// 9 m away at 45 deg on the open side, one 13 m square and a little behind (the way back); second balls fall to them
 	// (sim A/B over 150 matches: 1.90 goals a match without it, 2.15 at 7 / 11 m, 2.20 at 9 / 13 m, 1.85 at 5.5 / 9 m)
@@ -2873,9 +2893,10 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 			// near their box the midfielder going in goes in
 			if (AttackOn() && (QK == AK_WM || QK == AK_WB) && FMath::Abs(C.Pos.Y) < 16.f) continue;
 			if (AttackOn() && C.Pos.X * AttackDir(Team) > HalfLen - 28.f && (QK == AK_WM || QK == AK_AM)) continue;
-			const float Dd = FVector2D::DistSquared(Q.Pos, C.Pos);
+			const float Dd = Keep(Q, 3, Keep(Q, 4, FVector2D::DistSquared(Q.Pos, C.Pos), 0.7f), 0.7f);
 			if (Dd < S1) { S2 = S1; Sup[1] = Sup[0]; S1 = Dd; Sup[0] = Q.Index; } else if (Dd < S2) { S2 = Dd; Sup[1] = Q.Index; }
 		}
+		if (bSteady && Sup[0] >= 0 && Sup[1] >= 0 && (Job[3] == Sup[1] || Job[4] == Sup[0])) Swap(Sup[0], Sup[1]);   // (the same two men: each goes on to the same place)
 		const FVector2D Fwd(AttackDir(Team), 0);
 		// the open side: the one with fewer of them within 8 m
 		int32 L = 0, R = 0; const FVector2D Side(0, 1);
@@ -2886,6 +2907,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 		SupAt[1] = C.Pos - Fwd * 3.f - Side * Sd * 13.f;
 		for (FVector2D& V : SupAt) { V.X = FMath::Clamp(V.X, -HalfLen + 3.f, HalfLen - 4.f); V.Y = FMath::Clamp(V.Y, -HalfWid + 2.f, HalfWid - 2.f); }
 	}
+	Job[3] = Sup[0]; Job[4] = Sup[1];
 	// v0.10.3 (E09): the third man closing the carrier - the next nearest outfielder within 20 m (not the presser or cover)
 	int32 Squeeze = -1; FVector2D SqueezeAt = FVector2D::ZeroVector;
 	if (!bOldAtmos && !bOurBallDef && Ball.Owner >= 0 && P[Ball.Owner].Team != Team && !P[Ball.Owner].bKeeper && !KeeperHolding())
@@ -2896,7 +2918,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 		for (const FPFPlayer& Q : P)
 		{
 			if (Q.Team != Team || Q.bKeeper || Q.bSentOff || Q.Index == Press || Q.Index == Cover || (Q.Index == Human && bHumanTeam)) continue;
-			const float Dd = FVector2D::DistSquared(Q.Pos, C.Pos);
+			const float Dd = Keep(Q, 5, FVector2D::DistSquared(Q.Pos, C.Pos), 0.7f);
 			if (Dd < Bd) { Bd = Dd; Squeeze = Q.Index; }
 		}
 		if (Squeeze >= 0)
@@ -2908,6 +2930,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 			SqueezeAt.X = FMath::Clamp(SqueezeAt.X, -HalfLen + 1.f, HalfLen - 1.f); SqueezeAt.Y = FMath::Clamp(SqueezeAt.Y, -HalfWid + 1.f, HalfWid - 1.f);
 		}
 	}
+	Job[5] = Squeeze;
 	for (FPFPlayer& Pl : P)
 	{
 		if (Pl.Team != Team || Pl.bSentOff) continue;
@@ -2947,7 +2970,8 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 		else if (Ball.Owner < 0 && Ball.LastTeam == Team && P.IsValidIndex(Ball.LastTouch) && P[Ball.LastTouch].KickTarget == Pl.Index && Ball.Vel.SizeSquared() > 1.f)
 		{
 			// v0.14: meet it where its real path first reaches him (slowing, off line if misplaced): he moves his feet for it
-			Target = ReceiveAt(Pl); Urgency = FVector2D::Distance(Target, Pl.Pos) > 1.2f ? 1.f : 0.35f;   // v0.18 crosshead: a cross is attacked at head height (ReceiveAt; else MeetPoint)
+			Target = ReceiveAt(Pl); { float Tm = 99.f; for (int32 k = 0; k < PathPos.Num(); ++k) if (FVector2D::Distance(V2(PathPos[k]), Target) < 0.5f) { Tm = k * PathDt; break; } MeetHold24(Pl, Target, Tm, -0.2f, 2.4f); }
+			Urgency = FVector2D::Distance(Target, Pl.Pos) > 1.2f ? 1.f : 0.35f;   // v0.18 crosshead: a cross is attacked at head height (ReceiveAt; else MeetPoint)
 			if (PFAB(61) && Ball.Guide == Pl.Index) { Target = Pl.Pos + SafeN(V2(Ball.Pos) - Pl.Pos) * 0.8f; Urgency = 0.35f; }
 		}
 		else if (!bInPoss && Ball.Owner < 0 && Ball.LastKind == int32(EPFKick::Through) && Ball.LastTeam != Team && Ball.ThroughT < Pl.A.ReactSec * 0.7f + 0.25f && (Pl.Index == Press || Pl.Index == Cover))
@@ -2974,7 +2998,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 			}
 			const FVector2D To = Target - Pl.Pos;
 			Pl.bSprint = !bHold && (To.Size() > 3.f || LooseT > 0.6f);
-			if (!bHold && To.Size() < 1.2f && V2(Ball.Vel).Size() > 1.f) Target = V2(Ball.Pos) + V2(Ball.Vel) * 0.15f;   // there: onto the ball itself
+			if (!bHold && To.Size() < 1.2f && V2(Ball.Vel).Size() > 1.f && (!bSteady || FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) < 2.5f || LooseT < 0.3f)) Target = V2(Ball.Pos) + V2(Ball.Vel) * 0.15f;   // there: onto the ball itself
 			Diag[63]++;   // (sim: ticks a loose ball was chased to its meeting point)
 		}
 		else if (!bOurBallDef && Pl.Index == Press && KeeperHolding())
@@ -3133,6 +3157,15 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 		// chasers (presser, pass receiver) stay at full speed right onto the ball; everyone else eases into position
 		const bool bChase = Urgency >= 1.f;
 		// v0.9.2: once at his spot he stays put until it is 1.5 m away (no stepping back and forth around it)
+		// v0.24 steady24: to a place where he waits (a meeting point the ball has not come to yet, the end of a run) he slows down as he gets there;
+		// flat out to the last step he ran past it and turned round for it, again and again
+		const bool bArrive = bSteady && bChase && (Pl.AtkRun != AR_None || (Pl.Index == Loose && LooseT > 0.35f && FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) > 2.5f));
+		if (bArrive)
+		{
+			Pl.bSettled = Pl.bSettled ? D < 0.5f : D < 0.15f;
+			Pl.Wish = Pl.bSettled ? FVector2D::ZeroVector : SafeN(To) * PaceMul * FMath::Min(1.f, FMath::Sqrt(50.f * D) / FMath::Max(1.f, Pl.A.MaxSpeed * (Pl.bSprint ? Pl.A.SprintMul : 1.f)));
+			continue;
+		}
 		if (bChase) Pl.bSettled = false;
 		else if (Pl.bSettled && D > 1.5f) Pl.bSettled = false;
 		else if (!Pl.bSettled && D < 0.5f) Pl.bSettled = true;
@@ -3731,6 +3764,7 @@ void FPFMatch::KeeperAI(FPFPlayer& K, float Dt)
 					return;
 				}
 			}
+			if (bOnTarget && bShotKind && !bPenDive && K.ReactWait >= 0.f && KeeperFling24(K, Off, Z, TimeTo)) return;   // v0.24
 			if (bOnTarget && K.ReactWait == 0 && TimeTo < 1.6f) K.ReactWait = Aim24() && Ball.bSaved ? FMath::Max(0.01f, FMath::Min(K.A.KeeperReact * 0.5f, TimeTo * 0.25f)) : K.A.KeeperReact * (Ball.bSaved ? 0.5f : 1.f);   // > 0: reading it
 			if (K.ReactWait > 0) { K.ReactWait -= Dt; if (K.ReactWait <= 0) K.ReactWait = -1.f; }  // -1: read, waiting for the moment
 			// v0.9.5 (ISS: the CPU keeper leaves the ground 0.23-0.35 s before the ball arrives, a high dive a little sooner)
@@ -4039,6 +4073,17 @@ void FPFMatch::MovePlayers(float Dt)
 		}
 		FVector2D Wish = Pl.Wish;
 		if (Wish.SizeSquared() > 1.f) Wish = SafeN(Wish);
+		// v0.24 boxedge24: their keeper has it in his hands and the stick points into his area: the pad's man stops at the line (he was put
+		// out and walked in again, turning round every tick)
+		static const bool bEdge = PF::Ship(TEXT("boxedge24"));
+		if (bEdge && !Pl.bKeeper && KeeperHolding() && P[Ball.Owner].Team != Pl.Team && !Wish.IsNearlyZero() && !InOwnBox(P[Ball.Owner].Team, Pl.Pos))
+		{
+			const int32 Kt = P[Ball.Owner].Team; const float Ax = Wish.X > 0.f ? 0.6f : -0.6f, Ay = Wish.Y > 0.f ? 0.6f : -0.6f;
+			if (FMath::Abs(Wish.X) > 0.01f && InOwnBox(Kt, Pl.Pos + FVector2D(Ax, 0.f))) Wish.X = 0.f;
+			if (FMath::Abs(Wish.Y) > 0.01f && InOwnBox(Kt, Pl.Pos + FVector2D(0.f, Ay))) Wish.Y = 0.f;
+			if (Wish.SizeSquared() < 0.04f) Wish = FVector2D::ZeroVector;
+		}
+		{ static const bool bAud = FParse::Param(FCommandLine::Get(), TEXT("pfposeaudit")); if (bAud) SteerAudit(Pl, Wish, Dt); }
 		if (Pl.Act == EPFAct::Clip && (Pl.Clip == TEXT("bicycle") || (Pl.Clip == TEXT("header_dive") && Pl.ActT > 0.25f))) Wish = FVector2D::ZeroVector;   // v0.11.4: he is on the grass
 		// v0.17 anim-moves: a keeper's punch, catch, gather and kick or throw from his hands are drawn in place (their steps are
 		// in the drawing, and the next take starts where it leaves him: GkSettle), so the game holds him still meanwhile
@@ -4063,6 +4108,7 @@ void FPFMatch::MovePlayers(float Dt)
 				const float Side = FMath::Abs(Ball.Pos.Y) > 1.f ? FMath::Sign(Ball.Pos.Y) : (Rng.Unit() < 0.5f ? -1.f : 1.f);
 				const FVector2D Out = SafeN(FVector2D(AttackDir(Pl.Team), Side * Rng.Range(0.4f, 1.1f))) * Rng.Range(12.f, 16.f);
 				Ball.Vel = FVector(Out, Rng.Range(4.f, 6.f));
+				if (Cross24()) { const FVector Pv = PunchWay24(Pl); if (!Pv.IsNearlyZero()) Ball.Vel = Pv; }   // v0.24 punch24
 				Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Ball.LastKind = 18; Ball.bBeatsKeeper = false; Ball.Curl = 0.f; Pl.NoTouch = 0.5f;
 				Sfx.Add(TEXT("kick_pass")); Sfx.Add(TEXT("crowd_ooh"));
 			}
@@ -4307,6 +4353,33 @@ bool FPFMatch::InterceptFor(const FPFPlayer& Pl, FVector2D& OutAt, float& OutT, 
 	const FVector2D End = V2(PathPos.Last());
 	OutAt = End; OutT = FMath::Max((PathPos.Num() - 1) * PathDt, React + FMath::Max(0.f, (float)FVector2D::Distance(Pl.Pos, End) - Reach) / Vr);
 	return true;
+}
+
+// v0.24 steady24: the place he goes to meet a ball was worked out afresh every tick: one he could only just reach before the bounce, then the
+// one after it, then the first again, and he turned to and fro on the spot and reached neither. He keeps the place he has chosen while he can
+// still be there (0.1 s late is made up), and changes it for one that is clearly sooner and that he makes with time to spare
+void FPFMatch::MeetHold24(const FPFPlayer& Pl, FVector2D& At, float& T, float React, float MaxZ)
+{
+	static const bool bOn = PF::Ship(TEXT("steady24"));
+	if (!bOn || Pl.Index < 0 || Pl.Index >= 64 || Ball.Owner >= 0 || PathPos.Num() == 0) return;
+	FMeet24& M = Meet24[Pl.Index]; const int32 Key = (Ball.LastTouch + 2) * 100 + Ball.LastKind;
+	auto Need = [&](FVector2D B2)
+	{
+		const float Vr = FMath::Max(1.f, RunnerSpeed(Pl, false)), Acc = FMath::Max(4.f, Pl.A.Accel); const FVector2D To = B2 - Pl.Pos; const float D = FMath::Max(0.f, (float)To.Size() - 0.75f);
+		const float V0 = FMath::Max(0.f, (float)FVector2D::DotProduct(Pl.Vel, SafeN(To, Pl.Facing))), Ta = FMath::Max(0.f, Vr - V0) / Acc;
+		return React + (D < 0.5f * (Vr + V0) * Ta ? 2.f * D / FMath::Max(1.f, Vr + V0) : Ta + (D - 0.5f * (Vr + V0) * Ta) / Vr);
+	};
+	if (M.Key == Key && FVector2D::Distance(M.At, At) > 0.8f)
+	{
+		int32 Best = -1; float Bd = 0.7f;
+		for (int32 k = 0; k < PathPos.Num(); ++k) if (PathPos[k].Z <= MaxZ + 0.15f) { const float D = FVector2D::Distance(V2(PathPos[k]), M.At); if (D < Bd) { Bd = D; Best = k; } }
+		if (Best >= 0)
+		{
+			const float Tk = Best * PathDt; const bool bStill = Best == PathPos.Num() - 1 || Need(V2(PathPos[Best])) <= Tk + 0.1f;
+			if (bStill && !(T < Tk - 0.15f && Need(At) + 0.1f <= T)) { At = M.At = V2(PathPos[Best]); T = Tk; return; }
+		}
+	}
+	M.Key = Key; M.At = At;
 }
 
 // the pad's man gets to a loose ball first (or level), within 2.2 s: a pass to him, a rebound, a ball running loose
@@ -5151,6 +5224,7 @@ void FPFMatch::Possession(float Dt)
 				const bool bHis = bPadLoose && Pl.Index == Human;   // (after his own chest too)
 				if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0 || Pl.Act != EPFAct::None || (!bHis && (Pl.Team != Ball.LastTeam || Pl.Index == Ball.LastTouch || (Ball.LastKind != int32(EPFKick::Lob) && Ball.LastKind != int32(EPFKick::Header))))) continue;
 				if (HandsOff(Pl) && Pl.Index != Human) continue;   // v0.21.1
+				if (bHis && bChestOn && ChestLow24()) continue;   // v0.24: he has turned his chest to it, not his back on goal
 				const FVector2D Goal = GoalCentre(Pl.Team, true);
 				if (FVector2D::Distance(Pl.Pos, V2(B3)) > (bHis ? 1.05f : 0.9f) || FVector2D::Distance(Pl.Pos, Goal) > (bHis ? 17.f : 14.f) || FVector2D::DotProduct(Pl.Facing, SafeN(Goal - Pl.Pos)) > -0.55f) continue;
 				const bool bPad = Pl.Index == Human && !Setup.bWatchOnly;
@@ -5204,6 +5278,7 @@ void FPFMatch::Possession(float Dt)
 		{
 			const bool bHis = bPadLoose && Pl.Index == Human && (Pl.Index != Ball.LastTouch || Ball.LastKind >= 16);   // v0.23.1
 			if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0 || (Pl.Act != EPFAct::None && !(bHis && Pl.Act == EPFAct::Clip && Pl.PendingKick == EPFKick::None && Pl.Strike == 0)) || (!bHis && (!bOldVol || (Pl.Team == Ball.LastTeam) == (Ball.LastKind == 18) || Pl.Index == Ball.LastTouch))) continue;
+			if (bHis && ChestLow24() && Ball.Pos.Z > 0.95f && !ChestOwn24(Pl) && (bChestOn || ChestSet24(Pl)) && FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) < 1.1f) continue;   // v0.24: on his chest first
 			if (bHis && (Ball.Vel.Z > 1.f || (Ball.Pos.Z > 0.6f && ChestOwn24(Pl)))) continue;   // (still going up off his chest; v0.23.3: PlanStrike winds him up for it)
 			const FVector2D Goal = GoalCentre(Pl.Team, true);
 			if (FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) > 1.1f || FVector2D::Distance(Pl.Pos, Goal) > 19.f) continue;
@@ -5258,11 +5333,13 @@ void FPFMatch::Possession(float Dt)
 	// v0.23.3 firstfoot24: the pad's man has the ball at his foot and his leg is on its way to it: a man of theirs who is further from it
 	// does not pick it off his toe (he can still throw himself in front of it). A keeper's hands are another matter
 	static const bool bFoot = PF::Ship(TEXT("firstfoot24"));
-	const float HisD = bFoot && !Setup.bWatchOnly && P.IsValidIndex(Human) && P[Human].Strike != 0 && P[Human].Strike != uint8(EPFKick::Header) && Ball.Pos.Z < 1.f ? (float)FVector2D::Distance(P[Human].Pos + P[Human].Facing * 0.35f, V2(Ball.Pos)) : 99.f;
+	const float HisD = bFoot && !Setup.bWatchOnly && P.IsValidIndex(Human) && ((((P[Human].Strike != 0 && P[Human].Strike != uint8(EPFKick::Header)) || (bPreShot && Quick24())) && Ball.Pos.Z < 1.f) || (bPreShot && ChestLow24() && ChestOwn24(P[Human]))) ? (float)FVector2D::Distance(P[Human].Pos + P[Human].Facing * 0.35f, V2(Ball.Pos)) : 99.f;
 	for (FPFPlayer& Pl : P)
 	{
-		if (HisD < 1.f && Pl.Team != P[Human].Team && !(Pl.bKeeper && CanHandle(Pl)) && FVector2D::Distance(Pl.Pos + Pl.Facing * 0.3f, V2(Ball.Pos)) > HisD - 0.1f) continue;
+		static const bool bSnap = PF::Ship(TEXT("snap24"));   // v0.24: his leg is on its way and he is level: the ball is his to strike (theirs only if they are clearly nearer)
+		if (HisD < (bSnap ? 1.25f : 1.f) && Pl.Team != P[Human].Team && !(Pl.bKeeper && CanHandle(Pl)) && FVector2D::Distance(Pl.Pos + Pl.Facing * 0.3f, V2(Ball.Pos)) > HisD - (bSnap ? 0.4f : 0.1f)) continue;
 		if (Pl.bSentOff || Pl.NoTouch > 0 || Pl.Act == EPFAct::Fall || Pl.Act == EPFAct::Celebrate || Pl.Act == EPFAct::Dive) continue;
+		if (Quick24() && bPreShot && Pl.Index == Human && !Setup.bWatchOnly && Ball.Vel.Size() < 8.f && Ball.Pos.Z < 0.5f && Pl.Strike == 0 && FVector2D::Distance(Pl.Pos + Pl.Facing * 0.35f, V2(Ball.Pos)) > 0.5f) continue;   // v0.24: he runs on to strike it, he does not take it in a metre away
 		if (bPreShot && Pl.Index == Human && Ball.Pos.Z > 0.45f && ChestOwn24(Pl)) continue;   // v0.23.3: off his own chest with B down: the volley is coming, he does not take it in
 		if (bBeatsK && Pl.bKeeper && Pl.Team != Ball.LastTeam && !PFAB(45)) continue;   // v0.9.6: fingertips short
 		// v0.10 bug pass: a man on the ground after a slide (and its new rest) could gather a loose ball as he lay there and
@@ -5327,6 +5404,8 @@ void FPFMatch::Possession(float Dt)
 	if (!(Best == Human && !Setup.bWatchOnly && (bPreShot || BufPass > 0.f || BufThrough > 0.f || BufLob > 0.f)) && Rng.Unit() < MisP)   // v0.16: a first-time strike is his touch
 	{
 		Ball.Vel = FVector(SafeN(FVector2D(Ball.Vel.X, Ball.Vel.Y)) * BallSpeed * 0.35f + FVector2D(Rng.Gauss(), Rng.Gauss()) * 2.5f, 0.6f);
+		static const bool bClear = PF::Ship(TEXT("ownclear24")); const float Adv = AttackDir(Pl.Team);   // v0.24: near his own goal it runs wide or out off him, not at his keeper
+		if (bClear && FVector2D::Distance(Pl.Pos, GoalCentre(Pl.Team, false)) < 18.f && Ball.Vel.X * Adv < 0.f) { Ball.Vel.X *= -0.5f; if (FMath::Abs(Ball.Vel.Y) < 2.f) Ball.Vel.Y = (Pl.Pos.Y >= 0.f ? 1.f : -1.f) * Rng.Range(2.f, 4.f); }
 		Pl.NoTouch = 0.35f; Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team;
 		return;
 	}
@@ -5571,6 +5650,7 @@ FName FPFMatch::PoseFor(const FPFPlayer& Pl) const
 {
 	const FPFSpriteSet* AS = Sets.IsValidIndex(Pl.SpriteSet) ? &Sets[Pl.SpriteSet] : nullptr;
 	{ const FName SP = SetPiecePose(Pl); if (!SP.IsNone()) return SP; }   // v0.10: the thrower holds the ball over his head
+	if (AS) { const FName Cp = ChestPose24(Pl, *AS); if (!Cp.IsNone()) return Cp; }   // v0.24 chestlow24
 	// v0.10: readable kicks, rests and get-ups, transitions and the goal show (PFPresent.cpp)
 	if (AS && !bOldAnims) { bool bPres = false; const FName PP = PresentPose(Pl, *AS, bPres); if (bPres) return PP; }
 	if (Pl.Act != EPFAct::None)

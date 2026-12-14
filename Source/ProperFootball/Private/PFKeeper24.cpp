@@ -193,9 +193,11 @@ bool FPFMatch::KeeperOut24(FPFPlayer& K, float Dt)
 	}
 	else
 	{
-		const float Go = Db < 26.f ? 0.6f : 1.1f;
+		// v0.24 gkhome24: with the ball far off he does not shuffle for every metre it moves; near his goal and out of place he runs back
+		static const bool bHome = PF::Ship(TEXT("gkhome24"));
+		const float Go = Db < 26.f ? 0.6f : !bHome ? 1.1f : Db < 38.f ? 1.5f : 2.6f;
 		if (K.bSettled) K.bSettled = Td < Go; else if (Td < 0.2f) K.bSettled = true;
-		K.bSprint = Td > 6.f && Db < 45.f;   // a long way from home
+		K.bSprint = Td > (bHome && Db < 28.f && KOut > Out + 1.f ? 2.2f : 6.f) && Db < 45.f;   // a long way from home
 		K.Wish = K.bSettled || Td < 0.05f ? FVector2D::ZeroVector : SafeN(To) * FMath::Clamp(Td / (Db < 30.f ? 2.f : 3.f), 0.2f, 1.f);
 	}
 	if (K.bSettled)
@@ -414,4 +416,51 @@ void FPFMatch::KeeperClaim24(float Dt)
 		K.Facing = SafeN(V2(Ball.Pos) - K.Pos, K.Facing); StartClip(K, TEXT("gk_punch")); D24[15]++;
 		return;
 	}
+}
+
+// v0.24 savetag24 (Fable's third review): a team-mate's loose ball is gathered, not saved. A shot that came off a team-mate's body is still a save
+bool FPFMatch::MatesBall24() const
+{
+	static const bool b = PF::Ship(TEXT("savetag24"));
+	if (!b || !P.IsValidIndex(StepTouch) || P[StepTouch].bKeeper || StepKind == 17) return false;
+	const FPFPlayer* K = nullptr; float Bd = 1e9f;
+	for (const FPFPlayer& Q : P) if (Q.bKeeper && !Q.bSentOff) { const float D = FVector2D::Distance(Q.Pos, V2(Ball.Pos)); if (D < Bd) { Bd = D; K = &Q; } }
+	return K && P[StepTouch].Team == K->Team;
+}
+
+// v0.24 punch24: his fists send it high and out of the area, to the side where fewest men of theirs wait for it to come down,
+// and never low through a man in front of him
+FVector FPFMatch::PunchWay24(const FPFPlayer& K)
+{
+	static const bool b = PF::Ship(TEXT("punch24")); if (!b) return FVector::ZeroVector;
+	const FVector2D B = V2(Ball.Pos), Up(AttackDir(K.Team), 0.f); const float Vz = Rng.Range(6.2f, 7.6f), Sp = Rng.Range(13.f, 16.f);
+	const float Fl = (Vz + FMath::Sqrt(Vz * Vz + 2.f * G * FMath::Max(0.1f, (float)Ball.Pos.Z))) / G; float Bs = -1e9f; FVector2D Bd = Up;
+	for (int32 i = -5; i <= 5; ++i)
+	{
+		const FVector2D D = Rot(Up, i * 13.f), E = B + D * (Sp * Fl * 0.9f); float S = FMath::Abs((float)E.Y) * 0.10f + (InOwnBox(K.Team, E) ? -4.f : 0.f) - (FMath::Abs((float)E.Y) > 33.f ? 0.8f : 0.f);   // (a throw-in is no harm either)
+		for (const FPFPlayer& Q : P)
+		{
+			if (Q.bKeeper || Q.bSentOff) continue;
+			const float Al = FVector2D::DotProduct(Q.Pos - B, D), Of = FMath::Abs((float)FVector2D::CrossProduct(D, Q.Pos - B));
+			if (Al > 0.f && Al < 2.2f && Of < 0.7f) S -= 1.5f;                              // a head in front of his fists
+			if (Q.Team != K.Team) S -= FMath::Max(0.f, 1.f - (float)FVector2D::Distance(Q.Pos, E) / 9.f) * 1.6f;
+		}
+		S += Rng.Range(0.f, 0.7f); if (S > Bs) { Bs = S; Bd = D; }
+	}
+	return FVector(Bd * Sp, Vz);
+}
+
+// v0.24 gkfling24 (Fable's third review: he stood set as the ball passed his shoulder): struck from so near that he cannot read it, he still
+// throws himself at it. A ball his hands meet he may stop; one that beats him beats him, but he has gone for it
+bool FPFMatch::KeeperFling24(FPFPlayer& K, float Off, float Z, float TimeTo)
+{
+	static const bool b = PF::Ship(TEXT("gkfling24"));
+	if (!b || K.Act != EPFAct::None || K.NoTouch > 0.f || TimeTo > 0.17f || FMath::Abs(Off) < 0.55f || FMath::Abs(Off) > 2.4f || Z > 2.7f || Ball.LastTeam == K.Team) return false;
+	// (not if he will have read it in time for the dive or the catch he means to make)
+	const float Rd = K.ReactWait > 0.f ? K.ReactWait : K.A.KeeperReact * (Ball.bSaved ? 0.5f : 1.f); if (Rd < TimeTo - 0.03f) return false;
+	const float Gx = GoalCentre(K.Team, false).X; const bool bRight = Off * (Gx > 0.f ? -1.f : 1.f) > 0.f, bHigh = Z > 1.3f;
+	Dive2Stance(K); StartClip(K, bHigh ? (bRight ? TEXT("gk_dive_high_R") : TEXT("gk_dive_high_L")) : (bRight ? TEXT("gk_dive_low_R") : TEXT("gk_dive_low_L")));
+	K.Act = EPFAct::Dive; K.DiveDir = FVector2D(0.f, FMath::Sign(Off)) * FMath::Clamp((FMath::Abs(Off) + 0.2f) / FMath::Max(K.A.KeeperReach, 0.5f), 0.25f, 0.6f); K.DiveZ = Z; K.bOneHand = Ball.bBeatsKeeper || FMath::Abs(Off) > 1.1f; K.ReactWait = 0.f;
+	K.KickAnim = PickDiveTake(K, bHigh, Z, FMath::Abs(Off) / FMath::Max(K.A.KeeperReach, 0.5f), Ball.Vel.Size(), true); K.Facing = FVector2D(-FMath::Sign(Gx), 0.f); D24[18]++;
+	return true;
 }

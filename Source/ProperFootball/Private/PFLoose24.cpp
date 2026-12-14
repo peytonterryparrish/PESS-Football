@@ -108,7 +108,7 @@ bool FPFMatch::ChestPlan24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) co
 	static const bool b = PF::Ship(TEXT("chest24"));
 	if (!b || !Loose24() || !bPreShot || H.Index != Human || Ball.Owner >= 0 || PathPos.Num() < 3 || Phase != EPFPhase::Play || H.NoTouch > 0.f || H.Strike != 0) return false;
 	if (!(H.Act == EPFAct::None || (H.Act == EPFAct::Clip && H.PendingKick == EPFKick::None)) || (Ball.LastTouch == H.Index && Ball.LastKind == 16)) return false;
-	const FVector2D Goal = GoalCentre(H.Team, true); constexpr float Zc = 1.36f;
+	const FVector2D Goal = GoalCentre(H.Team, true); static const bool bLow = PF::Ship(TEXT("chestlow24")); const float Zc = bLow ? 1.20f : 1.36f;
 	static const bool bLog = FParse::Param(FCommandLine::Get(), TEXT("pfchestlog")); float On = 99.f;
 	if (bLog) for (const FPFPlayer& O : P) if (O.Team != H.Team && !O.bSentOff) On = FMath::Min(On, (float)FVector2D::Distance(O.Pos, H.Pos));
 	for (int32 k = 1; k < PathPos.Num() && k * PathDt < 2.2f; ++k)
@@ -121,6 +121,7 @@ bool FPFMatch::ChestPlan24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) co
 		if (Dg < 11.f || Dg > 26.f || (B - A).Size() / PathDt > 21.f || D / V + (D > 0.3f ? 0.14f : 0.f) > T + (bChestOn ? 0.1f : 0.f)) return false;
 		for (const FPFPlayer& O : P)
 			if (O.Team != H.Team && !O.bSentOff && O.Act != EPFAct::Fall && FVector2D::Distance(O.Pos + O.Vel * FMath::Min(T, 0.5f), At) < (O.bKeeper ? 3.5f : 1.5f) - (bChestOn ? 0.5f : 0.f)) return false;
+		if (bLow && !bChestOn && T > 0.2f && Dg < 17.f && FVector2D::DotProduct(H.Facing, (Goal - H.Pos).GetSafeNormal()) < -0.55f) return false;   // his back to goal: the overhead kick
 		OutAt = At; OutT = T; return true;
 	}
 	return false;
@@ -128,6 +129,33 @@ bool FPFMatch::ChestPlan24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) co
 
 // it came off his own chest a moment ago: the volley is next, not his head
 bool FPFMatch::ChestOwn24(const FPFPlayer& Pl) const { static const bool b = PF::Ship(TEXT("chest24")); return b && Ball.Owner < 0 && Ball.LastTouch == Pl.Index && Ball.LastKind == 16; }
+
+// v0.24 quick24: B at a slow ball: he runs onto it at full pace and swings as he gets there, no false start and no standing over it
+bool FPFMatch::Quick24() { static const bool b = PF::Ship(TEXT("quick24")); return b; }
+bool FPFMatch::ChestLow24() { static const bool b = PF::Ship(TEXT("chestlow24")); return b; }
+
+// his chest to where the ball comes from before it is on it; then he turns to the goal as it drops
+void FPFMatch::ChestFace24(float Dt)
+{
+	if (!ChestLow24() || Setup.bWatchOnly || !P.IsValidIndex(Human) || Ball.Owner >= 0) return;
+	FPFPlayer& H = P[Human];
+	const bool bOwn = (bPreShot || H.Strike != 0) && ChestOwn24(H) && ChestAge < 0.7f; if (!bOwn && !(bChestOn && ChestT < 0.40f)) { ChestDir = FVector2D::ZeroVector; return; }
+	if (!ChestDir.IsNearlyZero()) H.Facing = ChestDir;   // (his small steps do not turn him back)
+	const FVector2D Gd = (GoalCentre(H.Team, true) - H.Pos).GetSafeNormal(), In = (-FVector2D(Ball.Vel.X, Ball.Vel.Y)).GetSafeNormal();
+	const FVector2D To = bOwn && ChestAge > 0.10f ? Gd : bOwn ? H.Facing : In; if (To.IsNearlyZero()) return;
+	const float A = FMath::RadiansToDegrees(FMath::Atan2((float)FVector2D::CrossProduct(H.Facing, To), (float)FVector2D::DotProduct(H.Facing, To)));
+	H.Facing = H.Facing.GetRotated(FMath::Clamp(A, -640.f * Dt, 640.f * Dt)).GetSafeNormal(); ChestDir = H.Facing;
+}
+
+// v0.24 chestlow24: the drawing for it: he leans back under it, his chest out as it comes, and up again as it drops (chest_04)
+FName FPFMatch::ChestPose24(const FPFPlayer& Pl, const FPFSpriteSet& S) const
+{
+	static const bool bLow = PF::Ship(TEXT("chestlow24")); static const FName Tk(TEXT("chest_04"));
+	if (!bLow || Pl.Index != Human || Setup.bWatchOnly || Pl.bKeeper || Pl.Strike != 0 || !(Pl.Act == EPFAct::None || (Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("chest"))) || !S.Anims.Contains(Tk)) return NAME_None;
+	if (ChestOwn24(Pl) && bPreShot && ChestAge < 0.6f) return FPFSpriteSet::AnimFrame(Tk, ChestAge < 0.07f ? 4 : ChestAge < 0.13f ? 5 : ChestAge < 0.19f ? 6 : ChestAge < 0.26f ? 7 : ChestAge < 0.33f ? 8 : 9);
+	if (bChestOn && ChestT < 0.22f && FVector2D::Distance(Pl.Pos, ChestAt) < 1.1f) return FPFSpriteSet::AnimFrame(Tk, ChestT > 0.15f ? 1 : ChestT > 0.08f ? 2 : 3);
+	return NAME_None;
+}
 
 // B, the ball coming at his chest, nobody on him and goal in range: down on the chest first, then the volley
 bool FPFMatch::ChestSet24(const FPFPlayer& Pl) const
