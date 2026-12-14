@@ -17,6 +17,8 @@
 //   saveoff25   (-pfnosaveoff25)   a ball the keeper has had a hand to keeps none of the striker's bend and never goes on into his goal by itself
 //                                  (a guard: 0 of 1589 saves measured did)
 //   spill25     (-pfnospill25)     a shot he blocks out in front of his goal goes off to the side their nearest man is not on, not back to him
+//   keepoff25   (-pfnokeepoff25)   his own men leave a keeper with the ball ten metres and go wide and up the pitch (the review of build 2: a defender
+//                                  walked into him)
 // The numbers behind them: PFTest25.cpp (-pf24test=kickoff|rebound|gkball) and the PF25 lines of -pfsimtest.
 #include "PFMatch.h"
 #include "PFCore.h"
@@ -192,6 +194,21 @@ FVector FPFMatch::GkFlight25(const FVector& From, FVector2D To, float Zt, float 
 	return V;
 }
 
+// v0.25 keepoff25 (the review of build 2: "his own defender walks into him"): while a keeper has the ball his own men leave him ten metres, going out to their
+// side and up the pitch, so that he can see them and the ball has a way out. The man at the pad goes where the pad says
+FVector2D FPFMatch::KeepOff25(const FPFPlayer& Pl, FVector2D Wish) const
+{
+	static const bool b = PF::Ship(TEXT("keepoff25"));
+	if (!b || Phase != EPFPhase::Play || Pl.bKeeper || !P.IsValidIndex(Ball.Owner) || Ball.Owner == Pl.Index || (Pl.Index == Human && !Setup.bWatchOnly) || Pl.Strike != 0 || Pl.Act != EPFAct::None) return Wish;
+	const FPFPlayer& K = P[Ball.Owner]; if (!K.bKeeper || K.Team != Pl.Team) return Wish;
+	const FVector2D R = Pl.Pos - (K.Pos + K.Vel * 0.5f); const float D = R.Size(); if (D > 11.5f) return Wish;
+	const float Dr = AttackDir(K.Team), Sd = FMath::Abs((float)Pl.Pos.Y) > 2.f ? FMath::Sign((float)Pl.Pos.Y) : Pl.Setup.Slot.Y * Dr >= 0.f ? 1.f : -1.f;
+	const FVector2D N = SafeN(SafeN(R, FVector2D(Dr, Sd)) + FVector2D(Dr * 0.5f, Sd * 0.45f));
+	const float In = FVector2D::DotProduct(Wish, SafeN(R, N)); if (In < 0.f) Wish -= SafeN(R, N) * In * FMath::Clamp((11.5f - D) / 1.5f, 0.f, 1.f);
+	if (D < 10.f) Wish += N * FMath::Clamp(0.25f + (10.f - D) / 6.f, 0.25f, 0.95f);
+	return Wish.Size() > 1.f ? SafeN(Wish) : Wish;
+}
+
 // the side of the pitch with the room on it (-1, 0 the middle, 1), and the place in his area he runs to
 void FPFMatch::GkSide25(const FPFPlayer& K, bool bHands)
 {
@@ -238,6 +255,7 @@ float FPFMatch::GkShort25(const FPFPlayer& K, int32& Man, int32& Kind, bool bDef
 		float Open = 30.f, Ahead = 30.f; bool bShut = false;
 		for (const FPFPlayer& E : P)
 		{
+			if (E.Team == K.Team && !E.bSentOff && !E.bKeeper && E.Index != Q.Index) { const float Tm = FMath::Clamp((float)FVector2D::DotProduct(E.Pos - K.Pos, To) / FMath::Max(1.f, L * L), 0.f, 1.f); if (Tm < 0.93f && FVector2D::Distance(E.Pos, K.Pos + To * Tm) < (bRoll ? 2.f : Tm < 0.65f ? 1.f : 2.f)) bShut = true; }   // (his own man in the ball's way)
 			if (E.Team == K.Team || E.bSentOff || E.bKeeper) continue;
 			Open = FMath::Min3(Open, (float)FVector2D::Distance(E.Pos, Q.Pos), (float)FVector2D::Distance(E.Pos + E.Vel * Tf, Q.Pos));   // (now, and as he is when it gets there)
 			const float Al = (E.Pos.X - Q.Pos.X) * D; if (Al > 0.f && FMath::Abs(E.Pos.Y - Q.Pos.Y) < 4.f + 0.4f * Al) Ahead = FMath::Min(Ahead, Al);
@@ -296,7 +314,7 @@ bool FPFMatch::GkPlay25(FPFPlayer& K, float Dt)
 	K.Wish = FVector2D::ZeroVector; K.bSprint = false; K.AIThink -= Dt;
 	if (K.Act != EPFAct::None) return true;
 	float Near = 99.f; for (const FPFPlayer& E : P) if (E.Team != K.Team && !E.bSentOff) Near = FMath::Min(Near, (float)FVector2D::Distance(E.Pos + E.Vel * 0.3f, K.Pos));
-	static const float RollP = Tune(TEXT("pfgkroll="), 0.32f);   // (a roll needs a defender on his own: more than half the time there is none)
+	static const float RollP = Tune(TEXT("pfgkroll="), 0.2f);   // (a roll needs a defender on his own: more than half the time there is none)
 	if (G0.T == 0.f) { G0.From = K.Pos; G0.bRoll = Rng.Unit() < RollP; D25[40]++; D25[41] += G0.bRoll; }
 	G0.LookT -= Dt;
 	if (G0.LookT <= 0.f) { G0.LookT = 0.2f; if (!G0.bThere) GkSide25(K, bHands); }
@@ -307,7 +325,7 @@ bool FPFMatch::GkPlay25(FPFPlayer& K, float Dt)
 	if (G0.bRoll && G0.T > 1.9f) { int32 Md = -1, Kd = 0; const float Vd = GkShort25(K, Md, Kd, true); if (Md >= 0 && Kd == 1) { Man = Md; Kind = Kd; V = Vd; } }
 	// he runs first and looks up there. A roll when he means to (15 in 100) and a defender is on his own; a throw or a roll instead of the long ball
 	// only when it is clearly the better ball, and before he is there only to a man with half the pitch in front of him
-	static const float Clear = Tune(TEXT("pfgkshort="), 6.1f), Quick = Tune(TEXT("pfgkquick="), 6.3f), Hold = Tune(TEXT("pfgkhold25="), 5.2f);
+	static const float Clear = Tune(TEXT("pfgkshort="), 6.4f), Quick = Tune(TEXT("pfgkquick="), 6.3f), Hold = Tune(TEXT("pfgkhold25="), 5.2f);
 	const bool bPress = !bHands && Near < 6.5f, bLate = bHands ? HoldT > Hold : G0.T > 2.2f, bChase = LastMinuteChase(K.Team) && G0.T > 0.5f, bThere = G0.bThere || bLate;
 	const bool bShort = Man >= 0 && !bPress && ((G0.bRoll && G0.T > 1.9f && P[Man].Setup.Role == EPFRole::DEF) || (V > Clear && bThere) || (V > Quick && G0.T > 2.f && Kind == 2 && P[Man].Setup.Role != EPFRole::DEF));
 	if (bThere) D25[70 + FMath::Clamp(int32(V * 2.f) - 6, 0, 8)]++;
@@ -369,11 +387,12 @@ void FPFMatch::Audit25(float Dt)
 	}
 	// the keeper plays it out: who has it next, who has it six seconds on, and whether a goal comes of it
 	if (P.IsValidIndex(Ball.LastTouch) && P[Ball.LastTouch].bKeeper && Ball.Owner < 0 && KickN != A.DistBy && (Ball.LastKind == int32(EPFKick::Throw) || Ball.LastKind == int32(EPFKick::Punt) || Ball.LastKind == int32(EPFKick::Clear) || Ball.LastKind == int32(EPFKick::Pass)) && (StepKind != Ball.LastKind || StepTouch != Ball.LastTouch) && ComputersTeam(Ball.LastTeam))
-	{ A.DistBy = KickN; A.DistT = 0.f; A.DKind = Ball.LastKind; A.DPos = Ball.Pos; A.DVel = Ball.Vel; A.DAim = P[Ball.LastTouch].KickAim; A.DBy = Ball.LastTouch; A.DistKind = 1 + (Ball.LastKind == int32(EPFKick::Punt) || Ball.LastKind == int32(EPFKick::Clear) ? 1 : 0); A.DistSide = Ball.LastTeam; A.bDist1 = false; D25[20 + A.DistKind * 5]++; }
+	{ float Nm = 99.f; for (const FPFPlayer& Q : P) if (Q.Team == Ball.LastTeam && Q.Index != Ball.LastTouch && !Q.bSentOff) Nm = FMath::Min(Nm, (float)FVector2D::Distance(Q.Pos, P[Ball.LastTouch].Pos)); D25[97]++; D25[98] += int64(Nm * 100.f); D25[99] += Nm < 4.f;
+		A.DistBy = KickN; A.DistT = 0.f; A.DKind = Ball.LastKind; A.DPos = Ball.Pos; A.DVel = Ball.Vel; A.DAim = P[Ball.LastTouch].KickAim; A.DBy = Ball.LastTouch; A.DistKind = 1 + (Ball.LastKind == int32(EPFKick::Punt) || Ball.LastKind == int32(EPFKick::Clear) ? 1 : 0); A.DistSide = Ball.LastTeam; A.bDist1 = false; D25[20 + A.DistKind * 5]++; }
 	else if (A.DistKind > 0)
 	{
 		A.DistT += Dt; const int32 o = 20 + A.DistKind * 5, Tm = int32(A.DistSide);
-		if (!A.bDist1 && Ball.Owner >= 0 && !P[Ball.Owner].bKeeper) { A.bDist1 = true; D25[o + 1] += P[Ball.Owner].Team == Tm; D25[o + 2]++; if (A.DistKind == 1 && P[Ball.Owner].Team == Tm) { float N = 99.f; for (const FPFPlayer& E : P) if (E.Team != Tm && !E.bSentOff) N = FMath::Min(N, (float)FVector2D::Distance(E.Pos, P[Ball.Owner].Pos)); D25[94]++; D25[95] += N < 4.f; D25[81] += int64(N * 100.f); static const bool bDs = FParse::Param(FCommandLine::Get(), TEXT("pfgklog25")); if (bDs) UE_LOG(LogPF, Display, TEXT("PFGKSHORT kind %d from %.1f,%.1f aim %.1f,%.1f: taken by %d at %.1f,%.1f after %.2f s, the nearest of theirs %.1f m"), A.DKind, A.DPos.X, A.DPos.Y, A.DAim.X, A.DAim.Y, Ball.Owner, P[Ball.Owner].Pos.X, P[Ball.Owner].Pos.Y, A.DistT, N); } }
+		if (!A.bDist1 && Ball.Owner >= 0 && !P[Ball.Owner].bKeeper) { A.bDist1 = true; D25[o + 1] += P[Ball.Owner].Team == Tm; D25[o + 2]++; D25[96] += P[Ball.Owner].Team != Tm && FVector2D::Distance(P[Ball.Owner].Pos, GoalCentre(Tm, false)) < 25.f; if (A.DistKind == 1 && P[Ball.Owner].Team == Tm) { float N = 99.f; for (const FPFPlayer& E : P) if (E.Team != Tm && !E.bSentOff) N = FMath::Min(N, (float)FVector2D::Distance(E.Pos, P[Ball.Owner].Pos)); D25[94]++; D25[95] += N < 4.f; D25[81] += int64(N * 100.f); static const bool bDs = FParse::Param(FCommandLine::Get(), TEXT("pfgklog25")); if (bDs) UE_LOG(LogPF, Display, TEXT("PFGKSHORT kind %d from %.1f,%.1f aim %.1f,%.1f: taken by %d at %.1f,%.1f after %.2f s, the nearest of theirs %.1f m"), A.DKind, A.DPos.X, A.DPos.Y, A.DAim.X, A.DAim.Y, Ball.Owner, P[Ball.Owner].Pos.X, P[Ball.Owner].Pos.Y, A.DistT, N); } }
 		if (A.DistKind == 2 && !A.bDist1 && Phase == EPFPhase::Out) D25[93]++;
 		static const bool bDl = FParse::Param(FCommandLine::Get(), TEXT("pfgklog25"));
 		if (bDl && A.DistKind == 2 && !A.bDist1 && Phase != EPFPhase::Play) UE_LOG(LogPF, Display, TEXT("PFGKOUT kind %d from %.1f,%.1f v %.1f,%.1f,%.1f aim %.1f,%.1f; ended %.1f,%.1f after %.2f s, last touch %d (%s) restart %d phase %d"), A.DKind, A.DPos.X, A.DPos.Y, A.DVel.X, A.DVel.Y, A.DVel.Z, A.DAim.X, A.DAim.Y, Ball.Pos.X, Ball.Pos.Y, A.DistT, Ball.LastTouch, Ball.LastTouch == A.DBy ? TEXT("his own") : TEXT("another"), int32(Restart), int32(Phase));
@@ -428,6 +447,6 @@ void FPFMatch::Report25(int32 N)
 	const int64 Rb = A[10]; UE_LOG(LogPF, Display, TEXT("PF25 rebounds: %.2f balls a match kept out and not held; shot again within 4 s %.0f%%, goal %.0f%% (%lld, %.2f a match), out of play %.0f%%, his own %.0f%%, a defender's %.0f%%, nobody's %.0f%%; went in by itself after his touch %lld, a bend taken off %lld, turned past the post %lld, away from their man %lld"), Rb / Fn, Pc(A[12], Rb), Pc(A[13], Rb), A[13], A[13] / Fn, Pc(A[11], Rb), Pc(A[14], Rb), Pc(A[15], Rb), Pc(A[16], Rb), A[18], A[90], A[91], A[92]);
 	for (int32 k = 1; k <= 2; ++k) { const int32 o = 20 + k * 5; UE_LOG(LogPF, Display, TEXT("PF25 keeper's ball %s: %lld (%.1f a match), a team-mate has it first %.0f%%, six seconds on it is still his side's %.0f%%, the ball %+.1f m up the pitch"), k == 1 ? TEXT("rolled, thrown or passed") : TEXT("kicked long"), A[o], A[o] / Fn, Pc(A[o + 1], A[o + 2]), Pc(A[o + 3], A[o]), double(A[o + 4]) / FMath::Max<int64>(1, A[o])); }
 	UE_LOG(LogPF, Display, TEXT("PF25 gkdist25, what the short ball was worth as he got there (under 3.5, by halves, 7 and more): %lld %lld %lld %lld %lld %lld %lld %lld %lld; palmed past the post from further out %lld"), A[70], A[71], A[72], A[73], A[74], A[75], A[76], A[77], A[78], A[80]);
-	UE_LOG(LogPF, Display, TEXT("PF25 keeper's ball: long and straight out of play %lld of %lld (%.0f%%); short, as his man takes it the nearest of theirs is %.1f m away, nearer than 4 m %.0f%%"), A[93], A[30], Pc(A[93], A[30]), Av(A[81], A[94]), Pc(A[95], A[94]));
+	UE_LOG(LogPF, Display, TEXT("PF25 keeper's ball: long and straight out of play %lld of %lld (%.0f%%); short, as his man takes it the nearest of theirs is %.1f m away, nearer than 4 m %.0f%%; theirs first within 25 m of his goal %lld; as he lets it go his nearest team-mate is %.1f m away, nearer than 4 m %.0f%%"), A[93], A[30], Pc(A[93], A[30]), Av(A[81], A[94]), Pc(A[95], A[94]), A[96], Av(A[98], A[97]), Pc(A[99], A[97]));
 	const int64 Al = A[42] + A[43] + A[44]; UE_LOG(LogPF, Display, TEXT("PF25 gkdist25: %lld balls, meant to roll %lld: rolled %.0f%%, thrown %.0f%%, long %.0f%%; an open side %.0f%%: played to that side %.0f%%, from that side of his area %.0f%%; let go %.1f m off his line after %.1f s"), Al, A[41], Pc(A[42], Al), Pc(A[43], Al), Pc(A[44], Al), Pc(A[45], A[49]), Pc(A[46], A[45]), Pc(A[47], A[45]), Av(A[48], A[49]), Av(A[50], A[49]));
 }

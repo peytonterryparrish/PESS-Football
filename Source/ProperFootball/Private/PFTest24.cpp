@@ -87,7 +87,7 @@ int32 FPFMatch::Tests24(const FString& Which)
 		struct FPair { int32 S, K; }; const FPair Pairs[3] = { { 75, 75 }, { 92, 60 }, { 60, 92 } };
 		for (const FPair& Pr : Pairs)
 		{
-			int32 AllN = 0, AllG = 0;
+			int32 AllN = 0, AllG = 0, CutN[5] = { 0 }, CutG[5] = { 0 };
 			for (int32 W = 0; W < (Ai ? 1 : 5); ++W)
 			{
 				static int32 Nx = 0; if (Nx == 0) { Nx = 1; FParse::Value(FCommandLine::Get(), TEXT("pf24times="), Nx); Nx = FMath::Max(1, Nx); } const int32 N = (Ai ? 300 : 120) * Nx; int32 Goal = 0, Held = 0, Away = 0, Wide = 0, Other = 0, Down = 0, Lost = 0, Stood = 0, NGap = 0, Early = 0, Round = 0, Chip = 0; double GapSum = 0, OutSum = 0, VelSum = 0, MaxSum = 0, TSum = 0, BeatSum = 0; float MaxOut = 0.f; int32 SavN = 0, SavG = 0, BtN = 0, BtG = 0; int64 D0[8]; for (int32 d = 0; d < 8; ++d) D0[d] = D24[d];
@@ -106,7 +106,7 @@ int32 FPFMatch::Tests24(const FString& Which)
 					M.P[D1].Pos = A.Pos - FVector2D(Ad * 5.f, 3.f); M.P[D2].Pos = A.Pos - FVector2D(Ad * 6.f, -4.f); M.P[D1].Vel = M.P[D2].Vel = FVector2D(Ad * 5.f, 0.f);
 					M.P[Gk].Pos = Gc - FVector2D(Ad * 3.5f, 0.f); M.P[Gk].Facing = FVector2D(-Ad, 0.f);
 					M.Ball.Owner = Att; M.Ball.LastTouch = Att; M.Ball.LastTeam = 0; M.Ball.Pos = FVector(A.Pos + A.Facing * 0.5f, 0.11f); M.Human = Ai ? -1 : Att;
-					const int32 G0 = M.Score[0]; const float Post = R.FRand() < 0.5f ? -1.f : 1.f, Cut = R.FRand() < 0.5f ? -1.f : 1.f, GapAt = W == 0 ? 0.f : W == 1 ? R.FRandRange(3.4f, 4.6f) : W == 2 ? R.FRandRange(2.3f, 3.1f) : R.FRandRange(4.6f, 6.6f);
+					const int32 G0 = M.Score[0]; const float Post = R.FRand() < 0.5f ? -1.f : 1.f, Cut = R.FRand() < 0.5f ? -1.f : 1.f, GapAt = W == 0 ? 0.f : W == 1 ? R.FRandRange(3.4f, 4.6f) : W == 2 ? (FParse::Param(FCommandLine::Get(), TEXT("pf24cut")) ? R.FRandRange(2.2f, 5.2f) : R.FRandRange(2.3f, 3.1f)) : R.FRandRange(4.6f, 6.6f);
 					int32 Press = -1, k = 0; float CutT = -1.f, KMax = 0.f, T = 0.f; bool bShot = false, bDown = false, bSav = false, bBt = false, bPass = false; FString Tr; int32 End = 0;   // End: 1 goal 2 held 3 pushed away 4 wide 5 lost 6 time
 					for (; T < 7.f && End == 0; T += Dt, ++k)
 					{
@@ -144,6 +144,7 @@ int32 FPFMatch::Tests24(const FString& Which)
 					}
 					if (bSav && End == 1 && SavG < 8) UE_LOG(LogPF, Display, TEXT("PF24t %s"), *Tr);
 					if (End == 0) End = 6;
+					if (W == 2 && !Ai) { const int32 b = FMath::Clamp(int32((GapAt - 2.2f) / 0.6f), 0, 4); CutN[b]++; CutG[b] += End == 1; }   // how near the keeper he goes past him
 					Goal += End == 1; Held += End == 2; Away += End == 3; Wide += End == 4; Lost += End == 5; Other += End == 6; Down += bDown; MaxOut = FMath::Max(MaxOut, KMax); MaxSum += KMax; TSum += T; SavN += bSav; SavG += bSav && End == 1; BtN += bBt; BtG += bBt && End == 1;
 				}
 				AllN += N; AllG += Goal;
@@ -151,6 +152,7 @@ int32 FPFMatch::Tests24(const FString& Which)
 					Ai ? TEXT("computer's") : TEXT("pad's"), Pr.S, Pr.K, Ai ? TEXT("its own way") : Way[W], Goal, N, 100.f * Goal / N, Held, Away, Wide, Lost, Other, NGap ? GapSum / NGap : 0., NGap ? OutSum / NGap : 0., NGap ? VelSum / NGap : 0., NGap ? 100.f * Stood / NGap : 0.f, Down, MaxOut, MaxSum / N, SavN, SavG, BtN, BtG, NGap ? 100. * BeatSum / NGap : 0., D24[1] - D0[1], D24[2] - D0[2], D24[3] - D0[3], D24[4] - D0[4],
 					Ai ? *FString::Printf(TEXT("; shots from in front %d, past him %d, chips %d"), Early, Round, Chip) : TEXT(""));
 			}
+			if (!Ai) UE_LOG(LogPF, Display, TEXT("PF24 1v1 pad's %d v keeper %d, round him from 2.2 to 2.8 m away %d of %d, to 3.4 m %d of %d, to 4.0 m %d of %d, to 4.6 m %d of %d, to 5.2 m %d of %d"), Pr.S, Pr.K, CutG[0], CutN[0], CutG[1], CutN[1], CutG[2], CutN[2], CutG[3], CutN[3], CutG[4], CutN[4]);
 			if (!Ai) UE_LOG(LogPF, Display, TEXT("PF24 1v1 pad's %d v keeper %d, all ways: %.0f%% in"), Pr.S, Pr.K, 100.f * AllG / FMath::Max(1, AllN));
 		}
 	}

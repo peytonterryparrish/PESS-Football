@@ -4088,7 +4088,7 @@ void FPFMatch::MovePlayers(float Dt)
 			if (FMath::Abs(Wish.Y) > 0.01f && InOwnBox(Kt, Pl.Pos + FVector2D(0.f, Ay))) Wish.Y = 0.f;
 			if (Wish.SizeSquared() < 0.04f) Wish = FVector2D::ZeroVector;
 		}
-		Wish = Apart24(Pl, Wish);   // v0.24
+		Wish = KeepOff25(Pl, Apart24(Pl, Wish));   // v0.24, v0.25
 		{ static const bool bAud = FParse::Param(FCommandLine::Get(), TEXT("pfposeaudit")); if (bAud) SteerAudit(Pl, Wish, Dt); }
 		if (Pl.Act == EPFAct::Clip && (Pl.Clip == TEXT("bicycle") || (Pl.Clip == TEXT("header_dive") && Pl.ActT > 0.25f))) Wish = FVector2D::ZeroVector;   // v0.11.4: he is on the grass
 		// v0.17 anim-moves: a keeper's punch, catch, gather and kick or throw from his hands are drawn in place (their steps are

@@ -117,9 +117,10 @@ bool FPFMatch::Film24(float Dt)
 		{
 			FVector2D Dir = SafeN(Gc - A.Pos), At(Ad * 0.55f, N == 0 ? 1.f : -1.f); In.bSprint = Gap > 6.f; bool bGo = false;
 			if (N == 0) bGo = Dg < 14.5f; else if (N == 1) bGo = Gap < 4.f || Dg < 6.5f; else if (N == 3) { bGo = Gap < 5.6f; At = FVector2D(Ad, 0); }
-			else if (N == 2) { if (CutT < 0.f && Gap < 2.8f) CutT = T; if (CutT >= 0.f) { if (T - CutT < 0.45f) { Dir = Rot(SafeN(K.Pos - B), 68.f); In.bSprint = true; } bGo = T - CutT > 0.42f; At = SafeN(Gc - A.Pos); } }
+			else if (N == 2) { if (CutT < 0.f && Gap < 2.5f) CutT = T; if (CutT >= 0.f) { if (T - CutT < 0.28f) { Dir = Rot(SafeN(K.Pos - B), Seed % 2 ? 68.f : -68.f); In.bSprint = true; } bGo = T - CutT > 0.26f;   // (game seconds: 0.42 s at the pad)
+				 At = SafeN(Gc - A.Pos); } }
 			In.Move = Stick(Dir); if (Press < 0 && bGo && Ball.Owner == Att) Press = k;
-			if (Press >= 0) { const int32 H = N == 2 ? 6 : N == 1 ? 12 : 22; In.bShootPressed = k == Press; In.bShootHeld = k - Press < H; In.bShootReleased = k - Press == H; In.bChipMod = N == 3; In.Move = k - Press > 60 ? FVector2D::ZeroVector : Stick(k - Press >= H - 2 ? At : Dir); }
+			if (Press >= 0) { const int32 H = N == 2 ? 4 : N == 1 ? 12 : 22; In.bShootPressed = k == Press; In.bShootHeld = k - Press < H; In.bShootReleased = k - Press == H; In.bChipMod = N == 3; In.Move = k - Press > 60 ? FVector2D::ZeroVector : Stick(k - Press >= H - 2 ? At : Dir); }
 		}
 		else if ((N >= 16 && N <= 21) || N == 32)
 		{
