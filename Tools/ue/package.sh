@@ -27,6 +27,8 @@ echo "UAT exit $RC ($(( $(date +%s) - T0 )) s)"
 grep -a -E "Error:|error C|BUILD FAILED|BUILD SUCCESSFUL|AutomationTool exiting" "$LOG" | tail -8
 [ $RC -ne 0 ] && exit $RC
 mv "$OUT.staging/Windows" "$OUT" && rm -rf "$OUT.staging"
+# flat2: the flat drawings of the second kits wait for the owner's yes, so they stay out of every package until then
+rm -rf "$OUT/ProperFootball/GameData/UI/c98/ui2/kit_away"
 # v0.11 modding: the guide beside the exe, and an empty Mods folder (the game reads <exe dir>/Mods) with examples it never reads
 cp "$REPO/MODDING.md" "$OUT/MODDING.md"
 mkdir -p "$OUT/Mods/_examples"
