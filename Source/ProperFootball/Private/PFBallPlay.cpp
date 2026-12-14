@@ -352,6 +352,13 @@ bool FPFMatch::StrikeArrival(const FPFPlayer& Pl, float& OutT, float& OutZ, FVec
 	if (Ball.Owner >= 0) { if (Ball.Owner != Pl.Index) return false; OutT = 0.f; OutZ = Ball.Pos.Z; return true; }
 	if (PathPos.Num() < 2) return false;
 	const FVector2D C0 = bHead ? Pl.Pos : Pl.Pos + Pl.Facing * 0.35f;
+	if (ChestOwn24(Pl))   // v0.23.3 chest24: off his own chest: struck as it drops through hip height
+	{
+		if (bHead) return false;
+		for (int32 k = 1; k < PathPos.Num(); ++k)
+			if (PathPos[k].Z < 0.8f && PathPos[k].Z < PathPos[k - 1].Z) { OutT = k * PathDt; OutZ = 0.8f; OutAt = V2(PathPos[k]); if (OutReachT) *OutReachT = Ball.Pos.Z < 0.95f ? 0.f : OutT; return FVector2D::Distance(OutAt, C0 + Pl.Vel * FMath::Min(OutT, 0.4f)) < 1.2f; }
+		return false;
+	}
 	const float Reach = bHead ? 0.6f + Pl.A.HeadReach * 0.25f : 1.0f;
 	float Best = 1e9f, BestT = 0.f, BestZ = 0.f; FVector2D BestAt = OutAt;
 	FVector A = Ball.Pos;
@@ -429,7 +436,7 @@ bool FPFMatch::PlanStrike(FPFPlayer& H, const FPFPadInput& Pad, FVector2D RawDir
 	}
 	bool bHead = Z >= 1.15f;
 	if (bHead) { if (!StrikeArrival(H, T, Z, At, true) || Z < 1.15f || Z > 2.6f) { GWhy[3]++; return false; } }
-	if (bHead && Btn == 0 && Loose24() && ((Z < 1.56f && ChestSet24(H)) || (Ball.LastTouch == H.Index && Ball.LastKind == 16))) return false;   // v0.23.1: on the chest first, then the volley
+	if (bHead && Btn == 0 && Loose24() && (bChestOn || (Z < 1.56f && ChestSet24(H)) || (Ball.LastTouch == H.Index && Ball.LastKind == 16))) return false;   // v0.23.1: on the chest first, then the volley
 	// v0.21.1: a waist-high ball with B down is a volley, wound up before it gets there like every other first-time strike (it was
 	// left to Possession, which only knew crosses and lobs near goal); A, X and Y take it down
 	static const bool bVol21 = PF::Ship(TEXT("firsttime21"));

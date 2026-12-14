@@ -205,6 +205,7 @@ struct FPFPlayer
 	// v0.18 match-keepers: the drawn glove the ball is in for frame GkHandPose (texels from his feet point, the frame before the
 	// game's mirror; PFGkCatch.cpp GkGlovePre: the hand it was in stays the hand it is in)
 	FVector2D GkHand = FVector2D::ZeroVector; FName GkHandPose; bool bGkHand = false;
+	float CelSide = 0.f, CelLie = 0.f;   // v0.23.3 celshadow24 (drawing only): where his celebration drawing lies about his spot, and how flat
 	float HopT = 0.f;   // v0.19.4: seconds left of his hop over the leg of a man who slid the ball off him (drawing only)
 	// v0.21.2 gkstand22 (PFGkStand22.cpp, drawing only): the save he is about to make, the time the ball still needs and since it was coming; how
 	// far he is into his set stance (frames) and for how long; his side steps
@@ -777,12 +778,12 @@ public:
 	int32 OpenDefender(const FPFPlayer& K) const; bool KeeperOut(FPFPlayer& K, bool bHands); static void Report23(int32 N);
 	// ---- v0.23.1 (run 3): keepers come off their line and judge crosses (PFKeeper24.cpp), shots go where the stick points (PFAim24.cpp), one man
 	// per loose ball (PFLoose24.cpp); the measurements (PFTest24.cpp, -pf24test=)
-	static bool Out24(); static bool Come24(); static bool Near24(); static bool GoFor24(); static bool Cross24(); static bool Aim24(); static bool Loose24(); static int32 Tests24(const FString& Which); static inline int64 D24[40] = {};
+	static bool Out24(); FString CrossNote; static bool Come24(); static bool Near24(); static bool GoFor24(); static bool Cross24(); static bool Aim24(); static bool Loose24(); static int32 Tests24(const FString& Which); static inline int64 D24[40] = {};
 	float Through24(FVector2D At, int32 AtkTeam, float* OutHelp = nullptr) const; FVector2D AngleSpot24(int32 KTeam, FVector2D At, float Out) const;
 	bool KeeperOut24(FPFPlayer& K, float Dt); void GkGoDown24(FPFPlayer& K, const FPFPlayer& O); void GkSmother24(FPFPlayer& K, float Dt); bool KeeperCross24(FPFPlayer& K, float Dt); void KeeperClaim24(float Dt);
 	bool CarrierOneV24(FPFPlayer& Pl, float Dt); int64 BallEvent24() const { return int64(KickN) * 4096 + (Ball.LastTouch + 1) * 32 + (Ball.LastKind & 31) + (int64(LooseN) << 40); }
 	float AimY24(const FPFPlayer& H, FVector2D RawDir, float Inset, int32& OutZone, float& OutSide) const; float BeatChance24(const FPFPlayer& Sh, const FPFPlayer& K, FVector2D From, FVector2D Dir, float Spd, float Z, float Sq, float Q, float Extra, float* OutOff = nullptr, float* OutRoom = nullptr) const;
-	void LooseControl24(); bool LooseReach24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const; bool ChestSet24(const FPFPlayer& Pl) const;
+	void LooseControl24(); bool LooseReach24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const; bool ChestSet24(const FPFPlayer& Pl) const; bool ChestPlan24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const; bool ChestOwn24(const FPFPlayer& Pl) const; bool bChestOn = false, bPress24 = false; FVector2D ChestAt = FVector2D::ZeroVector; float ChestT = 99.f;
 	int32 LooseN = 0, LooseSwN = 0, LooseKick = -1; int64 LooseEv = -1; FVector2D AftRef = FVector2D::ZeroVector;
 	int32 GkPlan = -1, SpBy = -1; bool bSpLive = false; static inline int64 D23[16] = {};   // his choice for this ball (-1 none yet), the set piece still on its way, sim counters
 	static int32 HandsOffTests(); static int32 BallPlayTests(const FString& Which);        // the match-ball measurements (tap, sync, cross, setpiece, net); returns failures

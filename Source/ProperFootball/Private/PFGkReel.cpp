@@ -86,7 +86,7 @@ FName FPFMatch::GKReelPose(const FPFPlayer& Pl, FName Pose) const
 	FString Tk, Fn;
 	if (!Pose.ToString().Split(TEXT("_f"), &Tk, &Fn, ESearchCase::CaseSensitive, ESearchDir::FromEnd) || !Fn.IsNumeric()) return Pose;
 	if (Tk == GKReelTake.ToString() || Family(Tk) != Family(GKReelTake.ToString())) return Pose;
-	if (const FPFAnim* A = S.Anims.Find(GKReelTake)) return FPFSpriteSet::AnimFrame(GKReelTake, FMath::Clamp(FCString::Atoi(*Fn), 0, A->N - 1));
+	if (const FPFAnim* A = S.Anims.Find(GKReelTake)) return FPFSpriteSet::AnimFrame(GKReelTake, FMath::Clamp(A->bHoldLast && Pl.Act == EPFAct::Celebrate ? int32(FMath::Max(0.f, Pl.ActT) / FMath::Max(0.05f, A->Dt)) : FCString::Atoi(*Fn), 0, A->N - 1));   // v0.23.3: it stops on its last drawing, as in a match
 	return Pose;
 }
 
@@ -419,6 +419,8 @@ bool FPFMatch::GKReel(float Dt)
 			for (FPFPlayer& Q : P) if (Q.bKeeper && Q.Team != P[Who].Team) { Q.Pos = FVector2D(Gx + In * 0.9f, 0.f); Q.Facing = FVector2D(In, 0.f); }
 			GKReelTake = Z.Take; TEnd = 3.4f;
 			// v0.18 -pfreeldirs: the dribbler alone (everyone else 25 m off, out of his way and the close camera's frame)
+			// v0.23.3: nobody else stands on his spot or in front of him in the takes he does alone (two men drawn over each other hid the drawing)
+			if (Z.Kind == EK::OCeleb || Z.Kind == EK::OKick || Z.Kind == EK::OHeader || Z.Kind == EK::OChest || Z.Kind == EK::OSlide) for (FPFPlayer& Q : P) if (Q.Index != Who && !Q.bKeeper && FVector2D::Distance(Q.Pos, K.Pos) < 3.f) Q.Pos = K.Pos + FVector2D(-In * 14.f, Q.Index % 2 ? 9.f : -9.f);
 			if (Z.Dir8 >= 0) for (FPFPlayer& Q : P) if (Q.Index != Who && !Q.bKeeper) Q.Pos = K.Pos + FVector2D(Q.Index % 2 ? 25.f : -25.f, Q.Pos.Y >= K.Pos.Y ? 25.f : -25.f);
 			break;
 		}

@@ -9,6 +9,8 @@
 //                 (switch loosenear24, v0.23.2: of the men who can all be there, the nearest to where it comes down)
 //   GoFor24         (switch gofor24, v0.23.2) with a button down for the ball the stick aims and he goes to it (PFMatch.cpp, PFBallPlay.cpp)
 //   LooseReach24    the pad's man can get to it, or can challenge for it in the air: a press now waits for the ball
+//   LooseReach24    (switch chase24, v0.23.3) a press for a ball on the grass too far off for a slide sends him after it
+//   ChestPlan24     (switch chest24, v0.23.3) B with room round him and goal 11 to 26 m off: he meets it where it is at his chest, not his head
 //   ChestSet24      B with the ball coming at his chest and room round him: he takes it on his chest and volleys it as it drops
 #include "PFMatch.h"
 #include "PFCore.h"
@@ -74,6 +76,7 @@ void FPFMatch::LooseControl24()
 bool FPFMatch::LooseReach24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const
 {
 	OutT = 99.f;
+	if (bChestOn && H.Index == Human) { OutAt = ChestAt; OutT = ChestT; return true; }   // v0.23.3: he goes to where it is at his chest
 	const bool bAsk = PadAsks() || bPassCharging;
 	if (!InterceptFor(H, OutAt, OutT, 0.06f, FMath::Max(AntMaxZ(H), bAsk ? 2.25f : 0.f)) || OutT > 2.4f) return false;
 	if (Ball.LastTeam == H.Team && P.IsValidIndex(Ball.LastTouch) && P[Ball.LastTouch].KickTarget == H.Index) return true;
@@ -85,15 +88,52 @@ bool FPFMatch::LooseReach24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) c
 		if (O.Team == H.Team || O.bSentOff || O.Act == EPFAct::Fall || O.Act == EPFAct::Dive) continue;
 		FVector2D A; float T = 99.f;
 		InterceptFor(O, A, T, O.A.ReactSec * 0.5f, O.bKeeper ? 2.3f : bAir ? 2.2f : 1.4f);
-		if (T < OutT - Slack) return false;
+		if (T < OutT - Slack)
+		{
+			// v0.23.3 (Fable's second review: B with a loose ball 5 m off slid him on the spot): one of theirs is there first. The slide is
+			// for a ball it reaches; further off the press sends him after it, and is played if he gets there
+			static const bool bChase = PF::Ship(TEXT("chase24"));
+			if (!bChase || bAir || !(bAsk || bPress24)) return false;
+			if (!bAsk && FVector2D::Distance(H.Pos, FVector2D(Ball.Pos.X + Ball.Vel.X * 0.3f, Ball.Pos.Y + Ball.Vel.Y * 0.3f)) < 2.8f) return false;
+			return true;
+		}
 	}
 	return true;
 }
+
+// v0.23.3: B down for a ball dropping to him 11 to 26 m out with room round the place: not a header from there (he went up for every
+// one of them) but where it comes down to his chest, and the volley off it. Nearer goal, or with a man on him, he heads it as before
+bool FPFMatch::ChestPlan24(const FPFPlayer& H, FVector2D& OutAt, float& OutT) const
+{
+	static const bool b = PF::Ship(TEXT("chest24"));
+	if (!b || !Loose24() || !bPreShot || H.Index != Human || Ball.Owner >= 0 || PathPos.Num() < 3 || Phase != EPFPhase::Play || H.NoTouch > 0.f || H.Strike != 0) return false;
+	if (!(H.Act == EPFAct::None || (H.Act == EPFAct::Clip && H.PendingKick == EPFKick::None)) || (Ball.LastTouch == H.Index && Ball.LastKind == 16)) return false;
+	const FVector2D Goal = GoalCentre(H.Team, true); constexpr float Zc = 1.36f;
+	static const bool bLog = FParse::Param(FCommandLine::Get(), TEXT("pfchestlog")); float On = 99.f;
+	if (bLog) for (const FPFPlayer& O : P) if (O.Team != H.Team && !O.bSentOff) On = FMath::Min(On, (float)FVector2D::Distance(O.Pos, H.Pos));
+	for (int32 k = 1; k < PathPos.Num() && k * PathDt < 2.2f; ++k)
+	{
+		const FVector& A = PathPos[k - 1]; const FVector& B = PathPos[k];
+		if (!(A.Z >= Zc && B.Z < Zc)) continue;                       // on its way down through chest height
+		const float U = float((A.Z - Zc) / FMath::Max(0.001, A.Z - B.Z)), T = (k - 1 + U) * PathDt; const FVector2D At(FMath::Lerp(A.X, B.X, U), FMath::Lerp(A.Y, B.Y, U));
+		const float Dg = FVector2D::Distance(At, Goal), D = FMath::Max(0.f, (float)FVector2D::Distance(At, H.Pos) - 0.3f), V = FMath::Max(1.f, RunnerSpeed(H, false));
+		if (bLog) UE_LOG(LogPF, Display, TEXT("PFCHEST T %.2f, %.1f m off, %.1f from goal, ball %.1f m/s at %.1f high, nearest opponent %.1f, on %d"), T, FVector2D::Distance(At, H.Pos), Dg, (B - A).Size() / PathDt, Ball.Pos.Z, On, bChestOn);
+		if (Dg < 11.f || Dg > 26.f || (B - A).Size() / PathDt > 21.f || D / V + (D > 0.3f ? 0.14f : 0.f) > T + (bChestOn ? 0.1f : 0.f)) return false;
+		for (const FPFPlayer& O : P)
+			if (O.Team != H.Team && !O.bSentOff && O.Act != EPFAct::Fall && FVector2D::Distance(O.Pos + O.Vel * FMath::Min(T, 0.5f), At) < (O.bKeeper ? 3.5f : 1.5f) - (bChestOn ? 0.5f : 0.f)) return false;
+		OutAt = At; OutT = T; return true;
+	}
+	return false;
+}
+
+// it came off his own chest a moment ago: the volley is next, not his head
+bool FPFMatch::ChestOwn24(const FPFPlayer& Pl) const { static const bool b = PF::Ship(TEXT("chest24")); return b && Ball.Owner < 0 && Ball.LastTouch == Pl.Index && Ball.LastKind == 16; }
 
 // B, the ball coming at his chest, nobody on him and goal in range: down on the chest first, then the volley
 bool FPFMatch::ChestSet24(const FPFPlayer& Pl) const
 {
 	if (!Loose24() || !bPreShot || Pl.Index != Human || (Ball.LastTouch == Pl.Index && Ball.LastKind == 16)) return false;
+	if (bChestOn) return true;
 	if (FVector2D::Distance(Pl.Pos, GoalCentre(Pl.Team, true)) > 24.f || Ball.Vel.Size() > 22.f) return false;
 	for (const FPFPlayer& O : P) if (O.Team != Pl.Team && !O.bSentOff && FVector2D::Distance(O.Pos + O.Vel * 0.3f, Pl.Pos) < (O.bKeeper ? 3.f : 1.9f)) return false;
 	return true;

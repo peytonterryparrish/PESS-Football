@@ -81,7 +81,7 @@ bool FPFMatch::ChestDown(float Dt)
 		const FVector2D In(Ball.Vel.X, Ball.Vel.Y); if (In.SizeSquared() > 4.f) Pl.Facing = (-In).GetSafeNormal();
 		const FVector2D Run = Pl.Vel.Size() > 2.f ? Pl.Vel * 0.9f : Pl.Facing * 0.8f;
 		StartClip(Pl, TEXT("chest"));
-		if (bSet) { const FVector2D Gd = (GoalCentre(Pl.Team, true) - Pl.Pos).GetSafeNormal(); Pl.Facing = Gd; Ball.Vel = FVector(Gd.X * 1.3f + Pl.Vel.X * 0.6f, Gd.Y * 1.3f + Pl.Vel.Y * 0.6f, 2.4f); Ball.LastKind = 16; Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Ball.Guide = -1; Ball.Curl = 0.f; Pl.NoTouch = 0.16f; for (FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Index != Pl.Index) Q.NoTouch = FMath::Max(Q.NoTouch, 0.4f); LooseEv = BallEvent24(); Sfx.Add(TEXT("ball_bounce")); ++HandsOffN[3]; D24[21]++; return true; }
+		if (bSet) { const FVector2D Gd = (GoalCentre(Pl.Team, true) - Pl.Pos).GetSafeNormal(); Pl.Facing = Gd; Ball.Vel = FVector(Gd.X * 1.3f + Pl.Vel.X * 0.6f, Gd.Y * 1.3f + Pl.Vel.Y * 0.6f, 1.9f); Ball.LastKind = 16; Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Ball.Guide = -1; Ball.Curl = 0.f; Pl.NoTouch = 0.16f; for (FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Index != Pl.Index) Q.NoTouch = FMath::Max(Q.NoTouch, 0.4f); LooseEv = BallEvent24(); Sfx.Add(TEXT("ball_bounce")); ++HandsOffN[3]; D24[21]++; return true; }
 		Ball.Vel = FVector(Run.X, Run.Y, -0.4f); Ball.LastKind = 0; Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Ball.Guide = -1;
 		Pl.NoTouch = 0.22f; if (Pl.Index != Human) SwitchHuman(Pl.Index);
 		for (FPFPlayer& Q : P) if (Q.Team == Pl.Team && Q.Index != Pl.Index) Q.NoTouch = FMath::Max(Q.NoTouch, 0.25f);

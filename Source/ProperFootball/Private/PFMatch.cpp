@@ -1619,7 +1619,8 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 	PadRaw = RawDir; PadAim = AimDir;   // v0.21.1 (PadHeadAim)
 	const bool bHasBall = Ball.Owner == Human;
 	// v0.16 anticipation: the ball is loose and he is first to it (a pass, a rebound, a loose ball): where and when he meets it
-	{ FVector2D At = FVector2D::ZeroVector; float T = 99.f; const bool bA = !bHasBall && PadAnticipates(H, At, T); AntT = bA ? T : 99.f; AntAt = At; }
+	bPress24 = Pad.bShootPressed || Pad.bPass || Pad.bLob || Pad.bThrough;
+	{ FVector2D At = FVector2D::ZeroVector; float T = 99.f; bChestOn = !bHasBall && ChestPlan24(H, ChestAt, ChestT); const bool bA = !bHasBall && PadAnticipates(H, At, T); AntT = bA ? T : 99.f; AntAt = At; }
 	const bool bAnt = AntT < 90.f;
 	ShotKindLive = Pad.bChipMod ? 3 : Pad.bFinesseMod ? 2 : 0;
 	// B pressed with the ball on its way to him: the shot charges now and is struck first time as it reaches his foot
@@ -1699,6 +1700,14 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 	}
 
 	if (PlanStrike(H, Pad, RawDir, AimDir)) return;   // v0.18 strikesync: B / A / Y / X with the ball on its way, timed to meet it (PFBallPlay.cpp)
+	// v0.23.3 chest24: it is up off his own chest and B is down: the stick only aims, he stays with it until it has dropped for the volley
+	if (bPreShot && ChestOwn24(H) && Ball.Pos.Z > 0.45f && H.Strike == 0)
+	{
+		float Tc, Zc; FVector2D Ac; StrikeArrival(H, Tc, Zc, Ac, false); if (Tc > 90.f) Ac = V2(Ball.Pos);
+		const FVector2D To = Ac - H.Facing * 0.4f - H.Pos;
+		H.bSprint = false; H.Wish = To.Size() > 0.12f ? SafeN(To) * FMath::Clamp(To.Size() / 0.8f, 0.15f, 0.8f) : FVector2D::ZeroVector;
+		return;
+	}
 	if (bHasBall || (Ball.Owner < 0 && Ball.LastTouch == Human && FVector2D::Distance(H.Pos, V2(Ball.Pos)) < 2.f))
 	{
 		// a kick in progress finishes; anything else (a turn, a trap) is cancelled by a kick press
@@ -1884,9 +1893,10 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 		{
 			Goal2 = MeetPoint(H);   // v0.14: on its real path, where he can first get to it
 		}
+		if (bChestOn) Goal2 = ChestAt;   // v0.23.3 chest24: where it is at his chest
 		const FVector2D To = Goal2 - H.Pos;
-		H.bSprint = To.Size() > 6.f;
-		H.Wish = To.Size() > 0.35f ? SafeN(To) * FMath::Clamp(To.Size() / 2.f, 0.3f, 1.f) : FVector2D::ZeroVector;
+		H.bSprint = To.Size() > 6.f || (bChestOn && To.Size() > 1.2f);
+		H.Wish = To.Size() > (bChestOn ? 0.15f : 0.35f) ? SafeN(To) * FMath::Clamp(To.Size() / (bChestOn ? 0.8f : 2.f), 0.3f, 1.f) : FVector2D::ZeroVector;
 		if (!H.Wish.IsNearlyZero()) H.Facing = SafeN(FMath::Lerp(H.Facing, SafeN(BP - H.Pos, H.Facing), 0.2f));
 		return;
 	}
@@ -1895,12 +1905,12 @@ void FPFMatch::HumanControl(float Dt, const FPFPadInput& Pad)
 	// stick is his. Buttons pressed now are played first time as it reaches him.
 	// v0.23.2 (Fable's first review: pressed with the stick pointing where the ball should go, he ran off that way and left it): with a
 	// button down for the ball the stick aims and he goes to it. Pointing at the ball the stick still runs him (his full stride)
-	const bool bAims = GoFor24() && bAnt && !Stick.IsZero() && (PadAsks() || bPassCharging) && (FVector2D::Distance(AntAt, H.Pos) < 0.7f || FVector2D::DotProduct(SafeN(AntAt - H.Pos), WDir) < 0.6f);
+	const bool bAims = GoFor24() && bAnt && !Stick.IsZero() && (PadAsks() || bPassCharging) && (bChestOn || (bPreShot && ChestOwn24(H)) || FVector2D::Distance(AntAt, H.Pos) < 0.7f || FVector2D::DotProduct(SafeN(AntAt - H.Pos), WDir) < 0.6f);
 	if (bAnt && (Stick.IsZero() || bAims) && (H.Act == EPFAct::None || (H.Act == EPFAct::Clip && H.PendingKick == EPFKick::None)))
 	{
 		const FVector2D To = AntAt - H.Pos;
 		H.bSprint = To.Size() > 5.f;
-		H.Wish = To.Size() > 0.3f ? SafeN(To) * FMath::Clamp(To.Size() / 2.f, 0.35f, 1.f) : FVector2D::ZeroVector;
+		H.Wish = To.Size() > (bChestOn ? 0.15f : 0.3f) ? SafeN(To) * FMath::Clamp(To.Size() / (bChestOn ? 0.8f : 2.f), 0.35f, 1.f) : FVector2D::ZeroVector;
 		H.Facing = SafeN(FMath::Lerp(H.Facing, SafeN(V2(Ball.Pos) - H.Pos, H.Facing), 0.2f), H.Facing);
 		if (Pad.bSwitch) { /* LB still switches */ }
 		else return;
@@ -2948,9 +2958,23 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 		{
 			// v0.16: the loose ball's first man runs to where he meets it on its path (through it, if it is still rolling)
 			Target = LooseAt; Urgency = 1.f;
-			const FVector2D To = LooseAt - Pl.Pos;
-			Pl.bSprint = To.Size() > 3.f || LooseT > 0.6f;
-			if (To.Size() < 1.2f && V2(Ball.Vel).Size() > 1.f) Target = V2(Ball.Pos) + V2(Ball.Vel) * 0.15f;   // there: onto the ball itself
+			// v0.23.3 room24 (Fable's second review: a team-mate ran shoulder to shoulder with the pad's man to the same ball): the pad's man
+			// is on his way and there as soon: the mate holds the place behind him, nearer our own goal, for the second ball
+			static const bool bRoom = PF::Ship(TEXT("room24"));
+			bool bHold = false;
+			if (bRoom && bHumanTeam && !Setup.bWatchOnly && P.IsValidIndex(Human) && P[Human].Team == Team && Pl.Index != Human && !P[Human].bKeeper && P[Human].Act != EPFAct::Fall)
+			{
+				const FPFPlayer& Hm = P[Human]; FVector2D At; float T = 99.f; const bool bIn = InterceptFor(Hm, At, T, 0.05f, 2.2f); const FVector2D Go = At - Hm.Pos;
+				bHold = bIn && T < LooseT + 0.15f && (Go.Size() < 1.5f || FVector2D::DotProduct(Hm.Vel, SafeN(Go)) > (Pl.Vel.Size() > 1.f ? 0.5f : -0.5f));
+				// (one of theirs anywhere near as soon: he is right behind him, for what comes out of it)
+				static const float Near = []() { float V = 1.3f; FParse::Value(FCommandLine::Get(), TEXT("pfroom="), V); return V; }();
+				float Off = 4.5f;
+				if (bHold) for (const FPFPlayer& O : P) { FVector2D A2; float T2 = 99.f; if (O.Team != Team && !O.bSentOff && O.Act != EPFAct::Fall && InterceptFor(O, A2, T2, 0.05f, 2.2f) && T2 < T + 0.35f) { Off = Near; break; } }
+				if (bHold) { const FVector2D Own(-AttackDir(Team) * HalfLen, 0.f); Target = LooseAt + SafeN(Own - LooseAt) * Off; Urgency = 1.f; D24[21]++; }
+			}
+			const FVector2D To = Target - Pl.Pos;
+			Pl.bSprint = !bHold && (To.Size() > 3.f || LooseT > 0.6f);
+			if (!bHold && To.Size() < 1.2f && V2(Ball.Vel).Size() > 1.f) Target = V2(Ball.Pos) + V2(Ball.Vel) * 0.15f;   // there: onto the ball itself
 			Diag[63]++;   // (sim: ticks a loose ball was chased to its meeting point)
 		}
 		else if (!bOurBallDef && Pl.Index == Press && KeeperHolding())
@@ -5147,7 +5171,7 @@ void FPFMatch::Possession(float Dt)
 			if (FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) > 0.5f + Pl.A.HeadReach * 0.25f) continue;
 			const bool bAsk = HandsOff(Pl) && Pl.Index == Human && PadAsks();   // v0.21.1: the pad's side heads it only when a button says so
 			if (HandsOff(Pl) && !bAsk) continue;
-			if (bAsk && Ball.Pos.Z < 1.56f && ChestSet24(Pl)) continue;   // v0.23.1: on the chest first, then the volley
+			if (bAsk && (bChestOn || (Ball.Pos.Z < 1.56f && ChestSet24(Pl)) || (ChestOwn24(Pl) && bPreShot))) continue;   // v0.23.1: on the chest first, then the volley
 			if (Pl.Team == OffsideTeam && Pl.Index < 32 && (OffsideMask & (1u << Pl.Index))) { Offside(Pl); return; }
 			if (!bAsk && Rng.Unit() > HeadWinP(Pl, 0.15f + 0.6f * T01(Pl.Setup.Stats.Heading))) { Pl.NoTouch = 0.3f; continue; }   // v0.18 crosshead: the man a cross is for wins it more
 			const FVector2D Goal = GoalCentre(Pl.Team, true);
@@ -5180,7 +5204,7 @@ void FPFMatch::Possession(float Dt)
 		{
 			const bool bHis = bPadLoose && Pl.Index == Human && (Pl.Index != Ball.LastTouch || Ball.LastKind >= 16);   // v0.23.1
 			if (Pl.bKeeper || Pl.bSentOff || Pl.NoTouch > 0 || (Pl.Act != EPFAct::None && !(bHis && Pl.Act == EPFAct::Clip && Pl.PendingKick == EPFKick::None && Pl.Strike == 0)) || (!bHis && (!bOldVol || (Pl.Team == Ball.LastTeam) == (Ball.LastKind == 18) || Pl.Index == Ball.LastTouch))) continue;
-			if (bHis && Ball.Vel.Z > 1.f) continue;   // (still going up off his chest)
+			if (bHis && (Ball.Vel.Z > 1.f || (Ball.Pos.Z > 0.6f && ChestOwn24(Pl)))) continue;   // (still going up off his chest; v0.23.3: PlanStrike winds him up for it)
 			const FVector2D Goal = GoalCentre(Pl.Team, true);
 			if (FVector2D::Distance(Pl.Pos, V2(Ball.Pos)) > 1.1f || FVector2D::Distance(Pl.Pos, Goal) > 19.f) continue;
 			const bool bPad = Pl.Index == Human && !Setup.bWatchOnly;
@@ -5231,9 +5255,15 @@ void FPFMatch::Possession(float Dt)
 	if (!PFAB(45) && Ball.bBeatsKeeper && V2(Ball.Vel).Size() < 8.f) Ball.bBeatsKeeper = false;
 	const bool bBeatsK = Ball.bBeatsKeeper && Ball.LastKind == int32(EPFKick::Shot);
 	int32 Best = -1; float BD = 1e9; int32 ThruRunner = -1;
+	// v0.23.3 firstfoot24: the pad's man has the ball at his foot and his leg is on its way to it: a man of theirs who is further from it
+	// does not pick it off his toe (he can still throw himself in front of it). A keeper's hands are another matter
+	static const bool bFoot = PF::Ship(TEXT("firstfoot24"));
+	const float HisD = bFoot && !Setup.bWatchOnly && P.IsValidIndex(Human) && P[Human].Strike != 0 && P[Human].Strike != uint8(EPFKick::Header) && Ball.Pos.Z < 1.f ? (float)FVector2D::Distance(P[Human].Pos + P[Human].Facing * 0.35f, V2(Ball.Pos)) : 99.f;
 	for (FPFPlayer& Pl : P)
 	{
+		if (HisD < 1.f && Pl.Team != P[Human].Team && !(Pl.bKeeper && CanHandle(Pl)) && FVector2D::Distance(Pl.Pos + Pl.Facing * 0.3f, V2(Ball.Pos)) > HisD - 0.1f) continue;
 		if (Pl.bSentOff || Pl.NoTouch > 0 || Pl.Act == EPFAct::Fall || Pl.Act == EPFAct::Celebrate || Pl.Act == EPFAct::Dive) continue;
+		if (bPreShot && Pl.Index == Human && Ball.Pos.Z > 0.45f && ChestOwn24(Pl)) continue;   // v0.23.3: off his own chest with B down: the volley is coming, he does not take it in
 		if (bBeatsK && Pl.bKeeper && Pl.Team != Ball.LastTeam && !PFAB(45)) continue;   // v0.9.6: fingertips short
 		// v0.10 bug pass: a man on the ground after a slide (and its new rest) could gather a loose ball as he lay there and
 		// became a carrier frozen for the rest of the slide (TeamAI skips sliders); the slide's own contact pokes it away
@@ -6148,16 +6178,20 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	}
 
 	// shadows
-	auto DrawShadow = [&](FVector2D Ground, float Scale, FVector2D Lies = FVector2D::ZeroVector)   // Lies (v0.23 tackle23): the way a man on the ground lies on the screen, as long as he is down
+	auto DrawShadow = [&](FVector2D Ground, float Scale, FVector2D Lies = FVector2D::ZeroVector, float Side = 0.f)   // Lies (v0.23 tackle23): the way a man on the ground lies on the screen, as long as he is down
 	{
-		const FVector2D S = ToScreen(Proj.GroundToAtlas(Ground)) + FVector2D(FMath::RoundToFloat(5.f * SpriteScale * Scale), FMath::RoundToFloat((1.f - 2.f * FMath::Abs(Lies.X)) * SpriteScale * Scale));   // cast toward the lower right (ISS)
+		const FVector2D S = ToScreen(Proj.GroundToAtlas(Ground)) + FVector2D(FMath::RoundToFloat((5.f + Side) * SpriteScale * Scale), FMath::RoundToFloat((1.f - 2.f * FMath::Abs(Lies.X)) * SpriteScale * Scale));   // cast toward the lower right (ISS)
 		const FVector2D Sz = FVector2D(FMath::RoundToFloat((26 + 26.f * FMath::Abs(Lies.X)) * SpriteScale * Scale), FMath::RoundToFloat((9 + 7.f * FMath::Abs(Lies.Y)) * SpriteScale * Scale));
 		if (!ShadowTex) return;
 		FCanvasTileItem T(S - Sz * 0.5f, ShadowTex->GetResource(), Sz, FLinearColor::White);
 		T.BlendMode = SE_BLEND_Translucent;
 		C->DrawItem(T);
 	};
-	for (const FPFPlayer& Pl : P) if (!Pl.bSentOff) { const float Fl = PFTackle23::Flat(Pl); DrawShadow(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos, 1.f, Fl > 0.f ? Proj.DirToScreen(Pl.bTkFoul ? Pl.TkFace : Pl.Facing).GetSafeNormal() * Fl : FVector2D::ZeroVector); }
+	// v0.23.3 celshadow24: a man sliding on his knees or his chest after a goal is drawn well ahead of the spot he slid from, and his shadow
+	// stayed back by his boots: it lies under the drawing, as long as he is
+	static const bool bCelSh = PF::Ship(TEXT("celshadow24"));
+	for (const FPFPlayer& Pl : P) if (bCelSh && !Pl.bSentOff && Pl.Act == EPFAct::Celebrate && !Pl.bKeeper) DrawShadow(Pl.Pos, 1.f, FVector2D(Pl.CelLie, 0.f), Pl.CelSide);
+	else if (!Pl.bSentOff) { const float Fl = PFTackle23::Flat(Pl); DrawShadow(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos, 1.f, Fl > 0.f ? Proj.DirToScreen(Pl.bTkFoul ? Pl.TkFace : Pl.Facing).GetSafeNormal() * Fl : FVector2D::ZeroVector); }
 	for (const FPFPlayer& Of : Officials) DrawShadow(Of.Pos, 1.f);
 	for (const FPFPlayer& Mg : Managers) DrawShadow(Mg.Pos, 1.f);
 	// sideline crew (static, behind the far touchline)
@@ -6502,6 +6536,12 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		if (It.Kind == 0 && HeadScreen.IsValidIndex(It.Idx)) HeadScreen[It.Idx] = FVector2D(Feet.X, Feet.Y - 66.f * SpriteScale);
 		if (It.Kind == 0 && Pl.HopT > 0.f && Pl.Act == EPFAct::None && !PFTackle23::Drawn(Pose)) Feet.Y -= 15.f * SpriteScale * FMath::Sin(PI * Pl.HopT / 0.36f);   // v0.19.4: the shadow stays on the grass
 		if (It.Kind == 0 && Pl.bKeeper && Pl.DiveLift > 0.f) Feet.Y -= DiveLiftNow(Pl) * SpS;   // v0.19.5: his shadow stays on the grass
+		if (It.Kind == 0 && P.IsValidIndex(It.Idx))   // v0.23.3 celshadow24: where this drawing lies about his spot, for the shadow
+		{
+			FPFPlayer& Pc = P[It.Idx]; const bool bC = Pc.Act == EPFAct::Celebrate && F.bRect && F.Px.Y > 1.f;
+			const float Wd = bC ? float(F.Px.X / F.Px.Y) : 0.f, Ly = FMath::Clamp((Wd - 1.1f) / 0.9f, 0.f, 1.f), Sd = bC ? float(F.Off.X + 0.5f * F.Px.X) / Set.Texels : 0.f;
+			Pc.CelLie += (Ly - Pc.CelLie) * 0.3f; Pc.CelSide += (Sd - Pc.CelSide) * 0.3f;
+		}
 		const FVector2D Size(Set.Cell * SpS, Set.Cell * SpS);
 		// v0.10.3 (play test S08): a locomotion frame drawn with its feet above the pivot is lowered onto the ground (shadow)
 		const FVector2D Pos(FMath::RoundToFloat(Feet.X - Set.Pivot.X * SpS), FMath::RoundToFloat(Feet.Y - (Set.Pivot.Y - F.Lift) * SpS));   // whole pixels: no sub-texel bleed (v0.8 audit)

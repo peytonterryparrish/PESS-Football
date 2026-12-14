@@ -580,6 +580,7 @@ void UPFFlow::KitTest24()
 	for (int32 a = 0; a < N.Num(); ++a) for (int32 b = 0; b < N.Num(); ++b) if (a != b) for (int32 k = 0; k < 2; ++k)
 	{
 		FPFMatchSetup S; S.Home.Figure = N[a].Id; S.Away.Figure = N[b].Id; PFWorld::DressTeams(S, N[a].Kits, N[b].Kits); if (!KitOk24(S, 0, k == 1)) { ++None; continue; } KitSwap24(S, 0, k == 1); ++Pairs;
+		if (FParse::Param(FCommandLine::Get(), TEXT("pfkitdump"))) UE_LOG(LogPF, Display, TEXT("PFKITPAIR %s %s %s %s"), *N[a].Id, S.Home.bAwayKit ? TEXT("a") : TEXT("h"), *N[b].Id, S.Away.bAwayKit ? TEXT("a") : TEXT("h"));
 		if (PFWorld::KitsClash(S.Home.Kit, S.Away.Kit)) { ++Alike; Who.FindOrAdd(FString::Printf(TEXT("%s %s"), *N[a].Id, k ? TEXT("second") : TEXT("first")))++; }
 		for (const FPFKit* K : { &S.Home.KeeperKit, &S.Away.KeeperKit }) Gk += PFWorld::KitsClash(*K, S.Home.Kit) || PFWorld::KitsClash(*K, S.Away.Kit);
 	}

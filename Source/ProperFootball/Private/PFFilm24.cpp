@@ -67,9 +67,9 @@ bool FPFMatch::Film24(float Dt)
 			A.Pos = FVector2D(Gc.X - Ad * 15.f, 5.f); A.Facing = SafeN(Gc - A.Pos); Ball.Owner = Att; Ball.LastTouch = Att; Ball.LastTeam = 0; Ball.Pos = FVector(A.Pos + A.Facing * 0.5f, 0.11f); Len = 2.6f;
 			const float An = N == 16 ? 60.f : N == 17 ? 0.f : N == 18 ? -60.f : -25.f; Aim = FVector2D(Ad * FMath::Cos(FMath::DegreesToRadians(An)), FMath::Sin(FMath::DegreesToRadians(An)));
 		}
-		else if (N <= 21)
+		else if (N <= 21 || N == 32)
 		{
-			A.Pos = FVector2D(Gc.X - Ad * 10.f, 1.f); A.Facing = FVector2D(Ad, 0); const FVector2D F(Gc.X - Ad * 18.f, 20.f); P[Us[0]].Pos = F; Ball.Pos = FVector(F.X, F.Y, 0.2f); Ball.Vel = Launch(Ball.Pos, A.Pos, N == 20 ? 0.8f : 2.f, 1.4f); Ball.LastTouch = Us[0]; P[Us[0]].NoTouch = 1.f; Ball.LastTeam = 0; Ball.LastKind = int32(EPFKick::Lob); ++KickN; Aim = FVector2D(Ad * 0.5f, -0.87f); Len = 3.2f; K.Pos = Gc - FVector2D(Ad * 1.6f, 0.f);
+			A.Pos = FVector2D(Gc.X - Ad * (N == 32 ? 15.f : 10.f), 1.f); A.Facing = FVector2D(Ad, 0); const FVector2D F(Gc.X - Ad * 18.f, 20.f); P[Us[0]].Pos = F; Ball.Pos = FVector(F.X, F.Y, 0.2f); Ball.Vel = Launch(Ball.Pos, A.Pos, N == 32 ? 1.38f : N == 20 ? 0.8f : 2.f, 1.4f); Ball.LastTouch = Us[0]; P[Us[0]].NoTouch = 1.f; Ball.LastTeam = 0; Ball.LastKind = int32(EPFKick::Lob); ++KickN; Aim = FVector2D(Ad * 0.5f, -0.87f); Len = 3.2f; K.Pos = Gc - FVector2D(Ad * 1.6f, 0.f);
 		}
 		else
 		{
@@ -96,7 +96,7 @@ bool FPFMatch::Film24(float Dt)
 			In.Move = Stick(Dir); if (Press < 0 && bGo && Ball.Owner == Att) Press = k;
 			if (Press >= 0) { const int32 H = N == 2 ? 6 : N == 1 ? 12 : 22; In.bShootPressed = k == Press; In.bShootHeld = k - Press < H; In.bShootReleased = k - Press == H; In.bChipMod = N == 3; In.Move = k - Press > 60 ? FVector2D::ZeroVector : Stick(k - Press >= H - 2 ? At : Dir); }
 		}
-		else if (N >= 16 && N <= 21)
+		else if ((N >= 16 && N <= 21) || N == 32)
 		{
 			if (Press < 0 && (N <= 19 ? T > 0.5f : FVector2D::Distance(B, A.Pos) < 8.f)) Press = k;
 			if (Press >= 0) { const int32 q = k - Press; In.bShootPressed = q == 0; In.bShootHeld = q < 22; In.bShootReleased = q == 22; In.Move = Stick(Aim); }

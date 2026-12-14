@@ -350,7 +350,8 @@ bool FPFMatch::KeeperCross24(FPFPlayer& K, float Dt)
 			if (Need <= k * PathDt) { Kk = k; Dep = D0; break; }
 		}
 		if (bComes) D24[10]++;
-		if (Kk < 0) { if (bComes) D24[13]++; return false; }
+		static const bool bLog = FParse::Param(FCommandLine::Get(), TEXT("pfcrosslog"));
+		if (Kk < 0) { if (bComes) D24[13]++; if (bLog && bComes) CrossNote = FString::Printf(TEXT("cannot reach it (deepest %.1f)"), MaxD); return false; }
 		const FVector2D At = V2(PathPos[Kk]); const float Tk = Kk * PathDt;
 		float To = 99.f, Tm = 99.f; int32 Bodies = 0;
 		for (const FPFPlayer& O : P)
@@ -365,8 +366,13 @@ bool FPFMatch::KeeperCross24(FPFPlayer& K, float Dt)
 		// his reading of it is as good as he is: a poor one comes for balls he does not get to, and stays for some he would
 		const float Margin = To - Tk + float(FMath::Clamp(Rng.Gauss(), -2.5f, 2.5f)) * (0.02f + 0.16f * (1.f - Q));
 		const bool bSix = Dep <= 5.5f && FMath::Abs(At.Y) <= 9.16f;        // the six-yard box is his
-		const float Need = bSix ? -0.04f : 0.05f + 0.035f * (Dep - 5.5f);
+		// v0.23.3: a ball dropping there that he and one of theirs can both be at is his: his hands are higher than any head (he left
+		// those before, two metres from his own line). He punches it with a man at him, KeeperClaim24
+		static const bool bOwn = PF::Ship(TEXT("gksix24")); static const float SixK = Tune(TEXT("pfgksix="), 1.f);
+		const bool bCore = Dep <= 4.5f && FMath::Abs(At.Y) <= 6.5f;
+		const float Need = bOwn ? (bCore ? -0.30f * SixK : bSix ? -0.18f * SixK : 0.01f + 0.03f * (Dep - 5.5f)) : bSix ? -0.04f : 0.05f + 0.035f * (Dep - 5.5f);
 		const bool bLeave = !bSix && Tm < Tk - 0.25f && To > Tm + 0.5f;     // his own man has it, nobody near
+		if (bLog) CrossNote = FString::Printf(TEXT("at %.1f deep, %.1f across, %.1f high in %.2f s; their man %.2f, ours %.2f, margin %.2f need %.2f, bodies %d%s"), Dep, At.Y, PathPos[Kk].Z, Tk, To, Tm, Margin, Need, Bodies, bLeave ? TEXT(", leaves it") : TEXT(""));
 		if (Margin < Need || bLeave) { D24[13]++; return false; }
 		K.GkCross = ((Bodies >= 2 && Margin < 0.30f) || (Bodies >= 1 && Margin < 0.12f) || V2(Ball.Vel).Size() > 21.f) ? 2 : 1;
 		K.GkCrossT = Tk; K.bSettled = false;
