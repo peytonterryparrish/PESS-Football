@@ -19,6 +19,7 @@
 //   spill25     (-pfnospill25)     a shot he blocks out in front of his goal goes off to the side their nearest man is not on, not back to him
 //   keepoff25   (-pfnokeepoff25)   his own men leave a keeper with the ball ten metres and go wide and up the pitch (the review of build 2: a defender
 //                                  walked into him), and the outside men of the computer's back line show for it out by the touchline
+//   gkstep25    (-pfnogkstep25)    a keeper's walk with the ball in his hands starts on the step that fits his feet (PFGkMotion.cpp)
 // The numbers behind them: PFTest25.cpp (-pf24test=kickoff|rebound|gkball) and the PF25 lines of -pfsimtest.
 #include "PFMatch.h"
 #include "PFCore.h"

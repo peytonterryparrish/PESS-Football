@@ -681,8 +681,11 @@ void FPFMatch::GkSettle(FPFPlayer& K, float Dt)
 	}
 	// v0.17 fix2: into his walk or run from another take he stands in (walk <-> run, his stance into a walk): the loop starts
 	// on the frame whose planted foot is where the last frame's was, so the legs carry on instead of snapping
+	// v0.25 gkstep25: so does his walk with the ball in his hands, which began anywhere in its loop (off his goal line its rear foot then lay behind the line,
+	// which held his drawing back: the first step after a catch on the line jumped by up to ten texels)
+	static const bool bStep25 = PF::Ship(TEXT("gkstep25"));
 	FVector2D PhaseD = FVector2D::ZeroVector;
-	if (F && K.GkLastF && K.GkLastSet == K.SpriteSet && K.Act == EPFAct::None && Loco(FamilyOf(Pose)) && FamilyOf(Pose) != FamilyOf(K.GkLastPose))
+	if (F && K.GkLastF && K.GkLastSet == K.SpriteSet && K.Act == EPFAct::None && (Loco(FamilyOf(Pose)) || (bStep25 && FamilyOf(Pose) == TEXT("gk_hold_walk"))) && FamilyOf(Pose) != FamilyOf(K.GkLastPose))
 	{
 		const FName Tk(*TakeOf(Pose));
 		const FPFAnim* An = S.Anims.Find(Tk);
