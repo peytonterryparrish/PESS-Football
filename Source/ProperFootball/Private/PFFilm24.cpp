@@ -35,6 +35,7 @@ bool FPFMatch::Film24(float Dt)
 	static TArray<int32> List; static int32 Li = -1, Fr = 0, Att = -1, Gk = -1, Press = -1, k = 0, Seed = 1; static float T = 99.f, Wait = 4.f, Z0 = 1.f, Zb = 1.5f, CutT = -1.f, EndT = -1.f, Len = 4.f; static FVector2D Cam, Aim; static FString Note;
 	if (Wait > 0.f) { Wait -= Dt; Phase = EPFPhase::Play; PresentTick(Dt); if (Wait <= 0.f) { Z0 = CamZoom; TArray<FString> Q; L.ParseIntoArray(Q, TEXT(",")); for (const FString& X : Q) { FString A, B; if (X.Split(TEXT("-"), &A, &B)) for (int32 i = FCString::Atoi(*A); i <= FCString::Atoi(*B); ++i) List.Add(i); else List.Add(FCString::Atoi(*X)); } FParse::Value(FCommandLine::Get(), TEXT("pffilmzoom="), Zb); FParse::Value(FCommandLine::Get(), TEXT("pffilmseed="), Seed); } return true; }
 	auto Stick = [&](FVector2D W) { return W.IsNearlyZero() ? FVector2D::ZeroVector : SafeN(Proj.DirToScreen(SafeN(W))); };
+	if (T > Len || (EndT > 0.f && T > EndT)) Half = 1;   // (after the second half's kick-off the next scene is at the same goal as ever)
 	const int32 Ad = AttackDir(0); const FVector2D Gc = GoalCentre(0, true);
 	if (T > Len || (EndT > 0.f && T > EndT))
 	{

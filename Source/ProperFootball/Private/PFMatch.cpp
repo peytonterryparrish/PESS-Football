@@ -1193,7 +1193,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 {
 	PhaseT += Dt;
-	Audit25(Dt); Audit24(); DiveStop24(); DriftT += Dt; ChestAge += Dt; StepTouch = Ball.LastTouch; StepKind = Ball.LastKind;   // v0.24
+	SaveOff25(); Audit25(Dt); Audit24(); DiveStop24(); DriftT += Dt; ChestAge += Dt; StepTouch = Ball.LastTouch; StepKind = Ball.LastKind;   // v0.24
 	BallPlayStep(Dt);   // v0.18 match-ball: the net, kick-timing and cross watches (PFBallPlay.cpp)
 	switch (Phase)
 	{
@@ -4030,6 +4030,7 @@ void FPFMatch::MovePlayers(float Dt)
 								const float PSide = !Pl.DiveDir.IsNearlyZero() ? FMath::Sign(Pl.DiveDir.Y) : (FMath::Abs(Ball.Pos.Y - GoalCentre(Pl.Team, false).Y) > 0.2f ? FMath::Sign(Ball.Pos.Y - GoalCentre(Pl.Team, false).Y) : 1.f);
 								if (bOldParry) Ball.Vel = FVector(-Ball.Vel.X * 0.35f, Ball.Vel.Y * 0.4f + Pl.DiveDir.Y * 5.f, 3.f);
 								else Ball.Vel = FVector(-Ball.Vel.X * (0.22f - 0.05f * Reb25K()), PSide * FMath::Max(6.5f + 1.5f * Reb25K(), FMath::Abs(Ball.Vel.Y) * 0.5f + 3.f + 1.2f * Reb25K()), 3.f);   // v0.25 gkreb25: wider, and less of it back in front of the goal
+								if (bStand) SpillAway25(Pl, Ball.Vel);   // v0.25 spill25
 								if (bStand) { Pl.Clip = TEXT("gk_parry"); Pl.ActT = 0.f; Diag[62]++; Pl.ActLen = PFClips::Get(Pl.Clip).Length() + GkRiseTime(Pl); }
 							}
 						SetBanner(TEXT("SAVE!"), 1.0f); Sfx.Add(TEXT("crowd_ooh")); Diag[10]++;
@@ -5003,7 +5004,9 @@ FVector FPFMatch::KeeperSpill(const FVector& V, const FPFPlayer& K)
 	const float Gy = GoalCentre(K.Team, false).Y;
 	const float Off = (float)Ball.Pos.Y - Gy;
 	const float Side = FMath::Abs(Off) > 0.25f ? FMath::Sign(Off) : (FMath::Abs(V.Y) > 0.5f ? FMath::Sign(V.Y) : (FMath::Sign((float)K.Pos.Y - Gy) != 0.f ? FMath::Sign((float)K.Pos.Y - Gy) : 1.f));
-	return FVector(-V.X * (0.22f - 0.04f * Reb25K()), V.Y * 0.35f + Side * (4.5f + 1.3f * Reb25K() + Rng.Range(-0.8f, 0.8f)), 1.8f);
+	FVector Out(-V.X * (0.22f - 0.04f * Reb25K()), V.Y * 0.35f + Side * (4.5f + 1.3f * Reb25K() + Rng.Range(-0.8f, 0.8f)), 1.8f);
+	SpillAway25(K, Out);   // v0.25 spill25: not back to the man who struck it
+	return Out;
 }
 
 void FPFMatch::BallPhysics(float Dt)

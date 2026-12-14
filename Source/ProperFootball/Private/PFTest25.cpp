@@ -99,18 +99,20 @@ int32 FPFMatch::Tests25(const FString& Which)
 		if (!(Pad ? Which.Contains(TEXT("rebound")) && !Which.Contains(TEXT("reboundai")) : Which.Contains(TEXT("reboundai")))) continue;
 		for (int32 Kr = 60; Kr <= 90; Kr += 15)
 		{
-			const int32 Nn = 2700; int32 Held = 0, Par = 0, Shot = 0, Goal = 0, Own = 0, Out = 0, Passed = 0, Lying = 0, ShL = 0, GoL = 0; double Where = 0, SideM = 0, TimeS = 0; int32 Ns = 0;
+			static const bool bCurl = FParse::Param(FCommandLine::Get(), TEXT("pfrebcurl"));   // struck with a bend, as a placed shot is
+			const int32 Nn = 2700; int32 Self = 0, Held = 0, Par = 0, Shot = 0, Goal = 0, Own = 0, Out = 0, Passed = 0, Lying = 0, ShL = 0, GoL = 0; double Where = 0, SideM = 0, TimeS = 0; int32 Ns = 0;
 			for (int32 n = 0; n < Nn; ++n)
 			{
 				FPFMatch& M = NewMatch(81000 + n * 7 + Kr, Pad == 1); FRandomStream R(300 + n * 13); const int32 Ad = M.AttackDir(0); const FVector2D Gc = M.GoalCentre(0, true);
 				int32 Gk = -1; TArray<int32> Us, Th; for (FPFPlayer& Q : M.P) { if (Q.bKeeper) { if (Q.Team == 1) Gk = Q.Index; continue; } (Q.Team == 0 ? Us : Th).Add(Q.Index); }
 				for (int32 i = 0; i < Us.Num(); ++i) { Level(M.P[Us[i]], 78); M.P[Us[i]].Pos = i < 3 ? FVector2D(Gc.X - Ad * R.FRandRange(6.f, 14.f), R.FRandRange(-9.f, 9.f)) : FVector2D(Gc.X - Ad * (30.f + i), (i % 5 - 2) * 9.f); M.P[Us[i]].Facing = FVector2D(Ad, 0); M.P[Us[i]].Vel = i < 3 ? FVector2D(Ad * 2.5f, 0.f) : FVector2D::ZeroVector; }
 				for (int32 i = 0; i < Th.Num(); ++i) { Level(M.P[Th[i]], 78); M.P[Th[i]].Pos = i < 4 ? FVector2D(Gc.X - Ad * R.FRandRange(5.f, 13.f), R.FRandRange(-10.f, 10.f)) : FVector2D(Gc.X - Ad * (24.f + i), (i % 5 - 2) * 8.f); M.P[Th[i]].Facing = FVector2D(-Ad, 0); }
-				FPFPlayer& A = M.P[Us[0]]; A.Pos = FVector2D(Gc.X - Ad * R.FRandRange(11.f, 19.f), R.FRandRange(-9.f, 9.f)); Level(M.P[Gk], Kr);
-				M.P[Gk].Pos = M.AngleSpot24(1, A.Pos, 2.6f); M.P[Gk].Facing = SafeN(A.Pos - M.P[Gk].Pos); M.P[Gk].bSettled = true; if (Pad) M.Human = Us[0]; else M.Human = -1;
+				static const bool bOutS = FParse::Param(FCommandLine::Get(), TEXT("pfrebout"));   // the man alone in front of a keeper who has come out, struck at his body or just beside it
+				FPFPlayer& A = M.P[Us[0]]; A.Pos = FVector2D(Gc.X - Ad * (bOutS ? R.FRandRange(14.f, 18.f) : R.FRandRange(11.f, 19.f)), R.FRandRange(-9.f, 9.f)); if (bOutS) { for (int32 i = 1; i < 3; ++i) M.P[Us[i]].Pos = A.Pos - FVector2D(Ad * R.FRandRange(3.f, 9.f), R.FRandRange(-12.f, 12.f)); for (int32 i = 0; i < 4; ++i) M.P[Th[i]].Pos = A.Pos - FVector2D(Ad * R.FRandRange(2.f, 8.f), R.FRandRange(-9.f, 9.f)); } Level(M.P[Gk], Kr);
+				M.P[Gk].Pos = M.AngleSpot24(1, A.Pos, bOutS ? FVector2D::Distance(A.Pos, Gc) - R.FRandRange(4.5f, 7.f) : 2.6f); M.P[Gk].Facing = SafeN(A.Pos - M.P[Gk].Pos); M.P[Gk].bSettled = true; if (Pad) M.Human = Us[0]; else M.Human = -1;
 				// struck so that it goes a metre to two and a half beside him
-				const float Off = R.FRandRange(0.9f, 2.6f) * (R.FRand() < 0.5f ? -1.f : 1.f); const FVector2D At(M.P[Gk].Pos.X, M.P[Gk].Pos.Y + Off), Di = SafeN(At - A.Pos); const float Sp = R.FRandRange(19.f, 27.f);
-				M.Ball.Pos = FVector(A.Pos + Di * 0.6f, 0.2f); M.Ball.Vel = FVector(Di * Sp, R.FRandRange(0.5f, 3.f)); M.Ball.LastTouch = Us[0]; M.Ball.LastTeam = 0; M.Ball.LastKind = int32(EPFKick::Shot); M.Ball.bSaved = true; M.Ball.bBeatsKeeper = false; A.NoTouch = 0.5f; ++M.KickN;
+				const float Off = (bOutS ? R.FRandRange(0.f, 1.1f) : R.FRandRange(0.9f, 2.6f)) * (R.FRand() < 0.5f ? -1.f : 1.f); const FVector2D At(M.P[Gk].Pos.X, M.P[Gk].Pos.Y + Off), Di = SafeN(At - A.Pos); const float Sp = R.FRandRange(19.f, 27.f);
+				M.Ball.Pos = FVector(A.Pos + Di * 0.6f, 0.2f); M.Ball.Vel = FVector(Di * Sp, R.FRandRange(0.5f, 3.f)); M.Ball.LastTouch = Us[0]; M.Ball.LastTeam = 0; M.Ball.LastKind = int32(EPFKick::Shot); M.Ball.bSaved = true; M.Ball.bBeatsKeeper = false; A.NoTouch = 0.5f; ++M.KickN; if (bCurl) M.Ball.Curl = -FMath::Sign(Off) * R.FRandRange(3.f, 7.f);
 				const int32 Sh0 = M.Shots[0]; int32 End = 0, Press = -1, k = 0; float Tp = -1.f; bool bSh = false;
 				for (float T = 0.f; T < 6.f && !End; T += Dt, ++k)
 				{
@@ -135,15 +137,15 @@ int32 FPFMatch::Tests25(const FString& Which)
 					else
 					{
 						if (!bSh && M.Shots[0] > Sh0) { bSh = true; Shot++; TimeS += T - Tp; Ns++; const FVector2D B = V2(M.Ball.Pos); Where += FVector2D::Distance(B, Gc); SideM += FMath::Abs(B.Y); if (M.P[Gk].Act == EPFAct::Dive) { Lying++; ShL = 1; } else ShL = 0; }
-						if (M.Score[0] > 0) { Goal++; GoL += bSh && ShL; End = 3; }
+						if (M.Score[0] > 0) { Goal++; Self += !bSh; GoL += bSh && ShL; End = 3; }
 						else if (M.Phase != EPFPhase::Play) { Out++; End = 4; }
 						else if (M.Ball.Owner >= 0 && M.P[M.Ball.Owner].Team == 1) { Own++; End = 5; }
 						else if (T - Tp > 4.f) End = 6;
 					}
 				}
 			}
-			UE_LOG(LogPF, Display, TEXT("PF25 rebounds, %s, keeper %d: %d shots within his reach: held %d (%.0f%%), past him %d, kept out %d; of those shot again %d (%.0f%%, after %.2f s, %.1f m from goal, %.1f m from the middle, the keeper on the ground %d), goal %d (%.0f%% of the loose balls, %.0f%% of the shots; keeper on the ground %d), out %d, theirs %d"),
-				Pad ? TEXT("at the pad") : TEXT("the computer's men"), Kr, Nn, Held, 100.f * Held / Nn, Passed, Par, Shot, 100.f * Shot / FMath::Max(1, Par), TimeS / FMath::Max(1, Ns), Where / FMath::Max(1, Ns), SideM / FMath::Max(1, Ns), Lying, Goal, 100.f * Goal / FMath::Max(1, Par), 100.f * Goal / FMath::Max(1, Shot), GoL, Out, Own);
+			UE_LOG(LogPF, Display, TEXT("PF25 rebounds, %s, keeper %d: %d shots within his reach: held %d (%.0f%%), past him %d, kept out %d; of those shot again %d (%.0f%%, after %.2f s, %.1f m from goal, %.1f m from the middle, the keeper on the ground %d), in by itself off the keeper %d, goal %d (%.0f%% of the loose balls, %.0f%% of the shots; keeper on the ground %d), out %d, theirs %d"),
+				Pad ? TEXT("at the pad") : TEXT("the computer's men"), Kr, Nn, Held, 100.f * Held / Nn, Passed, Par, Shot, 100.f * Shot / FMath::Max(1, Par), TimeS / FMath::Max(1, Ns), Where / FMath::Max(1, Ns), SideM / FMath::Max(1, Ns), Lying, Self, Goal, 100.f * Goal / FMath::Max(1, Par), 100.f * Goal / FMath::Max(1, Shot), GoL, Out, Own);
 		}
 	}
 
