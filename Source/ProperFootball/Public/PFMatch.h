@@ -760,7 +760,7 @@ public:
 	void RivalJumps(const FPFPlayer& Pl, FVector2D At); bool TripFoul(FPFPlayer& Off, FPFPlayer& Vic); bool bSoftFoul = false;
 	FVector PunchWay24(const FPFPlayer& K); bool KeeperFling24(FPFPlayer& K, float Off, float Z, float TimeTo);   // PFKeeper24.cpp
 	int32 StepTouch = -1, StepKind = 0; bool MatesBall24() const;   // v0.24 savetag24: who had played it as this step began
-	static bool Quick24();
+	static bool Quick24(); bool MateFirst24(const FPFPlayer& K, float TimeTo) const; int32 Rank24(const FPFPlayer& Pl) const; FVector2D Apart24(const FPFPlayer& Pl, FVector2D Wish) const; void ApartPush24(float Dt); void DiveStop24(); void Audit24();
 	static bool ChestLow24(); void ChestFace24(float Dt); FVector2D ChestDir = FVector2D::ZeroVector;
 	float ChestAge = 9.f;   // v0.24 chestlow24: seconds since it came off the pad's man's chest
 	FName ChestPose24(const FPFPlayer& Pl, const FPFSpriteSet& S) const;

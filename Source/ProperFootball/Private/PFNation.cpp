@@ -1005,7 +1005,7 @@ void UPFNation::Draw(UCanvas* C)
 		Fl->CBg(C, Fl->U2(TEXT("2026"), TEXT("ui2/13_cobalt_broadcast")), Fl->UI2() ? 0.25f : 0.55f);
 		Fl->CHead(C, TEXT("CHOOSE YOUR OPPONENT"), TEXT("FRIENDLY MATCH"), Purse, TEXT("STRONGER NATIONS PAY MORE"));
 		Fl->CWin(C, 40, 146, 1350, 848); Fl->CNationGrid(C, Sel, -1, -1, 60, 170, 164, 200, [](int32) { return -1.f; });
-		Fl->CTeamCard(C, N[Opponent], FString::Printf(TEXT("A WIN PAYS %d F"), 400 + 120 * N[Opponent].Tier), 1420, 146, 440, 848, true, false, true);
+		Fl->CTeamCard(C, N[Opponent], FString::Printf(TEXT("WIN %d F"), 400 + 120 * N[Opponent].Tier), 1420, 146, 440, 848, true, false, true);
 		Fl->CHints(C, { TEXT("UD:CHOOSE"), TEXT("A:PLAY"), TEXT("X:RANDOM"), TEXT("B:BACK") });
 		break;
 	}

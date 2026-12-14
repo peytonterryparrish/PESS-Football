@@ -174,7 +174,7 @@ void FPFMatch::HalfTimeScene(float Dt, const FPFPadInput& Pad)
 		else
 		{
 			const FVector2D To(Pl.Pos.X * 0.7f, -AHalfWid - 3.f);   // toward the near touchline (the tunnel side)
-			Pl.Wish = ASafeN(To - Pl.Pos, FVector2D(0, -1)) * 0.32f;
+			Pl.Wish = FVector2D::Distance(To, Pl.Pos) < 0.25f ? FVector2D::ZeroVector : ASafeN(To - Pl.Pos, FVector2D(0, -1)) * 0.32f;   // (v0.24: there: he does not turn to and fro on the spot)
 		}
 	}
 	MovePlayers(Dt);

@@ -433,11 +433,14 @@ bool FPFMatch::MatesBall24() const
 FVector FPFMatch::PunchWay24(const FPFPlayer& K)
 {
 	static const bool b = PF::Ship(TEXT("punch24")); if (!b) return FVector::ZeroVector;
-	const FVector2D B = V2(Ball.Pos), Up(AttackDir(K.Team), 0.f); const float Vz = Rng.Range(6.2f, 7.6f), Sp = Rng.Range(13.f, 16.f);
+	const FVector2D B = V2(Ball.Pos), Up(AttackDir(K.Team), 0.f); const float Vz = Rng.Range(5.6f, 6.8f); float Sp = 12.f, BSp = 12.f;
 	const float Fl = (Vz + FMath::Sqrt(Vz * Vz + 2.f * G * FMath::Max(0.1f, (float)Ball.Pos.Z))) / G; float Bs = -1e9f; FVector2D Bd = Up;
 	for (int32 i = -5; i <= 5; ++i)
 	{
-		const FVector2D D = Rot(Up, i * 13.f), E = B + D * (Sp * Fl * 0.9f); float S = FMath::Abs((float)E.Y) * 0.10f + (InOwnBox(K.Team, E) ? -4.f : 0.f) - (FMath::Abs((float)E.Y) > 33.f ? 0.8f : 0.f);   // (a throw-in is no harm either)
+		const FVector2D D = Rot(Up, i * 13.f);
+		float Ln = 8.f; while (Ln < 20.f && InOwnBox(K.Team, B + D * Ln)) Ln += 0.5f;
+		Sp = FMath::Clamp((Ln + 1.5f) / (Fl * 0.9f), 10.f, 14.5f);   // (the fourth review: a punch flew 25 to 30 m: now a little over the edge of his area)
+		const FVector2D E = B + D * (Sp * Fl * 0.9f); float S = FMath::Abs((float)E.Y) * 0.10f + (InOwnBox(K.Team, E) ? -4.f : 0.f) - (FMath::Abs((float)E.Y) > 33.f ? 0.8f : 0.f);   // (a throw-in is no harm either)
 		for (const FPFPlayer& Q : P)
 		{
 			if (Q.bKeeper || Q.bSentOff) continue;
@@ -445,9 +448,38 @@ FVector FPFMatch::PunchWay24(const FPFPlayer& K)
 			if (Al > 0.f && Al < 2.2f && Of < 0.7f) S -= 1.5f;                              // a head in front of his fists
 			if (Q.Team != K.Team) S -= FMath::Max(0.f, 1.f - (float)FVector2D::Distance(Q.Pos, E) / 9.f) * 1.6f;
 		}
-		S += Rng.Range(0.f, 0.7f); if (S > Bs) { Bs = S; Bd = D; }
+		S += Rng.Range(0.f, 0.7f); if (S > Bs) { Bs = S; Bd = D; BSp = Sp; }
 	}
-	return FVector(Bd * Sp, Vz);
+	return FVector(Bd * BSp, Vz);
+}
+
+// v0.24 mateball24 (the fourth review: he dived full length at a ball his own defender then headed away, and lay there with it loose in his
+// area): a header or a touch of his own side's, going his way, is not a shot while one of them gets to it before it gets to him
+bool FPFMatch::MateFirst24(const FPFPlayer& K, float TimeTo) const
+{
+	static const bool b = PF::Ship(TEXT("mateball24"));
+	if (!b || Ball.LastTeam != K.Team || Ball.bSaved || Ball.Owner >= 0 || !P.IsValidIndex(Ball.LastTouch) || P[Ball.LastTouch].bKeeper) return false;
+	for (const FPFPlayer& Q : P)
+	{
+		if (Q.Team != K.Team || Q.bKeeper || Q.bSentOff || Q.Act == EPFAct::Fall || Q.Act == EPFAct::Slide || Q.NoTouch > TimeTo) continue;
+		FVector2D At; float T = 99.f;
+		if (InterceptFor(Q, At, T, 0.05f, 2.2f) && T < TimeTo - 0.08f) return true;
+	}
+	return false;
+}
+
+// v0.24 divestop24 (the same finding: in half of the cases his own man headed or blocked the shot in the tenth of a second in which he was
+// going down for it): played away before his feet have left the ground, he stays up
+void FPFMatch::DiveStop24()
+{
+	static const bool b = PF::Ship(TEXT("divestop24"));
+	if (!b || Phase != EPFPhase::Play || Ball.LastTouch == StepTouch || !P.IsValidIndex(Ball.LastTouch) || P[Ball.LastTouch].bKeeper) return;
+	for (FPFPlayer& K : P)
+	{
+		if (!K.bKeeper || K.Team != P[Ball.LastTouch].Team || K.Act != EPFAct::Dive || K.DiveDir.IsNearlyZero() || K.ActT > 0.16f || !K.Clip.ToString().StartsWith(TEXT("gk_dive_"))) continue;
+		if (Ball.Owner < 0 && Ball.Vel.X * FMath::Sign((float)GoalCentre(K.Team, false).X) > 3.f) continue;   // still going his way
+		K.Act = EPFAct::None; K.PendingKick = EPFKick::None; K.DiveDir = FVector2D::ZeroVector; K.bOneHand = false; K.Vel = K.Wish = FVector2D::ZeroVector; K.ReactWait = 0.f; K.PresClip = NAME_None; D24[29]++;
+	}
 }
 
 // v0.24 gkfling24 (Fable's third review: he stood set as the ball passed his shoulder): struck from so near that he cannot read it, he still

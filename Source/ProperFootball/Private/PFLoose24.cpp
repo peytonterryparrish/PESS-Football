@@ -166,3 +166,73 @@ bool FPFMatch::ChestSet24(const FPFPlayer& Pl) const
 	for (const FPFPlayer& O : P) if (O.Team != Pl.Team && !O.bSentOff && FVector2D::Distance(O.Pos + O.Vel * 0.3f, Pl.Pos) < (O.bKeeper ? 3.f : 1.9f)) return false;
 	return true;
 }
+
+// v0.24 apart24 (the third and fourth reviews: two team-mates went to the same ball and stood in each other): whose ball it is: 0 the pad's
+// man and the man on it, 1 the man it was played to, 2 the first to it, 9 the rest. A man keeps clear of a team-mate who goes before him
+int32 FPFMatch::Rank24(const FPFPlayer& Pl) const
+{
+	if (Ball.Owner == Pl.Index || (Pl.Index == Human && !Setup.bWatchOnly)) return 0;
+	if (Ball.Owner < 0 && Ball.LastTeam == Pl.Team && P.IsValidIndex(Ball.LastTouch) && P[Ball.LastTouch].KickTarget == Pl.Index) return 1;
+	return Ball.Owner < 0 && Job24[Pl.Team & 1][2] == Pl.Index ? 2 : 9;
+}
+
+FVector2D FPFMatch::Apart24(const FPFPlayer& Pl, FVector2D Wish) const
+{
+	static const bool b = PF::Ship(TEXT("apart24"));
+	if (!b || Phase != EPFPhase::Play || Pl.bKeeper || Pl.Strike != 0 || Pl.Act == EPFAct::Slide || Wish.IsNearlyZero()) return Wish;
+	const int32 Rk = Rank24(Pl); if (Rk == 0) return Wish;
+	const FVector2D W0 = Wish;
+	for (const FPFPlayer& M : P)
+	{
+		if (M.Team != Pl.Team || M.Index == Pl.Index || M.bKeeper || M.bSentOff || M.Act == EPFAct::Fall || Rank24(M) >= Rk) continue;
+		const FVector2D R = M.Pos + M.Vel * 0.2f - Pl.Pos; const float D = R.Size(); if (D > 2.8f || D < 0.01f) continue;
+		const FVector2D N = R / D; const float In = FVector2D::DotProduct(Wish, N);
+		if (In > 0.f) Wish -= N * In * FMath::Clamp((2.8f - D) / 0.9f, 0.f, 1.f);
+		if (D < 1.7f) Wish -= N * 0.55f * (1.7f - D) / 1.7f;
+	}
+	if (Wish.SizeSquared() < 0.03f) return FVector2D::ZeroVector;
+	return Wish.Size() > W0.Size() + 0.3f ? Wish * ((W0.Size() + 0.3f) / Wish.Size()) : Wish;
+}
+
+// two of a side upright and in play never stand in the same place: eased apart, the one who goes second gives way
+void FPFMatch::ApartPush24(float Dt)
+{
+	static const bool b = PF::Ship(TEXT("apart24"));
+	if (!b || Phase != EPFPhase::Play) return;
+	auto Up = [](const FPFPlayer& Q) { return !Q.bSentOff && !Q.bKeeper && Q.Act != EPFAct::Slide && Q.Act != EPFAct::Fall && Q.Act != EPFAct::Dive && Q.Strike == 0; };
+	for (int32 i = 0; i < P.Num(); ++i) for (int32 j = i + 1; j < P.Num(); ++j)
+	{
+		if (P[i].Team != P[j].Team || !Up(P[i]) || !Up(P[j])) continue;
+		const FVector2D D = P[j].Pos - P[i].Pos; const float L = D.Size(); if (L > 1.05f || L < 1e-3f) continue;
+		const int32 Ri = Rank24(P[i]), Rj = Rank24(P[j]); const FVector2D Ps = D / L * FMath::Min(1.05f - L, 2.4f * Dt);
+		if (Ri <= Rj) P[j].Pos += Ri == Rj ? Ps * 0.5f : Ps;
+		if (Rj <= Ri) P[i].Pos -= Ri == Rj ? Ps * 0.5f : Ps;
+	}
+}
+
+// test only (-pfsimtest): how often two of a side stand in each other by a loose ball, and dives at a ball a team-mate has
+void FPFMatch::Audit24()
+{
+	static const bool b = FString(FCommandLine::Get()).Contains(TEXT("pfsimtest")); if (!b || Phase != EPFPhase::Play) return;
+	if (Ball.LastTouch != StepTouch && P.IsValidIndex(Ball.LastTouch) && !P[Ball.LastTouch].bKeeper)
+		for (const FPFPlayer& K : P) if (K.bKeeper && K.Team == P[Ball.LastTouch].Team && K.Act == EPFAct::Dive && !K.DiveDir.IsNearlyZero() && K.ActT < 0.7f)
+		{
+			if (P.IsValidIndex(StepTouch) && P[StepTouch].bKeeper) { D24[28]++; continue; }   // (he had saved it: the second ball)
+			D24[24]++; const FPFPlayer& Q = P[Ball.LastTouch];
+			UE_LOG(LogPF, Display, TEXT("PFDIVE %.2f s into %s a team-mate has it (kind %d, owner %d, clip %s %.2f); before him: %s, kind %d, saved %d; ball %.1f m from goal, %.1f high, %.1f m from the keeper; keeper %.1f m out"), K.ActT, *K.Clip.ToString(), Ball.LastKind, Ball.Owner, *Q.Clip.ToString(), Q.ActT,
+				!P.IsValidIndex(StepTouch) ? TEXT("nobody") : P[StepTouch].Team == K.Team ? TEXT("a team-mate") : TEXT("an opponent"), StepKind, Ball.bSaved, FMath::Abs(GoalCentre(K.Team, false).X - Ball.Pos.X), Ball.Pos.Z, FVector2D::Distance(K.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)), FMath::Abs(GoalCentre(K.Team, false).X - K.Pos.X));
+		}
+	if (Ball.Owner >= 0) return;
+	for (int32 T = 0; T < 2; ++T)
+	{
+		D24[25]++; bool bHit = false, bNear = false;
+		for (int32 i = 0; i < P.Num(); ++i) for (int32 j = i + 1; j < P.Num(); ++j)
+		{
+			const FPFPlayer &A = P[i], &B = P[j];
+			if (A.Team != T || B.Team != T || A.bKeeper || B.bKeeper || A.bSentOff || B.bSentOff || A.Act == EPFAct::Fall || B.Act == EPFAct::Fall) continue;
+			if (FVector2D::Distance(A.Pos, FVector2D(Ball.Pos.X, Ball.Pos.Y)) > 9.f) continue;
+			const float D = FVector2D::Distance(A.Pos, B.Pos); bHit |= D < 0.95f; bNear |= D < 2.f;
+		}
+		D24[26] += bHit; D24[27] += bNear;
+	}
+}

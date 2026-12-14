@@ -1192,7 +1192,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 {
 	PhaseT += Dt;
-	DriftT += Dt; ChestAge += Dt; StepTouch = Ball.LastTouch; StepKind = Ball.LastKind;   // v0.24
+	Audit24(); DiveStop24(); DriftT += Dt; ChestAge += Dt; StepTouch = Ball.LastTouch; StepKind = Ball.LastKind;   // v0.24
 	BallPlayStep(Dt);   // v0.18 match-ball: the net, kick-timing and cross watches (PFBallPlay.cpp)
 	switch (Phase)
 	{
@@ -2991,7 +2991,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 				const FPFPlayer& Hm = P[Human]; FVector2D At; float T = 99.f; const bool bIn = InterceptFor(Hm, At, T, 0.05f, 2.2f); const FVector2D Go = At - Hm.Pos;
 				bHold = bIn && T < LooseT + 0.15f && (Go.Size() < 1.5f || FVector2D::DotProduct(Hm.Vel, SafeN(Go)) > (Pl.Vel.Size() > 1.f ? 0.5f : -0.5f));
 				// (one of theirs anywhere near as soon: he is right behind him, for what comes out of it)
-				static const float Near = []() { float V = 1.3f; FParse::Value(FCommandLine::Get(), TEXT("pfroom="), V); return V; }();
+				static const float Near = []() { float V = PF::Ship(TEXT("apart24")) ? 2.6f : 1.3f; FParse::Value(FCommandLine::Get(), TEXT("pfroom="), V); return V; }();
 				float Off = 4.5f;
 				if (bHold) for (const FPFPlayer& O : P) { FVector2D A2; float T2 = 99.f; if (O.Team != Team && !O.bSentOff && O.Act != EPFAct::Fall && InterceptFor(O, A2, T2, 0.05f, 2.2f) && T2 < T + 0.35f) { Off = Near; break; } }
 				if (bHold) { const FVector2D Own(-AttackDir(Team) * HalfLen, 0.f); Target = LooseAt + SafeN(Own - LooseAt) * Off; Urgency = 1.f; D24[21]++; }
@@ -3764,6 +3764,7 @@ void FPFMatch::KeeperAI(FPFPlayer& K, float Dt)
 					return;
 				}
 			}
+			if (bOnTarget && !bPenDive && MateFirst24(K, TimeTo)) { bOnTarget = false; K.ReactWait = 0.f; }   // v0.24 mateball24
 			if (bOnTarget && bShotKind && !bPenDive && K.ReactWait >= 0.f && KeeperFling24(K, Off, Z, TimeTo)) return;   // v0.24
 			if (bOnTarget && K.ReactWait == 0 && TimeTo < 1.6f) K.ReactWait = Aim24() && Ball.bSaved ? FMath::Max(0.01f, FMath::Min(K.A.KeeperReact * 0.5f, TimeTo * 0.25f)) : K.A.KeeperReact * (Ball.bSaved ? 0.5f : 1.f);   // > 0: reading it
 			if (K.ReactWait > 0) { K.ReactWait -= Dt; if (K.ReactWait <= 0) K.ReactWait = -1.f; }  // -1: read, waiting for the moment
@@ -4083,6 +4084,7 @@ void FPFMatch::MovePlayers(float Dt)
 			if (FMath::Abs(Wish.Y) > 0.01f && InOwnBox(Kt, Pl.Pos + FVector2D(0.f, Ay))) Wish.Y = 0.f;
 			if (Wish.SizeSquared() < 0.04f) Wish = FVector2D::ZeroVector;
 		}
+		Wish = Apart24(Pl, Wish);   // v0.24
 		{ static const bool bAud = FParse::Param(FCommandLine::Get(), TEXT("pfposeaudit")); if (bAud) SteerAudit(Pl, Wish, Dt); }
 		if (Pl.Act == EPFAct::Clip && (Pl.Clip == TEXT("bicycle") || (Pl.Clip == TEXT("header_dive") && Pl.ActT > 0.25f))) Wish = FVector2D::ZeroVector;   // v0.11.4: he is on the grass
 		// v0.17 anim-moves: a keeper's punch, catch, gather and kick or throw from his hands are drawn in place (their steps are
@@ -4202,6 +4204,7 @@ void FPFMatch::MovePlayers(float Dt)
 		D.Vel.Z -= G * 0.6f * Dt; D.Vel.X *= FMath::Exp(-Dt * 2.f); D.Vel.Y *= FMath::Exp(-Dt * 2.f);
 		D.Pos += D.Vel * Dt; if (D.Pos.Z < 0) { D.Pos.Z = 0; D.Vel = FVector::ZeroVector; }
 	}
+	ApartPush24(Dt);
 	// light separation so bodies do not stack
 	for (int32 i = 0; i < P.Num(); ++i)
 		for (int32 j = i + 1; j < P.Num(); ++j)

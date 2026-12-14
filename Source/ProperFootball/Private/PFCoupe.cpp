@@ -630,7 +630,11 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		if (PreKits24())
 		{
 			CTxV(C, T.bAwayKit ? TEXT("SECOND") : TEXT("FIRST"), X + 84, 878 + Dy, 30, 26, PFHex(0xFFD23C), EPFAlign::Center, false, 120); CTxV(C, TEXT("KIT"), X + 84, 908 + Dy, 30, 26, PFHex(0xFFD23C), EPFAlign::Center, false, 120);
-			if (T.bHuman && ShotsLeft <= 0 && KitOk24(S, t, !T.bAwayKit)) CIcon(C, TEXT("pad_y"), X + 62, 832 + Dy, 44, 44);
+			if (T.bHuman && ShotsLeft <= 0 && KitOk24(S, t, !T.bAwayKit)) 
+			{
+				if (bPadLast) CIcon(C, TEXT("pad_y"), X + 62, 832 + Dy, 44, 44);
+				else { const float Kx = X + 63, Ky = 832 + Dy; DBox(C, Kx, Ky, 42, 42, PFHex(0x4A5378)); DBox(C, Kx + 2, Ky + 2, 38, 34, PFHex(0xD6DCF0)); DBox(C, Kx + 4, Ky + 4, 34, 28, PFHex(0xA9B0D0)); CTxV(C, TEXT("I"), Kx + 21, Ky + 3, 30, 22, PFHex(0x050A1E), EPFAlign::Center); }   // (the key, as in the bar below)
+			}
 		}
 		for (int32 i = 0; i < T.XI.Num(); ++i)
 		{

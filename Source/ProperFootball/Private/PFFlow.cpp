@@ -998,6 +998,7 @@ void UPFFlow::RunMatchTest(int32 N)
 	}
 	FPFMatch::Report23(N);
 	PFBallPlayReport(TEXT("sim"));   // v0.18 match-ball: kick timing, the ball in the net, crosses
+	{ const int64* A = FPFMatch::D24; UE_LOG(LogPF, Display, TEXT("PFSIM one to a ball: ball loose, two of a side in each other %.2f%%, within 2 m %.1f%% of the time; a keeper dived and a team-mate had it: %lld, he stayed up %lld"), A[25] ? 100.0 * A[26] / A[25] : 0.0, A[25] ? 100.0 * A[27] / A[25] : 0.0, (long long)A[24], (long long)A[29]); }
 	UE_LOG(LogPF, Display, TEXT("PFSIM total: %d matches, %.2f goals/match, %.1f shots/match, stuck %d, %.1fs"), N, TotGoals / float(FMath::Max(1, N)), TotShots / float(FMath::Max(1, N)), Stuck, FPlatformTime::Seconds() - T0);
 	UE_LOG(LogPF, Display, TEXT("PFSIM home side: won %d, drew %d, lost %d (%.0f%% won)"), Wins, Draws, Losses, 100.f * Wins / FMath::Max(1, N));
 	QuitAt = Time + 0.5f;
