@@ -153,9 +153,13 @@ bool UPFFlow::CKitStrip(UCanvas* C, const FString& Nation, const FPFKit& K, floa
 
 bool UPFFlow::CKitMock(UCanvas* C, const FString& Nation, const FPFKit& K, float X, float Y, float H, float A, int32 Frame)
 {
-	if (KitCards()) { if (OwnKit(Nation, K) != 1) return false; }
+	// flat2 (v0.25.1, the owner's yes of 14 Dec 2026, "Yes, all of them"; -pfnoflat2 turns it off): the second kit laid flat as well, from the owner's
+	// away sheets (Tools/ui2/build_kit2.py); Iran has none
+	static const bool bFlat2 = PF::Ship(TEXT("flat2"));
+	const int32 Which = KitCards() ? OwnKit(Nation, K) : 1;
+	if (KitCards()) { if (Which != 1 && !(bFlat2 && Which == 2 && FPaths::FileExists(PF::DataPath(FString::Printf(TEXT("GameData/UI/c98/ui2/kit_away/%s.png"), *Nation))))) return false; }
 	else { const FPFKit* Own = MockKits().Find(Nation); if (!Own || !SameKit(*Own, K)) return false; }
-	const FString P = FString::Printf(TEXT("GameData/UI/c98/ui2/kit/%s.png"), *Nation);
+	const FString P = FString::Printf(TEXT("GameData/UI/c98/ui2/%s/%s.png"), Which == 2 ? TEXT("kit_away") : TEXT("kit"), *Nation);
 	UTexture2D* Src = GetTex(P + TEXT("#n")); if (!Src) return false;
 	// the kit fills the box's height (inside the frame when framed), centred across it; the frame hugs the kit
 	const float BoxW = H * 264.f / 314.f, Pad = Frame ? 26.f : 0.f, Hh = FMath::Max(10.f, H - 2.f * Pad), Ww = Hh * Src->GetSizeX() / float(Src->GetSizeY());

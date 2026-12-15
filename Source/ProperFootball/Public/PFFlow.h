@@ -113,6 +113,9 @@ public:
 	void Begin(UWorld* World);
 	void Tick(float Dt, const FPFPadState& Pad);
 	void Draw(UCanvas* C, UMaterialInterface* SpriteMat);
+	void FrameNote();   // v0.25.1
+	void Warm25();      // v0.25.1 preload25: what the match will show and play, got ready on the kick-off screen
+	TArray<FName> WarmSnd;
 
 	// ---- drawing helpers (also used by the career screens)
 	float U = 1;   // UI scale: 1 at 1080p

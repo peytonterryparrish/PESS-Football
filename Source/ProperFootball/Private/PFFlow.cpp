@@ -1,4 +1,5 @@
 #include "PFFlow.h"
+#include "PFFrame25.h"
 #include "PFTactics.h"
 #include "PFWeather19.h"
 #include "PFBallPlay.h"   // v0.18 match-ball
@@ -18,6 +19,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "UnrealClient.h"
 #include "Misc/FileHelper.h"
+#include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 #include "Sound/SoundBase.h"
 #include "Components/AudioComponent.h"
@@ -1155,14 +1157,14 @@ void UPFFlow::PlaySfx(FName Name, float Volume)
 	if (Volume <= 0.f) return;
 	if (Name.IsNone() || !WorldRef.IsValid()) return;
 	TObjectPtr<USoundBase>* F = Sounds.Find(Name);
-	if (!F) { USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/PF/Audio/%s.%s"), *Name.ToString(), *Name.ToString())); F = &Sounds.Add(Name, S); }
+	if (!F) { const PFFrame25::FLoad Note(TEXT("sound"), Name.ToString()); USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/PF/Audio/%s.%s"), *Name.ToString(), *Name.ToString())); F = &Sounds.Add(Name, S); }
 	if (*F) UGameplayStatics::PlaySound2D(WorldRef.Get(), *F, Volume);
 }
 
 USoundBase* UPFFlow::FindSound(FName Name)
 {
 	TObjectPtr<USoundBase>* F = Sounds.Find(Name);
-	if (!F) { USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/PF/Audio/%s.%s"), *Name.ToString(), *Name.ToString())); F = &Sounds.Add(Name, S); }
+	if (!F) { const PFFrame25::FLoad Note(TEXT("sound"), Name.ToString()); USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/PF/Audio/%s.%s"), *Name.ToString(), *Name.ToString())); F = &Sounds.Add(Name, S); }
 	return *F;
 }
 
@@ -1298,6 +1300,7 @@ void UPFFlow::StartMatch(const FPFMatchSetup& S, TFunction<void(const FPFMatch&)
 	{ static const bool bTac = PF::Ship(TEXT("tactics19")); FPFMatchSetup S2 = S; if (bTac) TacApply(S2); Tac.bOpen = false;
 		if (Screen != EPFScreen::Friendly && Screen != EPFScreen::PreMatch && PF::Ship(TEXT("kitpick24"))) for (int32 t = 0; t < 2; ++t) { const FPFTeamSetup& T = t ? S2.Away : S2.Home; if (T.bHuman && !S2.bTraining && KitOwn.FindRef(T.TacKey.IsEmpty() ? T.ClubSlug : T.TacKey) == 2 && KitOk24(S2, t, true)) KitSwap24(S2, t, true); }   // v0.23.2: the kit you chose for this side last time
 		MatchActor->StartMatch(S2); }   // v0.19: the player's side as he last set it
+	Warm25();
 	MatchDone = OnDone; AfterResult = nullptr;
 	// v0.18: B on the kick-off screen goes back here (the friendly's last screen, the cup, My Nation, the career)
 	PreMatchFrom = Screen == EPFScreen::Match || Screen == EPFScreen::Result || Screen == EPFScreen::PreMatch ? EPFScreen::Main : Screen; PreMatchSel = Sel;
@@ -2119,6 +2122,47 @@ void UPFFlow::DrawDots(UCanvas* C, const FPFMatch& M)
 	Box(C, B.X - 6 * U, B.Y - 6 * U - M.Ball.Pos.Z * 4 * U, 12 * U, 12 * U, FLinearColor::White);
 }
 
+// v0.25.1 framenote25: which screen, or which part of a match, the last picture was (PFFrame25.cpp)
+void UPFFlow::Warm25()
+{
+	if (!PF::Ship(TEXT("preload25")) || !MatchActor) return;
+	const FPFMatchSetup& S = MatchActor->Match.Setup;
+	TArray<FString> Faces;
+	if (UPFNation* Na = UPFNation::Get(this))
+		for (const FPFTeamSetup* T : { &S.Home, &S.Away }) for (const FPFPlayerSetup& Q : T->XI)
+		{
+			const int32 Pn = Na->FindPerson(Q.Portrait);
+			if (Na->People.IsValidIndex(Pn) && !Na->People[Pn].Portrait.IsEmpty() && !HasTex(Na->People[Pn].Portrait)) Faces.Add(Na->People[Pn].Portrait);
+		}
+	// the match's chrome (its ribbons, rows and slots) and the banners' icons: made into pictures here, one a frame
+	{
+		TArray<FString> Px; IFileManager::Get().FindFiles(Px, *PF::DataPath(TEXT("GameData/UI/c98/px/*.png")), true, false);
+		for (const FString& F : Px) if (!F.StartsWith(TEXT("_"))) { const FString K = TEXT("GameData/UI/c98/px/") + F; if (!HasTex(K)) Faces.Add(K); }
+		for (const TCHAR* X : { TEXT("whistle"), TEXT("card_r"), TEXT("card_y"), TEXT("clock") }) { const FString K = FString::Printf(TEXT("GameData/UI/c98/ic/%s.png"), X); if (!HasTex(K)) Faces.Add(K); }
+	}
+	PFFrame25::Preload(Faces, true);
+	// the men's heads and numbers (the first picture of the match) and the match's own chrome: unpacked here, made when they are first drawn
+	static const TCHAR* Sheets[] = { TEXT("GameData/Sprites/W98A/heads.png"), TEXT("GameData/Sprites/W98A/heads_looks.png"), TEXT("GameData/Sprites/W98A/numbers23.png") };
+	TArray<FString> Sh; for (const TCHAR* X : Sheets) if (!HasTex(X)) Sh.Add(X);
+	PFFrame25::Preload(Sh, false);
+	static const TCHAR* Snd[] = { TEXT("ball_bounce"), TEXT("catch"), TEXT("crowd_clap"), TEXT("crowd_goal"), TEXT("crowd_groan"), TEXT("crowd_ooh"), TEXT("crowd_roar_loop"), TEXT("chant_clap_loop"), TEXT("chant_horn_loop"), TEXT("chant_ohoh_loop"),
+		TEXT("kick_header"), TEXT("kick_pass"), TEXT("kick_shot"), TEXT("net"), TEXT("post"), TEXT("slide"), TEXT("whistle_long"), TEXT("whistle_short"), TEXT("whistle_three"), TEXT("crowd_loop") };
+	WarmSnd.Reset(); for (const TCHAR* X : Snd) { const FName N(X); if (!Sounds.Contains(N)) WarmSnd.Add(N); }
+}
+
+void UPFFlow::FrameNote()
+{
+	// v0.25.1 preload25: one a frame, a face already unpacked made into a picture, else a sound loaded
+	{ FString R; if (PFFrame25::NextTex(R)) { if (HasTex(R)) { TArray<uint8> Raw; int32 W = 0, H = 0; PFFrame25::TakeRaw(R, Raw, W, H); } else GetTex(R); } else if (WarmSnd.Num()) FindSound(WarmSnd.Pop()); }
+	PFFrame25::Gc(Screen == EPFScreen::Match && MatchActor && !bPause && MatchActor->Match.Phase == EPFPhase::Play && !MatchActor->Match.InReplay());
+	if (Screen == EPFScreen::Match && MatchActor)
+	{
+		const FPFMatch& M = MatchActor->Match;
+		PFFrame25::Frame(*FString::Printf(TEXT("match %.1f' phase %d%s%s"), M.MatchClock, int32(M.Phase), M.InReplay() ? TEXT(" replay") : TEXT(""), bPause ? TEXT(" pause") : TEXT("")), !bPause);
+	}
+	else PFFrame25::Frame(*FString::Printf(TEXT("screen %d"), int32(Screen)), false);
+}
+
 void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 {
 	if (!C) return;
@@ -2142,8 +2186,9 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		{
 			bDotsNow = bManageView && MatchActor->Match.Highlight <= 0.f && MatchActor->Match.Phase == EPFPhase::Play;
 			if (bDotsNow) DrawDots(C, MatchActor->Match);
-			else { MatchActor->Match.Draw(C, SpriteMat); if (!PFWeather19::On()) CWeather(C, MatchActor->Match.Setup.Weather); }
+			else { const PFFrame25::FPart Part(PFFrame25::Men); MatchActor->Match.Draw(C, SpriteMat); if (!PFWeather19::On()) CWeather(C, MatchActor->Match.Setup.Weather); }
 			if (FilmShoot(MatchActor->Match)) break;   // v0.21.4: the menu films are recorded with nothing over the pitch
+			const PFFrame25::FPart PartH(PFFrame25::Hud);
 			DrawMatchHUD(C, MatchActor->Match);
 			if (const FPFMatch& Mh = MatchActor->Match; Mh.MoodToast > 0.f && !bPause)
 			{

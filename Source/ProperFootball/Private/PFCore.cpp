@@ -1,4 +1,5 @@
 #include "PFCore.h"
+#include "PFFrame25.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
@@ -34,6 +35,7 @@ namespace PF
 
 	bool LoadText(const FString& Rel, FString& Out)
 	{
+		const PFFrame25::FLoad Note(TEXT("text"), Rel);
 		if (FFileHelper::LoadFileToString(Out, *DataPath(Rel))) return true;
 		UE_LOG(LogPF, Warning, TEXT("PF missing text %s"), *Rel);
 		return false;
@@ -81,6 +83,8 @@ namespace PF
 
 	bool LoadPngRaw(const FString& Rel, TArray<uint8>& Raw, int32& Wd, int32& Ht)
 	{
+		if (PFFrame25::TakeRaw(Rel, Raw, Wd, Ht)) return true;   // v0.25.1 preload25: read and unpacked beside the game already
+		const PFFrame25::FLoad Note(TEXT("png"), Rel);
 		TArray<uint8> Bytes;
 		if (!FFileHelper::LoadFileToArray(Bytes, *DataPath(Rel)))
 		{
@@ -96,6 +100,7 @@ namespace PF
 	UTexture2D* MakeTexture(const TArray<uint8>& Raw, int32 Wd, int32 Ht, bool bSRGB, bool bSmooth, bool bMips)
 	{
 		if (Raw.Num() < Wd * Ht * 4) return nullptr;
+		const PFFrame25::FLoad Note(TEXT("texture"), FString::Printf(TEXT("%dx%d"), Wd, Ht));
 		UTexture2D* T = UTexture2D::CreateTransient(Wd, Ht, PF_B8G8R8A8);
 		if (!T) return nullptr;
 		T->Filter = bSmooth ? TF_Bilinear : TF_Nearest;

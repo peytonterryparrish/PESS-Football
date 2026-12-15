@@ -104,6 +104,36 @@ namespace PFBallPhys
 		return X;
 	}
 
+	// v0.25.1 fast25: one step of Ground for a ball along one line (V >= 0): the same sums without the second axis and the square root
+	inline void Ground1(double& V, float& Spin, const FSurface& Sf, float Dt)
+	{
+		const float S = float(V);
+		if (S < StopV) { V = 0.; Spin = 0.f; return; }
+		const float Slip = S - Spin, Fr = Sf.Mu * GR, Gr = Sf.B * S;
+		float Ns;
+		if (Slip > 0.02f) { Ns = S - (Fr + Drag(S) + Gr) * Dt; Spin += 1.5f * Fr * Dt; if (Ns <= Spin) Spin = Ns = FMath::Max(Ns, 0.f); }
+		else if (Slip < -0.02f) { Ns = S + (Fr - Drag(S) - Gr) * Dt; Spin -= 1.5f * Fr * Dt; if (Ns >= Spin) Spin = Ns; }
+		else { Ns = S - (Sf.A0 + Drag(S) + Gr) * Dt; Spin = Ns; }
+		if (Ns < StopV) { V = 0.; Spin = 0.f; return; }
+		V *= Ns / S;
+	}
+	// GroundDist(V0, ..) < D, and no further than it takes to know (it only ever goes on)
+	inline bool GroundShort(float V0, float VEnd, float SpinFrac, const FSurface& Sf, float Dt, float D)
+	{
+		double V = V0; float Spin = SpinFrac * V0, X = 0.f, T = 0.f;
+		VEnd = FMath::Max(VEnd, StopV);
+		while (V >= VEnd && T < 30.f) { Ground1(V, Spin, Sf, Dt); X += V * Dt; if (X >= D) return false; T += Dt; }
+		return X < D;
+	}
+	// the same launch speed as LaunchFor's, at about a third of the work
+	inline float LaunchFast(float D, float Arrive, float SpinFrac, const FSurface& Sf)
+	{
+		float Lo = FMath::Max(Arrive, StopV), Hi = 45.f;
+		if (GroundShort(Hi, Arrive, SpinFrac, Sf, 1.f / 60.f, D)) return Hi;
+		for (int32 i = 0; i < 26; ++i) { const float Mid = 0.5f * (Lo + Hi); if (GroundShort(Mid, Arrive, SpinFrac, Sf, 1.f / 60.f, D)) Lo = Mid; else Hi = Mid; }
+		return 0.5f * (Lo + Hi);
+	}
+
 	// the launch speed for a ground ball to cover D metres and still be moving at Arrive m/s there
 	inline float LaunchFor(float D, float Arrive, float SpinFrac, const FSurface& Sf)
 	{

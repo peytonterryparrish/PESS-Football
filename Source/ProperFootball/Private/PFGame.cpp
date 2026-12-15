@@ -1,5 +1,6 @@
 #include "PFGame.h"
 #include "PFFlow.h"
+#include "PFFrame25.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "EnhancedPlayerInput.h"
@@ -199,7 +200,7 @@ void APFPlayerController::PlayerTick(float Dt)
 	if (N.pA || N.pB || N.pStart || N.pUp || N.pDown || N.pLeft || N.pRight)
 		UE_LOG(LogPF, Log, TEXT("PF input A%d B%d Start%d U%d D%d L%d R%d (player input %s)"), N.pA, N.pB, N.pStart, N.pUp, N.pDown, N.pLeft, N.pRight,
 			PlayerInput ? *PlayerInput->GetClass()->GetName() : TEXT("none"));
-	if (UPFFlow* Flow = UPFFlow::Get(this)) Flow->Tick(Dt, Pad);
+	if (UPFFlow* Flow = UPFFlow::Get(this)) { const PFFrame25::FPart Part(PFFrame25::Tick); Flow->Tick(PFFrame25::Steady(Dt), Pad); }   // v0.25.1 pace25
 }
 
 // ------------------------------------------------------------------------------------------------ HUD: draws the whole game (pitch, sprites, HUD, menus)
@@ -226,7 +227,7 @@ void APFHUD::DrawHUD()
 {
 	Super::DrawHUD();
 	PerfLine();
-	if (UPFFlow* Flow = UPFFlow::Get(this)) Flow->Draw(Canvas, SpriteMat);
+	if (UPFFlow* Flow = UPFFlow::Get(this)) { Flow->FrameNote(); Flow->Draw(Canvas, SpriteMat); }
 }
 
 // ------------------------------------------------------------------------------------------------ game mode

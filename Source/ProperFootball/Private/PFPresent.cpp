@@ -9,6 +9,7 @@
 // approved animation called in a table below plays it; one that has not falls back to the frames there are today.
 #include "PFPresent.h"
 #include "PFMatch.h"
+#include "PFFrame25.h"
 #include "PFMoves.h"
 #include "PFAnim18.h"
 #include "PFRun22.h"
@@ -753,6 +754,7 @@ void FPFMatch::PresentTick(float Dt)
 		}
 	}
 	// v0.17 anim-moves: a keeper's next take starts where the last one left him; an in-place take's planted foot holds
+	const FSmoothDraw Between(*this);   // v0.25.1 smooth25: they hold a drawn foot, so they see him where he is drawn; and the recorder keeps him there
 	for (FPFPlayer& Pl : P) { if (Pl.bKeeper) { GkSettle(Pl, Ds); GkGlovePre(Pl); GkDrawSettle(Pl, Ds); GkCatchBlend(Pl); } else BikeSettle(Pl, Ds); }   // v0.17 fix2: and the overhead kick's landing and get-up; the ball in his hands from take to take (v0.18: and into his gloves as he catches it)
 	// the replay recorder: 40 snapshots a second of open play (and the first moments after the ball goes in)
 	static const float RecHz = 40.f;
@@ -775,11 +777,12 @@ bool FPFMatch::DrawReplaySwap(bool bIn)
 	if (bIn)
 	{
 		if (bInReplayDraw || !Replay.IsValidIndex(ReplayIdx)) return false;
-		bInReplayDraw = true;
+		bInReplayDraw = true; SmoothReplay(true);
 	}
 	else bInReplayDraw = false;
 	FSnap& Sn = Replay[ReplayIdx];
 	Swap(P, Sn.P); Swap(Ball, Sn.Ball); Swap(bKeeperHands, Sn.bKeeperHands);
+	if (!bIn) SmoothReplay(false);
 	return true;
 }
 
@@ -989,6 +992,9 @@ void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
 			int32 Best = 0;
 			for (int32 i = 0; i < ReplayN; ++i) if (At(i).T <= Clock) Best = i;
 			ReplayIdx = ((ReplayHead - ReplayN + Best) % Cap + Cap) % Cap;
+			// v0.25.1 smooth25: and how far into the next one (the clock goes back for the slow part: no next one over that cut)
+			ReplayNext = Best + 1 < ReplayN ? (ReplayIdx + 1) % Cap : -1;
+			ReplayF = Best + 1 < ReplayN ? FMath::Clamp((Clock - At(Best).T) / FMath::Max(0.001f, At(Best + 1).T - At(Best).T), 0.f, 1.f) : 0.f;
 		}
 	}
 	FadeA = PhaseT >= GoalFade0 ? FMath::Clamp((PhaseT - GoalFade0) / (GoalEnd - GoalFade0), 0.f, 1.f) : 0.f;

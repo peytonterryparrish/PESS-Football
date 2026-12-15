@@ -1,4 +1,6 @@
 #include "PFMatch.h"
+#include "PFFrame25.h"
+#include "Async/ParallelFor.h"
 #include "PFTactics.h"
 #include "PFWeather19.h"
 #include "PFFans19.h"
@@ -157,6 +159,8 @@ static float DiveFlightFor(const FPFPlayer& Pl) { return Pl.Clip.ToString().Cont
 static float DiveMoveFor(const FPFPlayer& Pl) { return DiveFlightFor(Pl) + 0.08f; }
 static float PFCadA = 1.f, PFCadB = 0.44f;   // run cadence scale and stride growth (s), see MovePlayers; -pfcada= / -pfcadb= to tune
 static bool PFAB(int32 N) { static int32 V = -1; if (V < 0) { V = 0; FParse::Value(FCommandLine::Get(), TEXT("pfab="), V); } return V == N; }   // A/B test switches (simtest only)
+// v0.25.1 fast25: the through ball's sums end as soon as their answer is known, and its passes are tried side by side (PadThroughPick, ThroughSpace)
+static bool Fast25() { static const bool b = PF::Ship(TEXT("fast25")); return b; }
 
 bool FPFMatch::InOwnBox(int32 Team, FVector2D Pos) const
 {
@@ -927,13 +931,16 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	FPFPadInput In = Pad;
 	In.bPass = PendPad.bPass; In.bLob = PendPad.bLob; In.bThrough = PendPad.bThrough; In.bSwitch = PendPad.bSwitch;
 	In.bShootPressed = PendPad.bShootPressed; In.bShootReleased = PendPad.bShootReleased; In.bFeintL = PendPad.bFeintL; In.bFeintR = PendPad.bFeintR;
+	const double Sim0 = FPlatformTime::Seconds();
 	while (Accum >= 1.f / 120.f)
 	{
+		SmoothKeep();   // v0.25.1
 		Step(1.f / 120.f, In);
 		In.bPass = In.bLob = In.bThrough = In.bSwitch = In.bShootPressed = In.bShootReleased = In.bFeintL = In.bFeintR = false;
 		PendPad = FPFPadInput();
 		Accum -= 1.f / 120.f;
 	}
+	PFFrame25::Add(PFFrame25::Sim, FPlatformTime::Seconds() - Sim0);
 	// test hook: -pfdiveshots=N screenshots N keeper dives in mid-flight (checks the flat ISS dive)
 	{
 		static int32 DiveShots = -1; static float Cool = 0;
@@ -2316,6 +2323,24 @@ int32 FPFMatch::PadThroughPick(const FPFPlayer& From, FVector2D Aim, float Held,
 	static const float Angs[] = { 0.f, -4.f, 4.f, -8.f, 8.f, -13.f, 13.f, -19.f, 19.f, -25.f, 25.f };
 	// the bar's lead is what he prefers; a lead nearer or further wins when that is what gets him there first, in stride
 	static const float Leads[] = { 5.f, 8.f, 11.f, 14.f, 18.f, 22.f, 26.f };
+	// v0.25.1 fast25: the races are run side by side first (each only reads the match), and judged below in the order they always were
+	struct FRace { FVector2D Pt; float M = 0.f, Tr = 0.f, Tf = 0.f, Wait = 0.f; int32 I = -1; bool bLoft = false, bOk = false; };
+	TArray<FRace> Races; const bool bFast = Fast25(); int32 Nr = 0;
+	if (bFast)
+	{
+		const PFFrame25::FLoad Note(TEXT("work"), TEXT("through ball"));
+		Races.Reserve(616);
+		for (const FC& c : Cs) for (const float Ag : Angs)
+		{
+			const FVector2D Dir = SafeN(Rot(Aim, Ag)); const float S0 = FVector2D::DotProduct(P[c.I].Pos - BallP, Dir);
+			for (const float Ld : Leads)
+			{
+				const FVector2D Pt = Inside(BallP + Dir * FMath::Max(6.f, S0 + Ld)); if ((Pt - P[c.I].Pos).Size() > 32.f) continue;
+				for (int32 Loft = bLoftOnly ? 1 : 0; Loft < 2; ++Loft) { FRace& N = Races.AddDefaulted_GetRef(); N.Pt = Pt; N.I = c.I; N.bLoft = Loft != 0; }
+			}
+		}
+		ParallelFor(TEXT("PFThrough"), Races.Num(), 8, [&](int32 k) { FRace& N = Races[k]; N.bOk = ThroughRace(P[N.I], BallP, N.Pt, N.bLoft, N.M, N.Tr, N.Tf, &N.Wait); });
+	}
 	for (const FC& c : Cs)
 	{
 		const FPFPlayer& R = P[c.I];
@@ -2331,7 +2356,8 @@ int32 FPFMatch::PadThroughPick(const FPFPlayer& From, FVector2D Aim, float Held,
 				for (int32 Loft = bLoftOnly ? 1 : 0; Loft < 2; ++Loft)
 				{
 					float M = 0.f, Tr = 0.f, Tf = 0.f, Wait = 0.f;
-					if (!ThroughRace(R, BallP, Pt, Loft != 0, M, Tr, Tf, &Wait)) continue;
+					if (bFast) { const FRace& N = Races[Nr++]; if (!N.bOk) continue; M = N.M; Tr = N.Tr; Tf = N.Tf; Wait = N.Wait; }
+					else if (!ThroughRace(R, BallP, Pt, Loft != 0, M, Tr, Tf, &Wait)) continue;
 					const float Cut = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((float)FVector2D::DotProduct(SafeN(Run), Dir), -1.f, 1.f)));
 					const float Lat = FMath::Abs(FVector2D::CrossProduct(Dir, R.Pos - BallP));   // how far he is off the ball's line
 					const float Sc = (M >= 0.3f ? 100.f : M * 25.f) + FMath::Min((float)Run.Size(), 20.f) * 0.3f
@@ -4492,6 +4518,15 @@ float FPFMatch::ThroughBoostFor(const FPFPlayer& R) const
 
 // v0.9.4 through balls. Ground: the launch speed that has a ball of D metres get there in Tr seconds, still rolling
 // (1.5 .. 7 m/s on arrival). Lofted (over the top): the horizontal speed that lands it D metres away after Tf seconds.
+// v0.25.1 fast25 (PFFrame25.cpp): the pad's through ball was looked for among 616 passes ten times a second while Y is held, 70 ms each time: the whole
+// game stood still for it. The same sums now end as soon as their answer is known, and the passes are tried side by side (PadThroughPick)
+// (Until: no later than this matters to whoever asks)
+static float PFThroughTimeFast(float V0, float D, const PFBallPhys::FSurface& Sf, float Until)
+{
+	double V = V0; float X = 0, T = 0, Spin = PassSpin * V0;
+	while (X < D && T < 8.f && V > 0.05f) { PFBallPhys::Ground1(V, Spin, Sf, 0.02f); X += V * 0.02f; T += 0.02f; if (T > Until && X < D) return 99.f; }
+	return X >= D ? T : 99.f;
+}
 static float PFThroughTime(float V0, float D, const PFBallPhys::FSurface& Sf)
 {
 	FVector2D V(V0, 0.f); float X = 0, T = 0, Spin = PassSpin * V0;
@@ -4503,6 +4538,14 @@ static float PFThroughGroundV0(float D, float Tr, const PFBallPhys::FSurface& Sf
 	// v0.9.8: arrives with the runner, still rolling 2.5 m/s .. 2 m/s quicker than his sprint (it comes into his stride
 	// from behind, closing at under 3 m/s, or he runs onto it; v0.9.4 allowed only 1.5 .. 7, so a ball to a man already
 	// well ahead of it reached him late and he had to wait)
+	if (Fast25())
+	{
+		float Lo = PFBallPhys::LaunchFast(D, 2.5f, PassSpin, Sf); if (PFThroughTimeFast(Lo, D, Sf, Tr) <= Tr) return Lo;
+		float Hi = FMath::Max(Lo, FMath::Min(30.f, PFBallPhys::LaunchFast(D, FMath::Max(3.f, VMax), PassSpin, Sf)));
+		if (PFThroughTimeFast(Hi, D, Sf, Tr) >= Tr) return Hi;
+		for (int32 i = 0; i < 18; ++i) { const float Mid = 0.5f * (Lo + Hi); if (PFThroughTimeFast(Mid, D, Sf, Tr) > Tr) Lo = Mid; else Hi = Mid; }
+		return 0.5f * (Lo + Hi);
+	}
 	float Lo = RollSpeedFor(D, 2.5f, Sf), Hi = FMath::Max(Lo, FMath::Min(30.f, RollSpeedFor(D, FMath::Max(3.f, VMax), Sf)));
 	if (PFThroughTime(Lo, D, Sf) <= Tr) return Lo;    // he is slow for it: it dies into the space for him
 	if (PFThroughTime(Hi, D, Sf) >= Tr) return Hi;    // he is quick: as firm as it may be
@@ -4612,8 +4655,20 @@ FVector2D FPFMatch::ThroughSpace(const FPFPlayer& From, const FPFPlayer& R, floa
 	// v0.9.8: 6-24 m ahead of the run (real through balls are played 5-25 m ahead; v0.9.4's 14-30 m were all long chases)
 	static const float Leads[] = { 6.f, 10.f, 14.f, 18.f, 24.f };
 	static const float Angs[] = { 0.f, -12.f, 12.f, -24.f, 24.f };
-	for (const float L : Leads)
-		for (const float Ag : Angs)
+	struct FRace { float M = 0.f, Tr = 0.f, Tf = 0.f; bool bOk = false; }; FRace Races[50]; const bool bFast = Fast25();   // v0.25.1 fast25, as in PadThroughPick
+	if (bFast)
+	{
+		const PFFrame25::FLoad Note(TEXT("work"), TEXT("through space"));
+		ParallelFor(TEXT("PFThroughAI"), 50, 5, [&](int32 k)
+		{
+			FVector2D Pt = R.Pos + SafeN(Rot(RunDir, Angs[(k / 2) % 5])) * Leads[k / 10];
+			Pt.X = FMath::Clamp(Pt.X, -HalfLen + 7.f, HalfLen - 7.f); Pt.Y = FMath::Clamp(Pt.Y, -HalfWid + 2.5f, HalfWid - 2.5f);
+			if ((Pt.X - R.Pos.X) * Ad < 4.f) return;
+			FRace& N = Races[k]; N.bOk = ThroughRace(R, BallP, Pt, (k & 1) != 0, N.M, N.Tr, N.Tf);
+		});
+	}
+	for (const float& L : Leads)
+		for (const float& Ag : Angs)
 		{
 			FVector2D Pt = R.Pos + SafeN(Rot(RunDir, Ag)) * L;
 			Pt.X = FMath::Clamp(Pt.X, -HalfLen + 7.f, HalfLen - 7.f); Pt.Y = FMath::Clamp(Pt.Y, -HalfWid + 2.5f, HalfWid - 2.5f);
@@ -4621,7 +4676,8 @@ FVector2D FPFMatch::ThroughSpace(const FPFPlayer& From, const FPFPlayer& R, floa
 			for (int32 Loft = 0; Loft < 2; ++Loft)
 			{
 				float Margin = 0.f, Tr = 0.f, Tf = 0.f;
-				if (!ThroughRace(R, BallP, Pt, Loft != 0, Margin, Tr, Tf)) continue;
+				if (bFast) { const FRace& N = Races[int32(&L - Leads) * 10 + int32(&Ag - Angs) * 2 + Loft]; if (!N.bOk) continue; Margin = N.M; Tr = N.Tr; Tf = N.Tf; }
+				else if (!ThroughRace(R, BallP, Pt, Loft != 0, Margin, Tr, Tf)) continue;
 				const float Len = (Pt - R.Pos).Size();
 				const float Sc = (Margin >= 0.3f ? 100.f : Margin * 25.f) + Len * (Margin >= 0.3f ? 1.f : 0.15f) - FMath::Abs(Ag) * 0.1f - (Loft ? 6.f : 0.f);
 				if (Sc > BestS) { BestS = Sc; Best = Pt; BestT = Loft ? -Tf : Tr; DbgThroughMargin = Margin; DbgThroughRun = Tr; }
@@ -5878,6 +5934,7 @@ UMaterialInstanceDynamic* FPFMatch::MidFor(UMaterialInterface* M, int32 Set, con
 {
 	const uint64 Key = (uint64(Set) << 32) | uint64(Kit ? (Kit == &Setup.Home.Kit ? 1 : Kit == &Setup.Away.Kit ? 2 : Kit == &Setup.Home.KeeperKit ? 3 : 4) : 0);
 	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	const PFFrame25::FLoad Note(TEXT("mid"), TEXT("MidFor"));
 	UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(M, GetTransientPackage());
 	const FPFSpriteSet& S = Sets[Set];
 	D->SetTextureParameterValue(TEXT("Atlas"), S.Atlas);
@@ -5905,6 +5962,7 @@ UMaterialInstanceDynamic* FPFMatch::LookMidFor(const FPFPlayer& Pl)
 	if (!S.Atlas || !S.Looks) return nullptr;
 	const uint64 Key = (uint64(Pl.SpriteSet) << 32) | uint64(0x10000 + Pl.Team * 0x100 + Pl.Index);   // MidFor's keys are 0..4
 	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	const PFFrame25::FLoad Note(TEXT("mid"), TEXT("LookMidFor"));
 	static UMaterialInterface* LooksMat = nullptr; static bool bTried = false;
 	if (!bTried)
 	{
@@ -5946,6 +6004,7 @@ UMaterialInstanceDynamic* FPFMatch::HeadMidFor(const FPFPlayer& Pl)
 	if (!PFLooks::On() || !PFHeads::On()) return nullptr;
 	const uint64 Key = (uint64(0xFFFF) << 32) | uint64(0x20000 + Pl.Team * 0x100 + Pl.Index);
 	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	const PFFrame25::FLoad Note(TEXT("mid"), TEXT("HeadMidFor"));
 	UTexture2D* HA = PFHeads::Atlas(); UTexture2D* HL = PFHeads::Look();
 	UMaterialInterface* LooksMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFSpriteLooks.M_PFSpriteLooks"));
 	FLinearColor R[10];
@@ -5970,6 +6029,7 @@ UMaterialInstanceDynamic* FPFMatch::OrigMidFor(const FPFPlayer& Pl)
 	if (!S.HeadOrig || !S.HeadOrigLook) return nullptr;
 	const uint64 Key = (uint64(Pl.SpriteSet) << 32) | uint64(0x30000 + Pl.Team * 0x100 + Pl.Index);
 	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	const PFFrame25::FLoad Note(TEXT("mid"), TEXT("OrigMidFor"));
 	UMaterialInterface* LooksMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFSpriteLooks.M_PFSpriteLooks"));
 	FLinearColor R[10];
 	FString Nation, Kind; S.Id.Mid(4).Split(TEXT("_"), &Nation, &Kind, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
@@ -5988,6 +6048,7 @@ UMaterialInstanceDynamic* FPFMatch::NumMidFor(const FPFPlayer& Pl)
 {
 	const uint64 Key = (uint64(Pl.SpriteSet) << 32) | uint64(0x40000000);
 	if (TObjectPtr<UMaterialInstanceDynamic>* F = Mids.Find(Key)) return *F;
+	const PFFrame25::FLoad Note(TEXT("mid"), TEXT("NumMidFor"));
 	UMaterialInstanceDynamic* D = PFNum23::Make(Sets[Pl.SpriteSet]);
 	Mids.Add(Key, D);
 	return D;
@@ -5998,6 +6059,8 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	if (!C) return;
 	// v0.10 goal replay: draw the recorded moment in place of the live one (PFPresent.cpp)
 	if (DrawReplaySwap(true)) { Draw(C, SpriteMat); DrawReplaySwap(false); return; }
+	const FSmoothDraw Between(*this);   // v0.25.1 smooth25: everybody between his last two steps
+	PFFrame25::NoteDrawn(Ball.Pos, P.IsValidIndex(Human) ? P[Human].Pos : P.Num() ? P[0].Pos : FVector2D::ZeroVector);
 	const float SW = C->ClipX, SH = C->ClipY;
 	// Camera: CamZoom screen pixels per stadium pixel at 1080p (2.5 = about 35 m of pitch across, close to the owner's
 	// kickoff reference framing). Sprites are drawn at true size: the 64 px figure is PlayerHeightM tall in the
@@ -6034,7 +6097,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	if (bStadium3D)
 	{
 		if (!Stadium3D.BuiltFor(Pv)) Stadium3D.Build(Pv, PFFanSheet(Setup.Home.ClubSlug.IsEmpty() ? Setup.StadiumSlug : Setup.Home.ClubSlug, Setup.Away.ClubSlug, Stadium3D), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.Venue.IsEmpty() ? Setup.StadiumSlug : Setup.Venue));
-		Stadium3D.DrawGround(C, TL, Zoom);
+		{ const PFFrame25::FPart Part(PFFrame25::Pitch); Stadium3D.DrawGround(C, TL, Zoom); }
 	}
 	if (Stadium && !bStadium3D)
 	{
@@ -6160,7 +6223,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		CrowdV.MoodLen = CrowdMood > 0 ? (bOldAtmos ? 5.f : 9.f) : 2.f;
 		CrowdV.GoalX = (Phase == EPFPhase::Goal && GoalTeam >= 0) ? float(AttackDir(GoalTeam)) : 0.f;
 		CrowdV.BallG = V2(Ball.Pos);
-		Stadium3D.DrawStands(C, TL, Zoom, SpriteScale, CrowdV);
+		{ const PFFrame25::FPart Part(PFFrame25::Stands); Stadium3D.DrawStands(C, TL, Zoom, SpriteScale, CrowdV); }
 	}
 	// goals: the owner's art. Shadow and rear net behind everyone; the front frame joins the depth sort below
 	auto DrawLayer = [&](const FGoalLayer& L)

@@ -665,6 +665,11 @@ private:
 	int32 KickoffTeam = 0;
 	int32 FirstKickoffTeam = 0;
 	float Accum = 0;
+	// v0.25.1 smooth25 (PFFrame25.cpp), drawing only: the men, the officials and the ball between their last two steps; the replay between two of its pictures
+	struct FSmooth { FVector2D Pos; EPFAct Act; FName Clip; float ActT; };
+	TArray<FSmooth> SmWas, SmReal, SmSet; FVector SmBall = FVector::ZeroVector, SmBallReal = FVector::ZeroVector; bool bSmHave = false, bSmIn = false; int32 ReplayNext = -1; float ReplayF = 0.f;
+	void SmoothKeep(); bool SmoothIn(); void SmoothOut(); void SmoothReplay(bool bIn);
+	struct FSmoothDraw { FPFMatch& M; bool b; explicit FSmoothDraw(FPFMatch& In) : M(In), b(In.SmoothIn()) {} ~FSmoothDraw() { if (b) M.SmoothOut(); } };
 	FPFPadInput PendPad;          // presses seen on frames that ran no 120 Hz step (high frame rates), kept for the next step
 	float BufPass = 0, BufLob = 0, BufThrough = 0, BufShoot = 0;   // input buffer (s left): a press counts if the player can act soon after
 	float StuckT = 0;
