@@ -1,5 +1,7 @@
 #include "PFGame.h"
 #include "PFCore.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Engine/GameViewportClient.h"
 #include "PFFlow.h"
 #include "PFFrame25.h"
@@ -243,7 +245,8 @@ APFGameMode::APFGameMode()
 void APFGameMode::BeginPlay()
 {
 	Super::BeginPlay();
-	// v0.26 noworld26: the whole game is drawn on the canvas; the empty 3D world behind it is not rendered any more (it was, every picture)
-	if (UGameViewportClient* Vc = GetWorld() ? GetWorld()->GetGameViewport() : nullptr) Vc->bDisableWorldRendering = PF::Ship(TEXT("noworld26"));
+	// noworld26 (not rendering the empty 3D world behind the canvas) shipped on in v0.26.0 and made the finished game wait longer between pictures
+	// (4.6 ms a picture; 3.4 with the world rendered; v0.25.1 4.1), though the editor build gained: off from v0.26.1, -pfhideworld26 tries it
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfhideworld26"))) if (UGameViewportClient* Vc = GetWorld() ? GetWorld()->GetGameViewport() : nullptr) Vc->bDisableWorldRendering = true;
 	if (UPFFlow* Flow = UPFFlow::Get(this)) Flow->Begin(GetWorld());
 }
