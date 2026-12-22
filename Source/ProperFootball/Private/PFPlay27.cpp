@@ -166,7 +166,7 @@ int32 FPFMatch::Celeb27() const
 	static const int32 F = []() { int32 V = -1; FParse::Value(FCommandLine::Get(), TEXT("pfceleb="), V); return V; }(); if (F >= 0) return F % 3;
 	const int32 R = (GoalCeleb * 5 + CelebLead * 3) % 7; return R < 2 ? 1 : R == 2 ? 2 : 0;
 }
-// v0.27 celeb27 (new drawings, waiting for the owner's yes: -pfceleb27): five more celebrations for the scorer (Tools/wc98/celeb27.py): the
+// v0.27 celeb27 (approved 22 Dec 2026, off with -pfnoceleb27): five more celebrations for the scorer (Tools/wc98/celeb27.py): the
 // aeroplane, arms folded and swaying, down on his knees, the corner-flag dance, a hand to his ear. The drawings once, then the swaying
 // part of them there and back. 1 in 2 goals; the approved takes the rest of the time
 FName FPFMatch::Celeb27Stand(const FPFPlayer& Pl, const FPFSpriteSet& S) const
