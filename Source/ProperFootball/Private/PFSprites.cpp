@@ -1028,6 +1028,10 @@ namespace
 		}
 		for (const auto& KV : P->GetObjectField(TEXT("players"))->Values)
 			if (const int32* Hi = D.Index.Find(KV.Value->AsString())) { D.Players.Add(FString(*KV.Key), *Hi); D.Ids.Add(FString(*KV.Key)); }
+		// v0.27 looks27: fifty more men with a head of their own (heads_players.json "looks27": man -> head); the map above keeps what each wore before
+		const TSharedPtr<FJsonObject>* L27 = nullptr;
+		if (PF::Board(TEXT("looks27")) && P->TryGetObjectField(TEXT("looks27"), L27))
+			for (const auto& KV : (*L27)->Values) if (const int32* Hi = D.Index.Find(KV.Value->AsString())) { if (!D.Players.Contains(FString(*KV.Key))) D.Ids.Add(FString(*KV.Key)); D.Players.Add(FString(*KV.Key), *Hi); }
 		D.Ids.Sort();
 		const TArray<TSharedPtr<FJsonValue>>* BA = nullptr;
 		if (P->TryGetArrayField(TEXT("basic"), BA)) for (const TSharedPtr<FJsonValue>& V : *BA) if (const int32* Hi = D.Index.Find(V->AsString())) D.Basic.Add(*Hi);

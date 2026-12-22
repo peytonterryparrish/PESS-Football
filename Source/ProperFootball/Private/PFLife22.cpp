@@ -77,6 +77,15 @@ namespace
 }
 
 // the living pieces of one picture: X, Y its corner on the screen, K screen pixels a picture pixel
+// v0.27: the files a scene's movement is made of
+void UPFFlow::LifeFiles(const FString& Scene, TArray<FString>& Out)
+{
+	const FLScene* S = Scenes().Find(Scene); if (!S) return; const FString Dir = TEXT("GameData/UI/c98/ui2/life/");
+	if (!S->Sky.IsEmpty()) { Out.AddUnique(Dir + S->Sky); Out.AddUnique(Dir + S->Fg); }
+	for (const FLAnim& A : S->Anims) Out.AddUnique(Dir + A.File);
+	for (const FLGlow& G : S->Glows) Out.AddUnique(Dir + G.File);
+}
+
 void UPFFlow::LifeDraw(UCanvas* C, const FString& Scene, float X, float Y, float K)
 {
 	static const bool bOn = PF::Ship(TEXT("life22")); if (!bOn || !MenuLife) return;

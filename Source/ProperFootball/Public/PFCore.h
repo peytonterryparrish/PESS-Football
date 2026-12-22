@@ -17,6 +17,9 @@ namespace PF
 	// -pfnoheads, -pfnogkhold, -pfnogkdive2, -pfnofans2, -pfnogkmoves), or -pfv016 for all of them at once. The old -pf<name>
 	// switches are still read (they change nothing now; -pfgkhold=<v> still picks the candidates).
 	bool Ship(const TCHAR* Name);
+	// v0.27: new art waits for the owner's yes (the approval board): off, -pf<name> shows it (-pfboard: all of it). Approved: add its
+	// name to the list in PFCore.cpp and it is a Ship switch from then on
+	bool Board(const TCHAR* Name);
 	// v0.26 (PFTeam26.cpp): a save kept safe: written beside, the good one before it kept as .bak. LoadSafe: 1 read, 0 nothing
 	// that can be used (what was there is kept as .bad), -1 there and unreadable (do not save over it). Head must be in it.
 	bool SaveSafe(const FString& File, const FString& Text);

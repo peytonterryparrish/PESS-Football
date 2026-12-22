@@ -179,7 +179,8 @@ public:
 	void CNine(UCanvas* C, const TCHAR* Part, float X, float Y, float W, float H, float A = 1.f, float S = 3.f);
 	void CPart(UCanvas* C, const TCHAR* Part, float X, float Y, float S = 3.f, FLinearColor Tint = FLinearColor::White);   // a px part, S units a pixel
 	void CIcon(UCanvas* C, const TCHAR* Icon, float X, float Y, float W, float H, float A = 1.f);                          // an ic picture fitted into the box
-	void LifeDraw(UCanvas* C, const FString& Scene, float X, float Y, float K); void FilmDraw(UCanvas* C, const TCHAR* Where, float Wash); bool FilmShoot(const FPFMatch& M);   // v0.21.4 (PFLife22.cpp)
+	void MenuBack27(UCanvas* C, bool bTitle, float Scrim); void MenuAir27(UCanvas* C, bool bTitle); float MenuIn27(int32 i) const;   // v0.27 menu27 (PFMenu27.cpp)
+	static void LifeFiles(const FString& Scene, TArray<FString>& Out); void LifeDraw(UCanvas* C, const FString& Scene, float X, float Y, float K); void FilmDraw(UCanvas* C, const TCHAR* Where, float Wash); bool FilmShoot(const FPFMatch& M);   // v0.21.4 (PFLife22.cpp)
 	void CBg(UCanvas* C, const FString& Scene, float Scrim = 0.f);    // a painted scene; "" = the workshop grid, "album" = the album desk
 	void CKitPic(UCanvas* C, const FPFKit& K, float X, float Y, float H, float A = 1.f, bool bShirt = false);
 	// ---- v0.17 candidate, -pfui2 only (PFUI2.cpp): the owner's second 1998 drop, cut by Tools/ui2/build_ui2.py into GameData/UI/c98/ui2

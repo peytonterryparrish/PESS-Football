@@ -154,6 +154,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 	// the goal show: run off, then the approved celebration takes (each man his own); the beaten side's heads go down
 	if (Pl.Act == EPFAct::Celebrate)
 	{
+		if (Pl.Clip == TEXT("celeb_slide") || Pl.Clip == TEXT("celeb_dive")) if (const FName C27 = Celeb27Pose(Pl, S); !C27.IsNone()) { bHandled = true; return C27; }   // v0.27
 		if (Pl.Clip == TEXT("celeb_run") || (Pl.Clip == TEXT("celeb_wait") && Spd > 0.5f))
 		{
 			const FName N2 = PFRun22::Cycle(S, Spd > 6.5f && S.Anims.Contains(TEXT("sprint")) ? FName(TEXT("sprint")) : FName(TEXT("run")));
@@ -179,6 +180,7 @@ FName FPFMatch::PresentPose(const FPFPlayer& Pl, const FPFSpriteSet& S, bool& bH
 			if (const FPFAnim* A = S.Anims.Find(TEXT("idle"))) return Frame(TEXT("idle"), int32(FMath::Max(0.f, Pl.ActT + 2.f) / FMath::Max(0.05f, A->Dt)) % A->N);
 		if (Pl.Clip == TEXT("celebrate"))
 		{
+			if (const FName C5 = Celeb27Stand(Pl, S); !C5.IsNone()) { bHandled = true; return C5; }   // v0.27
 			FName Take;
 			if (const FPFAnim* A = S.FindAnim(TEXT("celebrate"), Pl.Index + GoalCeleb, &Take))
 			{
@@ -918,7 +920,10 @@ void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
 			}
 			const FVector2D D = To - Pl.Pos; const float Dist = D.Size();
 			const float Want = (bLead ? 7.6f : 8.4f) * FMath::Clamp(Dist / 2.f, 0.25f, 1.f);
-			const bool bLeadDone = !P.IsValidIndex(CelebLead) || P[CelebLead].Clip == TEXT("celebrate");
+			const bool bLeadDone = !P.IsValidIndex(CelebLead) || P[CelebLead].Clip == TEXT("celebrate") || ((P[CelebLead].Clip == TEXT("celeb_slide") || P[CelebLead].Clip == TEXT("celeb_dive")) && P[CelebLead].ActT > 0.9f);   // (v0.27: or he has come to rest on the grass)
+			// v0.27: he comes in at a run and goes down on the grass (Celeb27: a slide or a dive), the others round him
+			if (bLead && Pl.Vel.Size() > 4.f && (Dist < 3.2f || Pl.ActT > 3.6f) && Sets.IsValidIndex(Pl.SpriteSet) && Sets[Pl.SpriteSet].Anims.Contains(TEXT("tk23_slideup_R")))
+				if (const int32 Ck = Celeb27()) { Pl.Clip = Ck == 1 ? TEXT("celeb_slide") : TEXT("celeb_dive"); Pl.ActT = 0.f; continue; }
 			if ((bLead && (Dist < 0.5f || Pl.ActT > 4.3f)) || (!bLead && Dist < 0.6f && bLeadDone))
 			{
 				Pl.Clip = TEXT("celebrate"); Pl.ActT = bLead ? 0.f : 0.1f * (Pl.Index % 5);
@@ -931,6 +936,12 @@ void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
 			const float Sp = FMath::Min(Want, Cur + 14.f * Dt);
 			Pl.Vel = Dir * Sp; Pl.Pos += Pl.Vel * Dt; Pl.Facing = Dir;
 			Pl.Gait += (Sp < 2.2f ? 1.2f : FMath::Clamp(Sp / 3.f, 1.3f, 2.3f)) * Dt;
+		}
+		else if (Pl.Clip == TEXT("celeb_slide") || Pl.Clip == TEXT("celeb_dive"))
+		{
+			Pl.Vel *= FMath::Exp(-Dt * (Pl.Clip == TEXT("celeb_slide") ? 2.3f : 3.6f)); Pl.Pos += Pl.Vel * Dt;
+			Pl.Pos.X = FMath::Clamp((float)Pl.Pos.X, -PHalfLen - 1.f, PHalfLen + 1.f); Pl.Pos.Y = FMath::Clamp((float)Pl.Pos.Y, -PHalfWid - 1.f, PHalfWid + 1.f);
+			if (Pl.ActT >= Celeb27Len(Pl.Clip)) { Pl.Clip = TEXT("celebrate"); Pl.ActT = 0.f; Pl.Facing = FVector2D(0, -1); }
 		}
 		else if (Pl.Clip == TEXT("celeb_jog"))
 		{

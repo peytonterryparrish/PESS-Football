@@ -808,10 +808,10 @@ void PFAnimTests()
 		}
 		{
 			int32 Mu = -1;
-			for (int32 h = 0; h < 64 && Mu < 0; ++h) if (PFHeads::HeadName(h) == TEXT("mullet")) Mu = h;
+			for (int32 h = 0; h < 256 && Mu < 0; ++h) if (PFHeads::HeadName(h) == TEXT("mullet")) Mu = h;
 			Check(Mu >= 0 && PFHeads::KeepsDrawn(Mu), TEXT("heads: the France head (mullet) is kept as drawn"));
 			int32 Fl = -1;
-			for (int32 h = 0; h < 64 && Fl < 0; ++h) if (PFHeads::HeadName(h) == TEXT("flat_top")) Fl = h;
+			for (int32 h = 0; h < 256 && Fl < 0; ++h) if (PFHeads::HeadName(h) == TEXT("flat_top")) Fl = h;
 			Check(Fl < 0, TEXT("heads: no flat_top head (owner)"));
 		}
 		Check(PFHeads::Atlas() != nullptr, TEXT("heads: the heads atlas loads"));
@@ -827,7 +827,7 @@ void PFAnimTests()
 		for (const auto& KV : Use)
 		{
 			int32 H = -1;
-			for (int32 h = 0; h < 64 && H < 0; ++h) if (PFHeads::HeadName(h) == KV.Key) H = h;
+			for (int32 h = 0; h < 256 && H < 0; ++h) if (PFHeads::HeadName(h) == KV.Key) H = h;
 			for (int32 d = 0; d < 8; ++d) for (int32 a = -180; a < 180; a += 15) { PFHeads::FCell Cl; if (!PFHeads::Cell(H, d, float(a), false, Cl)) ++Missing; }
 		}
 		Check(NoHead == 0, FString::Printf(TEXT("heads: %d of %d men without a head type"), NoHead, Men));

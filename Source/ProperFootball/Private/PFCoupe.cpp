@@ -342,15 +342,15 @@ void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float
 // ------------------------------------------------------------------------------------------------ screens
 void UPFFlow::CDrawTitle(UCanvas* C)
 {
-	CBg(C, U2(TEXT("2005"), TEXT("ui2/28_france_globe"))); FilmDraw(C, TEXT("title"), 0.18f);
+	MenuBack27(C, true, 0.f); FilmDraw(C, TEXT("title"), 0.18f); MenuAir27(C, true);
 	for (int32 i = 0; i < 10; ++i) Box(C, 0, C->ClipY * (0.62f + i * 0.038f), C->ClipX, C->ClipY * 0.038f + 1, PFHex(0x050A1E, i * 0.07f));
 	// the logo on a tricolour banner
-	const float Bob = 4.f * FMath::Sin(Time * 1.6f);
+	const float In0 = MenuIn27(0), Bob = 4.f * FMath::Sin(Time * 1.6f) - 520.f * (1.f - In0);   // v0.27: the banner comes down as the title opens
 	CPart(C, TEXT("swoosh"), 960 - 144 * 4.5f, 118 + Bob, 9.f);
 	FCanvasTileItem K(DP(960 - 95, 70 + Bob), GetTex(COUPE("cocarde"))->GetResource(), FVector2D(190, 190) * MU, FLinearColor::White);
 	K.Rotation = FRotator(0, Time * 10.f, 0); K.PivotPoint = FVector2D(0.5f, 0.5f); K.BlendMode = SE_BLEND_Translucent; C->DrawItem(K);
 	CPx(C, TEXT("COUPE 98"), 960, 282 + Bob, 6.f, EPFAlign::Center);
-	CRibbon(C, TEXT("32 NATIONS - ONE SUMMER"), 2, 960, 560, 900, 1.f, 2.f);
+	CRibbon(C, TEXT("32 NATIONS - ONE SUMMER"), 2, 960 - 1700.f * (1.f - MenuIn27(3)), 560, 900, 1.f, 2.f);
 	// the parade of flags
 	const TArray<FPFClub>& N = PFWorld::Nations();
 	DBox(C, -400, 876, 2720, 104, PFHex(0x050A1E, 0.75f));
@@ -424,7 +424,7 @@ void UPFFlow::CTickMain(const FPFPadState& Pad)
 
 void UPFFlow::CDrawMain(UCanvas* C)
 {
-	CBg(C, U2(TEXT("2068"), TEXT("ui2/01_opening_day")), UI2() ? 0.30f : 0.42f); FilmDraw(C, TEXT("main"), 0.45f);
+	MenuBack27(C, false, UI2() ? 0.30f : 0.42f); FilmDraw(C, TEXT("main"), 0.45f); MenuAir27(C, false);
 	CHead(C, TEXT("COUPE 98"), TEXT("MAIN MENU"), TEXT("32 NATIONS"), PFVersion());
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Main);
 	const TArray<FPFClub>& N = PFWorld::Nations(); UPFNation* Na = UPFNation::Get(this);
@@ -606,9 +606,13 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	// Everything in the panels and the VS move with them. The owner marked it BEST (v0.18.4); -pfnokickmid: as v0.18.
 	static const bool bKickMid = PF::Ship(TEXT("kickmid"));
 	const float Py = bKickMid ? 101.f + (1017.f - 101.f - 612.f) * 0.5f + 18.f : 408.f, Dy = Py - 408.f;
+	// v0.27 matchgap27 (owner: "The versus symbol and then those boxes on the left and right of it need to be a little smaller so that there's
+	// better spacing"): the boxes 756 wide instead of 840 (312 between them, it was 144) and the VS a size smaller
+	static const bool bGap = PF::Ship(TEXT("matchgap27"));
 	for (int32 t = 0; t < 2; ++t)
 	{
-		const FPFTeamSetup& T = t ? S.Away : S.Home; const float X = t ? 1032 : 48, W = 840;
+		const FPFTeamSetup& T = t ? S.Away : S.Home; const float W = bGap ? 756.f : 840.f, X = t ? 1920.f - 48.f - W : 48.f;
+		const float Lx = X + (bGap ? 366.f : 408.f), Sw = bGap ? 152.f : 168.f;   // the list of men; a sticker's width
 		CWin(C, X, Py, W, 594, t ? TEXT("AWAY") : TEXT("HOME"), T.bHuman);
 		const FString Fig = T.Figure.IsEmpty() ? FString(TEXT("france")) : T.Figure;
 		const bool bNat = !T.BadgePath.Contains(TEXT("cocarde"));
@@ -624,7 +628,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		{
 			TArray<int32> Bst; for (int32 i = 0; i < T.XI.Num(); ++i) if (T.XI[i].Role != EPFRole::GK) Bst.Add(i);
 			Bst.Sort([&T](int32 a, int32 b) { return T.XI[a].Stats.Overall(false) > T.XI[b].Stats.Overall(false); });
-			for (int32 k = 0; k < FMath::Min(2, Bst.Num()); ++k) { const int32 Pn = Na->FindPerson(T.XI[Bst[k]].Portrait); if (Pn >= 0) Na->DrawSticker(C, Pn, 0, X + 28 + k * 180, 596 + Dy, 168, 1.f, 1.f, 4); }
+			for (int32 k = 0; k < FMath::Min(2, Bst.Num()); ++k) { const int32 Pn = Na->FindPerson(T.XI[Bst[k]].Portrait); if (Pn >= 0) Na->DrawSticker(C, Pn, 0, X + 28 + k * (Sw + 12.f), 596 + Dy + (bGap ? 6.f : 0.f), Sw, 1.f, 1.f, 4); }
 		}
 		if (UI2()) { CCrest(C, T.Figure, X + W - 126, 448 + Dy, 104); CKitArt(C, T.Figure, T.Kit, X + 150, 832 + Dy, 150); } else CKitPic(C, T.Kit, X + 140, 836 + Dy, 140);
 		if (PreKits24())
@@ -639,13 +643,14 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		for (int32 i = 0; i < T.XI.Num(); ++i)
 		{
 			const FPFPlayerSetup& P = T.XI[i]; const float Y = 584 + Dy + i * 36;
-			CTag(C, int32(P.Role), X + 408, Y + 3, 28); CTxV(C, FString::FromInt(P.Number), X + 496, Y, 34, 28, PFHex(0xA9B0D0), EPFAlign::Right); CTxV(C, P.Name, X + 514, Y, 34, 29, FLinearColor::White, EPFAlign::Left, false, 236);
+			CTag(C, int32(P.Role), Lx, Y + 3, 28); CTxV(C, FString::FromInt(P.Number), Lx + 88, Y, 34, 28, PFHex(0xA9B0D0), EPFAlign::Right); CTxV(C, P.Name, Lx + 106, Y, 34, 29, FLinearColor::White, EPFAlign::Left, false, bGap ? 216.f : 236.f);
 			CTxV(C, FString::FromInt(P.Stats.Overall(P.Role == EPFRole::GK)), X + W - 30, Y, 34, 29, PFHex(0xFFD23C), EPFAlign::Right);
 		}
 	}
 	// the VS: with kickmid its letters' middle on the panels' middle (Py + 297); the pixel font's capitals are 17 units a
 	// size step tall from the top it is given (CPx)
-	CPx(C, TEXT("VS"), 960, bKickMid ? Py + 297.f - 17.f * 5.f * 0.5f : 640.f, 5.f, EPFAlign::Center);
+	const float Vs = bGap ? 4.f : 5.f;
+	CPx(C, TEXT("VS"), 960, bKickMid ? Py + 297.f - 17.f * Vs * 0.5f : 640.f, Vs, EPFAlign::Center);
 	// v0.18 (owner: "if we want to back out, allow us to back out. Right now it just says kickoff"): B or Esc goes back
 	static const bool bKickBack = PF::Ship(TEXT("kickback"));
 	if (bKickBack && ShotsLeft <= 0) { if (PreTactics() && PreKits24() && KitOk24(S, S.Home.bHuman ? 0 : 1, !(S.Home.bHuman ? S.Home : S.Away).bAwayKit)) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), (S.Home.bHuman ? S.Home : S.Away).bAwayKit ? TEXT("Y:FIRST KIT") : TEXT("Y:SECOND KIT"), TEXT("B:BACK") }); else if (PreTactics()) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), TEXT("B:BACK") }); else CHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") }); } else CHints(C, { TEXT("A:KICK OFF") });

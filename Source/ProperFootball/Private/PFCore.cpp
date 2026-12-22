@@ -33,6 +33,14 @@ namespace PF
 		return FParse::Param(Cmd, *FString::Printf(TEXT("pf%s"), Name)) || (!FParse::Param(Cmd, *FString::Printf(TEXT("pfno%s"), Name)) && !FParse::Param(Cmd, TEXT("pfv016")));
 	}
 
+	bool Board(const TCHAR* Name)
+	{
+		static const TCHAR* Approved[] = { TEXT("") };
+		for (const TCHAR* A : Approved) if (FCString::Stricmp(A, Name) == 0) return Ship(Name);
+		const TCHAR* Cmd = FCommandLine::Get();
+		return !FParse::Param(Cmd, *FString::Printf(TEXT("pfno%s"), Name)) && (FParse::Param(Cmd, *FString::Printf(TEXT("pf%s"), Name)) || FParse::Param(Cmd, TEXT("pfboard")));
+	}
+
 	bool LoadText(const FString& Rel, FString& Out)
 	{
 		const PFFrame25::FLoad Note(TEXT("text"), Rel);

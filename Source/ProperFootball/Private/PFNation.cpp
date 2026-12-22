@@ -27,13 +27,17 @@ static const uint32 TierCol[8] = { 0xFAFAFC, 0xD68C52, 0xD6DEE8, 0xFFD654, 0xB0F
 static const int32 TierSell[8] = { 10, 25, 60, 140, 300, 700, 1500, 4000 };
 // v0.15 (owner: "I want 5 packs, not just 3 ... Classic, Gold, and Prestige, and then 2 other ones" and national packs):
 // ROOKIE CLASSIC GOLD PRESTIGE ICON, and a nation's own pack (only that nation's men)
-const int32 UPFNation::PackPrice[NumPacks] = { 250, 500, 1500, 4000, 12000, 2000, 6000 };
+const int32 UPFNation::PackPrice[NumPacks] = { 250, 500, 1500, 4000, 15000, 2000, 7000 };   // v0.27: ICON was 12000, PROMO 6000 (with the odds below)
 const TCHAR* UPFNation::PackName[NumPacks] = { TEXT("ROOKIE"), TEXT("CLASSIC"), TEXT("GOLD"), TEXT("PRESTIGE"), TEXT("ICON"), TEXT("NATION"), TEXT("PROMO") };
 const TCHAR* UPFNation::PackLine[NumPacks] = { TEXT("FIVE STICKERS, MOSTLY WHITE AND BRONZE"), TEXT("FIVE STICKERS"), TEXT("AT LEAST ONE SILVER OR BETTER"), TEXT("AT LEAST ONE GOLD OR BETTER"), TEXT("AT LEAST ONE RUBY OR BETTER"), TEXT("FIVE MEN OF ONE NATION, ONE SILVER OR BETTER"),
 	TEXT("THIS WEEK'S GROUP: ONE PROMO CARD OR MORE, FIVE A WEEK") };
 static const int32 PackMin[UPFNation::NumPacks] = { 0, 0, 2, 3, 6, 2, 3 };   // the first sticker's least tier
-static const float PackOdds[UPFNation::NumPacks][8] = { { 70, 22, 6, 1.5f, 0.4f, 0.1f, 0, 0 }, { 58, 22, 10, 5, 2.6f, 1.4f, 0.7f, 0.3f }, { 30, 28, 20, 12, 5.5f, 2.8f, 1.2f, 0.5f }, { 0, 15, 27, 27, 16, 8.5f, 4.5f, 2 },
-	{ 0, 0, 0, 20, 30, 25, 17, 8 }, { 30, 28, 20, 12, 5.5f, 2.8f, 1.2f, 0.5f }, { 0, 10, 25, 30, 18, 9, 5, 3 } };   // per cent, per sticker
+// v0.27 (owner: "make it a little bit harder to get good players from packs so that there's a long form and long-term progression"): the tiers above
+// PLATINUM come up about a quarter to a third less often in most packs (a sixth in ICON); what a pack promises (PackMin, PackLine) is as it was. Before:
+// ROOKIE 70 22 6 1.5 .4 .1, CLASSIC 58 22 10 5 2.6 1.4 .7 .3, GOLD and NATION 30 28 20 12 5.5 2.8 1.2 .5, PRESTIGE - 15 27 27 16 8.5 4.5 2,
+// ICON - - - 20 30 25 17 8, PROMO - 10 25 30 18 9 5 3
+static const float PackOdds[UPFNation::NumPacks][8] = { { 71.2f, 22, 5.4f, 1.1f, 0.25f, 0.05f, 0, 0 }, { 60.2f, 22.4f, 9.6f, 4.2f, 1.9f, 1, 0.5f, 0.2f }, { 32.8f, 29.3f, 20.2f, 10.6f, 4.1f, 1.9f, 0.8f, 0.3f }, { 0, 18.2f, 29.5f, 27.8f, 13.4f, 6.4f, 3.3f, 1.4f },
+	{ 0, 0, 0, 26.5f, 32, 23, 13, 5.5f }, { 32.8f, 29.3f, 20.2f, 10.6f, 4.1f, 1.9f, 0.8f, 0.3f }, { 0, 12.5f, 27.5f, 31.5f, 15.6f, 7, 3.8f, 2.1f } };   // per cent, per sticker
 static const TCHAR* TeamNames[] = { TEXT("The Cosmopolitans"), TEXT("Union of Nations"), TEXT("World Star"), TEXT("The Travellers"), TEXT("Republic of the Ball"), TEXT("No Borders XI") };
 
 const TCHAR* UPFNation::TierName(int32 T) { return TierNames[FMath::Clamp(T, 0, 7)]; }

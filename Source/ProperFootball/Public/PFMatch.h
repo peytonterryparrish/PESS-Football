@@ -177,6 +177,7 @@ struct FPFPlayer
 	float SetT = 0.f, SkillT = 0.f, SkillLen = 0.6f; FName SkillAnim; bool bSkillTurn = false, bJog = false;
 	float AIThink = 0;
 	float FeintT = 0;          // skill move in progress (s left)
+	float Skill27 = 0.f;       // v0.27: the computer's man tries no other before this (AtmosTime)
 	FVector2D FeintDir = FVector2D::ZeroVector;
 	float FooledT = 0;         // a defender who bought a feint: committed the wrong way for a moment
 	bool bSettled = false;     // v0.9.2: reached his spot; stays put until it moves well away (no stop-start jitter)
@@ -465,6 +466,10 @@ public:
 	bool BrainRuns(int32 Team, const FPFPlayer& C);                  // full-backs, late midfield runs
 	float ThreatAt(int32 Team, FVector2D At) const;                  // how good the ball is there for that side (0..~0.4)
 	float GroundPassP(const FPFPlayer& From, const FPFPlayer& To, FVector2D Aim, float& OutRoom) const;
+	// v0.27 play27 (PFPlay27.cpp): what the computer's man on the ball may try, and the scorer on the grass
+	uint8 Idea27[2] = { 0, 0 }; float IdeaEnd27[2] = { -1.f, -1.f }; static int64 Play27N[8];   // tried: take-on, cut-back, early ball, switch, drive, (bought)
+	bool Play27(FPFPlayer& Pl, float Near, float DG); bool Play27Move(FPFPlayer& Pl, float Dt);
+	int32 Celeb27() const; float Celeb27Len(FName Clip) const; float Celeb27Flat(const FPFPlayer& Pl) const; void GoalFilm27(float Dt); FName Celeb27Stand(const FPFPlayer& Pl, const FPFSpriteSet& S) const; FName Celeb27Pose(const FPFPlayer& Pl, const FPFSpriteSet& S) const;
 	bool BrainCarry(FPFPlayer& Pl, float Near);                      // pass, switch it or carry it: true = he has decided
 	int32 AtkPrevOwner = -1; bool bAtkFlight = false; int32 AtkCrossTeam = -1;
 	void AttackStats(int32 Team, float Dt);      // stadium pixels -> screen pixels at 1080p (options: near / medium / far)

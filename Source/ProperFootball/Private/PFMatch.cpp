@@ -919,7 +919,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		}
 	}
 	BannerT = FMath::Max(0.f, BannerT - Dt);
-	BannerAge += Dt; AtmosTime += Dt; SaveTagT = FMath::Max(0.f, SaveTagT - Dt);   // v0.10.3
+	GoalFilm27(Dt); BannerAge += Dt; AtmosTime += Dt; SaveTagT = FMath::Max(0.f, SaveTagT - Dt);   // v0.10.3
 	CrowdT = FMath::Max(0.f, CrowdT - Dt); if (CrowdT <= 0.f) CrowdMood = 0;
 	UpdateHeat(Dt);   // v0.10.3: the crowd's three-level heat (PFAtmos.cpp)
 	NetHitT[0] += Dt; NetHitT[1] += Dt;
@@ -3212,6 +3212,7 @@ static bool Bal22() { static const bool b = PF::Ship(TEXT("balance22")); return 
 
 void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 {
+	if (Play27Move(Pl, Dt)) return;   // v0.27: in the middle of a step-over
 	const FVector2D Goal = GoalCentre(Pl.Team, true);
 	const float DG = FVector2D::Distance(Pl.Pos, Goal);
 	// nearest opponent pressure
@@ -3293,6 +3294,7 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 		Pl.KickAim = Goal + FVector2D(0, Side * Rng.Range(1.2f, GoalHalf - 0.45f)); Pl.KickPower = Rng.Range(0.55f, 1.f); Pl.KickTarget = -1;
 		return;
 	}
+	if (Play27(Pl, Near, DG)) return;   // v0.27: a take-on, a cut-back, an early ball, a switch, a drive (PFPlay27.cpp)
 	const bool bPressured = Near < 4.5f;
 	static const bool bOldAttack = FParse::Param(FCommandLine::Get(), TEXT("pfoldattack")) || PFAB(22);
 	const int32 Ad0 = AttackDir(Pl.Team);
@@ -6353,7 +6355,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	// stayed back by his boots: it lies under the drawing, as long as he is
 	static const bool bCelSh = PF::Ship(TEXT("celshadow24"));
 	for (const FPFPlayer& Pl : P) if (bCelSh && !Pl.bSentOff && Pl.Act == EPFAct::Celebrate && !Pl.bKeeper) DrawShadow(Pl.Pos, 1.f, FVector2D(Pl.CelLie, 0.f), Pl.CelSide);
-	else if (!Pl.bSentOff) { const float Fl = PFTackle23::Flat(Pl); DrawShadow(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos, 1.f, Fl > 0.f ? Proj.DirToScreen(Pl.bTkFoul ? Pl.TkFace : Pl.Facing).GetSafeNormal() * Fl : FVector2D::ZeroVector); }
+	else if (!Pl.bSentOff) { const float Fl = FMath::Max(PFTackle23::Flat(Pl), Celeb27Flat(Pl)); DrawShadow(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos, 1.f, Fl > 0.f ? Proj.DirToScreen(Pl.bTkFoul ? Pl.TkFace : Pl.Facing).GetSafeNormal() * Fl : FVector2D::ZeroVector); }
 	for (const FPFPlayer& Of : Officials) DrawShadow(Of.Pos, 1.f);
 	for (const FPFPlayer& Mg : Managers) DrawShadow(Mg.Pos, 1.f);
 	// sideline crew (static, behind the far touchline)
