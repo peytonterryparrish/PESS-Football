@@ -198,31 +198,38 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 		if (Pad.pA)
 		{
 			if (CounterSel < NumPacks) Buy(CounterSel, -1);
-			else { const int64 V = SellDoubles(true); Pick(); TalkLine = V > 0 ? FString::Printf(TEXT("YOUR DOUBLES? %lld FRANCS. DEAL!"), V) : FString(TEXT("YOU HAVE NO DOUBLES TO SELL.")); TalkT = 3.5f; }
+			else { const int64 V = SellDoubles(true); if (V <= 0 || !Fl->Play26(TEXT("s26_coin"), 0.9f)) Pick(); TalkLine = V > 0 ? FString::Printf(TEXT("YOUR DOUBLES? %lld FRANCS. DEAL!"), V) : FString(TEXT("YOU HAVE NO DOUBLES TO SELL.")); TalkT = 3.5f; }
 		}
 		else if (Pad.pB) { bCounterMenu = false; Move(); }
 		return;
 	}
+	static const bool bMouse26 = PF::Ship(TEXT("team26"));
 	// the wall of nations: pick one, A buys its pack
 	if (bWallPick)
 	{
 		const int32 Was = PackNation;
 		if (Pad.pRight) PackNation = FMath::Min(31, PackNation + 1); if (Pad.pLeft) PackNation = FMath::Max(0, PackNation - 1);
 		if (Pad.pDown && PackNation + 8 < 32) PackNation += 8; if (Pad.pUp && PackNation >= 8) PackNation -= 8;
+		bool bBuyIt = Pad.pA;
+		if (bMouse26 && Pad.pClick && !Pad.pA && Fl->MouseU.X >= 0.f)   // v0.26: a click takes a nation's pack in the hand, a second one buys it
+		{ const FVector2D M(StoreCam + Fl->MouseU.X / S, Fl->MouseU.Y / S); for (int32 i = 0; i < 32; ++i) if (StoreNat[i].IsInside(M)) { bBuyIt = i == PackNation; PackNation = i; break; } }
 		if (Was != PackNation) Move();
-		if (Pad.pA) Buy(PackNationIdx, 5);
+		if (bBuyIt) Buy(PackNationIdx, 5);
 		else if (Pad.pB) { bWallPick = false; Move(); }
 		return;
 	}
 	// walking: the stick or the arrows, or a click on a shelf walks him there
 	const float Cam = StoreCam;
-	if (Pad.pClick && Fl->MouseU.X >= 0.f)
+	bool bGo26 = Pad.pA; if (bGo26 && Pad.pClick && bMouse26) StoreTarget = -1.f;
+	if (Pad.pClick && Fl->MouseU.X >= 0.f && !(bMouse26 && (Pad.pA || Pad.pB || Pad.pX || Pad.pY || Fl->MouseU.Y > 1015.f)))   // v0.26: a click on A:BUY is A, not a walk
 	{
 		const FVector2D M(Cam + Fl->MouseU.X / S, Fl->MouseU.Y / S);
 		StoreTarget = FMath::Clamp(M.X, StoreX0, StoreX1);
 		for (int32 i = 0; i < 5; ++i) if (StorePack[i].ExpandBy(10).IsInside(M)) StoreTarget = StorePack[i].GetCenter().X;
 		for (int32 i = 0; i < 32; ++i) if (StoreNat[i].IsInside(M)) { StoreTarget = (StoreNat[0].Min.X + StoreNat[31].Max.X) * 0.5f; PackNation = i; }
 		if (StorePromo.ExpandBy(20).IsInside(M)) StoreTarget = StorePromo.GetCenter().X;
+		// v0.26: a click on what he stands at buys it (or opens the wall, or the counter)
+		if (bMouse26 && StoreNear >= 0 && ((StoreNear < 5 && StorePack[StoreNear].ExpandBy(10).IsInside(M)) || (StoreNear == 5 && StoreNat.ContainsByPredicate([&M](const FBox2D& B) { return B.IsInside(M); })) || (StoreNear == 6 && FMath::Abs(M.X - CounterX) < 110.f) || (StoreNear == 7 && StorePromo.ExpandBy(20).IsInside(M)))) { bGo26 = true; StoreTarget = -1.f; }
 	}
 	float Mx = FMath::Abs(Pad.Move.X) > 0.25f ? FMath::Sign(Pad.Move.X) : 0.f;
 	if (Mx != 0.f) StoreTarget = -1.f;
@@ -240,7 +247,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 	if (StoreNear == 6 && WasNear != 6) { ClerkPlay(TEXT("greet")); TalkLine = TEXT("WHAT CAN I HELP YOU WITH?"); TalkT = 3.f; }
 	if (StoreNear == 7 && WasNear != 7 && PromoLeft() <= 0) { TalkLine = PromoLeft() > 0 ? FString::Printf(TEXT("THIS WEEK'S PROMO: %s! FIVE PACKS A CUSTOMER."), *PromoGroupName()) : FString(TEXT("NO MORE PROMO FOR YOU THIS WEEK. A NEW GROUP ON MONDAY!")); TalkT = 3.5f; }   // v0.19.4: the strip at the top has the promo already
 	WasNear = StoreNear;
-	if (Pad.pA && Mx == 0.f)
+	if (bGo26 && Mx == 0.f)
 	{
 		static const int32 Shelf[5] = { 0, 1, 2, 3, 4 };   // the shelf spots run ROOKIE .. ICON
 		if (StoreNear >= 0 && StoreNear < 5) Buy(Shelf[StoreNear], StoreNear);
@@ -248,7 +255,7 @@ void UPFNation::StoreTick(float Dt, const FPFPadState& Pad)
 		else if (StoreNear == 6) { bCounterMenu = true; CounterSel = 1; Pick(); TalkLine = TEXT("WHAT CAN I HELP YOU WITH?"); TalkT = 4.f; }
 		else if (StoreNear == 7) Buy(PackPromoIdx, 7);
 	}
-	else if (Pad.pY) { const int64 V = SellDoubles(true); Pick(); TalkLine = V > 0 ? FString::Printf(TEXT("YOUR DOUBLES? %lld FRANCS. DEAL!"), V) : FString(TEXT("YOU HAVE NO DOUBLES TO SELL.")); TalkT = 3.5f; }
+	else if (Pad.pY) { const int64 V = SellDoubles(true); if (V <= 0 || !Fl->Play26(TEXT("s26_coin"), 0.9f)) Pick(); TalkLine = V > 0 ? FString::Printf(TEXT("YOUR DOUBLES? %lld FRANCS. DEAL!"), V) : FString(TEXT("YOU HAVE NO DOUBLES TO SELL.")); TalkT = 3.5f; }
 	else if (Pad.pB) { Screen = EPFNScreen::Hub; Sel = 3; Fl->PlaySfx(TEXT("ui_back"), 0.5f); }
 }
 

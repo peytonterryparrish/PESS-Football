@@ -45,6 +45,7 @@ namespace PFEdit
 		return O;
 	}
 
+	static bool bShut26 = false;   // v0.26: the edits file is there and another program holds it: nothing is saved over it this time
 	static void Load()
 	{
 		if (bLoaded) return;
@@ -53,8 +54,19 @@ namespace PFEdit
 		for (int32 i = 0; i < 2; ++i)
 		{
 			Lay[i] = nullptr;
-			if (!FPaths::FileExists(F[i])) continue;
-			FString Why; Lay[i] = ReadFile(F[i], Why);
+			const bool bThere = FPaths::FileExists(F[i]); if (!bThere && (i == 0 || (!FPaths::FileExists(F[i] + TEXT(".tmp")) && !FPaths::FileExists(F[i] + TEXT(".bak"))))) continue;
+			FString Why; if (bThere) Lay[i] = ReadFile(F[i], Why); else Why = TEXT("is gone");
+			if (i == 1 && bThere && !Lay[i].IsValid())
+			{
+				TArray<uint8> Raw; bool bOpen = false; for (int32 k = 0; k < 5 && !(bOpen = FFileHelper::LoadFileToArray(Raw, *F[i], FILEREAD_Silent)); ++k) FPlatformProcess::Sleep(0.05f);   // a virus scanner or a backup has it for a moment
+				if (bOpen) Lay[i] = ReadFile(F[i], Why); else { bShut26 = true; UE_LOG(LogPF, Error, TEXT("PF edits: %s is there and cannot be read; nothing is saved over it this time"), *F[i]); }
+			}
+			if (i == 1 && !Lay[i].IsValid())   // v0.26: your edits do not load: kept aside, and the copy beside it is used (the editor writes the file again)
+			{
+				if (bThere && !bShut26) IFileManager::Get().Copy(*(Dir() / TEXT("edits_bad.json")), *F[i], true, true);
+				for (const TCHAR* X : { TEXT(".tmp"), TEXT(".bak") }) { FString W2; if (!Lay[i].IsValid() && FPaths::FileExists(F[i] + X)) Lay[i] = ReadFile(F[i] + X, W2); }
+				if (Lay[i].IsValid()) UE_LOG(LogPF, Warning, TEXT("PF edits: %s %s; the copy beside it was used"), *F[i], *Why);
+			}
 			if (Lay[i].IsValid()) { UE_LOG(LogPF, Log, TEXT("PF edits: %s read"), *F[i]); }
 			else { UE_LOG(LogPF, Warning, TEXT("PF mod %s ignored: %s"), *F[i], *Why); }
 		}
@@ -225,11 +237,11 @@ namespace PFEdit
 	void ResetAll() { Load(); Keep(); Lay[1] = nullptr; Touch(); Save(); }
 	bool Save()
 	{
-		Node(1, FString(), true);
+		Node(1, FString(), true); if (bShut26) return false;
 		FString S; FJsonSerializer::Serialize(Lay[1].ToSharedRef(), TJsonWriterFactory<>::Create(&S));
 		const FString F = Dir() / TEXT("edits.json");
 		for (const FString& D : { Dir(), ImgDir(1), Dir() / TEXT("Shared") }) IFileManager::Get().MakeDirectory(*D, true);
-		return FFileHelper::SaveStringToFile(S, *(F + TEXT(".tmp")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) && IFileManager::Get().Move(*F, *(F + TEXT(".tmp")), true, true);
+		return PF::SaveSafe(F, S);
 	}
 	int32 Count()
 	{

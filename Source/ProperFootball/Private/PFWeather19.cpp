@@ -209,6 +209,129 @@ namespace
 		const float A = T - I * 13.f - 2.f - (Hash(I, 1, 2201) % 80u) * 0.1f;
 		return A < 0.f || A > 0.9f ? 0.f : A < 0.10f ? 1.f : A < 0.5f ? 0.f : A < 0.6f ? 0.6f : 0.6f * (0.9f - A) / 0.3f;
 	}
+	// ---------------------------------------------------------------- v0.26 weather26: air with something in it
+	// The owner (21 Dec 2026): "you can definitely use the volumetric lighting, rain and fog and environment assets". The sheets are made
+	// from them (Tools/ue/make_weather26.py > PakData/fx26, inside the pak only): banks of fog that roll over the pitch, the
+	// floodlights' and the low sun's beams with the haze drifting through them, curtains of rain, blown snow, leaves. Without the
+	// sheets, or with -pfnoweather26, the weather is v0.25's.
+	enum { TBanks, THaze, TWisps, TLeaves, TGlow, TNum };
+	UTexture2D* Tex26(int32 i)
+	{
+		static UTexture2D* T[TNum] = {}; static bool bTried = false;
+		if (!bTried)
+		{
+			bTried = true; static const TCHAR* Nm[TNum] = { TEXT("banks"), TEXT("haze"), TEXT("wisps"), TEXT("leaves"), TEXT("glow") };
+			for (int32 k = 0; k < TNum; ++k)
+			{
+				const FString Rel = FString::Printf(TEXT("PakData/fx26/%s.png"), Nm[k]); int32 W = 0, H = 0; if (!PF::ImageSize(Rel, W, H)) continue;
+				if ((T[k] = PF::LoadTexture(Rel)) != nullptr) { T[k]->AddressX = T[k]->AddressY = TA_Wrap; T[k]->UpdateResource(); T[k]->AddToRoot(); }
+			}
+			UE_LOG(LogPF, Display, TEXT("PF weather26: sheets %d%d%d%d"), T[0] ? 1 : 0, T[1] ? 1 : 0, T[2] ? 1 : 0, T[3] ? 1 : 0);
+		}
+		return T[i];
+	}
+	bool On26() { static const bool b = PF::Ship(TEXT("weather26")) && Tex26(TBanks) && Tex26(THaze) && Tex26(TWisps) && Tex26(TLeaves) && Tex26(TGlow); return b; }
+
+	struct FAir
+	{
+		const FPen& P; const FVector2D Cam; const float T; TArray<FCanvasUVTri> Tr;
+		FAir(const FPen& In, float Time) : P(In), Cam(In.V.TL * In.V.Zoom), T(Time) {}
+		FVector2D At(float X, float Y, float Z) const { return (P.V.Pv->ToAtlas(FVector(X, Y, Z)) - P.V.TL) * P.V.Zoom; }
+		void Flush(UTexture2D* Tx, ESimpleElementBlendMode Bm) { if (Tr.Num() && Tx && Tx->GetResource()) { FCanvasTriangleItem I(Tr, Tx->GetResource()); I.BlendMode = Bm; P.V.C->DrawItem(I); } Tr.Reset(); }
+		void Quad(const FVector2D (&S)[4], const FVector2D (&U)[4], const FLinearColor (&C)[4])
+		{
+			FCanvasUVTri A; A.V0_Pos = S[0]; A.V1_Pos = S[1]; A.V2_Pos = S[2]; A.V0_UV = U[0]; A.V1_UV = U[1]; A.V2_UV = U[2]; A.V0_Color = C[0]; A.V1_Color = C[1]; A.V2_Color = C[2]; Tr.Add(A);
+			A.V1_Pos = S[2]; A.V2_Pos = S[3]; A.V1_UV = U[2]; A.V2_UV = U[3]; A.V1_Color = C[2]; A.V2_Color = C[3]; Tr.Add(A);
+		}
+		// a wrapping sheet over the view, thick at the top (far) and thin at the foot (near)
+		void Sheet(UTexture2D* Tx, float Dx, float Dy, float Pix, float Tall, const FLinearColor& Col, float ATop, float ABot, float Y0 = 0.f, float Y1 = 1.f, float Par = 1.f)
+		{
+			const float Tw = Tx->GetSizeX() * Pix, Th = Tx->GetSizeY() * Pix * Tall, Ox = FMath::RoundToFloat((Cam.X * Par + Dx) / Pix) * Pix, Oy = FMath::RoundToFloat((Cam.Y * Par + Dy) / Pix) * Pix, A = P.SH * Y0, B = P.SH * Y1;
+			const FVector2D S[4] = { { 0, A }, { P.SW, A }, { P.SW, B }, { 0, B } }; FVector2D U[4]; for (int32 i = 0; i < 4; ++i) U[i] = FVector2D((S[i].X + Ox) / Tw, (S[i].Y + Oy) / Th);
+			FLinearColor C0 = Col, C1 = Col; C0.A *= ATop; C1.A *= ABot; const FLinearColor C[4] = { C0, C0, C1, C1 }; Quad(S, U, C);
+		}
+		// a bank of fog standing at a place on the grass, W metres wide
+		void Bank(int32 Kind, float X, float Y, float W, const FLinearColor& Col)
+		{
+			const float Pix = FMath::Max(P.Q, FMath::RoundToFloat(W * 21.9f * P.V.Zoom / 304.f)), Pw = 320 * Pix, Ph = 160 * Pix; const FVector2D S0 = P.S(FVector2D(X, Y));
+			const float L = FMath::RoundToFloat(S0.X - Pw * 0.5f), Tp = FMath::RoundToFloat(S0.Y - Ph * 0.85f); if (L > P.SW || L + Pw < 0 || Tp > P.SH || Tp + Ph < 0) return;
+			const FVector2D S[4] = { { L, Tp }, { L + Pw, Tp }, { L + Pw, Tp + Ph }, { L, Tp + Ph } }; const float U0 = (Kind & 1) * 0.5f, V0 = (Kind >> 1 & 3) * 0.25f; const bool bF = (Kind & 8) != 0;
+			const float Ua = bF ? U0 + 0.5f : U0, Ub = bF ? U0 : U0 + 0.5f; const FVector2D U[4] = { { Ua, V0 }, { Ub, V0 }, { Ub, V0 + 0.25f }, { Ua, V0 + 0.25f } }; const FLinearColor C[4] = { Col, Col, Col, Col }; Quad(S, U, C);
+		}
+		// a beam from A to B (screen), Wa and Wb wide: bright in its middle, gone at its edges, and the haze moves through it
+		void Beam(const FVector2D& A, const FVector2D& B, float Wa, float Wb, const FLinearColor& Col, float A0, float A1, float Drift)
+		{
+			const FVector2D D = (B - A).GetSafeNormal(), N(-D.Y, D.X); const float Pix = P.Q * 3.f, Tw = 512 * Pix; constexpr int32 Nu = 6, Nt = 4; static const float Pr[Nu + 1] = { 0.f, 0.36f, 0.82f, 1.f, 0.82f, 0.36f, 0.f };
+			FVector2D S[Nt + 1][Nu + 1]; FLinearColor C[Nt + 1][Nu + 1];
+			for (int32 t = 0; t <= Nt; ++t) for (int32 u = 0; u <= Nu; ++u)
+			{
+				const float F = float(t) / Nt; S[t][u] = FMath::Lerp(A, B, F) + N * (FMath::Lerp(Wa, Wb, F) * (float(u) / Nu - 0.5f)); const float K = Col.A * Pr[u] * FMath::Lerp(A0, A1, F) * (t == Nt ? 0.f : 1.f); C[t][u] = FLinearColor(Col.R * K, Col.G * K, Col.B * K, 1.f);   // (added light: the alpha does not count)
+			}
+			auto Uv = [&](const FVector2D& X) { return FVector2D((X.X + Cam.X + Drift) / Tw, (X.Y + Cam.Y - Drift * 0.4f) / Tw); };
+			for (int32 t = 0; t < Nt; ++t) for (int32 u = 0; u < Nu; ++u) { const FVector2D Sq[4] = { S[t][u], S[t][u + 1], S[t + 1][u + 1], S[t + 1][u] }, U[4] = { Uv(Sq[0]), Uv(Sq[1]), Uv(Sq[2]), Uv(Sq[3]) }; const FLinearColor Cq[4] = { C[t][u], C[t][u + 1], C[t + 1][u + 1], C[t + 1][u] }; Quad(Sq, U, Cq); }
+		}
+	};
+	// the lamps over the far side and what each lights: apex, then a spot on the grass
+	void Beams26(FAir& A, int32 Weather, bool bNight, bool bSunset)
+	{
+		const float M = A.P.V.Zoom * 21.9f, T = A.T;   // screen pixels a metre
+		if (bNight)
+		{
+			static const float Lm[8][5] = { { -70, 56, 34, -34, 6 }, { -70, 56, 34, -14, -14 }, { -26, 54, 31, -22, -4 }, { -26, 54, 31, 6, -20 }, { 26, 54, 31, 20, -2 }, { 26, 54, 31, -6, -18 }, { 70, 56, 34, 36, 4 }, { 70, 56, 34, 16, -16 } };
+			const float K = Weather == 3 ? 0.15f : Weather == 1 ? 0.10f : Weather == 2 ? 0.08f : 0.055f;
+			for (int32 i = 0; i < 8; ++i) A.Beam(A.At(Lm[i][0], Lm[i][1], Lm[i][2]), A.At(Lm[i][3], Lm[i][4], 0.f), 3.f * M, 17.f * M, Hx(Weather == 1 ? 0xC8DCFF : 0xE6EEFF, K * (0.9f + 0.1f * FMath::Sin(T * 0.23f + i * 1.9f))), 1.f, 0.42f, T * (18.f + 3.f * (i & 1)));
+			A.Flush(Tex26(TGlow), SE_BLEND_Additive);
+		}
+		else if (bSunset && Weather != 1 && Weather != 4)
+		{
+			// the low sun between the roofs: long shafts from the upper left, each coming and going in its own time
+			for (int32 i = 0; i < 7; ++i)
+			{
+				const float X = -64.f + i * 19.f + 5.f * FMath::Sin(i * 2.3f), Al = 0.5f + 0.5f * FMath::Sin(T * 0.11f + i * 2.1f); if (Al < 0.08f) continue;
+				A.Beam(A.At(X - 26.f, 46.f, 22.f), A.At(X + 24.f, -30.f, 0.f), 4.f * M, (7.f + (i % 3) * 3.f) * M, Hx(0xFFC27A, (Weather == 3 ? 0.22f : 0.15f) * Al), 1.f, 0.5f, T * 14.f);
+			}
+			A.Flush(Tex26(TGlow), SE_BLEND_Additive);
+		}
+	}
+	void Leaves26(FAir& A, int32 Num, bool bNight)
+	{
+		UTexture2D* Tx = Tex26(TLeaves); const float Q = A.P.Q; TArray<FCanvasUVTri> Sh; const FLinearColor Lc = bNight ? FLinearColor(0.7f, 0.75f, 0.9f, 1.f) : FLinearColor::White;
+		for (int32 i = 0; i < Num; ++i)
+		{
+			const uint32 H = Hash(i, 0, 2601); const float Sp = 2.6f + (H & 255) / 255.f * 2.2f, L = 150.f, U = A.T * Sp + (H >> 8) % 1500 * 0.1f; const int32 Lap = FMath::FloorToInt(U / L); const uint32 H2 = Hash(i, Lap, 2602);
+			const float X = U - Lap * L - 75.f, Y = -34.f + (H2 % 700) * 0.1f + 1.4f * FMath::Sin(A.T * 0.7f + i), Z = 0.25f + 1.7f * FMath::Square(FMath::Sin(A.T * (0.5f + (i % 5) * 0.07f) + i * 1.7f)); const FVector2D G = A.At(X, Y, 0.f), S0 = A.At(X, Y, Z);
+			if (S0.X < -40 || S0.X > A.P.SW + 40 || G.Y < -40 || S0.Y > A.P.SH + 40) continue;
+			const int32 Fr = int32(A.T * (5.f + i % 3) + i) & 7, Cc = H % 3; const float Wq = 16 * Q, X0 = FMath::RoundToFloat(S0.X - Wq * 0.5f), Y0 = FMath::RoundToFloat(S0.Y - Wq * 0.5f);
+			A.P.Px(Sh, FMath::RoundToFloat(G.X) - 3 * Q, FMath::RoundToFloat(G.Y), 6 * Q, 2 * Q, Hx(0x04120A, 0.28f));
+			const FVector2D S[4] = { { X0, Y0 }, { X0 + Wq, Y0 }, { X0 + Wq, Y0 + Wq }, { X0, Y0 + Wq } }, Uv[4] = { { Fr / 8.f, Cc / 3.f }, { (Fr + 1) / 8.f, Cc / 3.f }, { (Fr + 1) / 8.f, (Cc + 1) / 3.f }, { Fr / 8.f, (Cc + 1) / 3.f } }; const FLinearColor C[4] = { Lc, Lc, Lc, Lc }; A.Quad(S, Uv, C);
+		}
+		A.P.Flush(Sh, nullptr); A.Flush(Tx, SE_BLEND_Translucent);
+	}
+	// what hangs in the air over everybody (after the near side, before the marks and the HUD)
+	void Air26(const FPen& P, int32 Weather, const FString& Stage, float T)
+	{
+		const bool bNight = Stage.StartsWith(TEXT("Floodlit")), bSunset = Stage == TEXT("Sunset"); FAir A(P, T); const FLinearColor Fog = bNight ? Hx(0xAEBBD6, 1.f) : bSunset ? Hx(0xE8D8C8, 1.f) : Hx(0xE2E9F0, 1.f);
+		if (Weather == 3)
+		{
+			// the haze in two depths, then banks that roll across, thick on the far side, thin where the play is nearest the camera
+			A.Sheet(Tex26(THaze), T * 16.f, 0.f, P.Q * 3.f, 0.62f, Fog, 0.62f, 0.16f); A.Sheet(Tex26(THaze), -T * 25.f + 700.f, 300.f, P.Q * 4.f, 0.5f, Fog, 0.38f, 0.10f, 0.f, 1.f, 1.15f); A.Flush(Tex26(THaze), SE_BLEND_Translucent);
+			for (int32 i = 0; i < 16; ++i)
+			{
+				const uint32 H = Hash(i, 3, 2611); const float Y = 35.f - i * 4.4f, Sp = 0.8f + (H & 127) / 127.f * 0.9f, X = FMath::Fmod(i * 47.f + T * Sp, 170.f) - 85.f, Sy = P.S(FVector2D(X, Y)).Y / P.SH;
+				FLinearColor C = Fog; C.A = FMath::GetMappedRangeValueClamped(FVector2f(0.f, 1.f), FVector2f(0.62f, 0.20f), Sy) * (0.8f + 0.2f * FMath::Sin(T * 0.3f + i)) * FMath::Clamp((85.f - FMath::Abs(X)) / 12.f, 0.f, 1.f); A.Bank(int32(H >> 9) & 15, X, Y, 24.f + (H >> 14) % 14, C);
+			}
+			A.Flush(Tex26(TBanks), SE_BLEND_Translucent);
+		}
+		else if (Weather == 1)
+		{
+			// the rain comes in curtains, and stands as a mist over the grass
+			A.Sheet(Tex26(THaze), T * 150.f, -T * 620.f, P.Q * 3.f, 2.6f, Hx(0xC2D2E6, 1.f), bNight ? 0.20f : 0.17f, bNight ? 0.15f : 0.12f); A.Flush(Tex26(THaze), SE_BLEND_Translucent);
+			A.Sheet(Tex26(TWisps), T * 46.f, 0.f, P.Q * 3.f, 0.55f, Hx(0xB6C6DA, 1.f), 0.24f, 0.07f); A.Flush(Tex26(TWisps), SE_BLEND_Translucent);
+		}
+		else if (Weather == 2) { A.Sheet(Tex26(TWisps), -T * 110.f, 0.f, P.Q * 3.f, 0.45f, Hx(0xF2F7FF, 1.f), 0.22f, 0.12f); A.Flush(Tex26(TWisps), SE_BLEND_Translucent); }
+		else Leaves26(A, Weather == 4 ? 26 : bSunset ? 22 : 9, bNight);
+		Beams26(A, Weather, bNight, bSunset);
+	}
 }
 
 namespace PFWeather19
@@ -378,7 +501,7 @@ namespace PFWeather19
 			static const float Fall[3] = { 34.f, 58.f, 92.f }, Par[3] = { 0.9f, 1.f, 1.25f }, Al[3] = { 0.75f, 0.9f, 0.85f };
 			for (int32 k = 0; k < 3; ++k) P.Sheet(SnowTex(k), FMath::Fmod(Cam.X * Par[k], double(RN)) - T * (9.f + 5.f * k) + (3.f + 2.f * k) * FMath::Sin(T * (0.9f + 0.2f * k) + k), FMath::Fmod(Cam.Y * Par[k], double(RN)) - T * Fall[k], P.Q, FLinearColor(1, 1, 1, Al[k]));
 		}
-		else if (V.Weather == 3)
+		else if (V.Weather == 3 && !On26())
 		{
 			// two banks going different ways, thicker up the screen (farther off); the lower third keeps only the thin one
 			UTexture2D* F = FogTex(); const float Pix = P.Q * 2.f; const FLinearColor Cc = bNight ? FLinearColor(0.62f, 0.68f, 0.82f, 1.f) : FLinearColor::White;
@@ -390,5 +513,6 @@ namespace PFWeather19
 			}
 		}
 		else if (V.Weather == 4) P.Box(0, 0, P.SW, P.SH, Hx(0x16243C, 0.16f));   // the dull light the old overcast had, under the HUD now
+		if (On26()) Air26(P, V.Weather, V.Stage, T);
 	}
 }

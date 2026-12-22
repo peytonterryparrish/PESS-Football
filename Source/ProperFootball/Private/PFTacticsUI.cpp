@@ -20,13 +20,15 @@ namespace PFTacUI
 	constexpr int32 Rows = 2 + PFTactics::NumDials;                          // style, formation, the dials
 	constexpr float Px = 1034, Py = 178, Pw = 792, Ph = 600;                  // the pitch on the right
 	FString File() { return FPaths::ProjectSavedDir() / TEXT("pf_tactics.txt"); }
+	static bool bShut26 = false;   // v0.26: the file is there and cannot be read: nothing is saved over it this time
 	TMap<FString, FString>& Book()
 	{
 		static TMap<FString, FString> B; static bool bRead = false;
 		if (!bRead)
 		{
 			bRead = true; FString S;
-			if (FFileHelper::LoadFileToString(S, *File())) { TArray<FString> L; S.ParseIntoArrayLines(L); for (const FString& Ln : L) { FString K, V; if (Ln.Split(TEXT("="), &K, &V) && K.Len() && K.Len() < 40) B.Add(K, V); } }
+			const int32 Rd = PF::LoadSafe(File(), S, TEXT("="), TEXT("=")); bShut26 = Rd < 0;
+			if (Rd > 0) { TArray<FString> L; S.ParseIntoArrayLines(L); for (const FString& Ln : L) { FString K, V; if (Ln.Split(TEXT("="), &K, &V) && K.Len() && K.Len() < 40) B.Add(K, V); } }
 		}
 		return B;
 	}
@@ -59,7 +61,7 @@ void UPFFlow::TacSave(const FString& Key, const FString& Form, const FPFTactics&
 	if (Key.IsEmpty() || bTacNoSave) return;
 	Book().Add(Key, Form + TEXT("|") + PFTactics::ToText(T, O));
 	FString S; for (const auto& KV : Book()) S += KV.Key + TEXT("=") + KV.Value + TEXT("\n");
-	if (FFileHelper::SaveStringToFile(S, *(File() + TEXT(".tmp")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) IFileManager::Get().Move(*File(), *(File() + TEXT(".tmp")), true, true);
+	if (!bShut26) PF::SaveSafe(File(), S);
 }
 
 // a side the player runs takes the field as he last set it
@@ -256,7 +258,8 @@ void UPFFlow::TacOpenMatch()
 	{
 		FPFMatch& Mm = MatchActor->Match; Mm.ApplyTactics(Tm, E.Form, E.T, E.O); int32 Wh[11]; Mm.SlotMen(Tm, Wh);
 		for (int32 i = 0; i < 11; ++i) { const FPFPlayerSetup& Ps = Mm.P[Wh[i]].Setup; E.Names[i] = PFWorld::ShirtName(Ps.Name, Ps.Shirt); E.Nos[i] = Ps.Number; E.Faces[i] = Ps.Portrait; }
-	}, [this, Tm](FPFTacEdit& E) { MatchActor->Match.ApplyTactics(Tm, E.Form, E.T, E.O); if (Screen == EPFScreen::PreMatch) MatchActor->Match.ReKickoff(); });
+	}, [this, Tm](FPFTacEdit& E) { MatchActor->Match.ApplyTactics(Tm, E.Form, E.T, E.O); if (E.Key == TEXT("my_team") && PF::Ship(TEXT("team26"))) if (UPFNation* Na = UPFNation::Get(this)) Na->TacticsForm26(E.Form);   // v0.26: your album side keeps the formation it was given in a match
+		if (Screen == EPFScreen::PreMatch) MatchActor->Match.ReKickoff(); });
 }
 
 bool UPFFlow::PreTactics() const

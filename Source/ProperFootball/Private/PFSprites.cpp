@@ -194,6 +194,18 @@ int32 FPFSpriteSet::SlotOf(const FString& Name)
 
 namespace PFGkHold { void Role(FString& Role, TMap<FName, FVector2D>& Hands, TMap<FName, bool>& Behind, const FString& Nation); }
 
+// v0.26 names26: "run" and 3 is "run_f03". It was put together from text and looked up in the table of names every time, for nearly every man in every
+// picture and every step; now each is made once and read from a list
+FName FPFSpriteSet::AnimFrame(FName Anim, int32 I)
+{
+	static const bool bOn = PF::Ship(TEXT("names26"));
+	auto Make = [&](int32 k) { return FName(*FString::Printf(TEXT("%s_f%02d"), *Anim.ToString(), k)); };
+	if (!bOn || I < 0 || I > 255 || !IsInGameThread()) return Make(I);
+	static TMap<FName, TArray<FName>> All; TArray<FName>& L = All.FindOrAdd(Anim);
+	while (L.Num() <= I) L.Add(Make(L.Num()));
+	return L[I];
+}
+
 bool FPFSpriteSet::Load(const FString& InId)
 {
 	Id = InId;

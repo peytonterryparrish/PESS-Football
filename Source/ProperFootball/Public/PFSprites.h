@@ -121,7 +121,7 @@ struct FPFSpriteSet
 	int32 DirOff(FName Anim, int32 Slot) const;
 	// the approved animation for an action (one of its takes, chosen by Seed), or null
 	const FPFAnim* FindAnim(FName Action, int32 Seed, FName* OutName) const;
-	static FName AnimFrame(FName Anim, int32 I) { return FName(*FString::Printf(TEXT("%s_f%02d"), *Anim.ToString(), I)); }
+	static FName AnimFrame(FName Anim, int32 I);   // v0.26 names26: each name is made once
 
 	bool Load(const FString& InId);
 	// Frame for a direction + pose; falls back to the same pose in the nearest direction, then the idle.

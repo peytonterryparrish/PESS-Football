@@ -633,6 +633,7 @@ private:
 	void DrawSetPiece(UCanvas* C, TFunctionRef<FVector2D(float, float, float)> W2S, float SpriteScale);
 
 private:
+	friend class UPFFlow;   // v0.26: the sounds are placed by where the ball is on the screen (PFAudio26.cpp)
 	FPFProjection Proj;
 	PF::FRng Rng;
 	TArray<FPFSpriteSet> Sets;
@@ -764,6 +765,7 @@ public:
 	FLinearColor SideColour(int32 Team) const;   // v0.19.3: the radar's dots: the shirt he wears, told apart from the other side's
 	void RivalJumps(const FPFPlayer& Pl, FVector2D At); bool TripFoul(FPFPlayer& Off, FPFPlayer& Vic); bool bSoftFoul = false;
 	FVector PunchWay24(const FPFPlayer& K); bool KeeperFling24(FPFPlayer& K, float Off, float Z, float TimeTo);   // PFKeeper24.cpp
+	static bool Fix26(); void DropPresses26(); void AfterStep26(int32 KicksBefore); void SentOffLast26(int32 Team, const FVector2D* Slots, int32 Who[11]) const; int32 ShotBy26 = -1;   // v0.26 match26 (PFMatch26.cpp)
 	int32 StepTouch = -1, StepKind = 0; bool MatesBall24() const;   // v0.24 savetag24: who had played it as this step began
 	static bool Quick24(); bool MateFirst24(const FPFPlayer& K, float TimeTo) const; int32 Rank24(const FPFPlayer& Pl) const; FVector2D Apart24(const FPFPlayer& Pl, FVector2D Wish) const; void ApartPush24(float Dt); void DiveStop24(); void Audit24();
 	static bool ChestLow24(); void ChestFace24(float Dt); FVector2D ChestDir = FVector2D::ZeroVector;

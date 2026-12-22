@@ -1153,6 +1153,7 @@ void UPFFlow::SaveOptions()
 
 void UPFFlow::PlaySfx(FName Name, float Volume)
 {
+	if (Play26(Name, Volume)) return;   // v0.26
 	Volume *= SfxVol / 10.f;
 	if (Volume <= 0.f) return;
 	if (Name.IsNone() || !WorldRef.IsValid()) return;
@@ -1170,8 +1171,8 @@ USoundBase* UPFFlow::FindSound(FName Name)
 
 void UPFFlow::StopCrowdLayers()
 {
-	if (CrowdHi) { CrowdHi->Stop(); CrowdHi = nullptr; }
-	if (Chant) { Chant->Stop(); Chant = nullptr; }
+	RainLoop26(nullptr);
+	for (TObjectPtr<UAudioComponent>* L : { &CrowdHi, &Chant }) if (*L) { if (Audio26()) (*L)->FadeOut(0.45f, 0.f); else (*L)->Stop(); *L = nullptr; }
 	HeatMix = 0.f; CalmT = 0.f; ChantT = 0.f; ChantGap = 12.f;
 }
 
@@ -1183,7 +1184,9 @@ void UPFFlow::StopCrowdLayers()
 void UPFFlow::CrowdMix(float Dt, const FPFMatch& M)
 {
 	if (!Music || MusicName != FName(TEXT("crowd_loop")) || !WorldRef.IsValid()) return;
-	const float Base = 0.55f * SfxVol / 10.f;
+	Hush26 = FMath::FInterpConstantTo(Hush26, Audio26() && bPause ? 0.35f : 1.f, Dt, 3.f);   // v0.26: held down behind the pause menu
+	const float Base = 0.55f * SfxVol / 10.f * Hush26;
+	RainLoop26(&M);
 	if (FPFMatch::bOldAtmos) { Music->SetVolumeMultiplier(Base + 0.0001f); return; }
 	const float Want = M.CrowdHeat;
 	HeatMix = Want > HeatMix ? FMath::Min(Want, HeatMix + 2.5f * Dt) : FMath::Max(Want, HeatMix - 1.5f * Dt);
@@ -1238,13 +1241,13 @@ void UPFFlow::SetMusic(FName Name)
 {
 	if (Name == MusicName) return;
 	MusicName = Name;
-	if (Music) { Music->Stop(); Music = nullptr; }
+	const bool bSoft = Audio26() && Music; if (Music) { if (bSoft) Music->FadeOut(0.45f, 0.f); else Music->Stop(); Music = nullptr; }
 	StopCrowdLayers();   // v0.10.3
 	if (Name.IsNone() || !WorldRef.IsValid()) return;
 	if (USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/PF/Audio/%s.%s"), *Name.ToString(), *Name.ToString())))
 	{
 		Music = UGameplayStatics::CreateSound2D(WorldRef.Get(), S, (Name == TEXT("crowd_loop") ? 0.55f * SfxVol : 0.45f * MusicVol) / 10.f + 0.0001f, 1.f, 0.f, nullptr, true);
-		if (Music) Music->Play();
+		if (Music) { if (bSoft) Music->FadeIn(0.45f); else Music->Play(); }
 	}
 }
 
@@ -1391,8 +1394,8 @@ void UPFFlow::MenuShotsTick(float Dt)
 			if (Nm == TEXT("nation_team")) Na->Sel = 9;
 			if (Nm == TEXT("nation_pick")) { Na->Sel = 6; Na->Tick(0.f, Pd); }
 			if (Nm == TEXT("nation_open")) { Na->Sel = 2; Na->Tick(0.f, Pd); Na->OpenT = 1.5f; Na->Shown = 2; }
-			if (Nm == TEXT("nation_open_done")) { Na->OpenCards[0] = 5 * 8 + 2; Na->OpenCards[1] = 190 * 8 + 4; Na->OpenCards[2] = 400 * 8 + 5; Na->OpenCards[3] = 251 * 8 + 6; Na->OpenCards[4] = 185 * 8 + 7; Na->OpenT = 5.f; Na->Shown = 5; Na->FlipT = -1.f; }
-			if (Nm == TEXT("nation_open_promo")) { Na->BuyPack(UPFNation::PackPromoIdx, true); Na->Screen = EPFNScreen::Open; Na->OpenT = 5.f; Na->Shown = 5; Na->FlipT = -1.f; }   // v0.15.1 (TestFill: never saved)
+			if (Nm == TEXT("nation_open_done")) { Na->OpenCards[0] = 5 * 8 + 2; Na->OpenCards[1] = 190 * 8 + 4; Na->OpenCards[2] = 400 * 8 + 5; Na->OpenCards[3] = 251 * 8 + 6; Na->OpenCards[4] = 185 * 8 + 7; Na->OpenT = 5.f; Na->Shown = 5; Na->FlipT = -1.f; Na->OpenSum26(); }
+			if (Nm == TEXT("nation_open_promo")) { Na->BuyPack(UPFNation::PackPromoIdx, true); Na->Screen = EPFNScreen::Open; Na->OpenT = 5.f; Na->Shown = 5; Na->FlipT = -1.f; Na->OpenSum26(); }   // v0.15.1 (TestFill: never saved)
 			if (Nm == TEXT("nation_page")) Na->PageNation = 8;
 			// v0.16: the street through the window (two places, traffic well under way), the tap on a shelf and on a high
 			// row of the wall (the buy itself comes 0.45 s before the shot, below), typing your team's name
@@ -1599,9 +1602,9 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 			if (N.IsNone() || Played.Contains(N)) continue;
 			Played.Add(N);
 			if (Sub > 1 && !N.ToString().StartsWith(TEXT("whistle")) && N != FName(TEXT("crowd_goal")) && N != FName(TEXT("net"))) continue;
-			PlaySfx(N, N.ToString().StartsWith(TEXT("crowd")) ? 0.8f : 0.7f);
+			if (Audio26()) MatchSfx26(N, M); else PlaySfx(N, N.ToString().StartsWith(TEXT("crowd")) ? 0.8f : 0.7f);
 		}
-		M.Sfx.Reset();
+		M.Sfx.Reset(); if (Sub == 1) Touches26(M);
 		if (M.bFinished)
 		{
 			auto Done = MatchDone; MatchDone = nullptr;
@@ -2148,6 +2151,7 @@ void UPFFlow::Warm25()
 	static const TCHAR* Snd[] = { TEXT("ball_bounce"), TEXT("catch"), TEXT("crowd_clap"), TEXT("crowd_goal"), TEXT("crowd_groan"), TEXT("crowd_ooh"), TEXT("crowd_roar_loop"), TEXT("chant_clap_loop"), TEXT("chant_horn_loop"), TEXT("chant_ohoh_loop"),
 		TEXT("kick_header"), TEXT("kick_pass"), TEXT("kick_shot"), TEXT("net"), TEXT("post"), TEXT("slide"), TEXT("whistle_long"), TEXT("whistle_short"), TEXT("whistle_three"), TEXT("crowd_loop") };
 	WarmSnd.Reset(); for (const TCHAR* X : Snd) { const FName N(X); if (!Sounds.Contains(N)) WarmSnd.Add(N); }
+	{ TArray<FName> W26; WarmNames26(W26); for (const FName& N : W26) if (!Sounds.Contains(N)) WarmSnd.Add(N); }
 }
 
 void UPFFlow::FrameNote()

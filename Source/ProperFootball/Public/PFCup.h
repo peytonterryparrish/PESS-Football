@@ -39,7 +39,7 @@ private:
 	bool bLoaded = false, bNoSave = false, bYouOut = false;
 	int64 Earned = 0;                        // v0.15: francs this cup has paid you
 	FString LastPay;                         // what the last match paid, for the screens
-	float ShowT = 0.f;
+	float ShowT = 0.f, SureT26 = -1.f; bool bPens26 = false, bLocked26 = false;   // v0.26: a shoot-out under way (saved kick by kick)
 
 	// the shoot-out
 	int32 PA = -1, PB = -1; TArray<int32> Kick[2]; int32 Turn = 0; float Bar = 0.f, BarV = 1.1f, PenT = 0.f; int32 PenState = 0, Aim = 1, Dive = 1, KeeperSide = 1, ShotSide = 1; bool bScored = false; bool bYouA = true; int32 PenScore[2] = { 0, 0 };

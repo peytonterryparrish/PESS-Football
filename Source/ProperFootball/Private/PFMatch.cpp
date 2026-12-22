@@ -625,7 +625,9 @@ void FPFMatch::PlaceForKickoff(int32 KickTeam)
 		if (!Kickoff25() && Pl.Team != KickTeam && FMath::Abs(S.X) < 10.f && FMath::Abs(S.Y) < 10.f) S.X = -10.5f * D;
 		Pl.Pos = S; Pl.Vel = FVector2D::ZeroVector; Pl.Facing = FVector2D(D, 0);
 		Pl.Act = EPFAct::None; Pl.PendingKick = EPFKick::None; Pl.bCharging = false; Pl.NoTouch = 0; Pl.BoostT = 0; Pl.RunT = 0; Pl.CarryT = 0; bPassCharging = false;
+		if (Fix26()) { Pl.AtkRun = 0; Pl.AtkRunT = Pl.AtkRunCool = 0.f; }
 	}
+	DropPresses26();
 	// two strikers on the spot for the kicking team
 	int32 Taker = -1, Mate = -1;
 	for (FPFPlayer& Pl : P)
@@ -650,6 +652,7 @@ Phase = EPFPhase::PreKick; PhaseT = 0;
 
 void FPFMatch::PlaceForRestart()
 {
+	DropPresses26();
 	Ball = FPFBall();
 	Ball.Pos = FVector(RestartSpot.X, RestartSpot.Y, 0.11f);
 	Ball.LastTeam = 1 - RestartTeam;
@@ -1496,19 +1499,21 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 		CarHead = (CarHead + 1) % 64;
 		PredictBall();
 	}
-	TeamAI(0, Dt);
-	TeamAI(1, Dt);
+	const int32 Kicks26 = KickN;
+	TeamAI(0, Dt); if (Fix26() && Phase != EPFPhase::Play) return;   // v0.26: a foul was given: this step is over
+	TeamAI(1, Dt); if (Fix26() && Phase != EPFPhase::Play) return;
 	if (Loose24()) LooseControl24(); else AirControl(Dt);   // v0.21.1: control goes early to the man who can reach a ball in the air; v0.23.1: to the best placed man for any loose ball, once (PFLoose24.cpp)
 	if (Human >= 0 && !Setup.bWatchOnly) HumanControl(Dt, Pad);
 	if (Ball.Owner >= 0) PossT[P[Ball.Owner].Team] += Dt; else if (Ball.LastTeam >= 0 && Ball.LastTeam < 2) PossT[Ball.LastTeam] += Dt;
-	MovePlayers(Dt); ChestFace24(Dt);
+	MovePlayers(Dt); if (Fix26() && Phase != EPFPhase::Play) return;
+	ChestFace24(Dt);
 	MoveOfficials(Dt);
 	MoveManagers(Dt);
 	KeeperClaim24(Dt);   // v0.23.1 gkcross24: his hands are there before a head (PFKeeper24.cpp)
 	StrikeStep(Dt);   // v0.18 strikesync: first-time strikes and headers struck on their contact frame (PFBallPlay.cpp)
 	Possession(Dt);
 	BallPhysics(Dt);
-	CheckOut();
+	CheckOut(); AfterStep26(Kicks26);
 }
 
 void FPFMatch::MoveManagers(float Dt)
@@ -3984,7 +3989,7 @@ void FPFMatch::MovePlayers(float Dt)
 					Pl.bWonBallThisSlide = true;
 					if (Ball.Owner >= 0) { FPFPlayer& Bo = P[Ball.Owner]; Bo.NoTouch = 0.6f; if (!Bo.bKeeper && Bo.Vel.Size() > 1.5f) Bo.HopT = 0.36f; }   // v0.19.4: he hops the tackler's leg (he stood bolt upright)
 					Ball.Owner = -1; Ball.Vel = FVector(SafeN(Pl.Facing + FVector2D(Rng.Range(-0.4f, 0.4f), Rng.Range(-0.4f, 0.4f))) * Rng.Range(5.f, 9.f), 0.5f);
-					Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Pl.NoTouch = 0.4f;
+					Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; Pl.NoTouch = 0.4f; if (Fix26()) Ball.LastKind = 16;   // v0.26: off a tackle
 				}
 				// or the man (foul-free arcade fall for now)
 				for (FPFPlayer& O : P)
@@ -4999,6 +5004,7 @@ void FPFMatch::Kick(FPFPlayer& Pl, EPFKick Type, FVector2D Target, float Power, 
 		break;
 	}
 	}
+	ShotBy26 = Type == EPFKick::Shot || Type == EPFKick::Chip || Type == EPFKick::Volley || (Type == EPFKick::Header && Receiver < 0) ? Pl.Index : -1;
 	Ball.Owner = -1;
 	Ball.Vel = V;
 	Ball.LastKind = (int32)Type;
@@ -5473,14 +5479,14 @@ void FPFMatch::Possession(float Dt)
 		Ball.Vel = FVector(SafeN(FVector2D(Ball.Vel.X, Ball.Vel.Y)) * BallSpeed * 0.35f + FVector2D(Rng.Gauss(), Rng.Gauss()) * 2.5f, 0.6f);
 		static const bool bClear = PF::Ship(TEXT("ownclear24")); const float Adv = AttackDir(Pl.Team);   // v0.24: near his own goal it runs wide or out off him, not at his keeper
 		if (bClear && FVector2D::Distance(Pl.Pos, GoalCentre(Pl.Team, false)) < 18.f && Ball.Vel.X * Adv < 0.f) { Ball.Vel.X *= -0.5f; if (FMath::Abs(Ball.Vel.Y) < 2.f) Ball.Vel.Y = (Pl.Pos.Y >= 0.f ? 1.f : -1.f) * Rng.Range(2.f, 4.f); }
-		Pl.NoTouch = 0.35f; Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team;
+		Pl.NoTouch = 0.35f; Ball.LastTouch = Pl.Index; Ball.LastTeam = Pl.Team; if (Fix26()) { Ball.LastKind = 0; Ball.Guide = -1; if (Pl.Team == OffsideTeam) OffsideMask = 0; }
 		return;
 	}
 	const int32 PrevTeam = Ball.LastTeam;
 	// v0.9.8: a through ball met in stride - his first touch knocks it on and he keeps going (no stop to control it)
 	if (bMeantFor && Ball.LastKind == int32(EPFKick::Through) && Pl.Vel.Size() > 3.f) { Pl.CarryT = 0.45f; Pl.CarryDir = SafeN(Pl.Vel); }
 	if (!Pl.bKeeper && BallSpeed > 3.f) Pl.TouchT = 0.8f;   // v0.14.1: the approved first touch plays as he takes it (PFPresent)
-	Ball.Owner = Best; Ball.LastTouch = Best; Ball.LastTeam = Pl.Team; Ball.LastKind = 0; Ball.Guide = -1;
+	Ball.Owner = Best; Ball.LastTouch = Best; Ball.LastTeam = Pl.Team; Ball.LastKind = 0; Ball.Guide = -1; if (Fix26() && Pl.Team == OffsideTeam) OffsideMask = 0;
 	Ball.Vel *= bAssisted ? 0.f : 0.3f;   // an assisted pass is killed dead at his feet
 	bKeeperHands = false;
 	if (Pl.bKeeper) { Pl.AIThink = Rng.Range(0.3f, 0.7f); }   // outside his area (or a back-pass): it's at his feet
@@ -5555,7 +5561,7 @@ void FPFMatch::GoOut()
 	Phase = EPFPhase::Out; PhaseT = 0; OutTaker = -1; OutForced = -1; bOutCarry = false; OutGrabT = 0.f; RestartTaker = -1;
 	if (P.IsValidIndex(Ball.Owner)) Ball.Vel = FVector(P[Ball.Owner].Vel * 0.9f, 0.f);
 	Ball.Owner = -1; bKeeperHands = false; HoldT = 0; bPassCharging = false; OffsideMask = 0; PenShotT = -1.f;
-	BufPass = BufLob = BufThrough = BufShoot = 0;
+	BufPass = BufLob = BufThrough = BufShoot = 0; DropPresses26();
 	float Best = 1e9f;
 	for (FPFPlayer& Pl : P)
 	{
@@ -5608,6 +5614,8 @@ void FPFMatch::Goal(int32 ScoringTeam)
 	Score[ScoringTeam]++;
 	CrowdMood = 1; CrowdTeam = ScoringTeam; CrowdT = 5.f;   // v0.9: the scorers' fans go up, the others' heads go in their hands
 	if (!bOldAtmos) { CrowdT = 9.f; AddedT += 3.f; }        // v0.10.3: the party lasts the longer show; a goal adds 3 s to the half
+	if (Fix26() && Ball.LastTeam != ScoringTeam && (Ball.LastKind == 17 || Ball.LastKind == 18) && P.IsValidIndex(ShotBy26) && P[ShotBy26].Team == ScoringTeam)
+	{ Ball.LastTouch = ShotBy26; Ball.LastTeam = ScoringTeam; Ball.LastKind = int32(EPFKick::Shot); }   // v0.26: in off the keeper or a body: the shooter's goal
 	const bool bOwnGoal = Ball.LastTeam != ScoringTeam;
 	for (const FPFPlayer& K : P) if (K.bKeeper && K.Team != ScoringTeam) { if (FMath::Abs(K.Pos.X) < HalfLen - 3.f || FMath::Abs(K.Pos.Y) > GoalHalf + 1.f) Diag[11]++; }
 	if (bOwnGoal) Diag[48]++;

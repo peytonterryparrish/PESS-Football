@@ -17,6 +17,11 @@ namespace PF
 	// -pfnoheads, -pfnogkhold, -pfnogkdive2, -pfnofans2, -pfnogkmoves), or -pfv016 for all of them at once. The old -pf<name>
 	// switches are still read (they change nothing now; -pfgkhold=<v> still picks the candidates).
 	bool Ship(const TCHAR* Name);
+	// v0.26 (PFTeam26.cpp): a save kept safe: written beside, the good one before it kept as .bak. LoadSafe: 1 read, 0 nothing
+	// that can be used (what was there is kept as .bad), -1 there and unreadable (do not save over it). Head must be in it.
+	bool SaveSafe(const FString& File, const FString& Text);
+	int32 LoadSafe(const FString& File, FString& Out, const TCHAR* Head, const TCHAR* Tail);
+	int32 SafeTest();
 	bool LoadText(const FString& Rel, FString& Out);
 	// Decodes a PNG into a transient, nearest-filtered, unmipped texture. bSRGB=false keeps raw 8-bit codes (kit key colours).
 	UTexture2D* LoadTexture(const FString& Rel, bool bSRGB = true, bool bSmooth = false, bool bMips = false);   // bSmooth: bilinear (HD art), else nearest (pixel art); bMips (v0.12): a mip chain, for art drawn much smaller than it is

@@ -82,7 +82,9 @@ void UPFNation::ReadPeople()
 void UPFNation::ReadSave()
 {
 	FString S;
-	if (FFileHelper::LoadFileToString(S, *(FPaths::ProjectSavedDir() / TEXT("pf_mynation.txt"))))
+	const int32 Rd = PF::LoadSafe(FPaths::ProjectSavedDir() / TEXT("pf_mynation.txt"), S, TEXT("started="), TEXT("teamname="));   // v0.26: the copy beside it when it is gone or cut short
+	if (Rd < 0) { bNoSave = bUnread26 = true; return; }
+	if (Rd > 0)
 	{
 		TArray<FString> L; S.ParseIntoArrayLines(L);
 		for (const FString& Ln : L)
@@ -135,8 +137,8 @@ void UPFNation::Save()
 	FString Sp; for (const auto& KV : Special) Sp += FString::Printf(TEXT("%s%d:%d"), Sp.IsEmpty() ? TEXT("") : TEXT(","), KV.Key, KV.Value);
 	const FString S = FString::Printf(TEXT("started=%d\nfrancs=%lld\nformation=%s\nkit=%s\nname=%d\nrecord=%d,%d,%d\nxi=%s\nown=%s\nplayed=%s\ngrant15=%d\npromo=%d,%d\nspecial=%s\nteamname=%s\n"), bStarted ? 1 : 0, Francs, *Formation, *KitNation, NameIdx, Won, Drawn, Lost, *X, *O, *Pl, bGrant15 ? 1 : 0, PromoWk, PromoBought, *Sp, *CustomName);
 	const FString File = FPaths::ProjectSavedDir() / TEXT("pf_mynation.txt");
-	// written beside and moved over, so a crash half way never eats the album
-	if (FFileHelper::SaveStringToFile(S, *(File + TEXT(".tmp")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) IFileManager::Get().Move(*File, *(File + TEXT(".tmp")), true, true);
+	// written beside and moved over, so a crash half way never eats the album; v0.26: and the good one before it is kept
+	PF::SaveSafe(File, S);
 }
 
 // a new album: enough men for any formation, from nations all over, and 500 francs
@@ -382,6 +384,14 @@ bool UPFNation::BuyPack(int32 Pack, bool bFree)
 
 FString UPFNation::PackArt(int32 Pack) const
 {
+	// v0.26: looked for on the disk once a session (the store's wall asked some 75 times a picture)
+	static TMap<int32, FString> Seen; const int32 Key = FMath::Clamp(Pack, 0, NumPacks - 1) * 100 + (Pack == PackPromoIdx ? PromoGroup() : Pack == PackNationIdx ? PackNation : 0);
+	if (const FString* S = Seen.Find(Key)) return *S;
+	return Seen.Add(Key, PackArt0(Pack));
+}
+
+FString UPFNation::PackArt0(int32 Pack) const
+{
 	// the owner's chosen pack art (GameData/UI/packs/<pack>.png, a nation's own nation_<id>.png), else the v0.12 pouches
 	static const TCHAR* Id[NumPacks] = { TEXT("rookie"), TEXT("classic"), TEXT("gold"), TEXT("prestige"), TEXT("icon"), TEXT("nation"), TEXT("promo") };
 	const int32 Pk = FMath::Clamp(Pack, 0, NumPacks - 1);
@@ -418,7 +428,12 @@ void UPFNation::AutoPick()
 {
 	const TArray<EPFRole> R = PFWorld::FormationRoles(Formation);
 	TArray<int32> Keys;
-	for (const auto& KV : Own) if (KV.Key % 8 == Best(KV.Key / 8)) Keys.Add(KV.Key);
+	if (PF::Ship(TEXT("team26")))   // v0.26: his best card by its rating (a PROMO of a lower print can beat a plain higher one)
+	{
+		TMap<int32, int32> Bk; for (const auto& KV : Own) { int32& K = Bk.FindOrAdd(KV.Key / 8, KV.Key); const int32 Oa = Ovr(KV.Key), Ob = Ovr(K); if (Oa > Ob || (Oa == Ob && KV.Key > K)) K = KV.Key; }
+		for (const auto& KV : Bk) Keys.Add(KV.Value);
+	}
+	else for (const auto& KV : Own) if (KV.Key % 8 == Best(KV.Key / 8)) Keys.Add(KV.Key);
 	Keys.Sort([this](int32 A, int32 B) { const int32 Oa = Ovr(A), Ob = Ovr(B); return Oa != Ob ? Oa > Ob : A < B; });
 	for (int32 i = 0; i < 11; ++i)
 	{
@@ -427,15 +442,25 @@ void UPFNation::AutoPick()
 	}
 }
 
-void UPFNation::Fix()
+void UPFNation::OpenSum26()
+{
+	New26 = 0; Best26 = -1; for (int32 i = 0; i < 5; ++i) { New26 += OpenNew[i]; if (Best26 < 0 || Ovr(OpenCards[i]) > Ovr(Best26)) Best26 = OpenCards[i]; }
+	// what BEST TEAM would be worth now, against the eleven as it stands
+	int32 Was[11]; FMemory::Memcpy(Was, XI, sizeof(Was)); const int32 O0 = TeamOvr(); AutoPick(); bool bIn = false; for (int32 K : XI) for (int32 Cd : OpenCards) bIn |= K == Cd; Gain26 = bIn ? FMath::Max(0, TeamOvr() - O0) : 0; FMemory::Memcpy(XI, Was, sizeof(Was));
+}
+void UPFNation::Keep26() { if (PF::Ship(TEXT("team26"))) { Undo26 = TArray<int32>(XI, 11); Undo26Form = Formation; } }
+void UPFNation::Place26() { UPFFlow* Fl = F(); if (Fl && !Fl->Play26(TEXT("s26_place"), 0.9f)) Fl->PlaySfx(TEXT("ui_select"), 0.6f); }
+
+void UPFNation::Fix(bool bForm)
 {
 	// anything missing, doubled or out of place is filled again
 	const TArray<EPFRole> R = PFWorld::FormationRoles(Formation);
+	static const bool bKeep = PF::Ship(TEXT("team26"));   // v0.26: a man you put in another line stays there (the cup and the next start put him back)
 	TSet<int32> Used; bool bBad = false;
 	for (int32 i = 0; i < 11; ++i)
 	{
 		const int32 K = XI[i];
-		if (K < 0 || !Own.Contains(K) || People[K / 8].P.Role != R[i] || Used.Contains(K / 8)) { XI[i] = -1; bBad = true; } else Used.Add(K / 8);
+		if (K < 0 || !Own.Contains(K) || ((bForm || !bKeep) && People[K / 8].P.Role != R[i]) || Used.Contains(K / 8)) { XI[i] = -1; bBad = true; } else Used.Add(K / 8);
 	}
 	if (!bBad) return;
 	for (int32 i = 0; i < 11; ++i)
@@ -537,7 +562,7 @@ void UPFNation::OpenTactics(EPFNScreen From)
 	auto Names = [this](FPFTacEdit& E) { for (int32 i = 0; i < 11; ++i) if (XI[i] >= 0 && People.IsValidIndex(XI[i] / 8)) { const FPerson& P = People[XI[i] / 8]; E.Names[i] = PFWorld::ShirtName(P.P.Name, P.P.Shirt); E.Nos[i] = i + 1; E.Faces[i] = P.Portrait; } else { E.Names[i] = TEXT("NOBODY"); E.Nos[i] = i + 1; E.Faces[i].Reset(); } };
 	FPFTeamSetup T; T.Formation = Formation; T.ClubSlug = KitNation; if (Kit) { T.Kit = Kit->Kits.Home; T.KeeperKit = Kit->Kits.Keeper1; }
 	FString Fm; FPFOrders O[11]; if (UPFFlow::TacLoad(TEXT("my_team"), Fm, T.Tac, O)) T.XI.SetNum(11); for (int32 i = 0; i < T.XI.Num(); ++i) { if (Fm == Formation) T.XI[i].Orders = O[i]; T.XI[i].Name.Reset(); }
-	Fl->TacOpen(TEXT("my_team"), TeamName(), T, [this, Names](FPFTacEdit& E) { if (Formation != E.Form) { Formation = E.Form; Fix(); Save(); RackFor = -2; ChemShown = -1; } Names(E); }, [](FPFTacEdit&) {});
+	Fl->TacOpen(TEXT("my_team"), TeamName(), T, [this, Names](FPFTacEdit& E) { if (Formation != E.Form) { Formation = E.Form; Fix(true); Save(); RackFor = -2; ChemShown = -1; } Names(E); }, [](FPFTacEdit&) {});
 	Names(Fl->Tac);
 }
 
@@ -551,7 +576,7 @@ bool UPFNation::MySetup(FPFMatchSetup& S, int32 OppNation, FString& Why)
 	S.Seed = FPlatformTime::Cycles64();
 	S.Home.Name = TeamName(); S.Home.Short = TEXT("YOU"); S.Home.BadgePath = COUPE("cocarde"); S.Home.Figure = KitNation; S.Home.ClubSlug = KitNation; S.Home.bHuman = true; S.Home.TacKey = TEXT("my_team"); S.Home.Formation = Formation;
 	const TArray<FVector2D> Sl = PFWorld::FormationSlots(Formation); const TArray<EPFRole> R = PFWorld::FormationRoles(Formation);
-	int32 Ch[11]; const int32 TeamChem = Chem(XI, Ch);   // v0.16: chemistry makes them play better (not their cards)
+	On26 = TArray<int32>(XI, 11); int32 Ch[11]; const int32 TeamChem = Chem(XI, Ch);   // v0.16: chemistry makes them play better (not their cards)
 	for (int32 i = 0; i < 11; ++i)
 	{
 		if (XI[i] < 0) { Why = TEXT("Every place needs a sticker."); return false; }
@@ -576,11 +601,11 @@ FString UPFNation::AfterMyMatch(int32 A, int32 B, bool bQuit, int64 Reward)
 	if (bQuit) Lost++; else (A > B ? Won : A == B ? Drawn : Lost)++;
 	Francs += Reward;
 	// every man of the eleven has played one more: a year older every ten, and at 35 he hangs up his boots
-	FString Gone;
+	FString Gone; if (On26.Num() != 11 || !PF::Ship(TEXT("team26"))) On26 = TArray<int32>(XI, 11); const TArray<int32> Eleven = MoveTemp(On26); On26.Reset();
 	for (int32 i = 0; i < 11; ++i)
 	{
-		if (XI[i] < 0) continue;
-		const int32 P = XI[i] / 8; Played.FindOrAdd(P)++;
+		if (Eleven[i] < 0) continue;
+		const int32 P = Eleven[i] / 8; Played.FindOrAdd(P)++;
 		if (AgeOf(P) >= RetireAge)
 		{
 			for (int32 t = 0; t < 8; ++t) { Own.Remove(P * 8 + t); Special.Remove(P * 8 + t); }
@@ -613,7 +638,7 @@ void UPFNation::PlayMatch()
 }
 
 // ------------------------------------------------------------------------------------------------ input
-void UPFNation::Enter(bool bAlbum) { Load(); Start(); bFromMain = bAlbum; Sel = 0; Screen = bAlbum ? EPFNScreen::Album : EPFNScreen::Hub; }
+void UPFNation::Enter(bool bAlbum) { Load(); Start(); bFromMain = bAlbum; Sel = 0; Screen = bAlbum ? EPFNScreen::Album : EPFNScreen::Hub; Undo26.Reset(); if (bUnread26) { bUnread26 = false; Say(TEXT("YOUR ALBUM IS BUSY"), TEXT("Another program holds the file. This is a spare album and nothing is saved: close the game and start it again."), Screen); } }
 
 void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 {
@@ -636,7 +661,7 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 			static const EPFNScreen To[] = { EPFNScreen::Opponent, EPFNScreen::Team, EPFNScreen::Tactics, EPFNScreen::Store, EPFNScreen::Album, EPFNScreen::Club };
 			if (Sel == 2) { OpenTactics(EPFNScreen::Hub); break; }   // v0.19
 			Screen = To[Sel]; bFromMain = false; Sel = 0; if (Screen == EPFNScreen::Store) StoreEnter();
-			if (Screen == EPFNScreen::Team) ChemShown = -1;   // v0.18: no eruption for what changed elsewhere (a man retired)
+			if (Screen == EPFNScreen::Team) { ChemShown = -1; RackFor = -2; Undo26.Reset(); }   // v0.18: no eruption for what changed elsewhere (a man retired)
 		}
 		else if (Pad.pB) Fl->Go(EPFScreen::Main);
 		break;
@@ -685,7 +710,7 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 		}
 		// v0.14 (owner: "move cards around"): pick a sticker up and drop it on another place - the two swap. The mouse drags
 		// (or clicks one, then the other); a sticker from the rack on the left goes in where it is dropped.
-		auto Drop = [&](int32 To) { if (Held >= 0 && To >= 0 && To != Held) { Swap(XI[Held], XI[To]); Save(); Pick(); RackFor = -2; if (!PF::Ship(TEXT("swapboom"))) PFSquad3D::Cheer(1.2f); } Held = -1; bHeldMouse = false; };
+		auto Drop = [&](int32 To) { if (Held >= 0 && To >= 0 && To != Held) { Keep26(); Swap(XI[Held], XI[To]); Save(); Place26(); RackFor = -2; if (!PF::Ship(TEXT("swapboom"))) PFSquad3D::Cheer(1.2f); } Held = -1; bHeldMouse = false; };
 		if (RackHeld >= 0)
 		{
 			if (Pad.rClick || !Pad.bLMB)
@@ -694,11 +719,11 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 				if (To >= 0 && RackHeldKey >= 0)
 				{
 					// the version dragged goes in; if that man already plays elsewhere, whoever was here takes his place
-					const int32 K = RackHeldKey; int32 Was = -1;
+					Keep26(); const int32 K = RackHeldKey; int32 Was = -1;
 					for (int32 i = 0; i < 11; ++i) if (XI[i] >= 0 && XI[i] / 8 == K / 8) Was = i;
 					if (Was >= 0 && Was != To) XI[Was] = XI[To];
 					XI[To] = K;
-					Sel = To; Save(); Pick(); RackFor = -2; if (!PF::Ship(TEXT("swapboom"))) PFSquad3D::Cheer(1.2f);
+					Sel = To; Save(); Place26(); RackFor = -2; if (!PF::Ship(TEXT("swapboom"))) PFSquad3D::Cheer(1.2f);
 				}
 				RackHeld = -1; RackHeldKey = -1;
 			}
@@ -710,8 +735,9 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 		else if (bHeldMouse && Pad.rClick) { const int32 To = HoverSlot(); if (To >= 0 && To != Held) Drop(To); else bHeldMouse = false; }   // let go over the same place: it stays in the hand for a second click
 		else if (Pad.pX) { Held = -1; Pick(); PickSlot = Sel; Candidates(Sel); Sel = FMath::Max(0, Cand.Find(XI[PickSlot])); Scroll = 0; Screen = EPFNScreen::Pick; }
 		else if (Pad.pStart) { Held = -1; Pick(); OpenTactics(EPFNScreen::Team); }   // v0.19
-		else if (Pad.pLB || Pad.pRB) { Formation = PFTactics::NextForm(Formation, Pad.pRB ? 1 : -1); Fix(); Save(); Pick(); Held = -1; RackFor = -2; ChemShown = -1; }   // v0.18: a new formation is not a swap (no eruption)
-		else if (Pad.pY) { AutoPick(); Save(); Pick(); Held = -1; RackFor = -2; }
+		else if (Pad.pLB || Pad.pRB) { Formation = PFTactics::NextForm(Formation, Pad.pRB ? 1 : -1); Fix(true); Save(); Pick(); Held = -1; RackFor = -2; ChemShown = -1; }   // v0.18: a new formation is not a swap (no eruption)
+		else if (Pad.pY && Undo26.Num() == 11 && Undo26Form == Formation) { for (int32 i = 0; i < 11; ++i) Swap(XI[i], Undo26[i]); Fix(); Undo26.Reset(); Save(); Pick(); Held = -1; RackFor = -2; ChemShown = -1; }   // v0.26: Y takes the last change back, then it is BEST TEAM again
+		else if (Pad.pY) { AutoPick(); Undo26.Reset(); Save(); Pick(); Held = -1; RackFor = -2; }
 		else if (Pad.pB) { if (Held >= 0) Held = -1; else { Screen = EPFNScreen::Hub; Sel = 1; Save(); } }
 		break;
 	}
@@ -724,29 +750,36 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 		if (Pad.pUp && Sel >= 5) Sel -= 5;
 		Sel = FMath::Max(0, Sel);
 		if (Sel != Was) Move();
-		if (Pad.pA && Cand.IsValidIndex(Sel)) { XI[PickSlot] = Cand[Sel]; Save(); Pick(); Sel = PickSlot; Screen = EPFNScreen::Team; }
+		if (Pad.pA && Cand.IsValidIndex(Sel)) { Keep26(); XI[PickSlot] = Cand[Sel]; Save(); Place26(); RackFor = -2; Sel = PickSlot; Screen = EPFNScreen::Team; }
 		else if (Pad.pB) { Sel = PickSlot; Screen = EPFNScreen::Team; }
 		break;
 	}
 	case EPFNScreen::Packs: StoreEnter(); Screen = EPFNScreen::Store; break;   // v0.15: the packs are sold in the CARD STORE
 	case EPFNScreen::Store: StoreTick(Dt, Pad); break;
 	case EPFNScreen::Open:
-		OpenT += Dt;
+		OpenT += Dt; OpenSounds26(OpenT - Dt, OpenT);
+		if (OpenT <= Dt * 1.5f) bTurnAll26 = false;
+		if (PF::Ship(TEXT("packs26")))   // v0.26: Y turns all five; a click on the picture is A; after the fifth X opens another of the same
+		{
+			if (Pad.pY && Shown < 5 && OpenT > OpenReady()) bTurnAll26 = true;
+			if (Shown < 5 && OpenT > OpenReady() && FlipT < 0.f && (bTurnAll26 || (Pad.pClick && !Pad.pA && !Pad.pB && !Pad.pX && !Pad.pY))) { FlipT = 0.f; if (!Fl->Play26(TEXT("s26_card_flip"), 0.9f, -0.6f + 0.3f * Shown)) Move(); break; }
+			if (Shown >= 5 && Pad.pX) { if (BuyPack(PickSlot, false)) { bTurnAll26 = false; Pick(); } else Fl->PlaySfx(TEXT("ui_back"), 0.5f); break; }
+		}
 		if (FlipT >= 0.f)
 		{
 			const bool bBefore = FlipT < 0.25f; FlipT += Dt;
 			if (bBefore && FlipT >= 0.25f) TurnT = OpenT;
-			if (bBefore && FlipT >= 0.25f) Fl->PlaySfx(OpenCards[Shown] % 8 >= 4 ? TEXT("crowd_goal") : TEXT("ui_select"), 0.8f);
-			if (FlipT > 0.5f) { FlipT = -1.f; Shown++; }
+			if (bBefore && FlipT >= 0.25f && UPFFlow::Audio26()) CardSound26(Shown); else if (bBefore && FlipT >= 0.25f) Fl->PlaySfx(OpenCards[Shown] % 8 >= 4 ? TEXT("crowd_goal") : TEXT("ui_select"), 0.8f);
+			if (FlipT > 0.5f) { FlipT = -1.f; Shown++; if (Shown == 5) OpenSum26(); }
 		}
-		else if (StoreFxOn() && OpenT < OpenLen()) { if (OpenT > 0.3f && (Pad.pA || Pad.pStart)) OpenT = FMath::Max(OpenT, 1.75f); }   // v0.19.5: A hurries the opening
-		else if (OpenT > OpenReady() && Shown < 5 && (Pad.pA || Pad.pStart)) { FlipT = 0.f; Move(); }
+		else if (StoreFxOn() && OpenT < OpenLen()) { if (OpenT > 0.3f && (Pad.pA || Pad.pStart)) { const float W26 = OpenT; OpenT = FMath::Max(OpenT, 1.75f); OpenSounds26(W26, OpenT); } }   // v0.19.5: A hurries the opening
+		else if (OpenT > OpenReady() && Shown < 5 && (Pad.pA || Pad.pStart)) { FlipT = 0.f; if (!Fl->Play26(TEXT("s26_card_flip"), 0.9f, -0.6f + 0.3f * Shown)) Move(); }
 		else if (Shown >= 5 && (Pad.pA || Pad.pB)) { Screen = EPFNScreen::Store; Sel = 0; }
 		break;
 	case EPFNScreen::Album:
 		Fl->CGridMove(Sel, Pad);
 		if (Pad.pA) { Pick(); PageNation = Sel; Sel = 0; Screen = EPFNScreen::Page; }
-		else if (Pad.pB) { if (bFromMain) { Fl->Go(EPFScreen::Main); Fl->Sel = 2; } else { Screen = EPFNScreen::Hub; Sel = 4; } }
+		else if (Pad.pB) { if (bFromMain) { Fl->Go(EPFScreen::Main); Fl->Sel = 3; } else { Screen = EPFNScreen::Hub; Sel = 4; } }
 		break;
 	case EPFNScreen::Page:
 	{
@@ -774,7 +807,7 @@ void UPFNation::Tick(float Dt, const FPFPadState& Pad)
 		if (D != 0)
 		{
 			Move();
-			if (Sel == 0) { NameIdx = (NameIdx + D + 6) % 6; CustomName.Reset(); }
+			if (Sel == 0) { if (!CustomName.IsEmpty() && PF::Ship(TEXT("team26"))) { OldName26 = CustomName; CustomName.Reset(); NameIdx = D > 0 ? 0 : 5; } else if (!OldName26.IsEmpty() && ((D > 0 && NameIdx == 5) || (D < 0 && NameIdx == 0))) { CustomName = OldName26; } else { NameIdx = (NameIdx + D + 6) % 6; CustomName.Reset(); } }   // v0.26: the name you typed is one of the ring, not lost
 			else { int32 k = N.IndexOfByPredicate([this](const FPFClub& X) { return X.Id == KitNation; }); KitNation = N[(k + D + 32) % 32].Id; }
 		}
 		// v0.16 (owner: "allow us to add a custom name for our team"): A on the name types your own (on screen or a real keyboard)
@@ -1251,7 +1284,7 @@ void UPFNation::Draw(UCanvas* C)
 			Fl->DBox(C, Hx - Hw * 0.5f - 5, Hy - Hw * 2.f / 3.f - 5, Hw + 10, Hw * 4 / 3 + 10, PFHex(0xF6B91C));
 			DrawSticker(C, InHand / 8, InHand % 8, Hx - Hw * 0.5f, Hy - Hw * 2.f / 3.f, Hw, 1.f, 1.f, true);
 		}
-		Fl->CHints(C, { TEXT("A:PICK UP / DROP"), TEXT("X:CHANGE PLAYER"), TEXT("Y:BEST TEAM"), TEXT("LB:FORMATION"), TEXT("B:BACK") });
+		Fl->CHints(C, { TEXT("A:PICK UP / DROP"), TEXT("X:CHANGE PLAYER"), Undo26.Num() == 11 && Undo26Form == Formation ? TEXT("Y:UNDO") : TEXT("Y:BEST TEAM"), TEXT("LB:FORMATION"), TEXT("B:BACK") });
 		break;
 	}
 	case EPFNScreen::Pick:
@@ -1301,6 +1334,20 @@ void UPFNation::Draw(UCanvas* C)
 		OpenDrawFx(C, true); if (StoreFxOn()) OpenDrawBurst(C);
 		else Fl->Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(1, 1, 1, FMath::Clamp(1.f - (OpenT - 1.2f) * 3.f, 0.f, 1.f)));
 		Fl->CHead(C, PackTitle(PickSlot), TEXT("OPENING THE PACK"), Purse);
+		if (PF::Ship(TEXT("packs26")))
+		{
+			if (Shown >= 5)
+			{
+				Fl->CWin(C, 360, 812, 1200, 130, FString(), true);
+				Fl->CTxV(C, FString::Printf(TEXT("%d NEW"), New26), 510, 850, 56, 46, New26 ? PFHex(0x5CF07A) : Soft, EPFAlign::Center, true, 220);
+				auto Surname = [this](int32 Key) { FString Nm = People[Key / 8].P.Name, Lf, Rt; if (Nm.Split(TEXT(". "), &Lf, &Rt)) Nm = Rt; return PFWorld::FitName(Nm.ToUpper(), 16); };
+				if (Best26 >= 0) Fl->CTxV(C, FString::Printf(TEXT("BEST: %s %d"), *Surname(Best26), Ovr(Best26)), 890, 850, 56, 38, Gold, EPFAlign::Center, true, 520);
+				Fl->CTxV(C, Gain26 > 0 ? FString::Printf(TEXT("+%d FOR YOUR TEAM"), Gain26) : FString(TEXT("TEAM UNCHANGED")), 1345, 850, 56, 30, Gain26 > 0 ? PFHex(0x5CF07A) : Soft, EPFAlign::Center, true, 320);
+			}
+			TArray<FString> Hn; if (Shown < 5) { Hn.Add(TEXT("A:TURN THE NEXT STICKER")); Hn.Add(TEXT("Y:TURN THEM ALL")); }
+			else { Hn.Add(TEXT("A:STICK THEM IN THE ALBUM")); if (Francs >= PackPrice[PickSlot] && (PickSlot != PackPromoIdx || PromoLeft() > 0)) Hn.Add(FString::Printf(TEXT("X:ANOTHER ONE FOR %d F"), PackPrice[PickSlot])); }
+			Fl->CHints(C, Hn); break;
+		}
 		Fl->CHints(C, { Shown < 5 ? TEXT("A:TURN THE NEXT STICKER") : TEXT("A:STICK THEM IN THE ALBUM") });
 		break;
 	}
@@ -1435,6 +1482,7 @@ void UPFNation::TestFill()
 
 void UPFNation::SelfTest()
 {
+	{ const int32 Sb = PF::SafeTest(); UE_LOG(LogPF, Display, TEXT("PFNATION safe saves: %d %s"), Sb, Sb ? TEXT("FAIL") : TEXT("failed")); }
 	bNoSave = true; Load();
 	Own.Reset(); bStarted = false; Francs = 0; Start();
 	int32 Bad = 0; for (int32 K : XI) Bad += K < 0;
@@ -1507,7 +1555,7 @@ void UPFNation::SelfTest()
 		UE_LOG(LogPF, Display, TEXT("PFNATION %s: %s guarantee missed %d"), PackName[p], *L, Least);
 	}
 	const int64 F0 = Francs, V = SellDoubles(true); int32 Left = 0; for (const auto& KV : Own) Left += KV.Value != 1;
-	for (const PFTactics::FForm& Fx : PFTactics::Forms()) { const TCHAR* Fm = Fx.Name; Formation = Fm; Fix(); TSet<int32> U; int32 B2 = 0; for (int32 K : XI) { B2 += K < 0 || U.Contains(K / 8); if (K >= 0) U.Add(K / 8); } UE_LOG(LogPF, Display, TEXT("PFNATION %s: bad places %d"), Fm, B2); }
+	for (const PFTactics::FForm& Fx : PFTactics::Forms()) { const TCHAR* Fm = Fx.Name; Formation = Fm; Fix(true); TSet<int32> U; int32 B2 = 0; for (int32 K : XI) { B2 += K < 0 || U.Contains(K / 8); if (K >= 0) U.Add(K / 8); } UE_LOG(LogPF, Display, TEXT("PFNATION %s: bad places %d"), Fm, B2); }
 	AutoPick();
 	UE_LOG(LogPF, Display, TEXT("PFNATION doubles sold for %lld (purse ok %d), doubles left %d, album %.1f%%, best team %d"), V, Francs == F0 + V ? 1 : 0, Left, AlbumShare() * 100.f, TeamOvr());
 	{

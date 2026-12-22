@@ -493,7 +493,20 @@ namespace PFWorld
 	}
 	static bool LoadNationSquad0(const FString& Id, FPFSquadFile& Out);
 	bool LoadNationSquad(const FString& Id, FPFSquadFile& Out) { const bool b = LoadNationSquad0(Id, Out); if (b) TestNames(Out); return b; }
+	static bool LoadNationSquad1(const FString& Id, FPFSquadFile& Out);
+	// v0.26 squadcache26: a squad is read from the disk once, and again only when an edit or its mod file changed (Play Now, the
+	// main menu and the editor read and parsed two or three of them every picture)
 	static bool LoadNationSquad0(const FString& Id, FPFSquadFile& Out)
+	{
+		static const bool bOn = PF::Ship(TEXT("squadcache26")); if (!bOn || !IsInGameThread()) return LoadNationSquad1(Id, Out);
+		struct FKept { FPFSquadFile Sq; FDateTime Mod; double At = 0.; bool bOk = false; }; static TMap<FString, FKept> Kept; static int32 Ver = -1;
+		if (Ver != PFEdit::Version()) { Kept.Reset(); Ver = PFEdit::Version(); }
+		const double Now = FPlatformTime::Seconds(); const FString Mod = ModsDir() / TEXT("Nations") / (Id + TEXT(".json")); FKept* K = Kept.Find(Id);
+		if (K && Now - K->At > 1.) { K->At = Now; if (IFileManager::Get().GetTimeStamp(*Mod) != K->Mod) K = nullptr; }
+		if (!K) { FKept& New = Kept.Add(Id); New.Sq = FPFSquadFile(); New.Mod = IFileManager::Get().GetTimeStamp(*Mod); New.At = Now; New.bOk = LoadNationSquad1(Id, New.Sq); K = &New; }
+		Out = K->Sq; return K->bOk;
+	}
+	static bool LoadNationSquad1(const FString& Id, FPFSquadFile& Out)
 	{
 		const FPFClub* N = FindNation(Id);
 		const int32 Ovr = N ? N->Rating : 70;

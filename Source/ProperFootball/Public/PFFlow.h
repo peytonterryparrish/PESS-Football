@@ -240,6 +240,10 @@ public:
 
 	void Go(EPFScreen S);
 	void PlaySfx(FName Name, float Volume = 1.f);
+	// v0.26 audio26 (PFAudio26.cpp): sounds that begin on the hit, by how hard and where; the dribbler's touches; the packs
+	UPROPERTY() TObjectPtr<UAudioComponent> Rain26; void RainLoop26(const FPFMatch* M);   // the rain on the ground, in a wet match
+	static bool Audio26(); bool Play26(FName Cue, float Vol = 1.f, float Pan = 0.f); void MatchSfx26(FName Cue, const FPFMatch& M); void Touches26(const FPFMatch& M); float BallPan26(const FPFMatch& M) const; static void WarmNames26(TArray<FName>& Out);
+	UPROPERTY() TObjectPtr<class USoundAttenuation> Side26; TMap<FName, double> Last26; TMap<FName, int32> Pick26; int32 TouchMan26 = -1, TouchStep26 = 0; float Hush26 = 1.f, NetDue26 = 0.f;
 	void SetMusic(FName Name);   // NAME_None stops it
 	UPROPERTY() TMap<FName, TObjectPtr<class USoundBase>> Sounds;
 	UPROPERTY() TObjectPtr<class UAudioComponent> Music;

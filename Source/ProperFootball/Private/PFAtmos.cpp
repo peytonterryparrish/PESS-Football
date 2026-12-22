@@ -154,6 +154,7 @@ void FPFMatch::Woodwork()
 // ------------------------------------------------------------------------------------------------ the whistle
 void FPFMatch::BlowHalf()
 {
+	DropPresses26();
 	if (Half == 1) { Phase = EPFPhase::HalfTime; PhaseT = 0; SetBanner(TEXT("HALF TIME"), bOldAtmos ? 3.f : 2.f); Sfx.Add(TEXT("whistle_long")); }
 	else { Phase = EPFPhase::FullTime; PhaseT = 0; SetBanner(TEXT("FULL TIME"), 3.f); Sfx.Add(TEXT("whistle_three")); bResultSet = false; }
 	if (bOldAtmos) return;

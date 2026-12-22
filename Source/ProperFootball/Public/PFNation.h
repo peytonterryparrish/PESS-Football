@@ -38,7 +38,7 @@ public:
 	static const int32 PackPrice[NumPacks];
 	static const TCHAR* PackName[NumPacks];
 	static const TCHAR* PackLine[NumPacks];
-	FString PackArt(int32 Pack) const; FString PackArtAt(int32 Pack, const TCHAR* Size) const;   // v0.19.5: drawn for the size it is shown at
+	FString PackArt0(int32 Pack) const; FString PackArt(int32 Pack) const; FString PackArtAt(int32 Pack, const TCHAR* Size) const;   // v0.19.5: drawn for the size it is shown at
 	FLinearColor PackTint(int32 Pack) const;
 	FString PackTitle(int32 Pack) const;
 	int32 PackNation = 8;                       // the nation of the national pack being bought
@@ -83,6 +83,11 @@ public:
 	FString MyName() const { return TeamName(); }
 	int32 MyOvr() { Load(); return TeamOvr(); }
 	void SaveNow() { Save(); }
+	// v0.26 team26 (PFTeam26.cpp holds the saves)
+	TArray<int32> On26;   // the eleven that took the field (MySetup): they are the ones a match older, whatever is changed meanwhile
+	void TacticsForm26(const FString& Form) { Load(); if (Formation != Form) { Formation = Form; Fix(true); Save(); RackFor = -2; ChemShown = -1; } }   // changed from the pause menu
+	bool bTurnAll26 = false; int32 New26 = 0, Best26 = -1, Gain26 = 0; void OpenSum26();   // packs: turn them all; what the five were worth
+	void Keep26(); void Place26(); FString OldName26; TArray<int32> Undo26; FString Undo26Form; float PurseShown = -1.f;
 	// v0.15 (owner): a man packed for the first time is 18, a year older every 10 matches he plays for you, and retires at 35
 	enum { FirstAge = 18, RetireAge = 35, MatchesAYear = 10 };
 	int32 AgeOf(int32 Person) const { const int32* N = Played.Find(Person); return FirstAge + (N ? *N : 0) / MatchesAYear; }
@@ -91,7 +96,7 @@ public:
 	EPFNScreen Screen = EPFNScreen::Hub;
 	int32 Sel = 0, PickSlot = 0, PageNation = 0, ZoomPerson = 0, ZoomTier = 0, Scroll = 0;
 	int32 OpenCards[5] = {}; bool OpenNew[5] = {}, OpenSpecial[5] = {};
-	int32 Shown = 0; float OpenT = 0.f, FlipT = 0.f;
+	int32 Shown = 0; float OpenT = 0.f, FlipT = 0.f; void OpenSounds26(float Was, float Now); void CardSound26(int32 i);
 
 	friend class UPFFlow;   // v0.15: the menu captures stand him in the card store
 private:
@@ -108,7 +113,7 @@ private:
 	FString Formation = TEXT("4-4-2"), KitNation = TEXT("france");
 	int32 NameIdx = 0, Won = 0, Drawn = 0, Lost = 0, Opponent = 0;
 	FString CustomName;                         // v0.16 (owner: "allow us to add a custom name for our team"): typed; empty = the NameIdx preset
-	bool bLoaded = false, bStarted = false, bNoSave = false, bFromMain = false;
+	bool bLoaded = false, bStarted = false, bNoSave = false, bFromMain = false, bUnread26 = false;
 	FString Msg, Msg2; EPFNScreen MsgNext = EPFNScreen::Hub;
 	EPFNScreen PageBack = EPFNScreen::Album;
 	TArray<int32> Cand;
@@ -126,7 +131,7 @@ private:
 	int32 RollCard(int32 Pack, int32 MinTier);
 	bool BuyPack(int32 Pack, bool bFree);
 	int64 SellDoubles(bool bDo);
-	void AutoPick(); void Fix();
+	void AutoPick(); void Fix(bool bForm = false);
 	void Candidates(int32 Slot);
 	void SlotPos(int32 Slot, float& X, float& Y) const;
 	// v0.14 team management in 3D (PFSquad3D): where a place's sticker stands (its foot, width, depth); the sticker in the hand

@@ -215,7 +215,7 @@ void FPFMatch::ApplyTactics(int32 Team, const FString& Form, const FPFTactics& T
 	if (F && Form != S.Formation)
 	{
 		TArray<const FPFPlayerSetup*> Men; for (int32 i = 0; i < 11; ++i) Men.Add(&P[Team * 11 + i].Setup);
-		int32 Who[11]; Assign(Men, Form, Who);
+		int32 Who[11]; Assign(Men, Form, Who); { FVector2D Sl[11]; for (int32 i = 0; i < 11; ++i) Sl[i] = FVector2D(F->Slots[i]); SentOffLast26(Team, Sl, Who); }
 		for (int32 i = 0; i < 11; ++i) { const int32 k = Team * 11 + Who[i]; SlotMan[Team][i] = k; P[k].Setup.Slot = F->Slots[i]; if (i > 0) P[k].Setup.Role = F->Roles[i]; }
 		S.Formation = Form;
 	}

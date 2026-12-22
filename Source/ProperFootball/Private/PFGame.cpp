@@ -1,4 +1,6 @@
 #include "PFGame.h"
+#include "PFCore.h"
+#include "Engine/GameViewportClient.h"
 #include "PFFlow.h"
 #include "PFFrame25.h"
 #include "EnhancedInputComponent.h"
@@ -241,5 +243,7 @@ APFGameMode::APFGameMode()
 void APFGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+	// v0.26 noworld26: the whole game is drawn on the canvas; the empty 3D world behind it is not rendered any more (it was, every picture)
+	if (UGameViewportClient* Vc = GetWorld() ? GetWorld()->GetGameViewport() : nullptr) Vc->bDisableWorldRendering = PF::Ship(TEXT("noworld26"));
 	if (UPFFlow* Flow = UPFFlow::Get(this)) Flow->Begin(GetWorld());
 }
