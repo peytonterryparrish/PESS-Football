@@ -1120,6 +1120,7 @@ void UPFFlow::LoadOptions()
 			if (K == TEXT("numbers")) RateOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);   // v0.19.4
 			if (K == TEXT("menulife")) MenuLife = FCString::Atoi(*V) ? 1 : 0;   // v0.21.2
 			if (K.StartsWith(TEXT("kit24_")) && FCString::Atoi(*V) == 2) KitOwn.Add(K.Mid(6), 2);   // v0.23.2
+			if (K == TEXT("board29")) Board29 = FMath::Clamp(FCString::Atoi(*V), 0, PFView28::Boards - 1);   // v0.29
 			if (K == TEXT("view28")) View28 = FMath::Clamp(FCString::Atoi(*V), 0, PFView28::Num - 1);   // v0.28
 			if (K == TEXT("feel28")) { Feel28Opt = FMath::Clamp(FCString::Atoi(*V), 0, PFFeelPick::Num - 1); }
 			if (K == TEXT("speed")) SpeedOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
@@ -1161,8 +1162,9 @@ FString UPFFlow::ViewName() const { return View28 > 0 ? FString::Printf(TEXT("%d
 void UPFFlow::ViewCheck()
 {
 	static int32 Cv = -1; static const bool bCv = FParse::Value(FCommandLine::Get(), TEXT("pfview="), Cv); if (bCv && Cv >= 0) View28 = FMath::Clamp(Cv, 0, PFView28::Num - 1);
+	static int32 Cb = -1; static const bool bCb = FParse::Value(FCommandLine::Get(), TEXT("pfboardcam="), Cb); if (bCb && Cb >= 0) Board29 = FMath::Clamp(Cb, 0, PFView28::Boards - 1);
 	if (FPFMatch::BoardView >= 0) View28 = FPFMatch::BoardView;
-	const int32 V = !MatchActor || MatchActor->Match.OpeningNow() || bManageView ? 0 : MatchActor->Match.Setup.MouseTeam >= 0 ? PFView28::Mouse : View28;
+	const int32 V = !MatchActor || MatchActor->Match.OpeningNow() || bManageView ? 0 : MatchActor->Match.Setup.MouseTeam >= 0 ? PFView28::Mouse + Board29 : View28;
 	if (V != ViewWas) { ViewWas = V; ApplyCamera(); }
 }
 
@@ -1170,7 +1172,7 @@ void UPFFlow::SaveOptions()
 {
 	ApplyCamera();
 	FString Kits24; for (const auto& K : KitOwn) if (K.Value == 2) Kits24 += FString::Printf(TEXT("kit24_%s=2\n"), *K.Key);
-	FFileHelper::SaveStringToFile(Kits24 + FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\nview28=%d\nfeel28=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife, View28, Feel28Opt), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
+	FFileHelper::SaveStringToFile(Kits24 + FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\nview28=%d\nfeel28=%d\nboard29=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife, View28, Feel28Opt, Board29), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
 	if (Music) Music->SetVolumeMultiplier((MusicName == TEXT("crowd_loop") ? 0.55f * SfxVol : 0.45f * MusicVol) / 10.f);
 }
 
@@ -1605,7 +1607,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 			Items.Add({ TEXT("RESUME"), nullptr, nullptr, [this]() { bPause = false; } });
 			Items.Add({ TEXT("TACTICS"), nullptr, nullptr, [this]() { TacOpenMatch(); } });
 			// v0.15 (owner looked for the camera switch): CAMERA in the pause menu, left/right changes it
-			Items.Add({ TEXT("CAMERA"), nullptr, [this](int32 D) { CameraOpt = (CameraOpt + D + NumCameras) % NumCameras; SaveOptions(); }, [this]() { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); } });
+			Items.Add({ TEXT("CAMERA"), nullptr, [this, &M](int32 D) { if (M.Setup.MouseTeam >= 0) { BoardStep29(D); return; } CameraOpt = (CameraOpt + D + NumCameras) % NumCameras; SaveOptions(); }, [this, &M]() { if (M.Setup.MouseTeam >= 0) { BoardStep29(1); return; } CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); } });
 			Items.Add({ TEXT("NEW VIEW"), nullptr, [this](int32 D) { ViewStep(D); }, [this]() { ViewStep(1); } });   // v0.28: fifteen views from somewhere else
 			Items.Add({ TEXT("FEEL"), nullptr, [this](int32 D) { Feel28Opt = (Feel28Opt + D + PFFeelPick::Num) % PFFeelPick::Num; FPFMatch::Feel28 = PFFeelPick::Get(Feel28Opt).Bits; SaveOptions(); }, [this]() { Feel28Opt = (Feel28Opt + 1) % PFFeelPick::Num; FPFMatch::Feel28 = PFFeelPick::Get(Feel28Opt).Bits; SaveOptions(); } });
 			Items.Add({ TEXT("GAME SPEED"), nullptr, [this](int32 D) { SpeedOpt = (SpeedOpt + D + 3) % 3; SaveOptions(); }, [this]() { SpeedOpt = (SpeedOpt + 1) % 3; SaveOptions(); } });   // v0.21.5: felt at once
@@ -1753,6 +1755,7 @@ void UPFFlow::Box(UCanvas* C, float X, float Y, float W, float H, FLinearColor C
 void UPFFlow::DrawBackground(UCanvas* C, float Dim)
 {
 	BeginLayout(C);
+	if (Photo29() && PhotoDraw29(C, TEXT("menu"), FMath::Max(0.35f, Dim))) return;   // v0.29
 	Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(0.012f, 0.025f, 0.1f, 1));
 	if (UTexture2D* T = GetTex(TEXT("GameData/UI/nov28/bg_grid.png")))
 	{
@@ -1939,7 +1942,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		if (Dy > (b19 ? 982 : 962) - Vo && (L < (b19 ? 326 : 468) + Ho || Rr < (b19 ? 326 : 468) + Ho)) return true;
 		return Dy > (b19 ? 955 : 928) - Vo && FMath::Abs(Dx - 960.f) < (b19 ? 200 : 280) + Ho;
 	};
-	auto ShowRating = [&](int32 i) { if (InBoxes(i) || (bKey20 && M.P[i].bKeeper && M.P[i].Act == EPFAct::Dive)) return false; if (bNew && (M.HoldsIt24(i) || (M.Ball.Pos.Z > 1.35f && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) < 1.8f))) return false;   /* v0.23.2: not over the ball in his hands or at his head */ if (bNew && (RateOpt == 2 || (bSaveTag && i == M.SaveTagBy) || (RateOpt == 1 && i != M.Ball.Owner && !(bPadMan && i == M.Human) && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) > 12.f))) return false; return bRatingsNow || (!bNew && M.GoalT < 0.f && ((bPadMan && i == M.Human) || i == M.Ball.Owner || (M.bPassCharging && i == M.PassPick))); };   // v0.10.3: off in matches (screenshot fix 1)
+	auto ShowRating = [&](int32 i) { if (M.OnBoard29() && M.Setup.MouseTeam >= 0) return false;   /* v0.29: twenty-two numbers hid the men; a name and number shows for the man on the ball and the one pointed at */ if (InBoxes(i) || (bKey20 && M.P[i].bKeeper && M.P[i].Act == EPFAct::Dive)) return false; if (bNew && (M.HoldsIt24(i) || (M.Ball.Pos.Z > 1.35f && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) < 1.8f))) return false;   /* v0.23.2: not over the ball in his hands or at his head */ if (bNew && (RateOpt == 2 || (bSaveTag && i == M.SaveTagBy) || (RateOpt == 1 && i != M.Ball.Owner && !(bPadMan && i == M.Human) && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) > 12.f))) return false; return bRatingsNow || (!bNew && M.GoalT < 0.f && ((bPadMan && i == M.Human) || i == M.Ball.Owner || (M.bPassCharging && i == M.PassPick))); };   // v0.10.3: off in matches (screenshot fix 1)
 	// v0.19.3: in a crowd the numbers stacked up and none could be read: the pad's man's and the man on the ball's first, then
 	// by how near the ball; one that would sit on another is left out
 	TArray<int32, TInlineAllocator<32>> Ro; for (int32 i = 0; i < M.P.Num() && i < M.HeadScreen.Num() && !bDotsNow; ++i) Ro.Add(i);   // v0.9.4: not over the manage view's dots
@@ -2259,5 +2262,5 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	default: break;
 	}
 	if (bTyping) DrawTyping(C);
-	if (MouseShow > 0.f && (Screen != EPFScreen::Match || bPause || (MatchActor && MatchActor->Match.Setup.MouseTeam >= 0))) CPart(C, TEXT("arrow"), MouseU.X, MouseU.Y, 2.f);
+	if (MouseShow > 0.f && (Screen != EPFScreen::Match || bPause || (MatchActor && MatchActor->Match.Setup.MouseTeam >= 0))) CPart(C, TEXT("arrow"), MouseU.X, MouseU.Y, Screen == EPFScreen::Match && !bPause ? 1.25f : 2.f);
 }

@@ -36,6 +36,7 @@ float UPFFlow::MenuIn27(int32 i) const
 
 void UPFFlow::MenuBack27(UCanvas* C, bool bTitle, float Scrim)
 {
+	if (PhotoTour29(C, bTitle, Scrim)) return;   // v0.29
 	const TCHAR* Still = bTitle ? TEXT("ui2/28_france_globe") : TEXT("ui2/01_opening_day");
 	if (!Menu27() || !MenuLife || !UI2()) { CBg(C, U2(bTitle ? TEXT("2005") : TEXT("2068"), Still), Scrim); return; }
 	BeginLayout(C);

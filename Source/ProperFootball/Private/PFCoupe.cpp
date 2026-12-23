@@ -2,6 +2,7 @@
 // (the toolkit is PFKit98.cpp, the art Tools/wc98/ui). C* helpers take design units (a 1920x1080 grid, see BeginLayout).
 // No official marks, no real names, no words baked into pictures.
 #include "PFFlow.h"
+#include "PFView28.h"
 #include "PFCore.h"
 #include "PFGame.h"
 #include "PFWorld.h"
@@ -707,7 +708,7 @@ void UPFFlow::CDrawPause(UCanvas* C)
 	Items[0].Label = TEXT("RESUME"); Items[0].Icon = TEXT("BACK TO THE GAME");
 	Items[1].Label = TEXT("TACTICS"); Items[1].Icon = TEXT("FORMATION, STYLE, WHAT EACH MAN IS TOLD");   // v0.19
 	Items[2].Label = TEXT("CAMERA"); Items[2].Icon = TEXT("TAB / VIEW CHANGES IT IN PLAY TOO");   // v0.15
-	Items[2].Value = [this]() { return FString(CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }; Items[2].OnChange = [](int32) {};
+	Items[2].Value = [this, &M]() { return FString(M.Setup.MouseTeam >= 0 ? PFView28::Get(PFView28::Mouse + Board29).Name : CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }; Items[2].OnChange = [](int32) {};
 	Items[3].Label = TEXT("NEW VIEW"); Items[3].Icon = View28 > 0 ? PFView28::Get(View28).Say : TEXT("FIFTEEN WAYS OF SEEING IT, FELT AT ONCE");   // v0.28
 	Items[3].Value = [this]() { return ViewName(); }; Items[3].OnChange = [](int32) {};
 	Items[4].Label = TEXT("FEEL"); Items[4].Icon = PFFeelPick::Get(Feel28Opt).Say;

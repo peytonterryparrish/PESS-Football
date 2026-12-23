@@ -24,6 +24,7 @@ namespace PFWeather19
 		float Time = 0.f;                        // real seconds
 		TArray<FVector2D> Feet;                  // everybody on the pitch, metres, always in the same order
 		FVector Ball = FVector::ZeroVector;
+		bool bBoard = false;                     // v0.29: drawn on the mouse game's own ground, which has its cloud shade
 	};
 	bool On();
 	void Under(const FView& V);

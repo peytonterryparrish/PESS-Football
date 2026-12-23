@@ -355,7 +355,9 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 	// HD pitch (the plate's own grass is 1280x720 art upscaled; goals are drawn in code at the same resolution)
 	if (UMaterialInterface* PM = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFPitch.M_PFPitch")))
 		PitchMid = UMaterialInstanceDynamic::Create(PM, GetTransientPackage());
-	if (UMaterialInterface* PV = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFPitch28.M_PFPitch28"))) PitchMidV = UMaterialInstanceDynamic::Create(PV, GetTransientPackage());   // v0.28: the same grass with depth (views)
+	if (UMaterialInterface* PV = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFPitch28.M_PFPitch28"))) PitchMidV = UMaterialInstanceDynamic::Create(PV, GetTransientPackage());
+	if (UMaterialInterface* PB = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFBoard29.M_PFBoard29"))) PitchMidB = UMaterialInstanceDynamic::Create(PB, GetTransientPackage());   // v0.29: the mouse game's ground
+	//   // v0.28: the same grass with depth (views)
 	// the crowd: the owner's supporter sprites in this stadium's own seats
 	// the home club's supporters wear its colours (Tools/pipeline/fans.py); the plain set if this ground has none
 	FanTex = PF::LoadTexture(FString::Printf(TEXT("GameData/Fans/%s.png"), *Setup.StadiumSlug));
@@ -485,7 +487,7 @@ void FPFMatch::AddReferencedObjects(FReferenceCollector& Collector)
 	Collector.AddReferencedObject(ShadowTex);
 	Collector.AddReferencedObject(RingTex);
 	Collector.AddReferencedObject(CursorTex);
-	Collector.AddReferencedObject(PitchMid); Collector.AddReferencedObject(PitchMidV); if (StadiumV) StadiumV->AddReferencedObjects(Collector);
+	Collector.AddReferencedObject(PitchMid); Collector.AddReferencedObject(PitchMidV); Collector.AddReferencedObject(PitchMidB); if (StadiumV) StadiumV->AddReferencedObjects(Collector);
 	Collector.AddReferencedObject(FanTex);
 	Collector.AddReferencedObject(StadiumMid);
 	Stadium3D.AddReferencedObjects(Collector);
@@ -571,7 +573,7 @@ void FPFMatch::KeeperViews()
 	for (FPFPlayer& Pl : P)
 	{
 		if (!Pl.bKeeper || Pl.SetFront < 0) continue;
-		const bool bSouth = Proj.DirToScreen(FVector2D(-AttackDir(Pl.Team), 0.f)).Y > 0.f;
+		const FVector2D Own29 = Proj.DirToScreen(FVector2D(-AttackDir(Pl.Team), 0.f)); const bool bSouth = V28.N ? Own29.Y > 0.35f * Own29.Size() : Own29.Y > 0.f;   // v0.29: seen from the side, both from the front
 		const int32 Want = bSouth && Pl.SetBack >= 0 ? Pl.SetBack : Pl.SetFront;
 		if (Want != Pl.SpriteSet && (Pl.Act == EPFAct::None || Phase != EPFPhase::Play)) Pl.SpriteSet = Want;
 	}
@@ -864,6 +866,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	KeeperViews();
 	SetPieceDemo(Dt, Pad);   // v0.10 -pfrestart=<kind>: set-piece captures (PFSetPiece.cpp)
 	if (AnimDrill(Dt)) return;   // v0.10.1 -pfanimdrill: the scripted sprite drill (PFPresent.cpp; it runs PresentTick itself)
+	{ static const bool bRl = FParse::Param(FCommandLine::Get(), TEXT("pfgkreel")) && FParse::Param(FCommandLine::Get(), TEXT("pfmouse")); if (bRl) { ViewTick(Dt); if (V28.N) CamCenter = Proj.GroundToAtlas(FVector2D::ZeroVector); BoardTick29(Dt); } }   // v0.29 test: the dives as the mouse game shows them
 	if (GKReel(Dt)) return;      // v0.17 -pfgkreel / -pfreel: the take reels (PFGkReel.cpp; test only)
 	if (BallFilm(Dt, Pad)) return;   // v0.18 -pfballfilm: the match-ball films (PFBallPlay.cpp; test only)
 	// v0.10.1 test hook: -pfquitat=S quits after S real seconds (match recordings)
@@ -1009,7 +1012,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 			if (Hold >= 1.5f) { FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("cam_%02d.png"), Sw), false, false); Hold = 0.f; ++Sw; }
 		}
 	}
-	ViewTick(Dt);   // v0.28: the view asked for (PFView28.cpp)
+	ViewTick(Dt); BoardTick29(Dt);   // v0.28: the view asked for (PFView28.cpp)
 	// camera: follow the ball with a little lead, in atlas pixels
 	FVector2D Target = Proj.ToAtlas(FVector(Ball.Pos.X + Ball.Vel.X * 0.25f, Ball.Pos.Y + Ball.Vel.Y * 0.25f, 0));
 	// v0.10.3 (play test E08: "it moves about 2,000 px/s to chase long balls"): lead the ball's travel - a ball in the air
@@ -1133,8 +1136,8 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 		if (Phase == EPFPhase::Play)
 		{
 			const FVector2D Bf = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, Ball.Pos.Z * 0.5f));
-			if (V28.N != 14 && V28.N != PFView28::Mouse) Target.X = FMath::Clamp(Target.X, Bf.X - 0.55f * HX, Bf.X + 0.55f * HX);
-			if (V28.N != 14 && V28.N != PFView28::Mouse)
+			if (V28.N != 14 && V28.N < PFView28::Mouse) Target.X = FMath::Clamp(Target.X, Bf.X - 0.55f * HX, Bf.X + 0.55f * HX);
+			if (V28.N != 14 && V28.N < PFView28::Mouse)
 			Target.Y = FMath::Clamp(Target.Y, Bf.Y - 0.50f * HY, Bf.Y + 0.50f * HY);
 			// v0.19.3 (play test: the wide cameras at the far touchline showed half a screen of stand and a third of empty
 			// grass): the wider the picture, the higher up the screen the far touchline is kept. Not for LOCKED ON BALL
@@ -1175,7 +1178,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 			}
 		}
 		// safety only (after a cut too): the ball itself never leaves the middle 90% x 86% of the screen
-		if (Phase == EPFPhase::Play && V28.N != 14 && V28.N != PFView28::Mouse)
+		if (Phase == EPFPhase::Play && V28.N != 14 && V28.N < PFView28::Mouse)
 		{
 			const FVector2D Bf = Proj.ToAtlas(FVector(Ball.Pos.X, Ball.Pos.Y, Ball.Pos.Z * 0.5f));
 			const float MX = HX * 0.90f, MY = HY * 0.86f;
@@ -2913,6 +2916,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 			if (D < B2) { B2 = D; Cover = Pl.Index; }
 		}
 	}
+	if (Setup.MouseTeam == Team && Ms28.HuntT > 0.f && !bInPoss && P.IsValidIndex(Ms28.Hunt) && !P[Ms28.Hunt].bSentOff) { if (Cover == Ms28.Hunt) Cover = Press; Press = Ms28.Hunt; }   // v0.29: the man the mouse sent at the ball
 	Job[0] = Press; Job[1] = Cover; Job[2] = Loose;
 	// v0.10 support (ISS: "a man always showing"): the two nearest team-mates not on a run show for the carrier - one
 	// 9 m away at 45 deg on the open side, one 13 m square and a little behind (the way back); second balls fall to them
@@ -4248,6 +4252,11 @@ void FPFMatch::MovePlayers(float Dt)
 			// cycle, the run 0.96 m: measured from the planted foot in the atlas), up to 2.2 and 2.6 cycles a second
 			// v0.17 fix2: at the pace his drawn stance covers the ground, backward when he backs off (GkCadence; that pace otherwise)
 			if (Pl.bKeeper && !GkOldMotion()) Cad = GkCadence(Pl, Speed < 2.2f ? FMath::Clamp(Speed / 0.45f, 1.2f, 2.2f) : FMath::Clamp(Speed / 0.96f, Cad, 2.6f));
+			if (OnBoard29() && !Pl.bKeeper && Speed >= 2.2f)   // v0.29: drawn bigger on the ground than in the game's own picture, so each stride covers more of it: fewer of them, or the feet slip
+			{
+				const float Own = float(ProjStd.Az.Size() / FMath::Max(1.0, ProjStd.Ax.Size())), Here = float(Proj.Az.Size() / FMath::Max(1.0, Proj.Ax.Size()));
+				Cad *= FMath::Clamp(Own / FMath::Max(0.01f, Here), 0.72f, 1.f);
+			}
 			Pl.Gait += Cad * Dt;
 		}
 		Pl.Pos.X = FMath::Clamp(Pl.Pos.X, -HalfLen - 4.f, HalfLen + 4.f);
@@ -6085,6 +6094,35 @@ UMaterialInstanceDynamic* FPFMatch::NumMidFor(const FPFPlayer& Pl)
 	return D;
 }
 
+// v0.29 the light in the air over the board: shafts of low sun coming over the roof, or the four floodlights' cones; none in dull weather
+void FPFMatch::Light29(UCanvas* C) const
+{
+	static const bool bOn = PF::Ship(TEXT("air29")); if (!bOn || Setup.Weather == 1 || Setup.Weather == 3 || Setup.Weather == 4) return;
+	const float SW = C->ClipX, SH = C->ClipY; const bool bN = Setup.Stage.StartsWith(TEXT("Floodlit")), bS = Setup.Stage == TEXT("Sunset"); TArray<FCanvasUVTri> Tr;
+	auto Tri = [&](FVector2D A, FVector2D B, FVector2D D, FLinearColor Ca, FLinearColor Cb, FLinearColor Cd) { FCanvasUVTri T; T.V0_Pos = A; T.V1_Pos = B; T.V2_Pos = D; T.V0_Color = Ca; T.V1_Color = Cb; T.V2_Color = Cd; Tr.Add(T); };
+	const FLinearColor No(0, 0, 0, 0);
+	if (bN)
+		for (int32 k = 0; k < 4; ++k)
+		{
+			const float Sx = k & 1 ? 1.f : -1.f, Px = SW * (0.5f + Sx * (k < 2 ? 0.50f : 0.30f)), Br = 0.022f + 0.003f * FMath::Sin(float(AtmosTime) * 1.3f + k * 2.1f);
+			const FVector2D O(Px, -SH * 0.05f); const FLinearColor Hi(Br, Br * 1.05f, Br * 1.2f, 1.f);
+			for (int32 j = -4; j < 4; ++j)   // brighter down its middle
+			{
+				auto Lit = [&](int32 i) { const float A = 1.f - FMath::Abs(i) / 4.f; return Hi * (A * A); };
+				auto End = [&](int32 i) { return O + FVector2D(-Sx * SW * 0.20f + i * SW * 0.045f, SH * 0.95f); };
+				Tri(O, End(j), End(j + 1), (Lit(j) + Lit(j + 1)) * 0.5f, No, No);
+			}
+		}
+	else
+		for (int32 k = 0; k < 6; ++k)
+		{
+			const float T = float(AtmosTime) * 0.05f + k * 1.7f, X = SW * (-0.05f + 0.19f * k + 0.02f * FMath::Sin(T)), Wd = SW * (0.045f + 0.025f * FMath::Sin(k * 2.3f)), Br = (bS ? 0.034f : 0.017f) * (0.65f + 0.35f * FMath::Sin(T * 2.1f + k));
+			const FLinearColor Hi = bS ? FLinearColor(Br, Br * 0.62f, Br * 0.28f, 1.f) : FLinearColor(Br, Br * 0.96f, Br * 0.78f, 1.f); const FVector2D D(SW * 0.30f, SH * (bS ? 0.95f : 0.78f)), A(X, 0), M(X + Wd * 0.5f, 0), B(X + Wd, 0);
+			Tri(A, M, M + D * 1.f, No, Hi, No); Tri(A, M + D, A + D - FVector2D(Wd * 0.4f, 0), No, No, No); Tri(M, B, B + D + FVector2D(Wd * 0.4f, 0), Hi, No, No); Tri(M, B + D + FVector2D(Wd * 0.4f, 0), M + D, Hi, No, No);
+		}
+	FCanvasTriangleItem TI(Tr, GWhiteTexture); TI.BlendMode = SE_BLEND_Additive; C->DrawItem(TI);
+}
+
 void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 {
 	if (!C) return;
@@ -6097,6 +6135,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	// kickoff reference framing). Sprites are drawn at true size: the 64 px figure is PlayerHeightM tall in the
 	// stadium's own projection (Az = atlas pixels per metre of height), so players and pitch share one scale.
 	float Zoom = FPFStadium3D::TourZoom(V28.N > 0 ? FMath::Min(SW / 1920.f, SH / 1080.f) * CamZoom : FMath::Max(1.f, SH / 1080.f * CamZoom), SH);   // (a view was made for 1920 x 1080: all of that is seen on any screen)   // -pfstadzoom / -pfstadzooms test hooks
+	const bool bBd = OnBoard29(); if (V28.N >= PFView28::Mouse) Zoom *= Bd29.Z;   // v0.29
 	if (!InReplay()) Zoom *= SpZoom;
 	FVector2D OpenCam = FVector2D::ZeroVector; const bool bOpening = OpeningCam(OpenCam, Zoom, SH);   // v0.19.4
 	HeadScreen.Init(FVector2D(-1e9f, 0), P.Num());
@@ -6108,7 +6147,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	// v0.28 a view: what stands at a spot is drawn at 1 / q of the size it has at the focus (V28 off: q is 1, nothing changes)
 	const bool bV = V28.N > 0; const float VPersp = V28.Persp / FMath::Max(0.01f, Zoom), SS0 = SpriteScale;
 	const FVector2D View(SW / Zoom, SH / Zoom);
-	FVector2D Cam = CamCenter;
+	FVector2D Cam = V28.N >= PFView28::Mouse ? CamCenter + Proj.GroundToAtlas(Bd29.At) - Proj.GroundToAtlas(FVector2D::ZeroVector) : CamCenter;
 	// test hook (v0.9.8): -pfstadtour=S tours the stadium for -pfshots captures (PFStadium3D.cpp)
 	const bool bStadOverview = FPFStadium3D::TourCam(Cam, Proj) || bOpening; if (bOpening) Cam = OpenCam;
 	if (!bStadOverview && !bV) Cam.X = FMath::Clamp(Cam.X, View.X * 0.5f, Proj.AtlasSize.X - View.X * 0.5f);
@@ -6222,8 +6261,9 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			C->DrawItem(T);
 		}
 	}
-	if (UMaterialInstanceDynamic* Grass = bV && PitchMidV ? PitchMidV : PitchMid)
+	if (UMaterialInstanceDynamic* Grass = bBd && PitchMidB ? PitchMidB : bV && PitchMidV ? PitchMidV : PitchMid)
 	{
+		if (bBd) Grass->SetVectorParameterValue(TEXT("Fx"), FLinearColor(AtmosTime, Setup.Weather == 0 ? 0.8f : Setup.Weather == 4 ? 1.f : 0.45f, 0, 0));   // v0.29: the clouds' shade
 		if (bV) Grass->SetVectorParameterValue(TEXT("Per"), FLinearColor(VC.X, VC.Y, VPersp, 0));
 		const FVector2D G0 = Proj.AtlasToGround(TL);
 		const FVector2D GA = Proj.AtlasToGround(TL + FVector2D(1.f / Zoom, 0)) - G0, GB = Proj.AtlasToGround(TL + FVector2D(0, 1.f / Zoom)) - G0;
@@ -6250,7 +6290,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		Wx19 = { C, &Pv, TL, Zoom, SpriteScale, Setup.Weather, Setup.Stage, AtmosTime, {}, Ball.Pos };
 		for (const FPFPlayer& Pl : P) Wx19.Feet.Add(Pl.bSentOff ? FVector2D(999, 999) : Pl.Pos);
 		for (const FPFPlayer& Pl : Officials) Wx19.Feet.Add(Pl.Pos);
-		if (VPersp <= 0.f) PFWeather19::Under(Wx19);
+		Wx19.bBoard = bBd; if (VPersp <= 0.f) PFWeather19::Under(Wx19);
 	}
 	// v0.9.8: the 3D stands (far side and both ends) over the grass's edge, behind everyone on the pitch
 	FPFCrowdView CrowdV;
@@ -6390,7 +6430,14 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	// stayed back by his boots: it lies under the drawing, as long as he is
 	static const bool bCelSh = PF::Ship(TEXT("celshadow24"));
 	for (const FPFPlayer& Pl : P) if (bCelSh && !Pl.bSentOff && Pl.Act == EPFAct::Celebrate && !Pl.bKeeper) DrawShadow(Pl.Pos, 1.f, FVector2D(Pl.CelLie, 0.f), Pl.CelSide);
-	else if (!Pl.bSentOff) { const float Fl = FMath::Max(PFTackle23::Flat(Pl), Celeb27Flat(Pl)); DrawShadow(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos, 1.f, Fl > 0.f ? Proj.DirToScreen(Pl.bTkFoul ? Pl.TkFace : Pl.Facing).GetSafeNormal() * Fl : FVector2D::ZeroVector); }
+	else if (!Pl.bSentOff && !(bBd && Pl.bKeeper && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero())) { const float Fl = FMath::Max(PFTackle23::Flat(Pl), Celeb27Flat(Pl)); DrawShadow(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos, 1.f, Fl > 0.f ? Proj.DirToScreen(Pl.bTkFoul ? Pl.TkFace : Pl.Facing).GetSafeNormal() * Fl : FVector2D::ZeroVector); }
+	// v0.29 the mouse game: whose man he is, at a glance, whatever the shirts: a ring under yours (light blue) and theirs (red)
+	if (bBd && Setup.MouseTeam >= 0 && RingTex && Phase != EPFPhase::Goal && !InReplay())
+		for (const FPFPlayer& Pl : P) if (!Pl.bSentOff && !(Pl.bKeeper && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero()))
+		{
+			const FVector2D S = ToG(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos), Sz = FVector2D(30, 15) * SpriteScale; const bool bMine = Pl.Team == Setup.MouseTeam;
+			for (int32 k = 0; k < 2; ++k) { const FVector2D Z = Sz * (k ? 1.f : 1.14f); FCanvasTileItem T(S - Z * 0.5f, RingTex->GetResource(), Z, k ? (bMine ? FLinearColor(0.20f, 0.72f, 1.f, 0.95f) : FLinearColor(1.f, 0.16f, 0.10f, 0.85f)) : FLinearColor(0.f, 0.02f, 0.f, 0.45f)); T.BlendMode = SE_BLEND_Translucent; C->DrawItem(T); }
+		}
 	for (const FPFPlayer& Of : Officials) DrawShadow(Of.Pos, 1.f);
 	for (const FPFPlayer& Mg : Managers) DrawShadow(Mg.Pos, 1.f);
 	// sideline crew (static, behind the far touchline)
@@ -6579,8 +6626,15 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		for (const FNumTile& N : NumWait) { FCanvasTileItem NT(N.At, N.M->GetRenderProxy(), N.Size, N.A, N.B); NT.SetColor(N.Say); C->DrawItem(NT); }
 		NumWait.Reset();
 	};
+	// v0.29: a man turned about his middle (a dive that goes up the screen): everything put down for him goes with him
+	struct { bool b = false; FVector2D P = FVector2D::ZeroVector, Go = FVector2D::ZeroVector; float Ang = 0.f, Kx = 1.f; } Tw;
 	auto Put = [&](FCanvasTileItem& I)
 	{
+		if (Tw.b)
+		{
+			I.Position.X = Tw.P.X + (I.Position.X - Tw.P.X) * Tw.Kx; I.Size.X *= Tw.Kx; I.PivotPoint = (Tw.P - I.Position) / FVector2D(FMath::Max(1., I.Size.X), FMath::Max(1., I.Size.Y));
+			I.Position += Tw.Go; I.Rotation = FRotator(0.f, Tw.Ang, 0.f);
+		}
 		const double R = I.Rotation.IsZero() ? 0. : I.Size.Size();   // a turned tile: anywhere round it
 		for (const FNumTile& N : NumWait)
 			if (I.Position.X - R < N.At.X + N.Size.X && I.Position.X + I.Size.X + R > N.At.X && I.Position.Y - R < N.At.Y + N.Size.Y && I.Position.Y + I.Size.Y + R > N.At.Y) { NumFlush(); break; }
@@ -6590,7 +6644,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	{
 		if (!BallTex) return;
 		const int32 Frame = int32(Ball.Roll / 0.35f) % 5;
-		const float Px = FMath::Max(5.f, FMath::RoundToFloat(16.f * SpriteScale * BallDrawK - (bHeld ? SpriteScale : 0.f)));
+		const float Px = FMath::Max(5.f, FMath::RoundToFloat(16.f * SpriteScale * BallDrawK * (OnBoard29() ? 1.45f : 1.f) - (bHeld ? SpriteScale : 0.f)));
 		FCanvasTileItem T(FVector2D(FMath::RoundToFloat(S.X - Px * 0.5f), FMath::RoundToFloat(S.Y - Px * 0.5f)), BallTex->GetResource(), FVector2D(Px, Px),
 			FVector2D(Frame / 5.f, 0), FVector2D((Frame + 1) / 5.f, 1), Setup.Weather == 2 && PFWeather19::On() ? FLinearColor(1.f, 0.36f, 0.05f) : FLinearColor::White);   // v0.19.4: the orange ball for snow
 		T.BlendMode = SE_BLEND_Masked;
@@ -6613,8 +6667,12 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		DrawBallAt(TopLeft + Hc * (SpriteScale / Set.Texels), true);
 		return true;
 	};
+	// v0.29 what a man is made of this frame, for his outline and the shadow the sun throws of him
+	struct FSil { const FTexture* R; FVector2D At, Size, A, B; }; TArray<FSil, TInlineAllocator<8>> SilL; bool bSil = false;
+	const bool bNight29 = Setup.Stage.StartsWith(TEXT("Floodlit")), bDull29 = Setup.Weather >= 1;
 	for (const FDrawItem& It : Items)
 	{
+		Tw.b = false;
 		if (It.Kind == 4 || It.Kind == 5) NumFlush();   // the goals and nets draw themselves
 		if (It.Kind == 4) { if (bGoalArt) DrawLayer(GoalFront[It.Idx]); else GoalFrame(It.Idx); continue; }
 		if (It.Kind == 5) { GoalBack(It.Idx, 2); continue; }
@@ -6729,6 +6787,12 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			static const bool bAud = FParse::Param(FCommandLine::Get(), TEXT("pfposeaudit"));
 			if (bAud && It.Kind == 0) { FString Tk, Fn; int32 An = 0; if (Pose.ToString().Split(TEXT("_f"), &Tk, &Fn, ESearchCase::CaseSensitive, ESearchDir::FromEnd)) if (const FPFAnim* Aa = Set.Anims.Find(FName(*Tk))) An = Aa->N; PoseAudit(Pl, Pose, uint8(DrawDir), An); }
 		}
+		const bool bM29 = bV && It.Kind == 0 && Pl.bKeeper && !(Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero()) && GkMir29(Pl, Pose);
+		if (bM29)   // the other way round, a save to his left is the one to his right
+		{
+			const FString Ps = Pose.ToString(); static const TCHAR* Lr[][2] = { { TEXT("gks_tipl"), TEXT("gks_tipr") }, { TEXT("gks_parryl"), TEXT("gks_parryr") }, { TEXT("gks_shl"), TEXT("gks_shr") }, { TEXT("gks_shufl"), TEXT("gks_shufr") }, { TEXT("gks_shuffle_l"), TEXT("gks_shuffle_r") } };
+			for (const auto& Q : Lr) for (int32 z = 0; z < 2; ++z) if (Ps.StartsWith(Q[z])) { const FName Nw(*(FString(Q[1 - z]) + Ps.Mid(FCString::Strlen(Q[z])))); if (Set.Has(Nw)) Pose = Nw; z = 2; }
+		}
 		const FPFFrame& F = Set.Get(DrawDir, Pose);
 		if (!F.bValid) continue;
 		const float SpS = SpriteScale / Set.Texels;   // v0.12: screen pixels per atlas texel
@@ -6746,7 +6810,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		}
 		const FVector2D Size(Set.Cell * SpS, Set.Cell * SpS);
 		// v0.10.3 (play test S08): a locomotion frame drawn with its feet above the pivot is lowered onto the ground (shadow)
-		const FVector2D Pos(FMath::RoundToFloat(Feet.X - Set.Pivot.X * SpS), FMath::RoundToFloat(Feet.Y - (Set.Pivot.Y - F.Lift) * SpS));   // whole pixels: no sub-texel bleed (v0.8 audit)
+		FVector2D Pos(FMath::RoundToFloat(Feet.X - Set.Pivot.X * SpS), FMath::RoundToFloat(Feet.Y - (Set.Pivot.Y - F.Lift) * SpS));   // whole pixels: no sub-texel bleed (v0.8 audit)
 		UMaterialInstanceDynamic* Mid = MidFor(SpriteMat, Pl.SpriteSet, Kit);
 		// v0.12: the hi-res art carries its own colours (no kit keys) and its own mips, so it is drawn straight from the texture:
 		// the kit material samples it point by point and darkened it
@@ -6776,6 +6840,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 				FVector2D A = Fr.HeadOrigUV0, B = Fr.HeadOrigUV1;
 				if (bFl) Swap(A.X, B.X);
 				const FVector2D At = TL + FVector2D(X, Fr.HeadOrigOff.Y) * SpS;   // on the body's own texel grid (no rounding)
+				if (bSil) { SilL.Add({ Set.HeadOrig->GetResource(), At, Fr.HeadOrigPx * SpS, A, B }); return; }
 				if (UMaterialInstanceDynamic* OM = OrigMidFor(Pl)) { FCanvasTileItem I(At, OM->GetRenderProxy(), Fr.HeadOrigPx * SpS, A, B); Put(I); return; }
 				FCanvasTileItem I(At, Set.HeadOrig->GetResource(), Fr.HeadOrigPx * SpS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; Put(I);
 				return;
@@ -6796,6 +6861,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 				FVector2D A = Cl.UV0, B = Cl.UV1;
 				if (bFl) Swap(A.X, B.X);   // a flipped drawing's head is the same head flipped (its tilt mirrors with it)
 				const FVector2D At(FMath::RoundToFloat(Neck.X - (bFl ? Cl.Px.X - Cl.P.X : Cl.P.X) * HS), FMath::RoundToFloat(Neck.Y - Cl.P.Y * HS));
+				if (bSil) { SilL.Add({ HT->GetResource(), At, Cl.Px * HS, A, B }); continue; }
 				if (UMaterialInstanceDynamic* HM = HeadMidFor(Pl)) { FCanvasTileItem I(At, HM->GetRenderProxy(), Cl.Px * HS, A, B); Put(I); continue; }
 				FCanvasTileItem I(At, HT->GetResource(), Cl.Px * HS, A, B, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; Put(I);
 			}
@@ -6818,6 +6884,34 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			FCanvasTileItem I(FVector2D(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS)), Set.Atlas->GetResource(), Fr.Px * SpS, A, B, FLinearColor::White);
 			I.BlendMode = SE_BLEND_Translucent; return I;
 		};
+		// v0.29: a dark edge round him so he stands off the grass, and (on his feet) his own shape thrown on the ground: away from the sun by
+		// day, two faint ones under the floodlights, hardly any in rain, snow and fog
+		auto Edge29 = [&](const FPFFrame& Fr, bool bMir, bool bCast)
+		{
+			if (!bBd || !bArt || !Fr.bRect) return;
+			SilL.Reset(); bSil = true; DrawHead(Fr, bMir, false); DrawHead(Fr, bMir, true); bSil = false;
+			FVector2D A = Fr.UV0, B = Fr.UV1, Off = Fr.Off; bool bFl = Fr.bFlip; if (bMir) { Off.X = -(Off.X + Fr.Px.X); bFl = !bFl; } if (bFl) Swap(A.X, B.X);
+			SilL.Add({ Set.Atlas->GetResource(), FVector2D(FMath::RoundToFloat(Feet.X + Off.X * SpS), FMath::RoundToFloat(Feet.Y + Off.Y * SpS)), Fr.Px * SpS, A, B });
+			if (bCast)
+				for (int32 n = 0; n < (bNight29 ? 2 : 1); ++n)
+				{
+					const FVector2D K = bNight29 ? FVector2D(n ? 0.42f : -0.42f, 0.16f) : Setup.Stage == TEXT("Sunset") ? FVector2D(0.95f, 0.30f) : FVector2D(0.52f, 0.24f);
+					const FLinearColor Cc(0.f, 0.01f, 0.03f, (bNight29 ? 0.20f : 0.36f) * (bDull29 ? 0.45f : 1.f));
+					auto Dn = [&](double X, double Y) { const double H = Feet.Y - Y; return FVector2D(X + H * K.X, Feet.Y + H * K.Y); };
+					for (const FSil& Q : SilL)
+					{
+						const FVector2D P0 = Dn(Q.At.X, Q.At.Y), P1 = Dn(Q.At.X + Q.Size.X, Q.At.Y), P2 = Dn(Q.At.X + Q.Size.X, Q.At.Y + Q.Size.Y), P3 = Dn(Q.At.X, Q.At.Y + Q.Size.Y);
+						TArray<FCanvasUVTri> Tr; Tr.SetNum(2);
+						Tr[0].V0_Pos = P0; Tr[0].V1_Pos = P1; Tr[0].V2_Pos = P2; Tr[0].V0_UV = Q.A; Tr[0].V1_UV = FVector2D(Q.B.X, Q.A.Y); Tr[0].V2_UV = Q.B;
+						Tr[1].V0_Pos = P0; Tr[1].V1_Pos = P2; Tr[1].V2_Pos = P3; Tr[1].V0_UV = Q.A; Tr[1].V1_UV = Q.B; Tr[1].V2_UV = FVector2D(Q.A.X, Q.B.Y);
+						for (FCanvasUVTri& Tq : Tr) Tq.V0_Color = Tq.V1_Color = Tq.V2_Color = Cc;
+						FCanvasTriangleItem TI(Tr, Q.R); TI.BlendMode = SE_BLEND_Translucent; C->DrawItem(TI);
+					}
+				}
+			const float E1 = FMath::Max(1.f, FMath::RoundToFloat(SH / 1080.f * 1.1f));
+			static const FVector2D O4[4] = { FVector2D(-1, 0), FVector2D(1, 0), FVector2D(0, -1), FVector2D(0, 1) };
+			for (const FSil& Q : SilL) for (const FVector2D& O : O4) { FCanvasTileItem I(Q.At + O * E1, Q.R, Q.Size, Q.A, Q.B, FLinearColor(0.f, 0.012f, 0.02f, 0.5f)); I.BlendMode = SE_BLEND_Translucent; Put(I); }
+		};
 		FVector2D UV0 = F.UV0, UV1 = F.UV1;
 		if (F.bFlip) Swap(UV0.X, UV1.X);
 		if (It.Kind == 0 && !Set.bStatic && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && (Pose.ToString().StartsWith(TEXT("gk_dive_")) || Pose.ToString().StartsWith(TEXT("gk_getup")) || Pose.ToString().StartsWith(TEXT("gk_getball")) || Pose.ToString().StartsWith(TEXT("gk_smother"))) && Pose.ToString().Contains(TEXT("_f")))
@@ -6827,7 +6921,29 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			const FPFFrame& DF = Set.Get(EPFDir::S, Pose);
 			if (DF.bValid)
 			{
-				const bool bRight = Proj.DirToScreen(Pl.DiveDir).X >= 0;
+				float DiveAng = 0.f; const bool bRight = DiveRight29(Pl, &DiveAng); const FVector2D Feet0 = Feet;
+				// v0.29: turned the way he goes. His middle keeps its distance along the dive and its height over the grass; how far he is turned
+				// goes by how flat the drawing lies, so he leans into it, flies along it, lies along it and stands up out of it
+				const bool bMk = bV && GkMir29(Pl, FName(TEXT("gks_set"))), bUp29 = Pose.ToString().StartsWith(TEXT("gk_get"));
+				auto Turn29 = [&](const FPFFrame& Fr, bool bMir, bool bDrR)   // bMir: shown the other way round; bDrR: the drawing of the dive to the right
+				{
+					if (!bV || !Fr.bRect) return;
+					FPFPlayer& Pw = P[It.Idx]; const double Now = FPlatformTime::Seconds(); const float Dn = Pw.Tw29T < 0. || Now - Pw.Tw29T > 0.25 ? 1.f : 1.f - FMath::Exp(-float(Now - Pw.Tw29T) * 22.f);
+					const float Ra = float(Fr.Px.X / FMath::Max(1., Fr.Px.Y)), Flat = bUp29 ? FMath::Clamp((Ra - 0.92f) / 0.3f, 0.f, 1.f) : FMath::Clamp((Ra - 0.74f) / 0.22f, 0.f, 1.f);
+					// how the drawing lies: from its size, less how thick he is; down to the right, or up to the left
+					const float Tk = 38.f * Set.Texels, Li = FMath::RadiansToDegrees(FMath::Atan2(FMath::Max(0.f, float(Fr.Px.Y) - Tk), FMath::Max(1.f, float(Fr.Px.X) - Tk))), Own = bDrR ? Li : 180.f + Li;
+					const float Ad29 = bMir != bMk ? 180.f - DiveAng : DiveAng; float Want = FMath::Clamp(float(FMath::FindDeltaAngleDegrees(Own, Ad29)), -110.f, 110.f) * 0.8f * Flat; if (bMir) Want = -Want; Pw.Tw29T = Now; Pw.Tw29 = Dn >= 1.f ? Want : Pw.Tw29 + (Want - Pw.Tw29) * Dn;
+					const FVector2D Ds = Proj.DirToScreen(Pl.DiveDir).GetSafeNormal(); double Ox = Fr.Off.X; if (bMir) Ox = -(Ox + Fr.Px.X);
+					const FVector2D Mid29 = Feet + FVector2D(Ox + 0.5 * Fr.Px.X, Fr.Off.Y + 0.5 * Fr.Px.Y) * SpS; const FVector2D Cr = Mid29 - Feet0;
+					const float Al = float(Cr.X) * (bDrR != bMir ? 1.f : -1.f), Kx = FMath::Lerp(1.f, 0.82f, FMath::Abs(FMath::Sin(FMath::DegreesToRadians(Pw.Tw29))));
+					Tw.b = true; Tw.P = Mid29; Tw.Ang = Pw.Tw29; Tw.Kx = Kx; Tw.Go = Feet0 + Ds * (Al * Kx) + FVector2D(0, Cr.Y) - Mid29;
+					Pw.BdC = Tw.P + Tw.Go - Feet0; Pw.bBdDive = true;
+					if (bBd && ShadowTex)
+					{
+						const FVector2D At = Feet0 + Ds * (Al * Kx) + FVector2D(3.f, 2.f) * SpriteScale, L = FVector2D(FMath::Lerp(26.f, 58.f, Flat), 13.f) * SpriteScale;
+						FCanvasTileItem Sd(At - L * 0.5f, ShadowTex->GetResource(), L, FLinearColor::White); Sd.BlendMode = SE_BLEND_Translucent; Sd.Rotation = FRotator(0.f, FMath::RadiansToDegrees(float(FMath::Atan(Ds.Y / (FMath::Abs(Ds.X) < 0.01 ? 0.01 : Ds.X)))) * Flat, 0.f); Sd.PivotPoint = FVector2D(0.5f, 0.5f); C->DrawItem(Sd);
+					}
+				};
 				// test only (the -pfgkreel films): where the ball is against his feet, in sprite texels, frame by frame
 				if (Pl.Index == GKReelWho)
 				{
@@ -6846,11 +6962,12 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 						{
 							if (Pose.ToString().StartsWith(TEXT("gk_getup"))) Feet.Y += Pl.RiseDrop * SpS;   // v0.19.4
 							FVector2D Rise = FVector2D::ZeroVector; if (Pose.ToString().StartsWith(TEXT("gk_getup22")) || Pose.ToString().StartsWith(TEXT("gk_getball22"))) { Rise = Pl.RiseOff * SpS; Feet += Rise; }   // v0.21.1: from exactly where he lies
-							FCanvasTileItem RT = TileF(RF, false);
-							DrawHead(RF, false, false);   // -pfheads: the redrawn frame carries its own neck point
+							Turn29(RF, bMk, bRight); Edge29(RF, bMk, false);
+							FCanvasTileItem RT = TileF(RF, bMk);
+							DrawHead(RF, bMk, false);   // -pfheads: the redrawn frame carries its own neck point
 							Put(RT);
-							DrawHead(RF, false, true);
-							if (bHolds) HeldBall(Set, EPFDir::S, RP, Pos + Rise, false, false);   // v0.17 merge: on the frame drawn (its entry is this side's already)
+							DrawHead(RF, bMk, true);
+							if (bHolds) HeldBall(Set, EPFDir::S, RP, Pos + Rise, bMk, false);   // v0.17 merge: on the frame drawn (its entry is this side's already)
 							continue;
 						}
 					}
@@ -6888,6 +7005,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 						}
 					}
 				}
+				Turn29(DF, bRight, false); Edge29(DF, bRight, false);
 				DrawHead(DF, bRight, false, SideOff);
 				Put(DT);
 				DrawHead(DF, bRight, true, SideOff);
@@ -6968,23 +7086,32 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 				}
 			}
 		}
+		// v0.29: up from a dive that was turned: his drawing goes over to where he stands, it does not jump there
+		if (bV && It.Kind == 0 && Pl.bKeeper && F.bRect)
+		{
+			FPFPlayer& Pw = P[It.Idx]; const FVector2D Mc((bM29 ? -1. : 1.) * (F.Off.X * SpS + 0.5 * F.Px.X * SpS), F.Off.Y * SpS + 0.5 * F.Px.Y * SpS); const double Now = FPlatformTime::Seconds();
+			if (Pw.bBdDive) { Pw.BdOff = (Pw.BdC - Mc) / SpS; Pw.bBdDive = false; if (Pw.BdOff.Size() > 160.) Pw.BdOff = FVector2D::ZeroVector; }
+			else Pw.BdOff *= FMath::Exp(-FMath::Clamp(float(Now - Pw.Tw29T), 0.f, 0.1f) * 5.f);
+			Pw.Tw29T = Now; if (Pw.BdOff.SizeSquared() > 0.25) { Feet += Pw.BdOff * SpS; Pos += Pw.BdOff * SpS; }
+		}
 		// v0.16: a throw-in frame says itself whether the ball is behind him (SetPieceHands)
 		bool bBallBack = bAway;
 		if (bHolds) if (const bool* Hb = Set.HandBehindAt(DrawDir, Pose)) bBallBack = *Hb;   // v0.17 -pfgkhold: the frame says (the tucked ball "c" is behind his arm)
 		if (bHolds && ThrowBehind.Num()) if (const TArray<FName>* Rv = Set.Resolved.Find(Pose)) if (const bool* Bb = ThrowBehind.Find((*Rv)[uint8(DrawDir) % 24])) bBallBack = *Bb;
-		if (bHolds && bBallBack) HeldBall(Set, DrawDir, Pose, Pos, false, true);
-		FCanvasTileItem T = F.bRect ? TileF(F, false) : Tile(Pos, UV0, UV1);
-		DrawHead(F, false, false);
+		if (bHolds && bBallBack) HeldBall(Set, DrawDir, Pose, Pos, bM29, true);
+		FCanvasTileItem T = F.bRect ? TileF(F, bM29) : Tile(Pos, UV0, UV1);
+		Edge29(F, bM29, PFTackle23::Flat(Pl) <= 0.05f);
+		DrawHead(F, bM29, false);
 		Put(T);
 		// v0.22.1 number23: his own number on the drawing's shirt and shorts (one tile over the body, on its texel grid)
 		if (It.Kind == 0 && F.bRect && Set.NumMap)
 		{
 			FVector2D NAt, NSz, NA, NB;
-			if (PFNum23::Tile(Set, F, F.bFlip, NAt, NSz, NA, NB))
+			if (PFNum23::Tile(Set, F, F.bFlip != bM29, NAt, NSz, NA, NB))
 				if (UMaterialInstanceDynamic* NM = NumMidFor(Pl)) NumWait.Add({ NM, T.Position + NAt * SpS, NSz * SpS, NA, NB, PFNum23::Say(Pl.Setup.Number) });
 		}
-		DrawHead(F, false, true);
-		if (bHolds && !bBallBack) HeldBall(Set, DrawDir, Pose, Pos, false, false);
+		DrawHead(F, bM29, true);
+		if (bHolds && !bBallBack) HeldBall(Set, DrawDir, Pose, Pos, bM29, false);
 		// the card in the referee's raised hand
 		if (It.Kind == 2 && It.Idx == 0 && Pl.Act == EPFAct::Clip && Pl.Clip == TEXT("ref_card") && Pose == TEXT("ref_card"))
 		{
@@ -6999,6 +7126,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	DrawSetPiece(C, [&](float X, float Y, float Z) { return W2S(X, Y, Z); }, SpriteScale);
 	SpriteScale = SS0; if (bStadium3D && bV) ViewStands(C, Pv, TL, Zoom, SS0, 2, CrowdV); else if (bStadium3D) Stadium3D.DrawNear(C, TL, Zoom, SpriteScale, CrowdV);
 	if (PFWeather19::On()) PFWeather19::Over(Wx19);   // v0.19
+	if (bBd) Light29(C);
 	// turf and dust (slides, keeper landings): chunky sprite-pixel flecks, grass green and earth brown, fading out
 	for (const FDust& D : Dust)
 	{

@@ -271,7 +271,7 @@ const FPFFrame* FPFMatch::GkDrawnFrame(const FPFPlayer& Pl, bool& bMir, FName& P
 		const FPFFrame& DF = Set.Get(EPFDir::S, Pose);
 		if (DF.bValid)
 		{
-			bMir = Proj.DirToScreen(Pl.DiveDir).X >= 0;
+			bMir = DiveRight29(Pl);
 			// v0.17 merge (with heads-keepers): -pfgkdive2 draws the take's frame for this side of the screen, its entry as it is
 			// (PFMatch Draw: Pose + _dl / _dr; screen-right is the screen-left drawing with the flip bit set), so that is the frame
 			// (the pose keeps the side: GkHeldBody / GkHoldAt read that frame; TakeOf and FrameNo leave the side out)
@@ -381,7 +381,7 @@ float FPFMatch::GkRiseTime(const FPFPlayer& Pl) const
 FVector2D FPFMatch::GkDrawPos(const FPFPlayer& K) const
 {
 	using PFGkMotion::GHalfLen;
-	const FVector2D Pin = K.GkPin + K.GkLinePin;
+	FVector2D Pin = K.GkPin + K.GkLinePin; if (V28.N && K.Act != EPFAct::Dive && GkMir29(K, FName(TEXT("gks_set")))) Pin.X = -Pin.X;   // v0.29
 	if (!Sets.IsValidIndex(K.SpriteSet)) return K.Pos;
 	FVector2D At = Pin.IsZero() ? K.Pos : K.Pos + PFGkMotion::TexToGround(Proj, K.Pos, Pin, TexelsPerAtlasPx(Proj, Sets[K.SpriteSet], HeightScale));
 	// v0.17 fix2b (owner: "make sure that he doesn't dive into the net"): his drawing is never past his goal line, each
@@ -440,7 +440,7 @@ void FPFMatch::GkDrawSettle(FPFPlayer& K, float Dt)
 	if (!K.bKeeper || GkOldMotion() || FMath::Abs(K.Pos.X) > GHalfLen || !Sets.IsValidIndex(K.SpriteSet)) K.GkLineHold = 0.f;
 	else
 	{
-		const FVector2D Pin = K.GkPin + K.GkLinePin;
+		FVector2D Pin = K.GkPin + K.GkLinePin; if (V28.N && K.Act != EPFAct::Dive && GkMir29(K, FName(TEXT("gks_set")))) Pin.X = -Pin.X;   // v0.29
 		const FVector2D Raw = Pin.IsZero() ? K.Pos : K.Pos + TexToGround(Proj, K.Pos, Pin, TexelsPerAtlasPx(Proj, Sets[K.SpriteSet], HeightScale));
 		K.GkLineHold = FMath::Max3(0.f, GkOverLine(K, Raw) + 0.03f, K.GkLineHold - LineLetGo * Dt);
 	}

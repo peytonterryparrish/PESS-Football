@@ -52,6 +52,7 @@ bool UPFNation::StoreFxOn() { static const bool b = PF::Ship(TEXT("storefx")); r
 // an effect with its anchor at X, Y (design units), T seconds after its start; false once a one-shot is over
 bool UPFNation::StoreFx(UCanvas* C, const TCHAR* Name, float X, float Y, float T, float A, float Grow)
 {
+	if (Shop29() && Screen == EPFNScreen::Store && Shop29Fx(C, Name, X, Y, T, A)) return true;   // v0.29 the photographed shop has soft light of its own
 	UPFFlow* Fl = F(); const FFx* E = Fx().Find(Name); if (!Fl || !E || T < 0.f || A <= 0.f) return false;
 	int32 Fr = FMath::FloorToInt(T * E->Fps); if (E->bLoop) Fr %= E->N; else if (Fr >= E->N) return false;
 	UTexture2D* Tx = Fl->GetTex(E->Tex); if (!Tx) return false;
@@ -76,6 +77,7 @@ FString UPFNation::PackArtAt(int32 Pack, const TCHAR* Size) const
 	const FString A = PackArt(Pack); if (!bOn || !A.Contains(TEXT("/UI/packs/"))) return A;
 	static TMap<FString, FString> Seen; const FString Key = FString(Size) + TEXT("/") + FPaths::GetCleanFilename(A);
 	if (const FString* S = Seen.Find(Key)) return S->IsEmpty() ? A : *S;
+	{ const FString N = Shop29Tex(FString(TEXT("GameData/UI/store/packs/")) + Key); if (N.Contains(TEXT("/store29/"))) { Seen.Add(Key, N); return N; } }   // v0.29 the photographed packs
 	const FString B = FString(TEXT("GameData/UI/store/packs/")) + Key; const bool bHas = FPaths::FileExists(PF::DataPath(B));
 	Seen.Add(Key, bHas ? B + TEXT("#n") : FString()); return bHas ? B + TEXT("#n") : A;
 }

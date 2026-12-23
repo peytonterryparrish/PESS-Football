@@ -28,7 +28,7 @@ void UPFFlow::CPx(UCanvas* C, const FString& S0, float X, float Y, float Size, E
 }
 
 // ------------------------------------------------------------------------------------------------ boxes
-void UPFFlow::CNine(UCanvas* C, const TCHAR* Part, float X, float Y, float W, float H, float A, float S) { DNine(C, Px98(Part), X, Y, W, H, S, FLinearColor(1, 1, 1, A)); }
+void UPFFlow::CNine(UCanvas* C, const TCHAR* Part, float X, float Y, float W, float H, float A, float S) { if (Nine29(C, Part, X, Y, W, H, A)) { if (UiRec && A > 0.15f) { const FVector2D R0 = DP(X, Y), R1 = DP(X + W, Y + H); UiRec->Add(FString::Printf(TEXT("n\t%.1f\t%.1f\t%.1f\t%.1f\t%s"), R0.X, R0.Y, R1.X, R1.Y, *Px98(Part))); } return; } DNine(C, Px98(Part), X, Y, W, H, S, FLinearColor(1, 1, 1, A)); }
 void UPFFlow::CPart(UCanvas* C, const TCHAR* Part, float X, float Y, float S, FLinearColor Tint)
 {
 	const FString P = Px98(Part);
@@ -39,6 +39,7 @@ void UPFFlow::CIcon(UCanvas* C, const TCHAR* Icon, float X, float Y, float W, fl
 void UPFFlow::CWin(UCanvas* C, float X, float Y, float W, float H, const FString& Title, bool bHero, float A)
 {
 	DBox(C, X + 6, Y + 8, W, H, PFHex(0x020512, 0.38f * A));
+	if (bHero && W < 520.f && Photo29()) { const FVector2D M29 = DP(X + W * 0.5f, Y + H * 0.5f); Glow29(C, TEXT("glow"), M29.X, M29.Y, W * MU * 1.75f, H * MU * 1.95f, FLinearColor(1.f, 0.66f, 0.18f) * (A * (0.85f + 0.15f * FMath::Sin(Time * 3.2f))), true); }   // v0.29: the one chosen stands in a warm light
 	CNine(C, bHero ? TEXT("hero") : TEXT("win"), X, Y, W, H, A);
 	if (Title.IsEmpty()) return;
 	const float Tw = FMath::Min(W - 80.f, CPxW(Title, 1.5f) + 110.f);
@@ -84,6 +85,7 @@ void UPFFlow::CRibbon(UCanvas* C, const FString& S, int32 Tint, float Cx, float 
 void UPFFlow::CBg(UCanvas* C, const FString& Scene, float Scrim)
 {
 	BeginLayout(C);
+	if (Photo29() && Scene != TEXT("album")) { const FString Ph = PhotoOf29(Scene); if (!Ph.IsEmpty() && PhotoDraw29(C, Ph, Scene.IsEmpty() ? 0.45f : Scrim)) return; }   // v0.29
 	if (Scene.IsEmpty())
 	{
 		// the workshop: the sheets' own blueprint grid
@@ -109,7 +111,7 @@ void UPFFlow::CBg(UCanvas* C, const FString& Scene, float Scrim)
 	}
 	if (Scene == TEXT("album"))
 	{
-		Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x0A1230)); CNine(C, TEXT("paper"), 36, 112, 1848, 896);
+		if (!Photo29() || !PhotoDraw29(C, TEXT("shop"), 0.35f)) Box(C, 0, 0, C->ClipX, C->ClipY, PFHex(0x0A1230)); CNine(C, TEXT("paper"), 36, 112, 1848, 896);
 		DBox(C, 958, 115, 4, 890, PFHex(0xB9AF96, 0.5f)); for (int32 i = 0; i < 10; ++i) { DBox(C, 958 - (i + 1) * 5, 115, 5, 890, PFHex(0x6E6450, 0.10f * (1 - i / 10.f))); DBox(C, 962 + i * 5, 115, 5, 890, PFHex(0x6E6450, 0.07f * (1 - i / 10.f))); }
 		const uint32 Tri[3] = { 0x1F3FB8, 0xF4F1E6, 0xE0262E }; for (int32 i = 0; i < 3; ++i) { DBox(C, 42 + i * 6, 118, 6, 884, PFHex(Tri[i])); DBox(C, 1860 + i * 6, 118, 6, 884, PFHex(Tri[i])); }
 		return;
@@ -249,6 +251,7 @@ const TArray<FPFVenue>& UPFFlow::Venues()
 FString UPFFlow::VenueScene(int32 Venue, int32 Light, int32 Wx)
 {
 	const TArray<FPFVenue>& V = Venues(); Venue = ((Venue % V.Num()) + V.Num()) % V.Num();
+	if (Photo29()) return FString::Printf(TEXT("ph/v_%s/%d/%d"), *V[Venue].Id, FMath::Clamp(Light, 0, 2), Wx);   // v0.29: the town's own ground
 	// v0.20 (play test: LIGHT: AFTERNOON over a black sky and floodlights): by day, rain and snow fall on the town's own ground under cloud
 	static const bool bDayWx = PF::Ship(TEXT("daywx20")); if (bDayWx && Light == 0 && (Wx == 1 || Wx == 2) && V[Venue].Scene[3].Num()) return V[Venue].Scene[3][(FriendlyHome + FriendlyAway) % V[Venue].Scene[3].Num()];
 	if (Wx == 1) return V[Venue].Id == TEXT("marseille") ? TEXT("1991") : TEXT("2021");

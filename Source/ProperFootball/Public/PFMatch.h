@@ -147,6 +147,7 @@ struct FPFPlayer
 	// v0.19.3 (switch smooth193), drawing only: the pace he is drawn at (0 still, 1 walk, 2 jog, 3 run, 4 sprint, 5 dribble; 255
 	// the old way), the one he wants and for how long; and the view he is seen from, which turns one drawn view at a time
 	uint8 MoveSt = 255, MoveWant = 255; float MoveWantT = 0.f, MoveT = 9.f;
+	float Tw29 = 0.f; double Tw29T = -1.; FVector2D BdC = FVector2D::ZeroVector, BdOff = FVector2D::ZeroVector; bool bBdDive = false;   // v0.29: a dive turned the way it goes in a view, and where his body was drawn last
 	uint8 LookDir = 255, LookPrev = 255; float LookT = 0.f;
 	float RiseRest = 0.f, StrikeWait = 0.f;   // v0.23 headwait23: no second jump straight after one that met nothing; how long a planned header has been held back
 	float RiseT = -1.f;   // v0.21.5 (PFRun22.cpp), drawing only: going up for a header before the ball is there (s since he bent his knees, -1 no)
@@ -426,10 +427,20 @@ public:
 		int32 Kind = 0, From = -1, To = -1, ThruBy = -1; FVector2D At = FVector2D::ZeroVector; float Age = 0.f;   // the kick that is waiting: 1 to a man, 2 to a spot, 3 a shot, 4 a cross
 		FVector2D RunAt[22]; float RunT[22] = {};                            // sent somewhere: how long he still goes there
 		float HoldT = 0.f, NoteT = 0.f; FString Note; bool bSlow = false; int32 Given = 0, Done = 0, Lost = 0;
+		// v0.29: a man taken hold of (press on him and pull him to where he is to go); one of theirs under the pointer and whom each man follows;
+		// the man sent at the ball; 0 defend, 1 as set, 2 attack; how long since the mouse said anything; the man on the ball and how long
+		bool bFree = true; int32 Grab = -1, Foe = -1, Mark[22], Hunt = -1, Mood = 1, OwnBy = -1, PassFrom = -1; FVector2D GrabAt = FVector2D::ZeroVector; bool bDrag = false; float HuntT = 0.f, IdleT = 9.f, OwnT = 0.f, PassT = 0.f; FPFTactics MoodT;
+		int32 PassTry = 0, PassOk = 0, Runs = 0; bool bRepeat[22] = {}; FMouse28() { for (int32& M : Mark) M = -1; }
 	} Ms28;
 	struct FScrMap { FVector2D TL = FVector2D::ZeroVector, VC = FVector2D::ZeroVector; float Zoom = 1.f, Persp = 0.f; } Scr28;   // how the last picture was drawn
 	FVector2D ScreenOf28(FVector2D G) const; FVector2D GroundOf28(FVector2D S) const; int32 MouseWho28() const;
-	void MouseInput28(float Dt, FVector2D Mouse, bool bL, bool bR, TCHAR Key, bool bSlow); bool MouseCarrier28(FPFPlayer& Pl, float Dt); bool MouseRun28(FPFPlayer& Pl, float Dt); void MouseSay28(const FString& S);
+	void MouseInput28(float Dt, FVector2D Mouse, bool bL, bool bR, TCHAR Key, bool bSlow, bool bUp = false); bool MouseCarrier28(FPFPlayer& Pl, float Dt); bool MouseRun28(FPFPlayer& Pl, float Dt); void MouseSay28(const FString& S); float LaneRisk29(int32 From, FVector2D To, int32 Rec = -1) const; bool GoalSpot29(FVector2D G) const; int32 Nearest29(FVector2D G) const;
+	// v0.29 the boards of the mouse game: how near (the wheel) and where; whether they are drawn the new way (-pfnoboard29)
+	struct FBoard29 { float Z = 1.f, Want = 1.f; FVector2D At = FVector2D::ZeroVector; } Bd29; void BoardTick29(float Dt);
+	bool OnBoard29() const { static const bool b = PF::Ship(TEXT("board29")); return b && V28.N >= PFView28::Mouse; }
+	void Light29(UCanvas* C) const; FVector2D BallScreen29() const;
+	bool DiveRight29(const FPFPlayer& K, float* OutAng = nullptr) const;
+	bool GkMir29(const FPFPlayer& K, FName Pose) const;   // a keeper's standing drawing turned to face the play in this view
 	static int32 BoardView; float BoardStep28(float Dt);   // test: -pfviewboard
 	static int32 ViewOpt; FPFViewNow V28; FPFProjection ProjStd;
 	void ViewStands(UCanvas* C, const FPFProjection& Pv, const FVector2D& TL, float Zoom, float ManScale, int32 Part, const FPFCrowdView& Crowd);
@@ -465,7 +476,7 @@ public:
 	int32 LastPassFrom = -1; float LastPassAge = 99.f, CarryAge = 0.f; int32 CarryBy = -1;   // the last AI pass, and how long the man on the ball has had it
 	// what the side was sent out to do, as it stands now: pushed up or pulled back from the pad, and a computer side's own
 	// answer to the score and the clock (TacticsTick, twice a second)
-	const FPFTactics& TacOf(int32 Team) const { return bTacLive ? TacLive[Team] : Team == 0 ? Setup.Home.Tac : Setup.Away.Tac; }
+	const FPFTactics& TacOf(int32 Team) const { return Team == Setup.MouseTeam && Ms28.Mood != 1 ? Ms28.MoodT : bTacLive ? TacLive[Team] : Team == 0 ? Setup.Home.Tac : Setup.Away.Tac; }
 	FPFTactics TacLive[2]; bool bTacLive = false; float TacT = 0.f;
 	// v0.19.4 the opening shot (PFOpen19.cpp, switch opening19)
 	void Dress24();
@@ -673,7 +684,7 @@ private:
 	struct FGoalLayer { TObjectPtr<UTexture2D> Tex = nullptr; FVector2D XY, WH; };
 	FGoalLayer GoalShadow[2], GoalRear[2], GoalFront[2];
 	TObjectPtr<UMaterialInstanceDynamic> PitchMid = nullptr;
-	TObjectPtr<UMaterialInstanceDynamic> PitchMidV = nullptr; TSharedPtr<FPFStadium3D> StadiumV;   // v0.28: a view's grass and stands
+	TObjectPtr<UMaterialInstanceDynamic> PitchMidV = nullptr, PitchMidB = nullptr; TSharedPtr<FPFStadium3D> StadiumV;   // v0.28: a view's grass and stands
 	TObjectPtr<UMaterialInstanceDynamic> StadiumMid = nullptr;   // M_PFStadium: the owner's stadium art, sharp-bilinear (even pixels at 6.24x)
 	FPFStadium3D Stadium3D;                    // v0.9.8: the 3D ground round the 2D pitch (PFStadium3D.cpp)
 	bool bStadium3D = true;                    // false with -pfoldstadium: the v0.9.7 painted plate

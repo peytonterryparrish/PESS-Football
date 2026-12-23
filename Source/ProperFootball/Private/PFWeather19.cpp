@@ -359,6 +359,7 @@ namespace PFWeather19
 		TArray<FCanvasUVTri> Tr;
 		if (V.Weather == 0 || V.Weather == 4)
 		{
+			if (V.bBoard) return;   // v0.29: that ground has its own
 			// clouds crossing: two shadows on a clear day, a wide dull one when it is overcast. None under the floodlights
 			if (!bNight)
 			{

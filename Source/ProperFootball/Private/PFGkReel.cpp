@@ -147,7 +147,7 @@ bool FPFMatch::GKReel(float Dt)
 						if (F.StartsWith(TEXT("gk_dive")))
 						{
 							Z.Kind = EK::Dive; Z.Cat = (F == TEXT("gk_dive_high") ? TEXT("dive_high") : TEXT("dive_low")) + Bk; Z.Mode = TEXT("engine");
-							Z.Side = Sv.EndsWith(TEXT("_flip")) ? -1 : 1;
+							Z.Side = Sv.EndsWith(TEXT("_flip")) ? -1 : 1; if (FParse::Param(FCommandLine::Get(), TEXT("pfreelflip"))) Z.Side = -Z.Side;
 							const FString C = A->Cat.ToString();
 							if (C == TEXT("gk_short")) { Z.Frac = 0.35f; Z.Z = 0.3f; }
 							else if (C == TEXT("gk_low")) { Z.Frac = 0.65f; Z.Z = 0.35f; }
@@ -320,6 +320,7 @@ bool FPFMatch::GKReel(float Dt)
 			if (bOutfield ? (!Q.bKeeper && Q.Team == 1) : (Q.bKeeper && Q.SetFront >= 0 && Q.SpriteSet == (Z.View ? Q.SetBack : Q.SetFront))) { Who = Q.Index; break; }
 		if (Who < 0) { UE_LOG(LogPF, Warning, TEXT("PFGKREEL scene %d: nobody to film"), Sc); bStarted = true; DoneAt = -10.f; return true; }
 		Sh = A2 = D1 = D2 = -1;
+		if (!bOutfield && Who >= 0 && FParse::Param(FCommandLine::Get(), TEXT("pfreelother"))) for (const FPFPlayer& Q : P) if (Q.bKeeper && Q.Team != P[Who].Team) { Who = Q.Index; break; }   // v0.29 test: the man in the other goal
 		const int32 MyT = P[Who].Team;
 		for (const FPFPlayer& Q : P)
 		{

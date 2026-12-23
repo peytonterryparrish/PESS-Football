@@ -78,6 +78,6 @@ bool UPFNation::ShopManDraw(UCanvas* C, float Fx, float Fy, int32 Dir, bool bWal
 	const bool bFlip = Dir == 3; constexpr float S = 2.f;   // a texel = a shop pixel = two design units
 	const FVector2D P0 = Fl->DP(FMath::RoundToFloat(Fx / S) * S - (bFlip ? Cw - Foot.X : Foot.X) * S, FMath::RoundToFloat(Fy / S) * S - Foot.Y * S), P1 = Fl->DP(FMath::RoundToFloat(Fx / S) * S + (bFlip ? Foot.X : Cw - Foot.X) * S, FMath::RoundToFloat(Fy / S) * S + (Ch - Foot.Y) * S);
 	const float U = (f % Cols) * Cw, V = (f / Cols) * Ch;
-	Fl->TexUV(C, T, FMath::RoundToFloat(P0.X), FMath::RoundToFloat(P0.Y), FMath::RoundToFloat(P1.X - P0.X), FMath::RoundToFloat(P1.Y - P0.Y), bFlip ? U + Cw : U, V, bFlip ? U : U + Cw, V + Ch, FLinearColor::White);
+	Fl->TexUV(C, T, FMath::RoundToFloat(P0.X), FMath::RoundToFloat(P0.Y), FMath::RoundToFloat(P1.X - P0.X), FMath::RoundToFloat(P1.Y - P0.Y), bFlip ? U + Cw : U, V, bFlip ? U : U + Cw, V + Ch, Shop29() ? FLinearColor(1.f, 0.93f, 0.83f) : FLinearColor::White);
 	return true;
 }

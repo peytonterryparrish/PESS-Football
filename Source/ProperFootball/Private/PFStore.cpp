@@ -76,6 +76,12 @@ void UPFNation::StoreLoad()
 			if (Fn == TEXT("room2") && PF::Ship(TEXT("storeroom"))) Nw = TEXT("room4s"); else if (Fn == TEXT("near") && PF::Ship(TEXT("storeroom"))) Nw = TEXT("near4s"); else if (Fn.StartsWith(TEXT("far2")) && PF::Ship(TEXT("storestreet"))) Nw = TEXT("far4s");
 			const FString New = FString(PFStoreArt::StoreDir) + (Nw ? Nw : TEXT("")) + TEXT(".png"); if (Nw && FPaths::FileExists(PF::DataPath(New))) { L.Tex = New; L.Px = 2.f; }
 		}
+		if (Shop29())   // v0.29 the photographed shop (PFStore29.cpp): the same world, its own street and room; what stands in front is drawn thing by thing
+		{
+			StoreLayers.RemoveAll([](const FStoreLayer& L) { return L.Par > 1.f; });
+			for (FStoreLayer& L : StoreLayers) { if (L.Par < 0.999f) { L.Tex = Shop29Tex(FString(StoreDir) + TEXT("far29.png")); L.Px = 2.f; } else { L.Tex = Shop29Tex(FString(StoreDir) + TEXT("room29.png")); L.Px = 8.f / 3.f; } }
+			StoreAmb.Reset();
+		}
 		ClerkLoad();
 		if (J->TryGetArrayField(TEXT("packs"), A)) for (const TSharedPtr<FJsonValue>& B : *A) StorePack.Add(PFStoreArt::Bx(B->AsArray()));
 		if (J->TryGetArrayField(TEXT("nations"), A)) for (const TSharedPtr<FJsonValue>& B : *A) StoreNat.Add(PFStoreArt::Bx(B->AsArray()));
@@ -88,7 +94,7 @@ void UPFNation::StoreLoad()
 		double V = 0; const TArray<TSharedPtr<FJsonValue>>* A;
 		if (J->TryGetNumberField(TEXT("far_y"), V)) StreetFarY = V; if (J->TryGetNumberField(TEXT("parallax"), V)) StreetPar = V;
 		if (J->TryGetArrayField(TEXT("loop"), A) && A->Num() == 2) { StreetL0 = (*A)[0]->AsNumber(); StreetL1 = (*A)[1]->AsNumber(); }
-		auto Kind = [](const TSharedPtr<FJsonObject>& O) { FStreetKind K; double V = 0; K.Tex = FString(PFStoreArt::StoreDir) + O->GetStringField(TEXT("tex")); K.N = FMath::Max(1, int32(O->GetNumberField(TEXT("n")))); K.W = O->GetNumberField(TEXT("w")); K.H = O->GetNumberField(TEXT("h"));
+		auto Kind = [](const TSharedPtr<FJsonObject>& O) { FStreetKind K; double V = 0; K.Tex = Shop29Tex(FString(PFStoreArt::StoreDir) + O->GetStringField(TEXT("tex"))); K.N = FMath::Max(1, int32(O->GetNumberField(TEXT("n")))); K.W = O->GetNumberField(TEXT("w")); K.H = O->GetNumberField(TEXT("h"));
 			if (O->TryGetNumberField(TEXT("speed"), V)) K.Speed = V; if (O->TryGetNumberField(TEXT("stride"), V)) K.Stride = FMath::Max(0.5, V); if (O->TryGetNumberField(TEXT("wheel"), V)) K.Wheel = V; if (O->TryGetNumberField(TEXT("weight"), V)) K.Weight = V;
 			if (O->TryGetNumberField(TEXT("scale"), V) && V == 1.) K.Px = 2.f; if (O->TryGetNumberField(TEXT("x"), V)) K.X = V; if (O->TryGetNumberField(TEXT("y"), V)) K.Y = V; return K; };
 		if (J->TryGetArrayField(TEXT("vehicles"), A)) for (const TSharedPtr<FJsonValue>& L : *A) { const TSharedPtr<FJsonObject>& O = L->AsObject(); (O->GetStringField(TEXT("kind")) == TEXT("bike") ? StreetBikes : StreetCars).Add(Kind(O)); }
@@ -123,7 +129,7 @@ void UPFNation::StoreLoad()
 				UE_LOG(LogPF, Display, TEXT("PFSTORE street19: %d walkers, %d who stay"), StreetWalk.Num(), StreetStay.Num());
 			}
 		bStreet = StreetLanes.Num() > 0 && (StreetCars.Num() || StreetWalk.Num());
-		if (bStreet) for (FStoreLayer& L : StoreLayers) if (L.Tex.EndsWith(TEXT("far.png")) || L.Tex.EndsWith(TEXT("far2.png")) || L.Tex.EndsWith(TEXT("far2s.png")) || L.Tex.EndsWith(TEXT("far4s.png"))) { L.Y = StreetFarY; StreetPar = L.Par; }
+		if (bStreet) for (FStoreLayer& L : StoreLayers) if (L.Tex.EndsWith(TEXT("far.png")) || L.Tex.EndsWith(TEXT("far2.png")) || L.Tex.EndsWith(TEXT("far2s.png")) || L.Tex.EndsWith(TEXT("far4s.png")) || L.Tex.EndsWith(TEXT("far29.png"))) { L.Y = StreetFarY; StreetPar = L.Par; }
 	}
 	// a plain shop when the art is not there (or is missing spots)
 	if (StorePack.Num() < 5) { StorePack.Reset(); for (int32 i = 0; i < 5; ++i) StorePack.Add(FBox2D(FVector2D(560 + i * 190, 236), FVector2D(560 + i * 190 + 80, 236 + 112))); }
@@ -264,11 +270,11 @@ void UPFNation::StoreDraw(UCanvas* C)
 	UPFFlow* Fl = F(); if (!Fl) return;
 	StoreLoad();
 	const FLinearColor Wt = FLinearColor::White, Gold = PFHex(0xFFD23C), Soft = PFHex(0xA9B0D0);
-	const float Cam = StoreCam;
+	const float Cam = StoreCam; const bool b29 = Shop29() && bStoreArt;
 	auto ToD = [&](float X, float Y, float Par = 1.f) { return FVector2D((X - Cam * Par) * S, Y * S); };   // shop pixels to design units
 	auto Layer = [&](const FStoreLayer& L)
 	{
-		UTexture2D* T = Fl->GetTex(L.Tex + TEXT("#n")); if (!T) return;
+		UTexture2D* T = Fl->GetTex(b29 ? L.Tex : L.Tex + TEXT("#n")); if (!T) return;
 		const float Tw = T->GetSizeX() / L.Px, Th = T->GetSizeY() / L.Px, U0 = FMath::Max(0.f, Cam * L.Par - L.X), U1 = FMath::Min(Tw, U0 + ViewW);
 		if (U1 <= U0) return;
 		const FVector2D A = Fl->DP((L.X + U0 - Cam * L.Par) * S, L.Y * S), B = Fl->DP((L.X + U1 - Cam * L.Par) * S, (L.Y + Th) * S);
@@ -290,7 +296,7 @@ void UPFNation::StoreDraw(UCanvas* C)
 		{
 			const float Kw = K.W / K.Px, Kh = K.H / K.Px, X0 = FMath::RoundToFloat((Xc - Kw * 0.5f) * K.Px) / K.Px, Y0 = Yb - Kh + 1.f + StreetFarY, Sx = (X0 - Cam * StreetPar) * S;
 			if (Sx > 1980.f || Sx + Kw * S < -60.f) return;
-			UTexture2D* T = Fl->GetTex(K.Tex + TEXT("#n")); if (!T) return;
+			UTexture2D* T = Fl->GetTex(K.Tex.Contains(TEXT("/store29/")) ? K.Tex : K.Tex + TEXT("#n")); if (!T) return;
 			const FVector2D A = Fl->DP(Sx, Y0 * S), B = Fl->DP(Sx + Kw * S, (Y0 + Kh) * S);
 			const float U0 = float(((Fr % K.N) + K.N) % K.N) * K.W, U1 = U0 + K.W;
 			Fl->TexUV(C, T, A.X, A.Y, B.X - A.X, B.Y - A.Y, bLeft ? U1 : U0, 0, bLeft ? U0 : U1, K.H, Wt);
@@ -357,7 +363,8 @@ void UPFNation::StoreDraw(UCanvas* C)
 	// the shopkeeper: breathing, talking while he has something to say
 	{
 		const TArray<FString>& Fr = TalkT > 0.f && KeeperTalk.Num() ? KeeperTalk : KeeperIdle;
-		if (Clerk.Num()) ClerkDraw(C);
+		if (b29) Shop29Room(C);
+		else if (Clerk.Num()) ClerkDraw(C);
 		else if (Fr.Num()) Sprite(Fr[int32(StoreT / FMath::Max(0.05f, KeeperDt)) % Fr.Num()], KeeperX, KeeperY, 1.f);
 	}
 	// v0.15.1 the promo stand in the shop window: this week's group, five pips for the five packs you may buy
@@ -366,8 +373,11 @@ void UPFNation::StoreDraw(UCanvas* C)
 		auto Rect = [&](float X, float Y, float W, float H, FLinearColor Col) { const FVector2D P = ToD(X, Y); Fl->DBox(C, P.X, P.Y, W * S, H * S, Col); };
 		const float L = B.Min.X - 20, R = B.Max.X + 20, Top = B.Min.Y - 30, Bot = B.Max.Y + 40;
 		Rect(L + 8, Bot, 4, 10, PFHex(0x2A160C)); Rect(R - 12, Bot, 4, 10, PFHex(0x2A160C));
+		if (b29) { const FVector2D Q = ToD(L, Top); Shop29Stand(C, Q.X, Q.Y, (R - L) * S, (Bot - Top) * S); }
+		else {
 		Rect(L, Top, R - L, Bot - Top, PFHex(0x2A0410)); Rect(L + 2, Top + 2, R - L - 4, Bot - Top - 4, PFHex(0xFFD86A)); Rect(L + 4, Top + 4, R - L - 8, Bot - Top - 8, PFHex(0x8E0E26));
 		{ const FVector2D H = ToD(B.GetCenter().X, Top + 4); Fl->CTxV(C, TEXT("PROMO"), H.X, H.Y, 24 * S, 20 * S, PFHex(0xFFD86A), EPFAlign::Center, true); }
+		}
 		const bool bTapped = TapWhat == 7;
 		const FVector2D P = ToD(B.Min.X + (bTapped ? TapShk : 0.f), B.Min.Y + (bNear ? -3.f - 2.f * FMath::Sin(StoreT * 4.f) : 0.f) - (bTapped ? 5.f * TapFx : 0.f)), Sz = B.GetSize() * S;
 		if (bNear && StoreFxOn()) StoreFx(C, TEXT("glow_shelf"), P.X + Sz.X * 0.5f, P.Y + Sz.Y * 0.5f, StoreT);
@@ -427,7 +437,8 @@ void UPFNation::StoreDraw(UCanvas* C)
 		{
 			const FVector2D Ft = ToD(StoreX, StoreFloor); const float Sh = FMath::Clamp(1.f - Lift / 90.f, 0.4f, 1.f);
 			const float Up = !bTap ? -1.f : TapT < 0.30f ? FMath::SmoothStep(0.f, 0.30f, TapT) : TapT < 0.60f ? 1.f : 1.f - FMath::SmoothStep(0.60f, 0.92f, TapT);
-			for (int32 i = 0; i < 4; ++i) { const float W = (150 - i * 26) * Sh; Fl->DBox(C, FMath::RoundToFloat(Ft.X - W * 0.5f), Ft.Y - 8 + i * 4 - (i > 1 ? 0 : 4), W, 4, PFHex(0x000000, 0.3f * Sh)); }
+			if (b29) Shop29Shadow(C, Ft.X, Ft.Y - 4.f, 210.f * Sh, 0.62f * Sh);
+			else for (int32 i = 0; i < 4; ++i) { const float W = (150 - i * 26) * Sh; Fl->DBox(C, FMath::RoundToFloat(Ft.X - W * 0.5f), Ft.Y - 8 + i * 4 - (i > 1 ? 0 : 4), W, 4, PFHex(0x000000, 0.3f * Sh)); }
 			bDrawn = ShopManDraw(C, Ft.X, Ft.Y - FMath::RoundToFloat(Lift) * S, D == EPFDir::N ? 2 : D == EPFDir::E ? 1 : D == EPFDir::W ? 3 : 0, bWalking, StoreWalk, Up);
 		}
 		if (!bDrawn && Fr.bValid && Fr.bRect)
@@ -489,6 +500,7 @@ void UPFNation::StoreDraw(UCanvas* C)
 			Fl->TexUV(C, T, A.X, A.Y, B.X - A.X, B.Y - A.Y, Things[i][0] * L.Px, 0, Things[i][1] * L.Px, T->GetSizeY(), FLinearColor(1, 1, 1, ThA[i]));
 		}
 	}
+	if (b29) Shop29Front(C);
 	// v0.19.5 dust in the light
 	if (StoreFxOn()) { const float Dx = FMath::Fmod(Cam * 1.1f * S, 960.f); for (int32 x = 0; x < 3; ++x) for (int32 y = 0; y < 2; ++y) StoreFx(C, TEXT("dust"), x * 960.f - Dx + 480.f, y * 540.f + 270.f, StoreT, 0.5f); }
 	// the shopkeeper's words

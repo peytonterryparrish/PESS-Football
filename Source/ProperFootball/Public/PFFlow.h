@@ -194,6 +194,9 @@ public:
 	void CIcon(UCanvas* C, const TCHAR* Icon, float X, float Y, float W, float H, float A = 1.f);                          // an ic picture fitted into the box
 	void MenuBack27(UCanvas* C, bool bTitle, float Scrim); void MenuAir27(UCanvas* C, bool bTitle); float MenuIn27(int32 i) const;   // v0.27 menu27 (PFMenu27.cpp)
 	static void LifeFiles(const FString& Scene, TArray<FString>& Out); void LifeDraw(UCanvas* C, const FString& Scene, float X, float Y, float K); void FilmDraw(UCanvas* C, const TCHAR* Where, float Wash); bool FilmShoot(const FPFMatch& M);   // v0.21.4 (PFLife22.cpp)
+	// v0.29 the photo pack (PFPhoto29.cpp)
+	static bool Photo29(); static FString PhotoOf29(const FString& Sc); void Glow29(UCanvas* C, const TCHAR* Tex, float X, float Y, float W, float H, FLinearColor Col, bool bAdd); bool PhotoDraw29(UCanvas* C, const FString& Spec, float Scrim, float Way = -1.f);
+	bool PhotoTour29(UCanvas* C, bool bTitle, float Scrim); bool Nine29(UCanvas* C, const TCHAR* Part, float X, float Y, float W, float H, float A);
 	void CBg(UCanvas* C, const FString& Scene, float Scrim = 0.f);    // a painted scene; "" = the workshop grid, "album" = the album desk
 	void CKitPic(UCanvas* C, const FPFKit& K, float X, float Y, float H, float A = 1.f, bool bShirt = false);
 	// ---- v0.17 candidate, -pfui2 only (PFUI2.cpp): the owner's second 1998 drop, cut by Tools/ui2/build_ui2.py into GameData/UI/c98/ui2
@@ -309,6 +312,7 @@ public:
 	void SaveOptions();
 	void ApplyCamera();
 	int32 View28 = 0, ViewWas = 0, Feel28Opt = 0;   // v0.28: a view from somewhere else (1 .. 15, 0 off), the one the camera is set for now, the FEEL row
+	int32 Board29 = 0; void BoardStep29(int32 D);   // v0.29: which of the mouse game's whole-pitch cameras
 	bool bMouse28 = false; void MouseTick28(const FPFPadState& Pad, float Dt, FPFMatch& M); void MouseDraw28(UCanvas* C, const FPFMatch& M);   // FROM ABOVE, WITH THE MOUSE (PFMouse28.cpp)
 	void ViewStep(int32 D); void ViewCheck(); FString ViewName() const;
 	int32 ShotsLeft = 0, ShotIndex = 0;

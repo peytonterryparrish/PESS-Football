@@ -9,7 +9,7 @@
 const FPFView28& PFView28::Get(int32 N)
 {
 	//   name                    what it is                                         aim yaw   S     K     D    man   cy    limits       lead speed eye
-	static const FPFView28 V[Num] = {
+	static const FPFView28 V[All] = {
 		{ TEXT("ATTACK UP THE SCREEN"), TEXT("BEHIND YOUR SIDE, HIGH UP"),             1,   0.f, 38.f, 0.54f, 62.f, 64.f, 0.62f, 44.f, 20.f,  5.f, 1.0f },
 		{ TEXT("BEHIND THE GOAL"),      TEXT("LOW BEHIND YOUR SIDE, THE PITCH RUNS AWAY"), 1, 0.f, 42.f, 0.36f, 27.f, 66.f, 0.66f, 47.f, 24.f, 3.f, 1.0f },
 		{ TEXT("STRAIGHT DOWN, UPFIELD"), TEXT("FROM THE ROOF, YOU ATTACK UP"),         1,   0.f, 27.f, 1.00f,  0.f, 50.f, 0.58f, 42.f, 18.f,  5.f, 1.0f },
@@ -25,9 +25,13 @@ const FPFView28& PFView28::Get(int32 N)
 		{ TEXT("BLIMP"),                TEXT("NEARLY THE WHOLE PITCH, FROM THE AIR"),  0,  90.f, 19.f, 0.88f, 95.f, 38.f, 0.52f, 10.f,  6.f,  0.f, 0.7f },
 		{ TEXT("WHOLE PITCH"),          TEXT("THE CAMERA NEVER MOVES"),                0,  90.f, 17.4f, 0.70f, 0.f, 42.f, 0.485f, 0.f,  0.f,  0.f, 1.0f },
 		{ TEXT("HALFWAY LINE"),         TEXT("ONE CAMERA ON THE STAND, TURNING"),      2,  90.f, 34.f, 0.40f, 58.f, 52.f, 0.54f, 44.f, 24.f,  0.f, 0.9f, 0.f, -58.f, 23.f },
-		{ TEXT("THE BOARD"),            TEXT("THE WHOLE PITCH, FOR THE MOUSE"),        0,  90.f, 17.2f, 0.72f, 0.f, 50.f, 0.475f, 0.f,  0.f,  0.f, 1.0f },
+		{ TEXT("FROM ABOVE"),           TEXT("THE WHOLE PITCH, FLAT AND EVEN"),        0,  90.f, 17.2f, 0.72f, 0.f, 62.f, 0.475f, 0.f,  0.f,  0.f, 1.0f },
+		{ TEXT("FROM THE STAND"),       TEXT("THE WHOLE PITCH, WITH DEPTH"),           0,  90.f, 13.5f, 0.74f, 150.f, 60.f, 0.43f, 0.f, 0.f,  0.f, 1.0f },
+		{ TEXT("UP THE PITCH"),         TEXT("YOU ATTACK UP THE SCREEN"),              1,   0.f, 14.f, 0.50f, 150.f, 54.f, 0.355f, 0.f, 0.f,  0.f, 1.0f },
+		{ TEXT("FROM THE CORNER"),      TEXT("THE WHOLE PITCH AT A SLANT"),            0,  71.f, 15.2f, 0.60f, 0.f, 62.f, 0.475f, 0.f,  0.f,  0.f, 1.0f },
+		{ TEXT("STRAIGHT DOWN"),        TEXT("LIKE A COACH'S BOARD"),                  0,  90.f, 12.8f, 1.00f, 0.f, 56.f, 0.485f, 0.f,  0.f,  0.f, 1.0f },
 	};
-	return V[FMath::Clamp(N, 1, Num) - 1];
+	return V[FMath::Clamp(N, 1, All) - 1];
 }
 
 int32 FPFMatch::ViewOpt = 0;
@@ -40,16 +44,53 @@ bool FPFMatch::ViewReset()
 	return true;
 }
 
+// v0.29 which of the two drawings of a dive goes with the way he flies in a view. Both are drawn for the ordinary camera, whose goal lines run down to
+// the right: the one to the right flies down the screen, the one to the left up it. In a view the one that has to be turned least is taken (as the
+// drawing is shown there: the other way round when he would face his own net). OutAng: the way he flies on the screen, as shown in the drawing's own hand
+bool FPFMatch::DiveRight29(const FPFPlayer& K, float* OutAng) const
+{
+	FVector2D D = Proj.DirToScreen(K.DiveDir).GetSafeNormal(); if (OutAng) *OutAng = 0.f;
+	if (!V28.N || D.IsNearlyZero()) return D.X >= 0;
+	if (GkMir29(K, FName(TEXT("gks_set")))) D.X = -D.X;
+	if (OutAng) *OutAng = FMath::RadiansToDegrees(float(FMath::Atan2(D.Y, D.X)));
+	return D.X * 0.82f + D.Y * 0.57f >= 0.f;
+}
+
+// v0.29: a keeper's stance and standing saves are drawn once, for the ordinary camera: from the front looking down and to the left, from behind
+// looking up and to the right. Where the play is on the other side of him he is drawn the other way round, or he would face his own net.
+bool FPFMatch::GkMir29(const FPFPlayer& K, FName Pose) const
+{
+	if (!V28.N || !K.bKeeper) return false; const FString S = Pose.ToString(); if (!S.StartsWith(TEXT("gks_")) && !S.StartsWith(TEXT("gk_ready")) && !S.StartsWith(TEXT("gk_set"))) return false;
+	const float X = Proj.DirToScreen(FVector2D(AttackDir(K.Team), 0)).GetSafeNormal().X; return K.SpriteSet == K.SetBack ? X < -0.2f : X > 0.2f;
+}
+
+// where the ball is drawn on the screen, in any view
+FVector2D FPFMatch::BallScreen29() const
+{
+	const FVector2D G(Ball.Pos.X, Ball.Pos.Y), F = (Proj.GroundToAtlas(G) - Scr28.TL) * Scr28.Zoom; const float K = Scr28.Persp > 0.f ? 1.f / FMath::Max(0.06f, 1.f - Scr28.Persp * float(F.Y - Scr28.VC.Y)) : 1.f;
+	return ScreenOf28(G) + FVector2D(Proj.Az.X, Proj.Az.Y) * (Ball.Pos.Z * HeightScale * Scr28.Zoom * K);
+}
+
+// v0.29: the wheel comes nearer (up to twice), following the ball, as far as there is pitch to show
+void FPFMatch::BoardTick29(float Dt)
+{
+	if (V28.N < PFView28::Mouse) { Bd29.Z = 1.f; Bd29.At = FVector2D::ZeroVector; return; }
+	Bd29.Z += (Bd29.Want - Bd29.Z) * (1.f - FMath::Exp(-Dt * 9.f)); if (FMath::Abs(Bd29.Want - Bd29.Z) < 0.002f) Bd29.Z = Bd29.Want;
+	const float Rm = 1.f - 1.f / FMath::Max(1.f, Bd29.Z); const FVector2D L(56.f * Rm, 38.f * Rm);
+	const FVector2D T(FMath::Clamp(Ball.Pos.X, -L.X, L.X), FMath::Clamp(Ball.Pos.Y, -L.Y, L.Y));
+	Bd29.At += (T - Bd29.At) * (1.f - FMath::Exp(-Dt * 2.4f)); Bd29.At.X = FMath::Clamp(Bd29.At.X, -L.X, L.X); Bd29.At.Y = FMath::Clamp(Bd29.At.Y, -L.Y, L.Y);
+}
+
 // once a frame before the camera moves: Proj is this view's from here on (or the game's own again)
 void FPFMatch::ViewTick(float Dt)
 {
-	const int32 Want = OpeningNow() || !bStadium3D ? 0 : FMath::Clamp(ViewOpt, 0, PFView28::Num);
+	const int32 Want = OpeningNow() || !bStadium3D ? 0 : FMath::Clamp(ViewOpt, 0, PFView28::All);
 	if (!Want) { ViewReset(); return; }
 	if (!V28.N) ProjStd = Proj;
 	const FPFView28& V = PFView28::Get(Want);
 	const bool bNew = V28.N != Want;
 	const FVector2D Cg = Proj.AtlasToGround(CamCenter), Fg = Proj.AtlasToGround(CamFocusS), Vg = Proj.ScreenDirToWorld(CamVel);
-	const int32 Mine = Setup.Away.bHuman && !Setup.Home.bHuman ? 1 : 0;
+	const int32 Mine = Setup.MouseTeam >= 0 ? Setup.MouseTeam : Setup.Away.bHuman && !Setup.Home.bHuman ? 1 : 0;
 	const float Up = AttackDir(Mine) > 0 ? 0.f : 180.f;
 	float Yaw = V.Yaw, S = V.S, K = V.K, D = V.D, Man = V.Man; bool bCut = bNew;
 	if (V.Aim == 1) Yaw += Up;

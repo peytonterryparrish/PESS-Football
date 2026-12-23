@@ -1,4 +1,5 @@
 #include "PFCore.h"
+#include "Async/ParallelFor.h"
 #include "PFFrame25.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -145,7 +146,26 @@ namespace PF
 				FTexture2DMipMap* M = new FTexture2DMipMap(W2, H2, 1);
 				T->GetPlatformData()->Mips.Add(M);
 				void* Md = (M->BulkData.Lock(LOCK_READ_WRITE), M->BulkData.Realloc(int64(W2) * H2 * 4));
-				FMemory::Memcpy(Md, Out.GetData(), W2 * H2 * 4);
+				// v0.29 sharp29: a halved picture is a little soft; each small size is sharpened against its four neighbours (its colours only, by
+				// how solid they are; the next size is still made from the unsharpened one)
+				static const bool bSharp = PF::Ship(TEXT("sharp29"));
+				if (bSharp && T->GetPlatformData()->Mips.Num() >= 3 && T->GetPlatformData()->Mips.Num() <= 5)   // (from the quarter size down: the sizes the whole-pitch cameras use; the ordinary cameras keep theirs)
+				{
+					uint8* Dm = static_cast<uint8*>(Md); const uint8* O0 = Out.GetData();
+					ParallelFor(TEXT("PFSharp"), H2, 64, [&](int32 y)
+					{
+						for (int32 x = 0; x < W2; ++x)
+						{
+							const uint8* Q = O0 + (y * W2 + x) * 4; uint8* D = Dm + (y * W2 + x) * 4; D[0] = Q[0]; D[1] = Q[1]; D[2] = Q[2]; D[3] = Q[3];
+							if (Q[3] < 24) continue;
+							int32 S3[3] = { 0, 0, 0 }, Aw = 0;
+							auto Nb = [&](int32 X, int32 Y) { if (X < 0 || Y < 0 || X >= W2 || Y >= H2) return; const uint8* E = O0 + (Y * W2 + X) * 4; Aw += E[3]; for (int32 c = 0; c < 3; ++c) S3[c] += E[c] * E[3]; };
+							Nb(x - 1, y); Nb(x + 1, y); Nb(x, y - 1); Nb(x, y + 1); if (Aw < 64) continue;
+							for (int32 c = 0; c < 3; ++c) { const float Df = float(Q[c]) - float(S3[c]) / Aw; D[c] = uint8(FMath::Clamp(FMath::RoundToInt(Q[c] + 0.7f * FMath::Clamp(Df, -60.f, 60.f)), 0, 255)); }
+						}
+					});
+				}
+				else FMemory::Memcpy(Md, Out.GetData(), W2 * H2 * 4);
 				M->BulkData.Unlock();
 				Src = MoveTemp(Out); W = W2; H = H2;
 			}
