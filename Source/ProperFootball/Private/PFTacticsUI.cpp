@@ -69,7 +69,7 @@ void UPFFlow::TacApply(FPFMatchSetup& S)
 {
 	for (FPFTeamSetup* T : { &S.Home, &S.Away })
 	{
-		if (!T->bHuman || S.bWatchOnly || T->XI.Num() != 11) continue;
+		if (!(S.MouseTeam >= 0 ? T == (S.MouseTeam ? &S.Away : &S.Home) : T->bHuman && !S.bWatchOnly) || T->XI.Num() != 11) continue;
 		if (T->TacKey.IsEmpty()) T->TacKey = T->ClubSlug;
 		FString Form; FPFTactics Tc; FPFOrders O[11];
 		if (!TacLoad(T->TacKey, Form, Tc, O)) continue;
@@ -251,7 +251,7 @@ void UPFFlow::TacDraw(UCanvas* C)
 // from the pause menu: the side on the pitch; it counts the moment the screen closes
 void UPFFlow::TacOpenMatch()
 {
-	if (!MatchActor) return; FPFMatch& M = MatchActor->Match; const int32 Tm = M.Setup.Home.bHuman ? 0 : 1;
+	if (!MatchActor) return; FPFMatch& M = MatchActor->Match; const int32 Tm = M.Setup.MouseTeam >= 0 ? M.Setup.MouseTeam : M.Setup.Home.bHuman ? 0 : 1;
 	FPFTeamSetup T = Tm == 0 ? M.Setup.Home : M.Setup.Away; int32 Men[11]; M.SlotMen(Tm, Men); T.XI.Reset();
 	for (int32 i = 0; i < 11; ++i) T.XI.Add(M.P.IsValidIndex(Men[i]) ? M.P[Men[i]].Setup : FPFPlayerSetup());
 	TacOpen(T.TacKey, FString::Printf(TEXT("SAVED FOR %s"), *T.Name.ToUpper()), T, [this, Tm](FPFTacEdit& E)
@@ -265,7 +265,7 @@ void UPFFlow::TacOpenMatch()
 bool UPFFlow::PreTactics() const
 {
 	if (!MatchActor || !PF::Ship(TEXT("pretac194"))) return false; const FPFMatchSetup& S = MatchActor->Match.Setup;
-	return !S.bTraining && !S.bWatchOnly && (S.Home.bHuman || S.Away.bHuman) && MatchActor->Match.P.Num() >= 22;
+	return !S.bTraining && (S.MouseTeam >= 0 || (!S.bWatchOnly && (S.Home.bHuman || S.Away.bHuman))) && MatchActor->Match.P.Num() >= 22;
 }
 
 // -pftacticstest: the screen driven by a pad, every row and man, and what it does to a side (nothing is saved)

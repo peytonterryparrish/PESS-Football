@@ -211,7 +211,7 @@ const TCHAR* UPFFlow::AwayNow()
 	static bool bBound = false, bGone = false, bFront = false;
 	if (!bBound) { bBound = true; IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddLambda([](EInputDeviceConnectionState S, FPlatformUserId, FInputDeviceId) { if (S == EInputDeviceConnectionState::Disconnected) bGone = true; }); }
 	const bool bNow = FPlatformApplicationMisc::IsThisApplicationForeground(), bLeft = bFront && !bNow; bFront = bNow;
-	{ static float Tst = -1.f; if (Tst < 0.f) { Tst = 0.f; FParse::Value(FCommandLine::Get(), TEXT("pfpadgone="), Tst); } if (Tst > 0.f && MatchActor && MatchActor->Match.MatchClock > Tst) { Tst = 0.f; bGone = true; } static int32 Af = 0; if (bPause && PauseWhy && FParse::Param(FCommandLine::Get(), TEXT("pfpadshot"))) { if (++Af == 40) { PauseSel = 5; bQuitAsk = true; FScreenshotRequest::RequestScreenshot(TEXT("padgone.png"), false, false); } if (Af > 90) FPlatformMisc::RequestExit(false); } }   // test hook: the pad drops out at this minute
+	{ static float Tst = -1.f; if (Tst < 0.f) { Tst = 0.f; FParse::Value(FCommandLine::Get(), TEXT("pfpadgone="), Tst); } if (Tst > 0.f && MatchActor && MatchActor->Match.MatchClock > Tst) { Tst = 0.f; bGone = true; } static int32 Af = 0; if (bPause && PauseWhy && FParse::Param(FCommandLine::Get(), TEXT("pfpadshot"))) { if (++Af == 40) { PauseSel = 7; bQuitAsk = true; FScreenshotRequest::RequestScreenshot(TEXT("padgone.png"), false, false); } if (Af > 90) FPlatformMisc::RequestExit(false); } }   // test hook: the pad drops out at this minute
 	if (bGone) { bGone = false; return TEXT("THE CONTROLLER DROPPED OUT. THE MATCH WAITS."); }
 	return bLeft ? TEXT("THE MATCH WAITED FOR YOU.") : nullptr;
 }
