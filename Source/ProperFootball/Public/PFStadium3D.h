@@ -64,6 +64,8 @@ public:
 	struct FViewDraw { FVector2D Ax, Ay; float Az = 0.f; FVector2D At, C; float Persp = 0.f; };   // screen pixels a metre; the ground point At is at C
 	void BuildView(int32 Key, const FVector2D& ModelH, bool bPersp, const FVector& Eye, const FPFProjection& Pv, const FString& FanSheetRel, const FLinearColor& HomeShirt, const FLinearColor& HomeTrim, const FString& Stage, uint32 Seed);
 	int32 ViewKey() const { return Vw.Key; }
+	struct FSlice { TObjectPtr<class UTextureRenderTarget2D> Rt[2]; int32 Back = 0, At = 0, W = 0, H = 0, Key = 0; bool bShow = false; FViewDraw D[2]; double Last = 0.; };   // one pair of pictures for all the views
+	bool DrawSliced(UCanvas* C, FSlice& Sl, const FViewDraw& D, float FanScale, const FPFCrowdView& Crowd);   // v0.30: the stands of a camera that stands still, a part a frame
 	void DrawView(UCanvas* C, int32 Part, const FViewDraw& D, float FanScale, const FPFCrowdView& Crowd);
 
 	// the lowest ground y (metres) the bottom of the view may show: the back of the near stand
@@ -136,7 +138,7 @@ private:
 	bool bCity = false, bTurned = false; int32 AwaySlots = 2;
 	TObjectPtr<UTexture2D> GlowTex = nullptr;
 	struct FW4 { FVector3f P[4]; };          // v0.28: a piece's corners in metres (FOp::Wi), kept for a view only
-	struct FVw { int32 Key = 0; bool bPersp = false; FVector2D H = FVector2D(0, 1); FVector Eye = FVector::ZeroVector; FViewDraw D; } Vw;
+	struct FVw { int32 Key = 0; bool bPersp = false; FVector2D H = FVector2D(0, 1); FVector Eye = FVector::ZeroVector; FViewDraw D; int32 I0 = 0, I1 = MAX_int32; } Vw;
 	TArray<FW4> WV;
 	enum ELayer { LGround, LStands, LNear, LNum, LProto = LNum, LAll };
 	TArray<FOp> Ops[LAll];

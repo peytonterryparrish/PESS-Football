@@ -22,6 +22,8 @@
 // front to back for those seen from behind; along a row from the far end), so one nearest-sampled triangle list per
 // layer draws the whole ground. The projected geometry is cached in atlas pixels; a frame only offsets, scales and culls.
 #include "PFStadium3D.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "Kismet/KismetRenderingLibrary.h"
 #include "PFStadiumKit.h"
 #include "PFFans19.h"
 #include "Engine/Canvas.h"
@@ -1193,7 +1195,7 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 	const TArray<FChunk>& Ch = Chunks[Layer];
 	const bool bVw = Vw.Key != 0; const FViewDraw& Dv = Vw.D; const float FanScale0 = FanScaleIn;
 	auto MapV = [&](const FVector3f& W, float& Q) { const float X = W.X - Dv.At.X, Y = W.Y - Dv.At.Y; const float U = X * Dv.Ax.X + Y * Dv.Ay.X, G = X * Dv.Ax.Y + Y * Dv.Ay.Y; Q = 1.f - Dv.Persp * G; return FVector2D(Dv.C.X + U / Q, Dv.C.Y + (G + W.Z * Dv.Az) / Q); };
-	for (int32 Oi = 0; Oi < LayerOps.Num(); ++Oi)
+	for (int32 Oi = bVw ? Vw.I0 : 0; Oi < (bVw ? FMath::Min(Vw.I1, LayerOps.Num()) : LayerOps.Num()); ++Oi)
 	{
 		FVector2D Sv[4]; float Qv[4] = { 1.f, 1.f, 1.f, 1.f };
 		if (bVw)
@@ -1493,4 +1495,37 @@ void FPFStadium3D::DrawView(UCanvas* C, int32 Part, const FViewDraw& D, float Fa
 {
 	Vw.D = D;
 	DrawLayer(C, Part == 0 ? LGround : Part == 1 ? LStands : LNear, FVector2D::ZeroVector, 1.f, FanScale, Part == 0 ? Crowd : Live19(Crowd));
+}
+
+// two pictures: one is shown, the other is being drawn, an eighth of the pieces at a time (they go back to front, so the parts lie right). Nothing is
+// shown from here until the first is finished
+bool FPFStadium3D::DrawSliced(UCanvas* C, FSlice& Sl, const FViewDraw& D, float FanScale, const FPFCrowdView& Crowd)
+{
+	UWorld* W = GWorld; const int32 SW = FMath::RoundToInt(C->ClipX), SH = FMath::RoundToInt(C->ClipY); if (!W || SW < 16 || SH < 16) return false;
+	const double Now = FPlatformTime::Seconds(); const float Dt = float(FMath::Clamp(Now - Sl.Last, 0.001, 0.1)); if (Now - Sl.Last > 0.5) { Sl.bShow = false; Sl.At = 0; } Sl.Last = Now;
+	if (Sl.Key != Vw.Key) { Sl.Key = Vw.Key; Sl.bShow = false; Sl.At = 0; }
+	if (Sl.Rt[0] && Sl.Rt[1] && (Sl.W != SW || Sl.H != SH)) { for (auto& R : Sl.Rt) R->ResizeTarget(SW, SH); Sl.W = SW; Sl.H = SH; Sl.bShow = false; Sl.At = 0; }
+	if (!Sl.Rt[0] || !Sl.Rt[1])
+	{
+		for (auto& R : Sl.Rt) { R = NewObject<UTextureRenderTarget2D>(GetTransientPackage()); R->RenderTargetFormat = RTF_RGBA8_SRGB; R->TargetGamma = 1.f; R->ClearColor = FLinearColor(0, 0, 0, 0); R->Filter = TF_Nearest; R->bAutoGenerateMips = false; R->InitAutoFormat(SW, SH); R->UpdateResourceImmediate(true); }
+		Sl.W = SW; Sl.H = SH; Sl.bShow = false; Sl.At = 0;
+	}
+	auto Same = [&](const FViewDraw& A) { return A.Ax.Equals(D.Ax, 1e-4) && A.Ay.Equals(D.Ay, 1e-4) && FMath::IsNearlyEqual(A.Az, D.Az, 1e-4f) && FMath::IsNearlyEqual(A.Persp, D.Persp, 1e-7f) && A.C.Equals(D.C, 0.01); };
+	if (Sl.bShow && !Same(Sl.D[1 - Sl.Back])) Sl.bShow = false;
+	if (Sl.At && !Same(Sl.D[Sl.Back])) Sl.At = 0;
+	const int32 Parts = 8, N = Ops[LStands].Num(), Do = FMath::Clamp(FMath::CeilToInt(Dt / 0.066f * Parts), 1, Parts);
+	UTextureRenderTarget2D* R = Sl.Rt[Sl.Back];
+	if (!Sl.At) { Sl.D[Sl.Back] = D; UKismetRenderingLibrary::ClearRenderTarget2D(W, R, FLinearColor(0, 0, 0, 0)); }
+	{
+		UCanvas* Rc = nullptr; FVector2D Sz; FDrawToRenderTargetContext Cx; UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(W, R, Rc, Sz, Cx);
+		if (!Rc) return false;
+		const int32 To = FMath::Min(Parts, Sl.At + Do); Vw.I0 = N * Sl.At / Parts; Vw.I1 = N * To / Parts; DrawView(Rc, 1, Sl.D[Sl.Back], FanScale, Crowd); Vw.I0 = 0; Vw.I1 = MAX_int32; Sl.At = To;
+		UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(W, Cx);
+		if (Sl.At >= Parts) { Sl.At = 0; Sl.Back = 1 - Sl.Back; Sl.bShow = true; }
+	}
+	if (!Sl.bShow) return false;
+	const FViewDraw& A = Sl.D[1 - Sl.Back]; const FVector2D G = A.At - D.At, Of = A.Ax * G.X + A.Ay * G.Y;   // (a shaken camera: straight to the screen, or an edge would be bare)
+	if (Of.SizeSquared() > 0.25) return false;
+	FCanvasTileItem T(FVector2D(FMath::RoundToFloat(Of.X), FMath::RoundToFloat(Of.Y)), Sl.Rt[1 - Sl.Back]->GetResource(), FVector2D(SW, SH), FVector2D(0, 0), FVector2D(1, 1), FLinearColor::White); T.BlendMode = SE_BLEND_Masked; C->DrawItem(T);
+	return true;
 }

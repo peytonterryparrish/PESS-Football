@@ -25,11 +25,11 @@ const FPFView28& PFView28::Get(int32 N)
 		{ TEXT("BLIMP"),                TEXT("NEARLY THE WHOLE PITCH, FROM THE AIR"),  0,  90.f, 19.f, 0.88f, 95.f, 38.f, 0.52f, 10.f,  6.f,  0.f, 0.7f },
 		{ TEXT("WHOLE PITCH"),          TEXT("THE CAMERA NEVER MOVES"),                0,  90.f, 17.4f, 0.70f, 0.f, 42.f, 0.485f, 0.f,  0.f,  0.f, 1.0f },
 		{ TEXT("HALFWAY LINE"),         TEXT("ONE CAMERA ON THE STAND, TURNING"),      2,  90.f, 34.f, 0.40f, 58.f, 52.f, 0.54f, 44.f, 24.f,  0.f, 0.9f, 0.f, -58.f, 23.f },
-		{ TEXT("FROM ABOVE"),           TEXT("THE WHOLE PITCH, FLAT AND EVEN"),        0,  90.f, 17.2f, 0.72f, 0.f, 62.f, 0.475f, 0.f,  0.f,  0.f, 1.0f },
-		{ TEXT("FROM THE STAND"),       TEXT("THE WHOLE PITCH, WITH DEPTH"),           0,  90.f, 13.5f, 0.74f, 150.f, 60.f, 0.43f, 0.f, 0.f,  0.f, 1.0f },
-		{ TEXT("UP THE PITCH"),         TEXT("YOU ATTACK UP THE SCREEN"),              1,   0.f, 14.f, 0.50f, 150.f, 54.f, 0.355f, 0.f, 0.f,  0.f, 1.0f },
-		{ TEXT("FROM THE CORNER"),      TEXT("THE WHOLE PITCH AT A SLANT"),            0,  71.f, 15.2f, 0.60f, 0.f, 62.f, 0.475f, 0.f,  0.f,  0.f, 1.0f },
-		{ TEXT("STRAIGHT DOWN"),        TEXT("LIKE A COACH'S BOARD"),                  0,  90.f, 12.8f, 1.00f, 0.f, 56.f, 0.485f, 0.f,  0.f,  0.f, 1.0f },
+		{ TEXT("FROM ABOVE"),           TEXT("THE WHOLE PITCH AND THE GROUND ROUND IT"), 0, 90.f, 15.0f, 0.70f, 0.f, 38.f, 0.545f, 0.f,  0.f,  0.f, 1.0f },   // v0.30 (owner: further out, men 40% smaller)
+		{ TEXT("FROM THE STAND"),       TEXT("THE WHOLE PITCH, WITH DEPTH"),           0,  90.f, 13.5f, 0.74f, 150.f, 36.f, 0.45f, 0.f, 0.f,  0.f, 1.0f },
+		{ TEXT("UP THE PITCH"),         TEXT("YOU ATTACK UP THE SCREEN"),              1,   0.f, 14.f, 0.50f, 150.f, 34.f, 0.355f, 0.f, 0.f,  0.f, 1.0f },
+		{ TEXT("FROM THE CORNER"),      TEXT("THE WHOLE PITCH AT A SLANT"),            0,  71.f, 14.0f, 0.60f, 0.f, 38.f, 0.50f, 0.f,  0.f,  0.f, 1.0f },
+		{ TEXT("STRAIGHT DOWN"),        TEXT("LIKE A COACH'S BOARD"),                  0,  90.f, 12.8f, 1.00f, 0.f, 35.f, 0.485f, 0.f,  0.f,  0.f, 1.0f },
 	};
 	return V[FMath::Clamp(N, 1, All) - 1];
 }
@@ -51,8 +51,12 @@ bool FPFMatch::DiveRight29(const FPFPlayer& K, float* OutAng) const
 {
 	FVector2D D = Proj.DirToScreen(K.DiveDir).GetSafeNormal(); if (OutAng) *OutAng = 0.f;
 	if (!V28.N || D.IsNearlyZero()) return D.X >= 0;
+	// v0.30 dive30: where the goal line runs up and down the screen he goes out at a slant toward the play, as a keeper does (straight along the line he
+	// hung like a pole, or stood on his head)
+	if (Dive30() && FMath::Abs(D.Y) > 0.5) { const double Px = Proj.DirToScreen(FVector2D(AttackDir(K.Team), 0)).GetSafeNormal().X; D = FVector2D(D.X + 0.68 * Px * FMath::Abs(D.Y), D.Y).GetSafeNormal(); }
 	if (GkMir29(K, FName(TEXT("gks_set")))) D.X = -D.X;
 	if (OutAng) *OutAng = FMath::RadiansToDegrees(float(FMath::Atan2(D.Y, D.X)));
+	if (Dive30() && FMath::Abs(D.Y) > 0.5) return D.X >= 0.;   // v0.30: the drawing at full stretch, up and down
 	return D.X * 0.82f + D.Y * 0.57f >= 0.f;
 }
 
@@ -65,20 +69,24 @@ bool FPFMatch::GkMir29(const FPFPlayer& K, FName Pose) const
 }
 
 // where the ball is drawn on the screen, in any view
-FVector2D FPFMatch::BallScreen29() const
+FVector2D FPFMatch::BallScreen29(const FVector& W) const
 {
-	const FVector2D G(Ball.Pos.X, Ball.Pos.Y), F = (Proj.GroundToAtlas(G) - Scr28.TL) * Scr28.Zoom; const float K = Scr28.Persp > 0.f ? 1.f / FMath::Max(0.06f, 1.f - Scr28.Persp * float(F.Y - Scr28.VC.Y)) : 1.f;
-	return ScreenOf28(G) + FVector2D(Proj.Az.X, Proj.Az.Y) * (Ball.Pos.Z * HeightScale * Scr28.Zoom * K);
+	const FVector2D G(W.X, W.Y), F = (Proj.GroundToAtlas(G) - Scr28.TL) * Scr28.Zoom; const float K = Scr28.Persp > 0.f ? 1.f / FMath::Max(0.06f, 1.f - Scr28.Persp * float(F.Y - Scr28.VC.Y)) : 1.f;
+	return ScreenOf28(G) + FVector2D(Proj.Az.X, Proj.Az.Y) * (W.Z * HeightScale * Scr28.Zoom * K);
 }
 
 // v0.29: the wheel comes nearer (up to twice), following the ball, as far as there is pitch to show
 void FPFMatch::BoardTick29(float Dt)
 {
 	if (V28.N < PFView28::Mouse) { Bd29.Z = 1.f; Bd29.At = FVector2D::ZeroVector; return; }
-	Bd29.Z += (Bd29.Want - Bd29.Z) * (1.f - FMath::Exp(-Dt * 9.f)); if (FMath::Abs(Bd29.Want - Bd29.Z) < 0.002f) Bd29.Z = Bd29.Want;
-	const float Rm = 1.f - 1.f / FMath::Max(1.f, Bd29.Z); const FVector2D L(56.f * Rm, 38.f * Rm);
-	const FVector2D T(FMath::Clamp(Ball.Pos.X, -L.X, L.X), FMath::Clamp(Ball.Pos.Y, -L.Y, L.Y));
-	Bd29.At += (T - Bd29.At) * (1.f - FMath::Exp(-Dt * 2.4f)); Bd29.At.X = FMath::Clamp(Bd29.At.X, -L.X, L.X); Bd29.At.Y = FMath::Clamp(Bd29.At.Y, -L.Y, L.Y);
+	// v0.30: a goal: in on the man who scored it, the replay from near by as well, and out again for the kick-off
+	static const bool bIn = PF::Ship(TEXT("goalin30")); const bool bRep = bIn && InReplay() && Replay.IsValidIndex(ReplayIdx), bCut = bRep != Bd29.bRep || (Bd29.bGoal && Phase != EPFPhase::Goal); Bd29.bGoal = Phase == EPFPhase::Goal; Bd29.bRep = bRep; if (Phase != EPFPhase::Goal) Bd29.bSeen = false; else if (bRep) Bd29.bSeen = true;
+	const int32 Sc = bIn && !bRep && !Bd29.bSeen && Phase == EPFPhase::Goal && PhaseT > 0.8f && PhaseT < GoalFade0 && P.IsValidIndex(GoalScorer) ? (P.IsValidIndex(CelebLead) ? CelebLead : GoalScorer) : -1;
+	Bd29.Slow = Sc >= 0 ? 1.f : FMath::Max(0.f, Bd29.Slow - Dt * 0.7f); const float Wz = Sc >= 0 || bRep ? FMath::Max(Bd29.Want, bRep ? 1.7f : 1.9f) : Bd29.Want;
+	Bd29.Z += (Wz - Bd29.Z) * (bCut ? 1.f : 1.f - FMath::Exp(-Dt * (Bd29.Slow > 0.f ? 2.6f : 9.f))); if (FMath::Abs(Wz - Bd29.Z) < 0.002f) Bd29.Z = Wz;
+	const float Rm = 1.f - 1.f / FMath::Max(1.f, Bd29.Z); const float Lk = Sc >= 0 || bRep || Bd29.Slow > 0.f ? 1.45f : 1.f; const FVector2D L(56.f * Rm * Lk, 38.f * Rm * Lk);
+	const FVector2D Tq = bRep ? FVector2D(Replay[ReplayIdx].Ball.Pos.X, Replay[ReplayIdx].Ball.Pos.Y) : Sc >= 0 ? P[Sc].Pos : FVector2D(Ball.Pos.X, Ball.Pos.Y), T(FMath::Clamp(Tq.X, -L.X, L.X), FMath::Clamp(Tq.Y, -L.Y, L.Y));
+	Bd29.At += (T - Bd29.At) * (bCut ? 1.f : 1.f - FMath::Exp(-Dt * (bRep ? 5.f : 2.4f))); Bd29.At.X = FMath::Clamp(Bd29.At.X, -L.X, L.X); Bd29.At.Y = FMath::Clamp(Bd29.At.Y, -L.Y, L.Y);
 }
 
 // once a frame before the camera moves: Proj is this view's from here on (or the game's own again)
@@ -158,10 +166,11 @@ FString PFFanSheet(const FString& HomeSlug, const FString& AwaySlug, FPFStadium3
 void FPFMatch::ViewStands(UCanvas* C, const FPFProjection& Pv, const FVector2D& TL, float Zoom, float ManScale, int32 Part, const FPFCrowdView& Crowd)
 {
 	const FPFView28& V = PFView28::Get(V28.N);
-	const float Turn = V28.bTurn ? -1.f : 1.f, SW = C->ClipX, SH = C->ClipY;
-	if (!StadiumV || StadiumV->ViewKey() != V28.N)
+	const float Turn = V28.bTurn ? -1.f : 1.f, SW = C ? C->ClipX : 1920.f, SH = C ? C->ClipY : 1080.f;
+	if (!StadiumV || StadiumV->ViewKey() != V28.N) StadiumV = StadiumVs.FindRef(V28.N);   // v0.30: a view looked through before is still there
+	if (!StadiumV)
 	{
-		if (!StadiumV) StadiumV = MakeShared<FPFStadium3D>(Stadium3D);
+		StadiumV = MakeShared<FPFStadium3D>(Stadium3D); if (V28.N >= PFView28::Mouse) StadiumVs.Add(V28.N, StadiumV);
 		// built for the view's middle: a view that turns keeps what it was built with
 		const float A = V.Aim == 3 || V.Aim == 1 ? 0.f : FMath::DegreesToRadians(V28.bTurn && V.Aim != 2 ? V.Yaw + 180.f : V.Aim == 2 ? 90.f : V.Yaw);
 		const FVector2D H(FMath::Cos(A), FMath::Sin(A)), R(H.Y, -H.X);
@@ -169,6 +178,7 @@ void FPFMatch::ViewStands(UCanvas* C, const FPFProjection& Pv, const FVector2D& 
 		const FVector Eye = V.Aim == 2 ? FVector(V.EyeX, V.EyeY, V.EyeZ) : FVector(-H.X * V.D, -H.Y * V.D, V.K * V.D);
 		StadiumV->BuildView(V28.N, H, V.D > 0.f, Eye, Pm, PFFanSheet(Setup.Home.ClubSlug.IsEmpty() ? Setup.StadiumSlug : Setup.Home.ClubSlug, Setup.Away.ClubSlug, *StadiumV), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.Venue.IsEmpty() ? Setup.StadiumSlug : Setup.Venue));
 	}
+	if (!C) return;
 	FPFStadium3D::FViewDraw D;
 	D.Ax = Pv.Ax * (Turn * Zoom); D.Ay = Pv.Ay * (Turn * Zoom); D.Az = Pv.Az.Y * Zoom; D.Persp = V28.Persp / Zoom;
 	D.C = FVector2D(SW * 0.5f, SH * V28.Cy); D.At = Pv.AtlasToGround(TL + D.C / Zoom) * Turn;
@@ -187,5 +197,23 @@ void FPFMatch::ViewStands(UCanvas* C, const FPFProjection& Pv, const FVector2D& 
 		}
 	}
 	FPFCrowdView Cv = Crowd; Cv.GoalX *= Turn; Cv.BallG *= Turn;
+	// v0.30 crowd30: the boards of the mouse game stand still, and most of what they show is the crowd. It is drawn on a picture of its own, a part each
+	// frame, some fifteen whole crowds a second; what is finished is shown (the wheel turned: straight to the screen again)
+	static const bool bSlice = PF::Ship(TEXT("crowd30"));
+	if (Part == 1 && bSlice && V28.N >= PFView28::Mouse && Bd29.Z <= 1.f && !InReplay() && StadiumV->DrawSliced(C, Slice30, D, ManScale, Cv)) return;
 	StadiumV->DrawView(C, Part, D, ManScale, Cv);
+}
+
+// v0.30: the five boards made before the kick-off, while the match loads, so TAB never waits
+void FPFMatch::ViewReady30()
+{
+	static const bool bOn = PF::Ship(TEXT("crowd30")); if (!bOn || !bStadium3D || Setup.MouseTeam < 0 || V28.N || !Stadium3D.IsReady()) return;
+	for (int32 N = PFView28::Mouse; N <= PFView28::All; ++N)
+	{
+		if (StadiumVs.Contains(N)) continue;
+		const FPFView28& V = PFView28::Get(N); const FPFViewNow Was = V28; const float Up = AttackDir(Setup.MouseTeam) > 0 ? 0.f : 180.f;
+		const float A = FMath::DegreesToRadians(V.Yaw + (V.Aim == 1 ? Up : 0.f)); const FVector2D H(FMath::Cos(A), FMath::Sin(A));
+		V28.N = N; V28.bTurn = H.Y < -0.3f || (H.Y < 0.3f && H.X < 0.f);
+		FPFProjection Pv = Proj; Pv.Az = FVector2D(0.f, -V.Man / PlayerHeightM); ViewStands(nullptr, Pv, FVector2D::ZeroVector, 1.f, 1.f, -1, FPFCrowdView()); V28 = Was;
+	}
 }

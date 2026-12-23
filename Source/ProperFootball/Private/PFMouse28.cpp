@@ -335,8 +335,12 @@ void UPFFlow::MouseDraw28(UCanvas* C, const FPFMatch& M)
 			if (M.Ball.Owner >= 0 && M.Ball.Owner != O.Hover && M.Ball.Owner != O.Sel && M.Ball.Owner != O.Foe && !(O.Kind && O.From == M.Ball.Owner)) Tag(M.Ball.Owner, M.P[M.Ball.Owner].Team == M.Setup.MouseTeam ? Wht : PFHex(0xFFC0B0));
 		}
 		{   // the ball, found at a glance
-			const FVector2D B = M.ScreenOf28(FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)); const float R = 13.f * Pr, By = float((B - M.BallScreen29()).Y) - 3.f * Pr;
-			for (int32 k = 0; k < 2; ++k) { const FLinearColor Cc = k ? Wht : FLinearColor(0, 0, 0, 0.6f); FVector2D L = FVector2D::ZeroVector; for (int32 i = 0; i <= 16; ++i) { const float A = i * PI / 8.f; const FVector2D S = B + FVector2D(FMath::Cos(A) * R, FMath::Sin(A) * R - 3.f * Pr - By); if (i) { FCanvasLineItem I(L, S); I.SetColor(Cc); I.LineThickness = (k ? 2.f : 4.f) * Pr; C->DrawItem(I); } L = S; } }
+			const FVector2D Bs = M.bBallDrawn30 ? M.BallDrawn30 : M.BallScreen29(); const float R = 13.f * Pr;
+			// v0.30 trail30: a ball struck hard leaves a streak, so it is not lost from up here
+			static const bool bTr = PF::Ship(TEXT("trail30")); static FVector2D Tr[14]; static double Tt[14]; static int32 Tn = 0; const double Nw = FPlatformTime::Seconds(); const bool bHard = M.Ball.Owner < 0 && M.Ball.Vel.Size() > 15.f;
+			if (bTr && bHard) { if (!Tn || FVector2D::Distance(Tr[(Tn - 1) % 14], Bs) > 5.f * Pr) { if (Tn && FVector2D::Distance(Tr[(Tn - 1) % 14], Bs) > 160.f * Pr) Tn = 0; Tr[Tn % 14] = Bs; Tt[Tn % 14] = Nw; ++Tn; } } else if (!bHard) Tn = 0;
+			for (int32 k = FMath::Max(1, Tn - 13); k < Tn; ++k) { const float A = FMath::Clamp(1.f - float(Nw - Tt[k % 14]) / 0.3f, 0.f, 1.f) * float(k - (Tn - 14)) / 14.f; if (A <= 0.f) continue; FCanvasLineItem I(Tr[(k - 1) % 14], Tr[k % 14]); I.SetColor(FLinearColor(1.f, 1.f, 0.9f, 0.55f * A)); I.LineThickness = (1.5f + 4.f * A) * Pr; I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I); }
+			for (int32 k = 0; k < 2; ++k) { const FLinearColor Cc = k ? Wht : FLinearColor(0, 0, 0, 0.6f); FVector2D L = FVector2D::ZeroVector; for (int32 i = 0; i <= 16; ++i) { const float A = i * PI / 8.f; const FVector2D S = Bs + FVector2D(FMath::Cos(A) * R, FMath::Sin(A) * R); if (i) { FCanvasLineItem I(L, S); I.SetColor(Cc); I.LineThickness = (k ? 2.f : 4.f) * Pr; C->DrawItem(I); } L = S; } }
 		}
 		if (O.Kind && M.P.IsValidIndex(O.From))
 		{
@@ -347,6 +351,7 @@ void UPFFlow::MouseDraw28(UCanvas* C, const FPFMatch& M)
 	}
 	// what the last order was, and the keys
 	if (O.NoteT > 0.f) { const float A = FMath::Clamp(O.NoteT / 0.4f, 0.f, 1.f); DBox(C, 660, 20, 600, 52, PFHex(0x050A1E, 0.88f * A)); CNine(C, TEXT("slot"), 660, 20, 600, 52, A); CTxV(C, O.Note, 960, 20, 52, 28, PFHex(0xFFE680, A), EPFAlign::Center, true, 560); }
+	if (M.Phase == EPFPhase::Goal) return;   // v0.30: nothing to click while they celebrate
 	DBox(C, 336, 990, 1248, 78, PFHex(0x050A1E, 0.82f));   // between the two name plates
 	if (O.bSlow) { CTxV(C, O.bDrag ? TEXT("LET GO WHERE HE IS TO RUN") : TEXT("SLOW MOTION"), 960, 990, 78, 40, Gold, EPFAlign::Center, true); return; }
 	const bool bHave = M.Ball.Owner >= 0 && M.P[M.Ball.Owner].Team == M.Setup.MouseTeam; static const TCHAR* Mn[3] = { TEXT("DEFEND"), TEXT("NORMAL"), TEXT("ATTACK") };

@@ -405,6 +405,7 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 		FPFProjection Pv = Proj; Pv.Az *= HeightScale;
 		Stadium3D.SetPlace(Setup.Venue, Setup.Weather);   // v0.19: the town's own ground and city (switches grounds19, city19)
 		Stadium3D.Build(Pv, PFFanSheet(Setup.Home.ClubSlug.IsEmpty() ? Setup.StadiumSlug : Setup.Home.ClubSlug, Setup.Away.ClubSlug, Stadium3D), Setup.Home.Kit.Shirt, Setup.Home.Kit.Trim, Setup.Stage, GetTypeHash(Setup.Venue.IsEmpty() ? Setup.StadiumSlug : Setup.Venue));
+		ViewReady30();   // v0.30: the mouse game's five as well
 	}
 
 	P.Reset();
@@ -487,7 +488,7 @@ void FPFMatch::AddReferencedObjects(FReferenceCollector& Collector)
 	Collector.AddReferencedObject(ShadowTex);
 	Collector.AddReferencedObject(RingTex);
 	Collector.AddReferencedObject(CursorTex);
-	Collector.AddReferencedObject(PitchMid); Collector.AddReferencedObject(PitchMidV); Collector.AddReferencedObject(PitchMidB); if (StadiumV) StadiumV->AddReferencedObjects(Collector);
+	Collector.AddReferencedObject(PitchMid); Collector.AddReferencedObject(PitchMidV); Collector.AddReferencedObject(PitchMidB); if (StadiumV) StadiumV->AddReferencedObjects(Collector); for (auto& R : Slice30.Rt) Collector.AddReferencedObject(R); for (auto& KV : StadiumVs) if (KV.Value) KV.Value->AddReferencedObjects(Collector);
 	Collector.AddReferencedObject(FanTex);
 	Collector.AddReferencedObject(StadiumMid);
 	Stadium3D.AddReferencedObjects(Collector);
@@ -865,8 +866,8 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	FPFPadInput Pad = bAuto ? AutoPad(Dt) : PadIn;
 	KeeperViews();
 	SetPieceDemo(Dt, Pad);   // v0.10 -pfrestart=<kind>: set-piece captures (PFSetPiece.cpp)
+	{ static const bool bRl = (FParse::Param(FCommandLine::Get(), TEXT("pfgkreel")) || FParse::Param(FCommandLine::Get(), TEXT("pftacklefilm")) || FCString::Stristr(FCommandLine::Get(), TEXT("-pffilm24=")) || FCString::Stristr(FCommandLine::Get(), TEXT("-pfgoalfilm="))) && FParse::Param(FCommandLine::Get(), TEXT("pfmouse")); if (bRl) { ViewTick(Dt); if (V28.N) CamCenter = Proj.GroundToAtlas(FVector2D::ZeroVector); BoardTick29(Dt); } }   // v0.29 test: the dives as the mouse game shows them
 	if (AnimDrill(Dt)) return;   // v0.10.1 -pfanimdrill: the scripted sprite drill (PFPresent.cpp; it runs PresentTick itself)
-	{ static const bool bRl = FParse::Param(FCommandLine::Get(), TEXT("pfgkreel")) && FParse::Param(FCommandLine::Get(), TEXT("pfmouse")); if (bRl) { ViewTick(Dt); if (V28.N) CamCenter = Proj.GroundToAtlas(FVector2D::ZeroVector); BoardTick29(Dt); } }   // v0.29 test: the dives as the mouse game shows them
 	if (GKReel(Dt)) return;      // v0.17 -pfgkreel / -pfreel: the take reels (PFGkReel.cpp; test only)
 	if (BallFilm(Dt, Pad)) return;   // v0.18 -pfballfilm: the match-ball films (PFBallPlay.cpp; test only)
 	// v0.10.1 test hook: -pfquitat=S quits after S real seconds (match recordings)
@@ -3843,6 +3844,7 @@ void FPFMatch::KeeperAI(FPFPlayer& K, float Dt)
 						// dive at a ball 2.6 m away carried his hands a metre beyond it (ISS: 2.0-2.8 m dives, hands at the ball)
 						K.DiveDir = FVector2D(0, FMath::Sign(Off)) * FMath::Clamp((FMath::Abs(Off) + 0.3f) / FMath::Max(K.A.KeeperReach, 0.5f), 0.25f, 1.f);
 						K.DiveZ = Z;   // v0.17 -pfgkdive2: the height he dives for (Dive2Pos)
+						if (Dive30() && FMath::Abs(Off) > 0.3f * K.A.KeeperReach && TopSlowCool <= 0.f) { TopSlowT = 0.55f; TopSlowCool = 5.f; }   // v0.30: from up there a dive is over before it is seen
 						{ static const bool bSlow = PF::Ship(TEXT("topslow")); if (bSlow && BallOn() && Z > 1.5f && FMath::Abs(Off) > 0.55f * K.A.KeeperReach && TopSlowCool <= 0.f) { TopSlowT = 0.34f; TopSlowCool = 10.f; } }
 						if (Ball.bSaved) { BallDiag[9]++; if (Z > 1.5f && FMath::Abs(Off) > 0.55f * K.A.KeeperReach) BallDiag[10]++; }
 						// v0.11.4: at full stretch, or already beaten, he goes with one hand
@@ -4087,7 +4089,11 @@ void FPFMatch::MovePlayers(float Dt)
 				if (Prog < 1.f) VP += Pl.DiveDir * Pl.A.KeeperReach / MoveT * Dt;
 				const float FlT = DiveFlightFor(Pl);
 				if (D2 && Pl.ActT - Dt <= FlT) Pl.Pos = Dive2Pos(Pl, *D2);   // moved to the landing, then left there (the get-up is not touched)
-				if (Pl.ActT - Dt < FlT && Pl.ActT >= FlT && !Pl.DiveDir.IsNearlyZero()) SpawnDust(Pl.Pos, Pl.DiveDir, 10, 2.5f);   // he lands
+				if (Pl.ActT - Dt < FlT && Pl.ActT >= FlT && !Pl.DiveDir.IsNearlyZero()) SpawnDust(Pl.Pos, Pl.DiveDir, Dive30() ? 24 : 10, Dive30() ? 3.4f : 2.5f);   // he lands
+				if (Dive30() && Pl.ActT >= FlT && Pl.ActT < FlT + 0.36f && FMath::Abs(Pl.DiveDir.Y) > 0.1f)   // v0.30: and slides on over the grass
+				{
+					Pl.Pos.Y = FMath::Clamp(Pl.Pos.Y + FMath::Sign(Pl.DiveDir.Y) * 2.6f * (1.f - (Pl.ActT - FlT) / 0.36f) * Dt, -HalfWid, HalfWid); if (FMath::FRand() < Dt * 40.f) SpawnDust(Pl.Pos, Pl.DiveDir, 1, 1.6f);
+				}
 				Pl.Vel = FVector2D::ZeroVector;
 			}
 			if (Pl.ActT >= Pl.ActLen)
@@ -6640,11 +6646,14 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			if (I.Position.X - R < N.At.X + N.Size.X && I.Position.X + I.Size.X + R > N.At.X && I.Position.Y - R < N.At.Y + N.Size.Y && I.Position.Y + I.Size.Y + R > N.At.Y) { NumFlush(); break; }
 		C->DrawItem(I);
 	};
+	bBallDrawn30 = false;
 	auto DrawBallAt = [&](FVector2D S, bool bHeld)
 	{
 		if (!BallTex) return;
+		BallDrawn30 = S; bBallDrawn30 = true;
+		if (Tw.b) { const FVector2D R = S - Tw.P; BallDrawn30 = Tw.P + Tw.Go + FVector2D(R.X * Tw.Kx, R.Y).GetRotated(Tw.Ang); }
 		const int32 Frame = int32(Ball.Roll / 0.35f) % 5;
-		const float Px = FMath::Max(5.f, FMath::RoundToFloat(16.f * SpriteScale * BallDrawK * (OnBoard29() ? 1.45f : 1.f) - (bHeld ? SpriteScale : 0.f)));
+		const float Px = FMath::Max(5.f, FMath::RoundToFloat(16.f * SpriteScale * BallDrawK * (OnBoard29() ? 1.75f : 1.f) - (bHeld ? SpriteScale : 0.f)));
 		FCanvasTileItem T(FVector2D(FMath::RoundToFloat(S.X - Px * 0.5f), FMath::RoundToFloat(S.Y - Px * 0.5f)), BallTex->GetResource(), FVector2D(Px, Px),
 			FVector2D(Frame / 5.f, 0), FVector2D((Frame + 1) / 5.f, 1), Setup.Weather == 2 && PFWeather19::On() ? FLinearColor(1.f, 0.36f, 0.05f) : FLinearColor::White);   // v0.19.4: the orange ball for snow
 		T.BlendMode = SE_BLEND_Masked;
@@ -6925,23 +6934,44 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 				// v0.29: turned the way he goes. His middle keeps its distance along the dive and its height over the grass; how far he is turned
 				// goes by how flat the drawing lies, so he leans into it, flies along it, lies along it and stands up out of it
 				const bool bMk = bV && GkMir29(Pl, FName(TEXT("gks_set"))), bUp29 = Pose.ToString().StartsWith(TEXT("gk_get"));
-				auto Turn29 = [&](const FPFFrame& Fr, bool bMir, bool bDrR)   // bMir: shown the other way round; bDrR: the drawing of the dive to the right
+				auto Turn29 = [&](const FPFFrame& Fr, bool bMir, bool bDrR, FName bDrPose)   // bMir: shown the other way round; bDrR: the drawing of the dive to the right
 				{
 					if (!bV || !Fr.bRect) return;
-					FPFPlayer& Pw = P[It.Idx]; const double Now = FPlatformTime::Seconds(); const float Dn = Pw.Tw29T < 0. || Now - Pw.Tw29T > 0.25 ? 1.f : 1.f - FMath::Exp(-float(Now - Pw.Tw29T) * 22.f);
-					const float Ra = float(Fr.Px.X / FMath::Max(1., Fr.Px.Y)), Flat = bUp29 ? FMath::Clamp((Ra - 0.92f) / 0.3f, 0.f, 1.f) : FMath::Clamp((Ra - 0.74f) / 0.22f, 0.f, 1.f);
+					FPFPlayer& Pw = P[It.Idx]; const double Now = FPlatformTime::Seconds(); const float Dn = Pw.Tw29T < 0. || Now - Pw.Tw29T > 0.25 ? 1.f : 1.f - FMath::Exp(-float(Now - Pw.Tw29T) * (Dive30() && Pl.ActT < DiveFlightFor(Pl) ? 70.f : 22.f));
+					const float Ra = float(Fr.Px.X / FMath::Max(1., Fr.Px.Y)); float Flat = bUp29 ? FMath::Clamp((Ra - 0.92f) / 0.3f, 0.f, 1.f) : FMath::Clamp((Ra - 0.74f) / 0.22f, 0.f, 1.f);
+					if (Dive30() && Pl.Clip.ToString().StartsWith(TEXT("gk_dive")) && !bUp29) Flat = FMath::Max(Flat, FMath::SmoothStep(0.08f, 0.22f, Pl.ActT / DiveFlightFor(Pl)));   // v0.30: off the ground he is turned the whole way
 					// how the drawing lies: from its size, less how thick he is; down to the right, or up to the left
 					const float Tk = 38.f * Set.Texels, Li = FMath::RadiansToDegrees(FMath::Atan2(FMath::Max(0.f, float(Fr.Px.Y) - Tk), FMath::Max(1.f, float(Fr.Px.X) - Tk))), Own = bDrR ? Li : 180.f + Li;
-					const float Ad29 = bMir != bMk ? 180.f - DiveAng : DiveAng; float Want = FMath::Clamp(float(FMath::FindDeltaAngleDegrees(Own, Ad29)), -110.f, 110.f) * 0.8f * Flat; if (bMir) Want = -Want; Pw.Tw29T = Now; Pw.Tw29 = Dn >= 1.f ? Want : Pw.Tw29 + (Want - Pw.Tw29) * Dn;
+					const float Ad29 = bMir != bMk ? 180.f - DiveAng : DiveAng; float Want = FMath::Clamp(float(FMath::FindDeltaAngleDegrees(Own, Ad29)), -110.f, 110.f) * (Dive30() ? 0.96f : 0.8f) * Flat; if (bMir) Want = -Want; Pw.Tw29T = Now; Pw.Tw29 = Dn >= 1.f ? Want : Pw.Tw29 + (Want - Pw.Tw29) * Dn;
 					const FVector2D Ds = Proj.DirToScreen(Pl.DiveDir).GetSafeNormal(); double Ox = Fr.Off.X; if (bMir) Ox = -(Ox + Fr.Px.X);
 					const FVector2D Mid29 = Feet + FVector2D(Ox + 0.5 * Fr.Px.X, Fr.Off.Y + 0.5 * Fr.Px.Y) * SpS; const FVector2D Cr = Mid29 - Feet0;
 					const float Al = float(Cr.X) * (bDrR != bMir ? 1.f : -1.f), Kx = FMath::Lerp(1.f, 0.82f, FMath::Abs(FMath::Sin(FMath::DegreesToRadians(Pw.Tw29))));
 					Tw.b = true; Tw.P = Mid29; Tw.Ang = Pw.Tw29; Tw.Kx = Kx; Tw.Go = Feet0 + Ds * (Al * Kx) + FVector2D(0, Cr.Y) - Mid29;
+					FVector2D Ln30 = Ds; const float Px30 = Dive30() && FMath::Abs(Ds.Y) > 0.5 ? float(Proj.DirToScreen(FVector2D(AttackDir(Pl.Team), 0)).GetSafeNormal().X) : 0.f;
+					if (Px30 != 0.f) { Ln30 = FVector2D(Ds.X + 0.68f * Px30 * FMath::Abs(Ds.Y), Ds.Y).GetSafeNormal(); Tw.Go.X += Px30 * 15.f * Flat * SpriteScale; }   // (his legs stay out of the net)
+					float Air = 0.f, Lf = 0.f; FVector2D Gl = FVector2D::ZeroVector;
+					if (Dive30())
+					{
+						// v0.30: off the grass in an arc, down with a small bounce; his shadow stays under him
+						const float Fl = DiveFlightFor(Pl), T = Pl.ActT; const bool bHi = Pl.Clip.ToString().Contains(TEXT("high"));
+						if (Pl.Clip.ToString().StartsWith(TEXT("gk_dive"))) Air = T < Fl ? (bHi ? 9.f : 5.f) * FMath::Sin(PI * T / Fl) : T < Fl + 0.17f ? (bHi ? 4.f : 2.5f) * FMath::Sin(PI * (T - Fl) / 0.17f) : 0.f;
+						Lf = DiveLiftNow(Pl) / FMath::Max(0.25f, Set.Texels); if (T < Fl) Air = FMath::Max(0.f, Air - Lf); Tw.Go.Y -= Air * SpriteScale;   // (he may be up already, to reach the ball)
+						// his gloves go to the ball: the last sixth of a second before it is there; what that took is given back while he lies and gets up
+						if (Pw.Gl30N != Pl.ActN) { Pw.Gl30N = Pl.ActN; Pw.Gl30 = FVector2D::ZeroVector; }
+						if (Pl.DiveMeetT > 0.f && T <= Pl.DiveMeetT && !bHolds)
+						{
+							const FVector2D Gv = Feet + GkHoldAt(Set, bDrPose, EPFDir::S, bMir, &Pl) * SpS - Tw.P; const FVector2D R = FVector2D(Gv.X * Kx, Gv.Y).GetRotated(Tw.Ang);
+							const float Ta = Pl.DiveMeetT - T; const FVector Bm(Ball.Pos.X + Ball.Vel.X * Ta, Ball.Pos.Y + Ball.Vel.Y * Ta, FMath::Max(0.11f, float(Ball.Pos.Z + Ball.Vel.Z * Ta) - 0.5f * G * Ta * Ta));   // (where it will be when he meets it)
+							FVector2D E = BallScreen29(Bm) - (Tw.P + Tw.Go + R); const float Cap = 34.f * SpriteScale; if (E.Size() > Cap) E *= Cap / E.Size();
+							const float W = FMath::SmoothStep(0.f, 1.f, FMath::Clamp((T - Pl.DiveMeetT + 0.17f) / 0.17f, 0.f, 1.f)); Pw.Gl30 = E * (W * (Ball.bBeatsKeeper ? 0.7f : 1.f) / SpriteScale);
+						}
+						Gl = Pw.Gl30 * FMath::Exp(-3.5f * FMath::Max(0.f, T - Pl.DiveMeetT - 0.06f)); Tw.Go += Gl * SpriteScale;
+					}
 					Pw.BdC = Tw.P + Tw.Go - Feet0; Pw.bBdDive = true;
 					if (bBd && ShadowTex)
 					{
-						const FVector2D At = Feet0 + Ds * (Al * Kx) + FVector2D(3.f, 2.f) * SpriteScale, L = FVector2D(FMath::Lerp(26.f, 58.f, Flat), 13.f) * SpriteScale;
-						FCanvasTileItem Sd(At - L * 0.5f, ShadowTex->GetResource(), L, FLinearColor::White); Sd.BlendMode = SE_BLEND_Translucent; Sd.Rotation = FRotator(0.f, FMath::RadiansToDegrees(float(FMath::Atan(Ds.Y / (FMath::Abs(Ds.X) < 0.01 ? 0.01 : Ds.X)))) * Flat, 0.f); Sd.PivotPoint = FVector2D(0.5f, 0.5f); C->DrawItem(Sd);
+						const float Sk = 1.f - 0.022f * Air; const FVector2D At = Feet0 + Ds * (Al * Kx) + FVector2D(3.f + 0.35f * Air, 2.f + 0.15f * Air) * SpriteScale + FVector2D(0.f, Lf * SpriteScale) + FVector2D(Gl.X * SpriteScale + Px30 * 15.f * Flat * SpriteScale, 0.f), L = FVector2D(FMath::Lerp(26.f, 58.f, Flat), 13.f) * (SpriteScale * Sk);
+						FCanvasTileItem Sd(At - L * 0.5f, ShadowTex->GetResource(), L, FLinearColor::White); Sd.BlendMode = SE_BLEND_Translucent; Sd.Rotation = FRotator(0.f, FMath::RadiansToDegrees(float(FMath::Atan(Ln30.Y / (FMath::Abs(Ln30.X) < 0.01 ? 0.01 : Ln30.X)))) * Flat, 0.f); Sd.PivotPoint = FVector2D(0.5f, 0.5f); C->DrawItem(Sd);
 					}
 				};
 				// test only (the -pfgkreel films): where the ball is against his feet, in sprite texels, frame by frame
@@ -6962,7 +6992,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 						{
 							if (Pose.ToString().StartsWith(TEXT("gk_getup"))) Feet.Y += Pl.RiseDrop * SpS;   // v0.19.4
 							FVector2D Rise = FVector2D::ZeroVector; if (Pose.ToString().StartsWith(TEXT("gk_getup22")) || Pose.ToString().StartsWith(TEXT("gk_getball22"))) { Rise = Pl.RiseOff * SpS; Feet += Rise; }   // v0.21.1: from exactly where he lies
-							Turn29(RF, bMk, bRight); Edge29(RF, bMk, false);
+							Turn29(RF, bMk, bRight, RP); Edge29(RF, bMk, false);
 							FCanvasTileItem RT = TileF(RF, bMk);
 							DrawHead(RF, bMk, false);   // -pfheads: the redrawn frame carries its own neck point
 							Put(RT);
@@ -7005,7 +7035,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 						}
 					}
 				}
-				Turn29(DF, bRight, false); Edge29(DF, bRight, false);
+				Turn29(DF, bRight, false, Pose); Edge29(DF, bRight, false);
 				DrawHead(DF, bRight, false, SideOff);
 				Put(DT);
 				DrawHead(DF, bRight, true, SideOff);
