@@ -594,8 +594,7 @@ bool UPFNation::MySetup(FPFMatchSetup& S, int32 OppNation, FString& Why)
 	PFWorld::DressTeams(S, Kit->Kits, Opp.Kits);
 	static const TCHAR* St[] = { TEXT("Daylight"), TEXT("Sunset"), TEXT("Floodlit_Night") };
 	S.Stage = St[Rng.Int(3)]; S.StadiumSlug = KitNation; S.Venue = Fl->Venues()[Rng.Int(Fl->Venues().Num())].Id;
-	static const float Len[] = { 90.f, 150.f, 240.f, 300.f };
-	S.HalfSeconds = Len[Fl->FriendlyLen % 4];
+	S.HalfSeconds = PFLen28::Secs(Fl->FriendlyLen % 4);
 	return true;
 }
 

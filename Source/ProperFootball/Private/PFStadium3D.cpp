@@ -336,6 +336,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	GTourStage = Stage;
 	if (!Sheet && !BuildSheet(FanSheetRel, Seat, Trim, bNight, bSunset)) { UE_LOG(LogPF, Warning, TEXT("PF stadium3d: no fan sheet")); return; }
 	for (TArray<FOp>& L : Ops) L.Reset();
+	const bool bVw = Vw.Key != 0; WV.Reset();   // v0.28
 	Fans.Reset(); Screens.Reset(); Sprites.Reset(); Live.Reset(); Protos.Reset(); Glows.Reset();
 	{
 		FCrowdAudit& A = CrowdAudit;
@@ -350,6 +351,8 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	// the view direction (into the scene): Ax*vx + Ay*vy - Az = 0 with vz = -1
 	const double Det = Pv.Ax.X * Pv.Ay.Y - Pv.Ay.X * Pv.Ax.Y;
 	const FVector V((Pv.Az.X * Pv.Ay.Y - Pv.Ay.X * Pv.Az.Y) / Det, (Pv.Ax.X * Pv.Az.Y - Pv.Az.X * Pv.Ax.Y) / Det, -1.0);
+	FVector Vc = V; bool bEyeOff = false; auto Eyes = [&](const FVector& W) { if (bVw && Vw.bPersp && !bEyeOff) Vc = W - Vw.Eye; };   // v0.28: near by, which faces show depends on where they stand
+	auto KeepW = [&](FOp& Op, const TArray<FVector, TInlineAllocator<4>>& W) { if (!bVw) return; FW4 F; for (int32 i = 0; i < 4; ++i) F.P[i] = FVector3f(W[FMath::Min(i, W.Num() - 1)]); Op.Wi = WV.Add(F); };
 	const FVector Sun = FVector(-0.35, -0.5, 0.8).GetSafeNormal();   // from the upper left, like the players' shadows
 	// the ground under its floodlights at night, the town round it in the dark; a warm low sun in the evening
 	const FLinearColor StandTint = (bNight ? FLinearColor(0.70f, 0.72f, 0.86f) : bSunset ? FLinearColor(1.0f, 0.86f, 0.74f) : FLinearColor::White) * WeatherLight();
@@ -378,6 +381,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 				Op.Lo = FVector2f(FMath::Min(Op.Lo.X, float(A.X)), FMath::Min(Op.Lo.Y, float(A.Y)));
 				Op.Hi = FVector2f(FMath::Max(Op.Hi.X, float(A.X)), FMath::Max(Op.Hi.Y, float(A.Y)));
 			}
+			if (bVw) KeepW(Op, { F.At(L[Ix[0]]), F.At(L[Ix[1]]), F.At(L[Ix[2]]), F.At(L[Ix[3]]) });
 			Op.Col = Col; Op.Col.A = 1.f;
 			Ops[Layer].Add(Op);
 		}
@@ -385,7 +389,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	auto Light = [&](const FFr& F, const FVector& NL, const FLinearColor& Mul, float Shade, int32 Fl, bool& bVisible) -> FLinearColor
 	{
 		const FVector Nw = F.Dir(NL).GetSafeNormal();
-		bVisible = FVector::DotProduct(Nw, V) < -1e-3;
+		bVisible = FVector::DotProduct(Nw, Vc) < -1e-3;
 		if (Fl & Unlit) return Mul;
 		const float L = (0.6f + 0.4f * FMath::Max(0.f, float(FVector::DotProduct(Nw, Sun)))) * Shade;
 		return Mul * Tint * L;
@@ -394,6 +398,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	// locked to s and t (so neighbouring faces line up), or is stretched over the polygon (FitS / FitT)
 	auto TPoly = [&](const FFr& F, const FVector& Base, const FVector& Sd, const FVector& Td, const TArray<FVector2D>& Poly, const FVector& NL, int32 M, const FLinearColor& Mul, float Shade, int32 Fl)
 	{
+		if (bVw && Poly.Num()) { FVector2D Mid(0, 0); for (const FVector2D& P : Poly) Mid += P / double(Poly.Num()); Eyes(F.At(Base + Sd * Mid.X + Td * Mid.Y)); }
 		bool bVis; const FLinearColor Col = Light(F, NL, Mul, Shade, Fl, bVis);
 		if (!bVis || Poly.Num() < 3) return;
 		if (M == MWhite) Fl |= FitS | FitT;   // a flat colour never needs tiling
@@ -454,6 +459,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	};
 	auto Solid = [&](const FFr& F, const FVector& A, const FVector& B, const FVector& C, const FVector& D, const FVector& N, const FLinearColor& Col, float Shade = 1.f, int32 Fl = 0)
 	{
+		if (bVw) Eyes(F.At((A + B + C + D) * 0.25));
 		bool bVis; const FLinearColor Cc = Light(F, N, Col, Shade, Fl, bVis);
 		if (!bVis) return;
 		const FTile& T = Tiles[MWhite];
@@ -468,6 +474,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 		const float S = AtlasPerSpritePx;
 		Op.Lo = FVector2f(Sp.Feet.X - 34.f * S, Sp.Feet.Y - 66.f * S); Op.Hi = FVector2f(Sp.Feet.X + 34.f * S, Sp.Feet.Y + 2.f);
 		Op.Col = FLinearColor::White;   // lit by the crowd's light, like the fans
+		if (bVw) KeepW(Op, { World });
 		Ops[Layer].Add(Op);
 	};
 
@@ -484,6 +491,8 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	int32 BoardN = int32(Seed % uint32(NBoards));
 	auto Boards = [&](const FFr& F, float U0, float U1, float W)
 	{
+		// v0.28: the camera moves and this is built once: the boards on its own side always show their backs (seen past them, the print read mirrored)
+		const bool bOwn = bVw && FVector::DotProduct(F.Dir(FVector(0, -1, 0)), V) > 0.3 * V.Size(); if (bOwn) { bEyeOff = true; Vc = V; } ON_SCOPE_EXIT { bEyeOff = false; };
 		const FVector Right = FVector::CrossProduct(F.W, FVector(0, 0, 1));
 		const bool bFlip = FVector::DotProduct(Right, F.U) < 0;   // the text reads along -u in this frame
 		const float H = 0.9f, Lean = 0.32f, Unit = 6.f, Gap = 1.6f;
@@ -499,6 +508,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 			for (float Ue : { B, A })
 			{
 				const FVector Ne = Ue == A ? NUNeg : NUPos;
+				if (bVw) Eyes(F.At(FVector(Ue, W, 0.5f)));
 				bool bVis; const FLinearColor Cc = Light(F, Ne, Lin(60, 62, 66), 1.f, 0, bVis);
 				if (!bVis) continue;
 				const FVector L[3] = { FVector(Ue, W, 0), FVector(Ue, W + Lean * 2.f, 0), FVector(Ue, W + Lean, H) };
@@ -512,9 +522,11 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 
 	// ---- a tiered stand: rows of steps with seats in blocks of 14 (0.5 m each) between 1.1 m aisles
 	using FStand = FPFStand;   // v0.19: PFStadiumKit.h
-	auto BuildStand = [&](const FStand& S)
+	auto BuildStand = [&](const FStand& S0)
 	{
-		const FFr& F = *S.F;
+		FStand S = S0; const FFr& F = *S.F;
+		const FVector V28 = bVw && Vw.bPersp ? F.At(FVector((S.U0 + S.U1) * 0.5f, 52.f, 3.f)) - Vw.Eye : V;   // v0.28: the way this stand is seen
+		if (bVw) S.bBack = FVector::DotProduct(F.Dir(NToPitch), V28) > 0.0;
 		struct FSeg { float A, B; bool bAisle; };
 		TArray<FSeg> Segs; TArray<float> Seats;
 		{
@@ -530,11 +542,11 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 		const int32 NR = S.Rows.Num();
 		// v0.17: the fans and their seats face the pitch (-w); the camera, looking along V, sees their backs when that
 		// is the way it looks (the near paddock and the west end)
-		const bool bFromBehind = FVector::DotProduct(F.Dir(NToPitch), V) > 0.0;
+		const bool bFromBehind = FVector::DotProduct(F.Dir(NToPitch), V28) > 0.0;
 		const int32 SI = S.Ix >= 0 ? S.Ix : S.F == &FarF ? 0 : S.F == &NearF ? 1 : S.F == &WestF ? 2 : 3;   // the audit's stand (by frame)
 		// v0.19: which of his four views faces the pitch: the angle between the way he sits and the camera (0: he faces it)
 		const FVector Fd = F.Dir(NToPitch);
-		const float Turn = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(float((Fd.X * -V.X + Fd.Y * -V.Y) / FMath::Sqrt(V.X * V.X + V.Y * V.Y)), -1.f, 1.f)));
+		const float Turn = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(float((Fd.X * -V28.X + Fd.Y * -V28.Y) / FMath::Sqrt(V28.X * V28.X + V28.Y * V28.Y)), -1.f, 1.f)));
 		const bool bLeft = Pv.Ax.X * Fd.X + Pv.Ay.X * Fd.Y < 0.0;
 		uint8 View = bFromBehind ? 1 : 0; bool bMir = false; float DrawnDeg = bFromBehind ? 180.f : 0.f;
 		if (bTurned && Turn > 45.f && Turn < 135.f) { View = Turn < 90.f ? 2 : 3; bMir = View == 2 ? !bLeft : bLeft; DrawnDeg = View == 2 ? 64.f : 122.f; }
@@ -669,6 +681,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 					Op.Lo = FVector2f(Fa.Hip.X - 34.f * Sp, FMath::Min(Fa.Hip.Y - 64.f * Sp, Fa.Feet.Y - 82.f * Sp) - (Fa.bFlag ? 40.f * Sp : 0.f));
 					Op.Hi = FVector2f(Fa.Hip.X + 34.f * Sp + (Fa.bFlag ? 30.f * Sp : 0.f), FMath::Max(Fa.Hip.Y + 18.f * Sp, Fa.Feet.Y + 2.f));
 					Op.Col = FLinearColor(Lit, Lit, Lit, 1.f);
+					if (bVw) { const FVector Hw = F.At(FVector(U, R.W + 0.44f, R.Z + 0.45f)), Fw = F.At(FVector(U, R.W + 0.30f, R.Z)); KeepW(Op, { Hw, Fw, Fw, Fw }); }
 					Ops[Layer].Add(Op);
 				}
 				if (S.bBack && !S.bTerrace)
@@ -844,6 +857,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 		Op.Lo = FVector2f(1e9f, 1e9f); Op.Hi = FVector2f(-1e9f, -1e9f);
 		for (const FVector2f& Pc : { Sc.O, Sc.O + Sc.U, Sc.O + Sc.V, Sc.O + Sc.U + Sc.V }) { Op.Lo = FVector2f(FMath::Min(Op.Lo.X, Pc.X), FMath::Min(Op.Lo.Y, Pc.Y)); Op.Hi = FVector2f(FMath::Max(Op.Hi.X, Pc.X), FMath::Max(Op.Hi.Y, Pc.Y)); }
 		Op.Col = FLinearColor(1.f, 0.82f, 0.25f, 1.f);
+		if (bVw) { const FVector Ow = F.At(FVector(Sw + Hw - 0.25f, Wd - 0.02f, Zt - 0.3f)); KeepW(Op, { Ow, F.At(FVector(Sw - Hw + 0.25f, Wd - 0.02f, Zt - 0.3f)), F.At(FVector(Sw + Hw - 0.25f, Wd - 0.02f, Zb + 0.3f)), Ow }); }
 		Ops[Layer].Add(Op);
 	};
 	FPFStadKit K{ *this, Pv, Rng, bNight, bSunset, V, Tint, StandTint, TownTint, ConcourseTint, Layer, &FarF, &NearF, &EastF, &WestF,
@@ -876,7 +890,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	Strip(-60.f, 60.12f, -70.12f, -70.f, Paint);
 	Tint = StandTint;
 	};
-	if (bCity) CityGround(K); else OldGroundFlat();
+	if (bCity && !bVw) CityGround(K); else OldGroundFlat();
 	Tint = StandTint;
 
 	// ================================================================ stands (after the grass, before the players)
@@ -890,7 +904,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	for (float Y = 60.f; Y > -110.f; Y -= 26.f) Terrace(EastF, Y - 25.f, Y, 92.f, false);
 	for (float Y = 62.f; Y > -110.f; Y -= 12.f) Tree(FarF, 85.f, Y, 7.f);
 	};
-	if (bCity) CityFar(K); else OldTownFar();
+	if (bCity && !bVw) CityFar(K); else OldTownFar();
 	Tint = StandTint;
 	auto ClassicStands = [&]()
 	{
@@ -1011,7 +1025,7 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 	for (float Y = 60.f; Y > -110.f; Y -= 26.f) Terrace(EastF, Y - 25.f, Y, -106.f, false);   // faces -x: the frame is the east one
 	for (float Y = 62.f; Y > -110.f; Y -= 12.f) Tree(FarF, -85.f, Y, 7.f);
 	};
-	if (bCity) CityWest(K); else OldTownWest();
+	if (bVw) {} else if (bCity) CityWest(K); else OldTownWest();
 	Tint = StandTint;
 
 	// ================================================================ near side (after the players)
@@ -1056,7 +1070,8 @@ void FPFStadium3D::Build(const FPFProjection& Pv, const FString& FanSheetRel, co
 		for (float X = 70.f; X > -80.f; X -= 11.f) Tree(FarF, X, -74.5f, 6.f + Rng.Range(0.f, 2.f));
 		for (float X = 78.f; X > -104.f; X -= 26.f) Terrace(FarF, X - 25.f, X, -86.f, true);
 	};
-	if (bCity) CityNear(K); else OldTownNear();
+	if (bVw) {} else if (bCity) CityNear(K); else OldTownNear();
+	if (bVw) return;   // BuildView sorts it
 	MakeChunks();
 	{
 		const FCrowdAudit& A = CrowdAudit;
@@ -1131,8 +1146,9 @@ bool FPFStadium3D::TourCam(FVector2D& Cam, const FPFProjection& Proj)
 }
 
 // ------------------------------------------------------------------------------------------------ drawing
-void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float Zoom, float FanScale, const FPFCrowdView& Crowd) const
+void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float ZoomIn, float FanScaleIn, const FPFCrowdView& Crowd) const
 {
+	const float Zoom = ZoomIn;
 	if (!C || !Sheet || !Sheet->GetResource()) return;
 	const double Tm0 = FPlatformTime::Seconds();
 	const float SW = C->ClipX, SH = C->ClipY;
@@ -1175,18 +1191,30 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 	const float Played = FMath::Clamp(Crowd.Clock / 90.f, 0.f, 1.f);   // how far into the evening
 	const TArray<FOp>& LayerOps = Ops[Layer];
 	const TArray<FChunk>& Ch = Chunks[Layer];
+	const bool bVw = Vw.Key != 0; const FViewDraw& Dv = Vw.D; const float FanScale0 = FanScaleIn;
+	auto MapV = [&](const FVector3f& W, float& Q) { const float X = W.X - Dv.At.X, Y = W.Y - Dv.At.Y; const float U = X * Dv.Ax.X + Y * Dv.Ay.X, G = X * Dv.Ax.Y + Y * Dv.Ay.Y; Q = 1.f - Dv.Persp * G; return FVector2D(Dv.C.X + U / Q, Dv.C.Y + (G + W.Z * Dv.Az) / Q); };
 	for (int32 Oi = 0; Oi < LayerOps.Num(); ++Oi)
 	{
-		if ((Oi & 31) == 0 && Ch.IsValidIndex(Oi >> 5)) { const FChunk& Cc = Ch[Oi >> 5]; if (Cc.Hi.X < Lo.X || Cc.Lo.X > Hi.X || Cc.Hi.Y < Lo.Y || Cc.Lo.Y > Hi.Y) { Oi += 31; continue; } }
+		FVector2D Sv[4]; float Qv[4] = { 1.f, 1.f, 1.f, 1.f };
+		if (bVw)
+		{
+			const FOp& O = LayerOps[Oi]; const FW4& W = WV[O.Wi]; bool bOut = false; FVector2D Mn(1e9, 1e9), Mx(-1e9, -1e9);
+			for (int32 i = 0; i < 4 && !bOut; ++i) { Sv[i] = MapV(W.P[i], Qv[i]); bOut = Qv[i] < 0.14f; Mn = FVector2D(FMath::Min(Mn.X, Sv[i].X), FMath::Min(Mn.Y, Sv[i].Y)); Mx = FVector2D(FMath::Max(Mx.X, Sv[i].X), FMath::Max(Mx.Y, Sv[i].Y)); }
+			if (bOut) continue;
+			const float Pad = O.Kind == KFan || O.Kind == KSprite ? 90.f * FanScale0 / Qv[0] : 0.f;
+			if (Mx.X + Pad < 0. || Mn.X - Pad > SW || Mx.Y + Pad < 0. || Mn.Y - Pad > SH) continue;
+		}
+		const float FanScale = bVw ? FanScale0 / Qv[0] : FanScale0;
+		if (!bVw && (Oi & 31) == 0 && Ch.IsValidIndex(Oi >> 5)) { const FChunk& Cc = Ch[Oi >> 5]; if (Cc.Hi.X < Lo.X || Cc.Lo.X > Hi.X || Cc.Hi.Y < Lo.Y || Cc.Lo.Y > Hi.Y) { Oi += 31; continue; } }
 		const FOp& Op = LayerOps[Oi];
-		if (Op.Hi.X < Lo.X || Op.Lo.X > Hi.X || Op.Hi.Y < Lo.Y || Op.Lo.Y > Hi.Y) continue;
+		if (!bVw && (Op.Hi.X < Lo.X || Op.Lo.X > Hi.X || Op.Hi.Y < Lo.Y || Op.Lo.Y > Hi.Y)) continue;
 		if (Op.Kind == KLive) { DrawLive(Live[Op.Idx], T0, Zoom, FanScale, Crowd, Now, Tris); continue; }
 		if (Op.Kind == KGlow) { Flush(); DrawGlow(C, Glows[Op.Idx], T0, Zoom); continue; }
 		if (Op.Kind == KFace)
 		{
 			if (Op.OnAt >= 0.f && Played < Op.OnAt) continue;   // v0.19: this window's light isn't on yet
 			FVector2D S[4];
-			for (int32 i = 0; i < Op.N; ++i) S[i] = FVector2D((Op.P[i] - T0) * Zoom);
+			for (int32 i = 0; i < Op.N; ++i) S[i] = bVw ? Sv[i] : FVector2D((Op.P[i] - T0) * Zoom);
 			FCanvasUVTri A; A.V0_Pos = S[0]; A.V1_Pos = S[1]; A.V2_Pos = S[2];
 			A.V0_UV = FVector2D(Op.UV[0]); A.V1_UV = FVector2D(Op.UV[1]); A.V2_UV = FVector2D(Op.UV[2]);
 			A.V0_Color = A.V1_Color = A.V2_Color = Op.Col;
@@ -1203,7 +1231,7 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 		if (Op.Kind == KSprite)
 		{
 			const FSprite& Sp = Sprites[Op.Idx];
-			const FVector2D F = FVector2D((Sp.Feet - T0) * Zoom);
+			const FVector2D F = bVw ? Sv[0] : FVector2D((Sp.Feet - T0) * Zoom);
 			const bool bCrew = Sp.Tile >= MCrew0 && Sp.Tile <= MCrewLast, bMir = Sp.bFlip && !bCrew;   // v0.19: 80 high, drawn each way round
 			const float Sh = bCrew ? 80.f : 64.f;
 			const FVector2D P0(FMath::RoundToFloat(F.X - 32.f * FanScale), FMath::RoundToFloat(F.Y - (Sh - 1.f) * FanScale));
@@ -1222,14 +1250,15 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 		if (Op.Kind == KScreen)
 		{
 			// the big screen: two lines of amber dot-matrix text, centred, each lit dot a parallelogram on the face
-			const FScreen& Sc = Screens[Op.Idx];
+			FScreen Sc = Screens[Op.Idx]; const FVector2f Ts = bVw ? FVector2f::ZeroVector : FVector2f(TL.X, TL.Y); const float Zs = bVw ? 1.f : ZoomIn;
+			if (bVw) { Sc.O = FVector2f(Sv[0]); Sc.U = FVector2f(Sv[1] - Sv[0]); Sc.V = FVector2f(Sv[2] - Sv[0]); }
 			const int32 Cols = 70, Rows = 19;
 			auto Cell = [&](int32 Cx, int32 Cy, const FLinearColor& Col)
 			{
 				const FVector2f A = Sc.O + Sc.U * (float(Cx) / Cols) + Sc.V * (float(Cy) / Rows);
 				const FVector2f Du = Sc.U * (0.9f / Cols), Dv = Sc.V * (0.9f / Rows);
 				FCanvasUVTri T1, T2;
-				const FVector2D P0((A - T0) * Zoom), P1((A + Du - T0) * Zoom), P2((A + Du + Dv - T0) * Zoom), P3((A + Dv - T0) * Zoom);
+				const FVector2D P0((A - Ts) * Zs), P1((A + Du - Ts) * Zs), P2((A + Du + Dv - Ts) * Zs), P3((A + Dv - Ts) * Zs);
 				T1.V0_Pos = P0; T1.V1_Pos = P1; T1.V2_Pos = P2; T2.V0_Pos = P0; T2.V1_Pos = P2; T2.V2_Pos = P3;
 				T1.V0_UV = T1.V1_UV = T1.V2_UV = T2.V0_UV = T2.V1_UV = T2.V2_UV = WUV;
 				T1.V0_Color = T1.V1_Color = T1.V2_Color = T2.V0_Color = T2.V1_Color = T2.V2_Color = Col;
@@ -1311,7 +1340,7 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 		if (F.View == 3) Row += 8;
 		const float CellX = F.View >= 2 ? 2048.f : 0.f;   // the turned views lie in the sheet's right half
 		const float Hop = (bStand && React >= 0 && GPose < 0) ? FMath::RoundToFloat(FMath::Max(0.f, Bob * ((Hh & 3) == 0 ? 1.f : -1.f)) * 2.f) * FanScale : 0.f;
-		FVector2D Anchor = FVector2D(((bStand ? F.Feet : F.Hip) - T0) * Zoom);
+		FVector2D Anchor = bVw ? Sv[bStand ? 1 : 0] : FVector2D(((bStand ? F.Feet : F.Hip) - T0) * Zoom);
 		Anchor = FVector2D(FMath::RoundToFloat(Anchor.X), FMath::RoundToFloat(Anchor.Y));
 		const float Ay = bStand ? 79.f : 63.f;
 		const FVector2D P0(FMath::RoundToFloat(Anchor.X - 32.f * FanScale), FMath::RoundToFloat(Anchor.Y - Ay * FanScale - Hop));
@@ -1370,6 +1399,7 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 	Flush();
 	// cost on the game thread (culling + building the triangle list), logged now and then
 	static double Acc[LNum] = {}; static int32 Frames[LNum] = {}; static int32 MaxTris[LNum] = {};
+	if (bVw) return;
 	Acc[Layer] += FPlatformTime::Seconds() - Tm0; MaxTris[Layer] = FMath::Max(MaxTris[Layer], NTris);
 	if (++Frames[Layer] == 600)
 	{
@@ -1401,3 +1431,66 @@ FPFCrowdView FPFStadium3D::Live19(const FPFCrowdView& In) const
 void FPFStadium3D::DrawGround(UCanvas* C, const FVector2D& TL, float Zoom) const { FPFCrowdView V; V.bOld = false; DrawLayer(C, LGround, TL, Zoom, 1.f, V); }
 void FPFStadium3D::DrawStands(UCanvas* C, const FVector2D& TL, float Zoom, float FanScale, const FPFCrowdView& Crowd) const { DrawLayer(C, LStands, TL, Zoom, FanScale, Live19(Crowd)); }
 void FPFStadium3D::DrawNear(UCanvas* C, const FVector2D& TL, float Zoom, float FanScale, const FPFCrowdView& Crowd) const { DrawLayer(C, LNear, TL, Zoom, FanScale, Live19(Crowd)); }
+
+// ------------------------------------------------------------------------------------------------ v0.28: views from somewhere else (PFView28.h)
+void FPFStadium3D::BuildView(int32 Key, const FVector2D& ModelH, bool bPersp, const FVector& Eye, const FPFProjection& Pv, const FString& FanSheetRel, const FLinearColor& HomeShirt, const FLinearColor& HomeTrim, const FString& Stage, uint32 Seed)
+{
+	const double T0 = FPlatformTime::Seconds();
+	Vw.Key = Key; Vw.H = ModelH.GetSafeNormal(); Vw.bPersp = bPersp; Vw.Eye = Eye;
+	Build(Pv, FanSheetRel, HomeShirt, HomeTrim, Stage, Seed);
+	Live.Reset(); Glows.Reset(); Protos.Reset();
+	const FVector2f H(Vw.H);
+	TArray<FOp> Out[LNum]; struct FKey { float D; int32 I; };
+	TArray<FOp> All; TArray<uint8> Where; TArray<FKey> Keys;
+	for (int32 L = 0; L < LNum; ++L)
+		for (FOp& Op : Ops[L])
+		{
+			if (Op.Wi < 0 || Op.Kind == KLive || Op.Kind == KGlow) continue;
+			const FW4& W = WV[Op.Wi];
+			FVector3f Mid(0, 0, 0); float Zm = -1e9f, Far = -1e9f, Near = 1e9f;
+			for (int32 i = 0; i < 4; ++i) { Mid += W.P[i] * 0.25f; Zm = FMath::Max(Zm, W.P[i].Z); const float D = W.P[i].X * H.X + W.P[i].Y * H.Y; Far = FMath::Max(Far, D); Near = FMath::Min(Near, D); }
+			if (Op.Kind == KFace && Zm < 0.05f)
+			{
+				if (Vw.bPersp && Mid.X * Mid.X + Mid.Y * Mid.Y > 150.f * 150.f) continue;
+				Out[LGround].Add(Op); continue;
+			}
+			// which side of the pitch it stands on, and whether that is the camera's side: there only the boards stay
+			const bool bEnd = FMath::Abs(Mid.X) / 57.f > FMath::Abs(Mid.Y) / 37.f;
+			const float Side = bEnd ? FMath::Sign(Mid.X) * H.X : FMath::Sign(Mid.Y) * H.Y;
+			const float Off = bEnd ? FMath::Abs(Mid.X) - 52.5f : FMath::Abs(Mid.Y) - 34.f;
+			const bool bNear = Side < -0.15f;
+			if (bNear && (Op.Kind != KFace || Zm > 1.0f || Off > 7.f)) continue;
+			// (a corner piece can stand past the end of the side it is counted with: if it is on the camera's side at all it goes)
+			if (!bNear && Zm > 1.2f && ((H.X > 0.3f && Mid.X < -54.f) || (H.X < -0.3f && Mid.X > 54.f) || (H.Y > 0.3f && Mid.Y < -36.f))) continue;
+			const int32 I = All.Add(Op); Where.Add(bNear ? LNear : LStands);
+			Keys.Add({ Op.Kind == KFace ? Far : (W.P[1].X * H.X + W.P[1].Y * H.Y), I });
+			(void)Near;
+		}
+	Keys.StableSort([](const FKey& A, const FKey& B) { return A.D > B.D; });
+	for (const FKey& K : Keys) Out[Where[K.I]].Add(All[K.I]);
+	// a big flat piece bends in perspective: it is cut into pieces of at most 7 m
+	if (Vw.bPersp)
+	{
+		TArray<FOp> G;
+		TFunction<void(const FOp&, int32)> Cut = [&](const FOp& Op, int32 Dep)
+		{
+			const FW4 W = WV[Op.Wi]; const float A = FMath::Max(FVector3f::Distance(W.P[0], W.P[1]), FVector3f::Distance(W.P[3], W.P[2])), B = FMath::Max(FVector3f::Distance(W.P[1], W.P[2]), FVector3f::Distance(W.P[0], W.P[3]));
+			if (Op.N != 4 || Dep > 9 || (A < 7.f && B < 7.f)) { G.Add(Op); return; }
+			FOp O1 = Op, O2 = Op; FW4 W1 = W, W2 = W;
+			const int32 a0 = 0, a1 = A >= B ? 1 : 3, b0 = A >= B ? 3 : 1, b1 = 2;   // the long edges: a0-a1 and b0-b1
+			const FVector3f Ma = (W.P[a0] + W.P[a1]) * 0.5f, Mb = (W.P[b0] + W.P[b1]) * 0.5f; const FVector2f Ua = (Op.UV[a0] + Op.UV[a1]) * 0.5f, Ub = (Op.UV[b0] + Op.UV[b1]) * 0.5f;
+			W1.P[a1] = Ma; W1.P[b1] = Mb; O1.UV[a1] = Ua; O1.UV[b1] = Ub; W2.P[a0] = Ma; W2.P[b0] = Mb; O2.UV[a0] = Ua; O2.UV[b0] = Ub;
+			O1.Wi = WV.Add(W1); O2.Wi = WV.Add(W2); Cut(O1, Dep + 1); Cut(O2, Dep + 1);
+		};
+		for (const FOp& Op : Out[LGround]) Cut(Op, 0);
+		Out[LGround] = MoveTemp(G);
+	}
+	for (int32 L = 0; L < LNum; ++L) { Ops[L] = MoveTemp(Out[L]); Chunks[L].Reset(); }
+	UE_LOG(LogPF, Display, TEXT("PF view %d stands: %d / %d / %d pieces in %.1f ms"), Key, Ops[LGround].Num(), Ops[LStands].Num(), Ops[LNear].Num(), (FPlatformTime::Seconds() - T0) * 1000.0);
+}
+
+void FPFStadium3D::DrawView(UCanvas* C, int32 Part, const FViewDraw& D, float FanScale, const FPFCrowdView& Crowd)
+{
+	Vw.D = D;
+	DrawLayer(C, Part == 0 ? LGround : Part == 1 ? LStands : LNear, FVector2D::ZeroVector, 1.f, FanScale, Part == 0 ? Crowd : Live19(Crowd));
+}

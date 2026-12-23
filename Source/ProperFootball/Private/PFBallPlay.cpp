@@ -329,6 +329,7 @@ bool FPFMatch::PadStrikeDefer(FPFPlayer& H)
 	else if (H.Clip == TEXT("shot") && H.PendingKick == EPFKick::Shot) H.ActT = 0.04f / Ar;
 	else if (H.Clip == TEXT("pass") && PendHoldT >= 0.20f) H.ActT = 0.03f / Ar;
 	else H.ActT = 0.f;
+	if (FeelOn(F_Snap)) H.ActT = FMath::Max(H.ActT, Ct - 0.055f * GameSpeed);   // v0.28 SNAP: the ball is off about 55 ms after the press
 	BP_PlanActT = -1.f;
 	H.bEventFired = false;
 	bStrikeDefer = true; StrikeDeferBy = H.Index; StrikeDeferN = H.ActN;

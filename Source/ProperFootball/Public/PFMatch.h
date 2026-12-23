@@ -5,6 +5,7 @@
 #include "PFCore.h"
 #include "PFSprites.h"
 #include "PFStadium3D.h"
+#include "PFView28.h"
 #include "PFBallPhys.h"
 #include "PFTactics.h"   // v0.19
 
@@ -94,6 +95,7 @@ struct FPFMatchSetup
 	bool bWatchOnly = false;           // manager mode watch: both teams AI
 	FString Venue;                     // v0.13: the host town (GameData/UI/c98/venues.json), empty = none chosen
 	int32 Weather = 0;                 // v0.13: 0 dry, 1 rain, 2 snow, 3 fog, 4 overcast (drawn; v0.14: rain makes the pitch slick, snow heavy - PFBallPhys)
+	int32 MouseTeam = -1;              // v0.28 FROM ABOVE (PFMouse28.cpp): the side the mouse gives orders to; it plays itself otherwise (bWatchOnly is on)
 	bool bTraining = false;            // v0.1 sandbox: one player, an empty pitch and two keepers
 	float Level = 0.f;                 // v0.23 cup23: how well the computer reads the game and how fast it plays, by the round of the cup (PFRun23.cpp); 0 = as always
 };
@@ -339,12 +341,12 @@ public:
 	static constexpr float GoalScoreEnd = 4.3f;
 	// v0.10.3 (fable_iss_advice_v3 P1.5): the replay shows the build-up - the last 5 s at 1x, then its final 1.2 s again
 	// at 0.5x - so the show runs about 12.7 s (was 9.7: 2.4 s of replay at 0.7x); still skippable after 1.5 s
-	static constexpr float GoalReplay0 = 7.0f;   // v0.10.3 (play test E05): a second more of the live celebration (was 5.0); v0.16: +1 s for the ball held in the net (GoalNetHold)
-	static constexpr float GoalReplayFull = 5.0f;
+	static inline float GoalReplay0 = 5.8f;   // v0.28 (owner: "the matches are a touch too long"): 7.0 -> 5.8 and the replay's run-up 5.0 -> 3.6, about 4 s less a goal   // v0.10.3 (play test E05): a second more of the live celebration (was 5.0); v0.16: +1 s for the ball held in the net (GoalNetHold)
+	static inline float GoalReplayFull = 3.6f;   // -pfnogoalshow28: 7.0 and 5.0 again (UPFFlow::Init)
 	static constexpr float GoalReplaySlow = 1.2f;
 	static constexpr float GoalReplaySlowRate = 0.5f;
-	static constexpr float GoalFade0 = GoalReplay0 + GoalReplayFull + GoalReplaySlow / GoalReplaySlowRate;
-	static constexpr float GoalEnd = GoalFade0 + 0.3f;
+	static inline float GoalFade0 = GoalReplay0 + GoalReplayFull + GoalReplaySlow / GoalReplaySlowRate;
+	static inline float GoalEnd = GoalFade0 + 0.3f;
 	FString GoalTally;               // v0.10.3: "KENYON  2 GOALS" under the letters
 	// ---- v0.10.3 atmosphere (PFAtmos.cpp; fable_iss_advice_v3): -pfoldatmos restores the v0.10.2 crowd, HUD and whistle
 	static inline bool bOldAtmos = false;
@@ -411,6 +413,28 @@ public:
 	static float CamBiasY;
 	static float CamSpeed;
 	static bool bCamLock;
+	// v0.28 (PFView28.cpp): a view from somewhere else (0: the game's own picture); ProjStd is the game's own projection meanwhile
+	// v0.28 (PFFeel28.cpp): how the pad's man handles, in parts that can each be tried (the pause menu's FEEL row, -pffeel28=quick,snap)
+	enum : uint32 { F_Quick = 1, F_Flow = 2, F_Snap = 4, F_Zip = 8, F_Room = 16, F_Hold = 32, F_Sure = 64 };
+	static uint32 Feel28; static bool FeelOn(uint32 B) { return (Feel28 & B) != 0; }
+	static uint32 FeelBits(const FString& Names); static void FeelTest28(const FString& Which); struct FLife28; void Life28(FLife28& L); static void LifeReport28(const FLife28& L, int32 N);
+	bool PadMan(const FPFPlayer& Pl) const { return Pl.Index == Human && !Setup.bWatchOnly; }
+	// v0.28 the mouse game (PFMouse28.cpp)
+	struct FMouse28
+	{
+		int32 Sel = -1, Hover = -1;                                          // the man picked with a click; the one under the pointer
+		int32 Kind = 0, From = -1, To = -1, ThruBy = -1; FVector2D At = FVector2D::ZeroVector; float Age = 0.f;   // the kick that is waiting: 1 to a man, 2 to a spot, 3 a shot, 4 a cross
+		FVector2D RunAt[22]; float RunT[22] = {};                            // sent somewhere: how long he still goes there
+		float HoldT = 0.f, NoteT = 0.f; FString Note; bool bSlow = false; int32 Given = 0, Done = 0, Lost = 0;
+	} Ms28;
+	struct FScrMap { FVector2D TL = FVector2D::ZeroVector, VC = FVector2D::ZeroVector; float Zoom = 1.f, Persp = 0.f; } Scr28;   // how the last picture was drawn
+	FVector2D ScreenOf28(FVector2D G) const; FVector2D GroundOf28(FVector2D S) const; int32 MouseWho28() const;
+	void MouseInput28(float Dt, FVector2D Mouse, bool bL, bool bR, TCHAR Key, bool bSlow); bool MouseCarrier28(FPFPlayer& Pl, float Dt); bool MouseRun28(FPFPlayer& Pl, float Dt); void MouseSay28(const FString& S);
+	static int32 BoardView; float BoardStep28(float Dt);   // test: -pfviewboard
+	static int32 ViewOpt; FPFViewNow V28; FPFProjection ProjStd;
+	void ViewStands(UCanvas* C, const FPFProjection& Pv, const FVector2D& TL, float Zoom, float ManScale, int32 Part, const FPFCrowdView& Crowd);
+	const FPFProjection& SimProj() const { return V28.N ? ProjStd : Proj; }   // what the game works out from the drawings, it works out in its own picture, whatever the view
+	void ViewTick(float Dt); bool ViewReset(); void ViewClamp(FVector2D& Target) const;
 	static float CamDead;   // v0.11.3: the camera's dead zone, a fraction of the half screen
 	// test diagnostics: 0 shots, 1 shot dist sum (dm), 2 saves (dive+standing), 3 AI tackles tried, 4 won, 5 slides, 6 lost on cut, 7 passes, 8 intercept/loose pickups, 9 shots inside 12 m
 	static int64 Diag[72];   // (v0.10 bug pass: 48 own goals, 49 goals last touched by a keeper - they used to be added into 6 and 7 as x1000 / x100000, which made the per-match "lost on cut" and "passes" read 150 and 725)
@@ -649,6 +673,7 @@ private:
 	struct FGoalLayer { TObjectPtr<UTexture2D> Tex = nullptr; FVector2D XY, WH; };
 	FGoalLayer GoalShadow[2], GoalRear[2], GoalFront[2];
 	TObjectPtr<UMaterialInstanceDynamic> PitchMid = nullptr;
+	TObjectPtr<UMaterialInstanceDynamic> PitchMidV = nullptr; TSharedPtr<FPFStadium3D> StadiumV;   // v0.28: a view's grass and stands
 	TObjectPtr<UMaterialInstanceDynamic> StadiumMid = nullptr;   // M_PFStadium: the owner's stadium art, sharp-bilinear (even pixels at 6.24x)
 	FPFStadium3D Stadium3D;                    // v0.9.8: the 3D ground round the 2D pitch (PFStadium3D.cpp)
 	bool bStadium3D = true;                    // false with -pfoldstadium: the v0.9.7 painted plate

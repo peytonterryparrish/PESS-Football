@@ -1,4 +1,5 @@
 #include "PFFlow.h"
+#include "PFFeel28.h"
 #include "PFFrame25.h"
 #include "PFTactics.h"
 #include "PFWeather19.h"
@@ -116,6 +117,11 @@ void UPFFlow::Begin(UWorld* World)
 {
 	WorldRef = World;
 	if (PF::Ship(TEXT("speed21")) && PF::Ship(TEXT("speed23"))) { FPFMatch::NormalSpeed = 0.656f * 0.95f; FPFMatch::GameSpeed = FPFMatch::NormalSpeed; }   // v0.23 (owner: "make the game speed 5% more slower. It's almost perfect")
+	if (PF::Ship(TEXT("speed21")) && PF::Ship(TEXT("speed23")) && PF::Ship(TEXT("speed28"))) { FPFMatch::NormalSpeed *= 0.95f; FPFMatch::GameSpeed = FPFMatch::NormalSpeed; }   // v0.28 (owner: "the overall match speed can be slowed down by another 5%")
+	{ int32 Fo = -1; if (FParse::Value(FCommandLine::Get(), TEXT("pffeelopt="), Fo)) Feel28Opt = FMath::Clamp(Fo, 0, PFFeelPick::Num - 1); }
+	if (!PF::Ship(TEXT("goalshow28"))) { FPFMatch::GoalReplay0 = 7.f; FPFMatch::GoalReplayFull = 5.f; FPFMatch::GoalFade0 = 14.4f; FPFMatch::GoalEnd = 14.7f; }
+	FPFMatch::Feel28 = PF::Ship(TEXT("feel28")) ? PFFeelPick::Get(Feel28Opt).Bits : 0u; { FString Fn; if (FParse::Value(FCommandLine::Get(), TEXT("pffeel28="), Fn, false)) FPFMatch::Feel28 = FPFMatch::FeelBits(Fn); }
+	{ FString Ft; if (FParse::Value(FCommandLine::Get(), TEXT("pffeeltest="), Ft)) { FPFMatch::FeelTest28(Ft); QuitAt = Time + 0.5f; return; } }
 	if (!PF::Ship(TEXT("speed21"))) { FPFMatch::NormalSpeed = 0.82f; FPFMatch::GameSpeed = 0.82f; }   // v0.21.1: -pfnospeed21, the v0.20.1 pace
 	if (!MatchActor || !IsValid(MatchActor))
 	{
@@ -883,7 +889,8 @@ void UPFFlow::RunMatchTest(int32 N)
 	}
 	const bool bSimOpp = FParse::Param(FCommandLine::Get(), TEXT("pfsimopp"));
 	UPFNation* SimNa = FParse::Param(FCommandLine::Get(), TEXT("pfsimalbum")) ? UPFNation::Get(this) : nullptr;
-	int32 Wins = 0, Draws = 0, Losses = 0;
+	int32 Wins = 0, Draws = 0, Losses = 0; FPFMatch::FLife28 Life;   // v0.28
+	static const float SimHalf = []() { float V = PFLen28::Secs(1); FParse::Value(FCommandLine::Get(), TEXT("pfsimhalf="), V); return V; }();
 	for (int32 m = 0; m < N; ++m)
 	{
 		if (m % 4 == 3) CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);   // (the whole run is one frame: a gigabyte of drawings a match stayed in memory)
@@ -896,10 +903,10 @@ void UPFFlow::RunMatchTest(int32 N)
 		S.Home = PFWorld::NationTeam(C[H]);
 		S.Away = PFWorld::NationTeam(C[A]);
 		PFWorld::DressTeams(S, C[H].Kits, C[A].Kits);
-		S.bWatchOnly = true; S.HalfSeconds = 150.f; S.StadiumSlug = C[H].Stadium;
+		S.bWatchOnly = true; S.HalfSeconds = SimHalf; S.StadiumSlug = C[H].Stadium;
 		FString Why;
 		FPFMatchSetup Sa;   // MySetup fills a fresh setup (it adds to the eleven)
-		if (SimNa && SimNa->MySetup(Sa, A, Why)) { S = Sa; S.Seed = 1000 + m; S.bWatchOnly = true; S.HalfSeconds = 150.f; }
+		if (SimNa && SimNa->MySetup(Sa, A, Why)) { S = Sa; S.Seed = 1000 + m; S.bWatchOnly = true; S.HalfSeconds = SimHalf; }
 		else if (bSimOpp) UPFNation::ScaleOpponents(S.Away);
 		{
 			// v0.18 -pfsimcards=<home print>,<away print>: every man as his My Nation card of that print (0 the base WHITE .. 7 the
@@ -922,7 +929,7 @@ void UPFFlow::RunMatchTest(int32 N)
 		EPFPhase Prev = M.Phase;
 		for (int32 f = 0; f < 60 * 60 * 12 && !M.bFinished; ++f)
 		{
-			M.Tick(1.f / 60.f, FPFPadInput());
+			M.Tick(1.f / 60.f, FPFPadInput()); M.Life28(Life);
 			// v0.19 -pftrace=<csv>: where everyone is, five times a second, for the first two matches (Tools/ue/trace_plot.py draws it)
 			if (m < 2 && f % 12 == 0 && M.Phase == EPFPhase::Play) { static FString TrF; static const bool bTr = FParse::Value(FCommandLine::Get(), TEXT("pftrace="), TrF); if (bTr) { FString Ln = FString::Printf(TEXT("%d,%.2f,%d,%d,%.1f,%.1f,%.1f"), m, M.MatchClock, M.Ball.Owner, M.AttackSign(0), M.Ball.Pos.X, M.Ball.Pos.Y, M.Ball.Pos.Z); for (const FPFPlayer& Q : M.P) Ln += FString::Printf(TEXT(",%.1f,%.1f,%d"), Q.Pos.X, Q.Pos.Y, int32(Q.AtkRun)); FFileHelper::SaveStringToFile(Ln + TEXT("\n"), *TrF, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append); } }
 			if (M.Phase == EPFPhase::Restart && Prev != EPFPhase::Restart) Restarts++;
@@ -999,6 +1006,7 @@ void UPFFlow::RunMatchTest(int32 N)
 		UE_LOG(LogPF, Display, TEXT("PFSIM crowd loud %.0f%% of open play, %.1f bursts a match, median burst %.1f s, mean calm gap %.1f s; near misses %.1f a match"),
 			Hd[0] ? 100.0 * Hd[1] / Hd[0] : 0.0, Hd[2] / float(FMath::Max(1, N)), Med, Hd[4] ? Hd[5] / 1e6 / Hd[4] : 0.0, Hd[3] / float(FMath::Max(1, N)));
 	}
+	FPFMatch::LifeReport28(Life, N);
 	FPFMatch::Report23(N); FPFMatch::Report25(N);
 	PFBallPlayReport(TEXT("sim"));   // v0.18 match-ball: kick timing, the ball in the net, crosses
 	{ const int64* A = FPFMatch::D24; UE_LOG(LogPF, Display, TEXT("PFSIM one to a ball: ball loose, two of a side in each other %.2f%%, within 2 m %.1f%% of the time; a keeper dived and a team-mate had it: %lld, he stayed up %lld"), A[25] ? 100.0 * A[26] / A[25] : 0.0, A[25] ? 100.0 * A[27] / A[25] : 0.0, (long long)A[24], (long long)A[29]); }
@@ -1112,6 +1120,8 @@ void UPFFlow::LoadOptions()
 			if (K == TEXT("numbers")) RateOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);   // v0.19.4
 			if (K == TEXT("menulife")) MenuLife = FCString::Atoi(*V) ? 1 : 0;   // v0.21.2
 			if (K.StartsWith(TEXT("kit24_")) && FCString::Atoi(*V) == 2) KitOwn.Add(K.Mid(6), 2);   // v0.23.2
+			if (K == TEXT("view28")) View28 = FMath::Clamp(FCString::Atoi(*V), 0, PFView28::Num - 1);   // v0.28
+			if (K == TEXT("feel28")) { Feel28Opt = FMath::Clamp(FCString::Atoi(*V), 0, PFFeelPick::Num - 1); }
 			if (K == TEXT("speed")) SpeedOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
 		}
 	}
@@ -1140,15 +1150,27 @@ void UPFFlow::ApplyCamera()
 	const FPFCamPreset& Cp = CamPresets()[CameraOpt];
 	FPFMatch::CamLead = Cp.Lead; FPFMatch::CamBiasY = Cp.BiasY; FPFMatch::CamSpeed = Cp.Speed; FPFMatch::bCamLock = Cp.bLock; FPFMatch::CamDead = Cp.Dead;
 	// v0.10 GAME SPEED (owner: "a touch too fast, probably 15% too fast"): NORMAL is 15% slower than v0.9.9, FAST is v0.9.9
-	{ static const bool b21 = PF::Ship(TEXT("speed21")); const float K23 = b21 && PF::Ship(TEXT("speed23")) ? 0.95f : 1.f, Sp[] = { b21 ? 0.59f * K23 : 0.74f, FPFMatch::NormalSpeed, b21 ? 0.76f * K23 : 0.95f }; FPFMatch::GameSpeed = Sp[FMath::Clamp(SpeedOpt, 0, 2)]; }
+	{ static const bool b21 = PF::Ship(TEXT("speed21")); const float K23 = (b21 && PF::Ship(TEXT("speed23")) ? 0.95f : 1.f) * (b21 && PF::Ship(TEXT("speed23")) && PF::Ship(TEXT("speed28")) ? 0.95f : 1.f), Sp[] = { b21 ? 0.59f * K23 : 0.74f, FPFMatch::NormalSpeed, b21 ? 0.76f * K23 : 0.95f }; FPFMatch::GameSpeed = Sp[FMath::Clamp(SpeedOpt, 0, 2)]; }
+	FPFMatch::ViewOpt = ViewWas; if (ViewWas > 0) { const FPFView28& V = PFView28::Get(ViewWas); FPFMatch::CamZoom = 1.f; FPFMatch::CamLead = V.Lead; FPFMatch::CamBiasY = 0.f; FPFMatch::CamSpeed = V.Speed; FPFMatch::bCamLock = false; FPFMatch::CamDead = 0.06f; return; }   // v0.28
 	FPFMatch::CamZoom = Cp.Zoom;   // v0.9.1: the zoom frames the pitch; HeightScale alone sets the players' size (owner: "players 40% smaller")
+}
+
+// v0.28: the fifteen views (PFView28.h). 0 is the game's own camera with its presets, which stay as they were
+void UPFFlow::ViewStep(int32 D) { View28 = (View28 + D + PFView28::Num) % PFView28::Num; ViewCheck(); SaveOptions(); }
+FString UPFFlow::ViewName() const { return View28 > 0 ? FString::Printf(TEXT("%d  %s"), View28, PFView28::Get(View28).Name) : FString(TEXT("OFF")); }
+void UPFFlow::ViewCheck()
+{
+	static int32 Cv = -1; static const bool bCv = FParse::Value(FCommandLine::Get(), TEXT("pfview="), Cv); if (bCv && Cv >= 0) View28 = FMath::Clamp(Cv, 0, PFView28::Num - 1);
+	if (FPFMatch::BoardView >= 0) View28 = FPFMatch::BoardView;
+	const int32 V = !MatchActor || MatchActor->Match.OpeningNow() || bManageView ? 0 : MatchActor->Match.Setup.MouseTeam >= 0 ? PFView28::Mouse : View28;
+	if (V != ViewWas) { ViewWas = V; ApplyCamera(); }
 }
 
 void UPFFlow::SaveOptions()
 {
 	ApplyCamera();
 	FString Kits24; for (const auto& K : KitOwn) if (K.Value == 2) Kits24 += FString::Printf(TEXT("kit24_%s=2\n"), *K.Key);
-	FFileHelper::SaveStringToFile(Kits24 + FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
+	FFileHelper::SaveStringToFile(Kits24 + FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\nview28=%d\nfeel28=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife, View28, Feel28Opt), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
 	if (Music) Music->SetVolumeMultiplier((MusicName == TEXT("crowd_loop") ? 0.55f * SfxVol : 0.45f * MusicVol) / 10.f);
 }
 
@@ -1333,8 +1355,7 @@ FPFMatchSetup UPFFlow::NationMatch(const FPFClub& H, const FPFClub& A, int32 Sid
 	S.StadiumSlug = H.Stadium;
 	static const TCHAR* Stages[] = { TEXT("Daylight"), TEXT("Sunset"), TEXT("Floodlit_Night") };
 	S.Stage = Stages[FriendlyStage % 3];
-	static const float Len[] = { 90.f, 150.f, 240.f, 300.f };
-	S.HalfSeconds = Len[FriendlyLen % 4];
+	S.HalfSeconds = PFLen28::Secs(FriendlyLen % 4);
 	{ float Hl = 0.f; if (FParse::Value(FCommandLine::Get(), TEXT("pfhalflen="), Hl) && Hl > 5.f) S.HalfSeconds = Hl; }   // v0.10.3 test hook: short halves (clock / half-time / full-time captures)
 	return S;
 }
@@ -1344,7 +1365,10 @@ void UPFFlow::StartFriendly()
 	const TArray<FPFClub>& C = PFWorld::Nations();
 	if (!C.IsValidIndex(FriendlyHome) || !C.IsValidIndex(FriendlyAway)) return;
 	if (Screen != EPFScreen::Friendly) Screen = EPFScreen::Friendly;
-	StartMatch(NationMatch(C[FriendlyHome], C[FriendlyAway], FriendlySide), [this](const FPFMatch&) { Go(EPFScreen::Result); });
+	FPFMatchSetup S = NationMatch(C[FriendlyHome], C[FriendlyAway], FriendlySide);
+	static const bool bMs = FParse::Param(FCommandLine::Get(), TEXT("pfmouse"));
+	if (bMouse28 || bMs) { S.MouseTeam = FriendlySide == 1 ? 1 : 0; S.Home.bHuman = S.Away.bHuman = false; S.bWatchOnly = true; }   // v0.28: the side plays itself until the mouse says something
+	StartMatch(S, [this](const FPFMatch&) { Go(EPFScreen::Result); });
 }
 
 // v0.11 -pfmenushots: every menu screen in turn (a throwaway career for the career screens - never saved), one screenshot
@@ -1508,7 +1532,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 	if (Pad.bPadUsed || bPadShow) bPadLast = true; else if (Pad.bKeyUsed || Pad.pClick || Pad.bMouse) bPadLast = false;
 	MouseU = (Pad.Mouse - FVector2D(OX, OY)) / FMath::Max(MU, 0.01f);
 	const bool bMenus = Screen != EPFScreen::Match || bPause;
-	MouseShow = !bMenus ? 0.f : Pad.bMouse || Pad.pClick ? 4.f : FMath::Max(0.f, MouseShow - Dt);
+	MouseShow = Screen == EPFScreen::Match && !bPause && MatchActor && MatchActor->Match.Setup.MouseTeam >= 0 ? 4.f : !bMenus ? 0.f : Pad.bMouse || Pad.pClick ? 4.f : FMath::Max(0.f, MouseShow - Dt);
 	if (bMenus && MouseShow > 0.f && (Pad.bMouse || Pad.pClick))
 		for (int32 i = Hots.Num() - 1; i >= 0; --i)
 		{
@@ -1563,22 +1587,27 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		FPFMatch& M = MatchActor->Match;
 		CrowdMix(Dt, M);   // v0.10.3: the crowd bed follows the heat
 		if (Pad.pStart && !(bPause && (Tac.bOpen || bCtl))) { bPause = !bPause; PauseSel = 0; }
-		if (const TCHAR* Why = AwayNow(); Why && !bPause && !M.bFinished && !M.Setup.bWatchOnly && (M.Setup.Home.bHuman || M.Setup.Away.bHuman)) { bPause = true; PauseSel = 0; PauseWhy = Why; }   // v0.21.5
+		if (const TCHAR* Why = AwayNow(); Why && !bPause && !M.bFinished && (M.Setup.MouseTeam >= 0 || (!M.Setup.bWatchOnly && (M.Setup.Home.bHuman || M.Setup.Away.bHuman)))) { bPause = true; PauseSel = 0; PauseWhy = Why; }   // v0.21.5
 		if (!bPause) { PauseWhy = nullptr; bQuitAsk = false; }
 		// v0.19: push the side up or pull it back (the d-pad while the stick plays, or the keys 1 and 2)
 		if (Pad.Push != 0 && !bPause && !M.bFinished && (M.Setup.Home.bHuman || M.Setup.Away.bHuman) && !M.Setup.bWatchOnly) { M.Push(M.Setup.Home.bHuman ? 0 : 1, Pad.Push); PlaySfx(TEXT("ui_move"), 0.5f); }
 		// v0.11.1: Back (Tab / View) cycles the camera presets during play, with a toast naming the new one
-		if (Pad.pBack && !bPause && !bManageView) { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); CamToastT = 2.5f; PlaySfx(TEXT("ui_move"), 0.5f); }
+		ViewCheck();   // v0.28
+		if (M.Setup.MouseTeam >= 0) { if (!bPause) MouseTick28(Pad, Dt, M); }
+		else if (Pad.pBack && !bPause && !bManageView && View28 > 0) { ViewStep(1); if (!View28) ViewStep(1); CamToastT = 2.5f; PlaySfx(TEXT("ui_move"), 0.5f); }
+		else if (Pad.pBack && !bPause && !bManageView) { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); CamToastT = 2.5f; PlaySfx(TEXT("ui_move"), 0.5f); }
 		if (!MatchActor || !MatchActor->Match.OpeningNow()) CamToastT = FMath::Max(0.f, CamToastT - Dt);
 		if (bPause)
 		{
-			TArray<FPFMenuItem> Items;
+			TArray<FPFMenuItem> Items; if (MatchActor) MatchActor->Match.ViewTick(0.f);   // v0.28: a view chosen here is seen behind the panel
 			if (Tac.bOpen) { TacTick(Pad); break; }   // v0.19
 			if (bCtl) { if (Pad.pB || Pad.pA || Pad.pStart) { bCtl = false; PlaySfx(TEXT("ui_back"), 0.6f); } break; }   // v0.21.2
 			Items.Add({ TEXT("RESUME"), nullptr, nullptr, [this]() { bPause = false; } });
 			Items.Add({ TEXT("TACTICS"), nullptr, nullptr, [this]() { TacOpenMatch(); } });
 			// v0.15 (owner looked for the camera switch): CAMERA in the pause menu, left/right changes it
 			Items.Add({ TEXT("CAMERA"), nullptr, [this](int32 D) { CameraOpt = (CameraOpt + D + NumCameras) % NumCameras; SaveOptions(); }, [this]() { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); } });
+			Items.Add({ TEXT("NEW VIEW"), nullptr, [this](int32 D) { ViewStep(D); }, [this]() { ViewStep(1); } });   // v0.28: fifteen views from somewhere else
+			Items.Add({ TEXT("FEEL"), nullptr, [this](int32 D) { Feel28Opt = (Feel28Opt + D + PFFeelPick::Num) % PFFeelPick::Num; FPFMatch::Feel28 = PFFeelPick::Get(Feel28Opt).Bits; SaveOptions(); }, [this]() { Feel28Opt = (Feel28Opt + 1) % PFFeelPick::Num; FPFMatch::Feel28 = PFFeelPick::Get(Feel28Opt).Bits; SaveOptions(); } });
 			Items.Add({ TEXT("GAME SPEED"), nullptr, [this](int32 D) { SpeedOpt = (SpeedOpt + D + 3) % 3; SaveOptions(); }, [this]() { SpeedOpt = (SpeedOpt + 1) % 3; SaveOptions(); } });   // v0.21.5: felt at once
 			Items.Add({ TEXT("CONTROLS"), nullptr, nullptr, [this]() { bCtl = true; } });
 			Items.Add({ TEXT("QUIT MATCH"), nullptr, nullptr, [this, &M]() { if (!bQuitAsk) { bQuitAsk = true; return; } bPause = false; M.bQuit = true; M.bFinished = true; } });
@@ -1660,7 +1689,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 			}
 			if (!bKickBack && Pad.pB && PreMatchT > 0.3f && Screen == EPFScreen::PreMatch && !MatchDone && ShotsLeft <= 0) { Go(EPFScreen::Friendly); break; }   // v0.9.4: back out of a friendly before kick-off
 		}
-		if (Pad.pA || Pad.pStart || (MatchActor && MatchActor->Match.Setup.bWatchOnly && PreMatchT > 2.f) || ShotsLeft > 0 || ((FParse::Param(FCommandLine::Get(), TEXT("pfautopad")) || FCString::Strifind(FCommandLine::Get(), TEXT("pfrestart=")) != nullptr) && PreMatchT > 2.f)) { Go(EPFScreen::Match); PlaySfx(TEXT("whistle_short"), 0.7f); CamToastT = 4.f; }   // v0.15: the camera toast at kick-off says how to change it
+		if (Pad.pA || Pad.pStart || (MatchActor && MatchActor->Match.Setup.bWatchOnly && (MatchActor->Match.Setup.MouseTeam < 0 || FParse::Param(FCommandLine::Get(), TEXT("pfmouse"))) && PreMatchT > 2.f) || ShotsLeft > 0 || ((FParse::Param(FCommandLine::Get(), TEXT("pfautopad")) || FCString::Strifind(FCommandLine::Get(), TEXT("pfrestart=")) != nullptr) && PreMatchT > 2.f)) { Go(EPFScreen::Match); PlaySfx(TEXT("whistle_short"), 0.7f); CamToastT = 4.f; }   // v0.15: the camera toast at kick-off says how to change it
 		break;
 	case EPFScreen::Career:
 		if (UPFCareer* Car = UPFCareer::Get(this)) Car->Tick(Dt, Pad);
@@ -1869,7 +1898,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 	if (Hud19() && M.InReplay()) HudScore19(C, M, HudA19, M.MinuteLabel(), FString());
 	// v0.10 goal show: during the replay only the REPLAY tag (and the fade) are drawn (PFPresent.cpp); v0.10.3 (ISS) the
 	// radar stays on through the replay, and (play test E13) so does the score above, so the replay reads as the payoff
-	if (M.InReplay()) { if (bNew) DrawRadar(); float Ny = 0.f; PFPresent::DrawGoalOverlay(C, M, U, Ny); return; }
+	if (M.InReplay()) { if (bNew && M.Setup.MouseTeam < 0) DrawRadar(); float Ny = 0.f; PFPresent::DrawGoalOverlay(C, M, U, Ny); return; }
 	// the clock beside the score: one clock, the match time counting up like a broadcast. It stops at 45:00 / 90:00 and the
 	// hidden added time shows beside it as "+N", blinking; the last 10 real seconds of normal time blink as well (v0.10.4)
 	{
@@ -2063,7 +2092,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 				CTxV(C, TEXT("X"), 150 - Ex + k * 32, 912, 46, 34, k < M.FoulX ? (bFlash && k == M.FoulX - 1 ? FLinearColor::White : PFHex(0xFF2A2A)) : PFHex(0x4A5378), EPFAlign::Center, true);
 			if (M.FoulX >= 3) CTxV(C, TEXT("NEXT SLIDE = FOUL"), 252 - Ex, 912, 46, 26, PFHex(0xFF6A5A), EPFAlign::Left, false, 0, 2);
 		}
-		DrawRadar();
+		if (M.Setup.MouseTeam < 0) DrawRadar();
 	}
 	// the shot bar over the shooter's head, like the pass bar (fable section 8)
 	if (M.Human >= 0 && !M.Setup.bWatchOnly && M.P.IsValidIndex(M.Human) && M.Phase == EPFPhase::Play && (M.P[M.Human].bCharging || M.bPreShot) && M.HeadScreen.IsValidIndex(M.Human) && M.HeadScreen[M.Human].X > -1e8f && !bDotsNow)
@@ -2194,7 +2223,7 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			else { const PFFrame25::FPart Part(PFFrame25::Men); MatchActor->Match.Draw(C, SpriteMat); if (!PFWeather19::On()) CWeather(C, MatchActor->Match.Setup.Weather); }
 			if (FilmShoot(MatchActor->Match)) break;   // v0.21.4: the menu films are recorded with nothing over the pitch
 			const PFFrame25::FPart PartH(PFFrame25::Hud);
-			DrawMatchHUD(C, MatchActor->Match);
+			DrawMatchHUD(C, MatchActor->Match); if (MatchActor->Match.Setup.MouseTeam >= 0 && !bPause) MouseDraw28(C, MatchActor->Match);
 			if (const FPFMatch& Mh = MatchActor->Match; Mh.MoodToast > 0.f && !bPause)
 			{
 				// v0.19: what the bench has just told the side, a small tag under the score
@@ -2202,11 +2231,11 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 				CNine(C, TEXT("slot"), 36, 104, 430, 54, A); CTxV(C, FPFMatch::MoodName(Md), 251, 104, 54, 25, Md > 0 ? PFHex(0xFFD23C, A) : Md < 0 ? PFHex(0x7FC4FF, A) : PFHex(0xF4F1E6, A), EPFAlign::Center, true, 320);
 				for (int32 k = 0; k < FMath::Abs(Md); ++k) for (int32 r = 0; r < 4; ++r) { const float W = 4.f + r * 4.f, Yy = Md > 0 ? 124.f + r * 4.f : 136.f - r * 4.f; DBox(C, 62 + k * 22 - W * 0.5f + 4, Yy, W, 4, PFHex(Md > 0 ? 0xFFD23C : 0x7FC4FF, A)); }
 			}
-			if (CamToastT > 0.f && !bPause && !MatchActor->Match.OpeningNow())
+			if (CamToastT > 0.f && !bPause && !MatchActor->Match.OpeningNow() && MatchActor->Match.Setup.MouseTeam < 0)
 			{
 				const float A = FMath::Clamp(CamToastT / 0.4f, 0.f, 1.f);
-				const FString T = FString::Printf(TEXT("CAMERA %d/%d  %s"), CameraOpt + 1, NumCameras, CamPresets()[CameraOpt].Name);
-				CNine(C, TEXT("slot"), 560, 800, 800, 92, A); CPx(C, T, 960, 816, 1.5f, EPFAlign::Center, false, 760, A); CTxV(C, TEXT("TAB / VIEW: NEXT CAMERA"), 960, 852, 30, 24, PFHex(0xA9B0D0, A), EPFAlign::Center);
+				const FString T = View28 > 0 ? FString::Printf(TEXT("VIEW %d/15  %s"), View28, PFView28::Get(View28).Name) : FString::Printf(TEXT("CAMERA %d/%d  %s"), CameraOpt + 1, NumCameras, CamPresets()[CameraOpt].Name);
+				CNine(C, TEXT("slot"), 560, 800, 800, 92, A); CPx(C, T, 960, 816, 1.5f, EPFAlign::Center, false, 760, A); CTxV(C, View28 > 0 ? TEXT("TAB / VIEW: THE NEXT ONE.  PAUSE, NEW VIEW: OFF") : TEXT("TAB / VIEW: NEXT CAMERA"), 960, 852, 30, 24, PFHex(0xA9B0D0, A), EPFAlign::Center);
 			}
 			if (bManageView) Text(C, MatchActor->Match.Highlight > 0.f ? TEXT("HIGHLIGHT") : TEXT("SIMULATING  x8"), C->ClipX - 40 * U, 40 * U, 0.8f, FLinearColor(1, 0.85f, 0.3f), EPFAlign::Right);
 			if (bPause) CDrawPause(C);
@@ -2230,5 +2259,5 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	default: break;
 	}
 	if (bTyping) DrawTyping(C);
-	if (MouseShow > 0.f && (Screen != EPFScreen::Match || bPause)) CPart(C, TEXT("arrow"), MouseU.X, MouseU.Y, 2.f);
+	if (MouseShow > 0.f && (Screen != EPFScreen::Match || bPause || (MatchActor && MatchActor->Match.Setup.MouseTeam >= 0))) CPart(C, TEXT("arrow"), MouseU.X, MouseU.Y, 2.f);
 }

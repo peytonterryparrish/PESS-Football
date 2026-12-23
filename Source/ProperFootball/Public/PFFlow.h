@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "PFMatch.h"
+#include "PFCore.h"
 #include "PFFlow.generated.h"
 
 class UCanvas;
@@ -87,6 +88,18 @@ inline const FPFCamPreset* CamPresets()
 	};
 	return C;
 }
+
+// v0.28 (owner: "the matches are a touch too long"): the four lengths of a half, real seconds of open play; the saved choice is its place in
+// the list, so whoever had chosen one keeps it. -pfnolen28: as v0.27
+namespace PFLen28
+{
+	inline bool On() { static const bool b = PF::Ship(TEXT("len28")); return b; }
+	inline float Secs(int32 i) { static const float N[4] = { 85.f, 140.f, 220.f, 275.f }, O[4] = { 90.f, 150.f, 240.f, 300.f }; i = FMath::Clamp(i, 0, 3); return On() ? N[i] : O[i]; }
+	inline const TCHAR* Name(int32 i) { static const TCHAR* const N[4] = { TEXT("1 MIN 25"), TEXT("2 MIN 20"), TEXT("3 MIN 40"), TEXT("4 MIN 35") }; static const TCHAR* const O[4] = { TEXT("1.5 MIN"), TEXT("2.5 MIN"), TEXT("4 MIN"), TEXT("5 MIN") }; i = FMath::Clamp(i, 0, 3); return On() ? N[i] : O[i]; }
+}
+// v0.28 FEEL: what the pause menu's row can put on (FPFMatch::Feel28)
+struct FPFFeelPick { const TCHAR* Name; uint32 Bits; const TCHAR* Say; };
+namespace PFFeelPick { constexpr int32 Num = 10; const FPFFeelPick& Get(int32 i); }
 
 UENUM()
 enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Options, PreMatch, Nation, Cup, Editor };
@@ -295,6 +308,9 @@ public:
 	void LoadOptions();
 	void SaveOptions();
 	void ApplyCamera();
+	int32 View28 = 0, ViewWas = 0, Feel28Opt = 0;   // v0.28: a view from somewhere else (1 .. 15, 0 off), the one the camera is set for now, the FEEL row
+	bool bMouse28 = false; void MouseTick28(const FPFPadState& Pad, float Dt, FPFMatch& M); void MouseDraw28(UCanvas* C, const FPFMatch& M);   // FROM ABOVE, WITH THE MOUSE (PFMouse28.cpp)
+	void ViewStep(int32 D); void ViewCheck(); FString ViewName() const;
 	int32 ShotsLeft = 0, ShotIndex = 0;
 	float ShotGap = 3.f, NextShot = 4.f, QuitAt = -1.f;
 

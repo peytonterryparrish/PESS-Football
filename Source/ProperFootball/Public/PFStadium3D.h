@@ -58,6 +58,14 @@ public:
 	void DrawStands(UCanvas* C, const FVector2D& TL, float Zoom, float FanScale, const FPFCrowdView& Crowd) const;
 	void DrawNear(UCanvas* C, const FVector2D& TL, float Zoom, float FanScale, const FPFCrowdView& Crowd) const;
 
+	// v0.28 (PFView28.h): the same ground built for a view from somewhere else: no town and no stand on the side the camera is on, every piece
+	// kept in metres and sorted by how far away it is. ModelH: the way the view looks (the model is turned so that is never south);
+	// Eye: where it looks from (Persp), for which faces show
+	struct FViewDraw { FVector2D Ax, Ay; float Az = 0.f; FVector2D At, C; float Persp = 0.f; };   // screen pixels a metre; the ground point At is at C
+	void BuildView(int32 Key, const FVector2D& ModelH, bool bPersp, const FVector& Eye, const FPFProjection& Pv, const FString& FanSheetRel, const FLinearColor& HomeShirt, const FLinearColor& HomeTrim, const FString& Stage, uint32 Seed);
+	int32 ViewKey() const { return Vw.Key; }
+	void DrawView(UCanvas* C, int32 Part, const FViewDraw& D, float FanScale, const FPFCrowdView& Crowd);
+
 	// the lowest ground y (metres) the bottom of the view may show: the back of the near stand
 	static constexpr float NearViewLimitY = -47.5f;
 	// the pitch material's "is this grass" texture: solid grass, so the turf runs to the boards all round
@@ -105,7 +113,7 @@ private:
 	// one convex piece (a quad, or a triangle when N == 3) in atlas pixels with texel UVs; or a supporter, the big
 	// screen's live face or a standing sprite (Idx into Fans / Screens / Sprites)
 	struct FOp { FVector2f P[4]; FVector2f UV[4]; FVector2f Lo, Hi; FLinearColor Col; int32 Idx = -1; uint8 N = 4; uint8 Kind = KFace;
-		uint8 Frames = 1; uint8 Fps = 3; float OnAt = -1.f; };   // v0.19: tiles stacked as frames (water); a window that is lit from this point of the match on (0..1)
+		uint8 Frames = 1; uint8 Fps = 3; float OnAt = -1.f; int32 Wi = -1; };   // v0.19: tiles stacked as frames (water); a window that is lit from this point of the match on (0..1)
 	struct FTile { int32 X = 0, Y = 0, W = 1, H = 1; };
 	// v0.10.3: G = his seat on the ground (metres), Row = 0 for the front row, Stand = 0 far, 1 near, 2 west end, 3 east end
 	struct FFan { FVector2f Hip, Feet; uint8 Fi = 0; uint8 bBack = 0; uint8 Side = 0; uint8 bFlag = 0; uint32 Hash = 0; FVector2f G = FVector2f::ZeroVector; uint8 Row = 0; uint8 Stand = 0;
@@ -127,6 +135,9 @@ private:
 	FString Venue; int32 Weather = 0; EGround Ground = GClassic;
 	bool bCity = false, bTurned = false; int32 AwaySlots = 2;
 	TObjectPtr<UTexture2D> GlowTex = nullptr;
+	struct FW4 { FVector3f P[4]; };          // v0.28: a piece's corners in metres (FOp::Wi), kept for a view only
+	struct FVw { int32 Key = 0; bool bPersp = false; FVector2D H = FVector2D(0, 1); FVector Eye = FVector::ZeroVector; FViewDraw D; } Vw;
+	TArray<FW4> WV;
 	enum ELayer { LGround, LStands, LNear, LNum, LProto = LNum, LAll };
 	TArray<FOp> Ops[LAll];
 	TArray<FFan> Fans;

@@ -365,7 +365,6 @@ TArray<FPFMenuItem> UPFFlow::CItems(EPFScreen S)
 {
 	TArray<FPFMenuItem> I;
 	auto Add = [&I](const TCHAR* L, const TCHAR* Sub, TFunction<FString()> V, TFunction<void(int32)> Ch, TFunction<void()> Se) { FPFMenuItem M; M.Label = L; M.Icon = Sub; M.Value = V; M.OnChange = Ch; M.OnSelect = Se; I.Add(M); };
-	static const TCHAR* LenL[] = { TEXT("1.5 MIN"), TEXT("2.5 MIN"), TEXT("4 MIN"), TEXT("5 MIN") };
 	if (S == EPFScreen::Main)
 	{
 		Add(TEXT("COUPE"), TEXT("THE TOURNAMENT"), nullptr, nullptr, [this]() { Go(EPFScreen::Cup); if (UPFCup* N = UPFCup::Get(this)) N->Enter(); });
@@ -381,20 +380,22 @@ TArray<FPFMenuItem> UPFFlow::CItems(EPFScreen S)
 		static const TCHAR* Kt[3] = { TEXT("AUTOMATIC"), TEXT("FIRST"), TEXT("SECOND") }; static const TCHAR* Wn[5] = { TEXT("DRY"), TEXT("RAIN"), TEXT("SNOW"), TEXT("FOG"), TEXT("OVERCAST") };
 		Add(TEXT("KICK OFF"), TEXT(""), nullptr, nullptr, [this]() { StartFriendly(); });
 		Add(TEXT("YOU PLAY"), TEXT(""), [this]() { return FString(FriendlySide == 0 ? TEXT("HOME") : FriendlySide == 1 ? TEXT("AWAY") : TEXT("WATCH")); }, [this](int32 D) { FriendlySide = (FriendlySide + D + 3) % 3; }, nullptr);
+		Add(TEXT("HOW YOU PLAY"), TEXT(""), [this]() { return FString(bMouse28 ? TEXT("FROM ABOVE, MOUSE") : TEXT("ON THE PITCH, PAD")); }, [this](int32) { bMouse28 = !bMouse28; }, nullptr);   // v0.28
 		Add(TEXT("GROUND"), TEXT(""), [this]() { return Venues()[FriendlyVenue % Venues().Num()].Town; }, [this](int32 D) { FriendlyVenue = (FriendlyVenue + D + Venues().Num()) % Venues().Num(); }, nullptr);
 		Add(TEXT("LIGHT"), TEXT(""), [this]() { return FString(FriendlyStage == 0 ? TEXT("AFTERNOON") : FriendlyStage == 1 ? TEXT("EVENING") : TEXT("FLOODLIGHTS")); }, [this](int32 D) { FriendlyStage = (FriendlyStage + D + 3) % 3; }, nullptr);
 		Add(TEXT("WEATHER"), TEXT(""), [this]() { return FString(Wn[FriendlyWx % 5]); }, [this](int32 D) { FriendlyWx = (FriendlyWx + D + 5) % 5; }, nullptr);
 		Add(TEXT("HOME KIT"), TEXT(""), [this]() { return FString(Kt[KitPickH % 3]); }, [this](int32 D) { KitPickH = (KitPickH + D + 3) % 3; }, nullptr);
 		Add(TEXT("AWAY KIT"), TEXT(""), [this]() { return FString(Kt[KitPickA % 3]); }, [this](int32 D) { KitPickA = (KitPickA + D + 3) % 3; }, nullptr);
-		Add(TEXT("HALF LENGTH"), TEXT(""), [this]() { return FString(LenL[FriendlyLen % 4]); }, [this](int32 D) { FriendlyLen = (FriendlyLen + D + 4) % 4; SaveOptions(); }, nullptr);
+		Add(TEXT("HALF LENGTH"), TEXT(""), [this]() { return FString(PFLen28::Name(FriendlyLen % 4)); }, [this](int32 D) { FriendlyLen = (FriendlyLen + D + 4) % 4; SaveOptions(); }, nullptr);
 	}
 	else if (S == EPFScreen::Options)
 	{
 		static const TCHAR* SpL[] = { TEXT("SLOW"), TEXT("NORMAL"), TEXT("FAST") };
 		Add(TEXT("MUSIC"), TEXT(""), [this]() { return FString::FromInt(MusicVol); }, [this](int32 D) { MusicVol = FMath::Clamp(MusicVol + D, 0, 10); SaveOptions(); }, nullptr); I.Last().Slider = MusicVol / 10.f;
 		Add(TEXT("SOUND & CROWD"), TEXT(""), [this]() { return FString::FromInt(SfxVol); }, [this](int32 D) { SfxVol = FMath::Clamp(SfxVol + D, 0, 10); SaveOptions(); PlaySfx(TEXT("ui_select")); }, nullptr); I.Last().Slider = SfxVol / 10.f;
-		Add(TEXT("HALF LENGTH"), TEXT(""), [this]() { return FString(LenL[FriendlyLen % 4]); }, [this](int32 D) { FriendlyLen = (FriendlyLen + D + 4) % 4; SaveOptions(); }, nullptr);
+		Add(TEXT("HALF LENGTH"), TEXT(""), [this]() { return FString(PFLen28::Name(FriendlyLen % 4)); }, [this](int32 D) { FriendlyLen = (FriendlyLen + D + 4) % 4; SaveOptions(); }, nullptr);
 		Add(TEXT("CAMERA"), TEXT(""), [this]() { return FString(CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }, [this](int32 D) { CameraOpt = (CameraOpt + D + NumCameras) % NumCameras; SaveOptions(); ApplyCamera(); }, nullptr);
+		Add(TEXT("NEW VIEW"), TEXT(""), [this]() { return ViewName(); }, [this](int32 D) { ViewStep(D); }, nullptr);   // v0.28
 		Add(TEXT("GAME SPEED"), TEXT(""), [this]() { return FString(SpL[FMath::Clamp(SpeedOpt, 0, 2)]); }, [this](int32 D) { SpeedOpt = (SpeedOpt + D + 3) % 3; SaveOptions(); }, nullptr);
 		static const TCHAR* NmL[] = { TEXT("EVERY PLAYER"), TEXT("NEAR THE BALL"), TEXT("OFF") };
 		Add(TEXT("RATINGS IN PLAY"), TEXT(""), [this]() { return FString(NmL[FMath::Clamp(RateOpt, 0, 2)]); }, [this](int32 D) { RateOpt = (RateOpt + D + 3) % 3; SaveOptions(); }, nullptr);   // v0.19.4
@@ -442,7 +443,7 @@ void UPFFlow::CDrawMain(UCanvas* C)
 		if (bS) CNine(C, TEXT("sel"), X - 6, Y - 6, 396, 294, 0.55f + 0.45f * FMath::Sin(Time * 7.f));
 	}
 	CNine(C, Sel == 6 ? TEXT("btn_sel") : TEXT("btn"), 456, 788, 384, 70); Hot(456, 788, 384, 70, &Sel, 6); CTxV(C, TEXT("QUIT"), 648, 788, 70, 40, Sel == 6 ? FLinearColor::White : PFHex(0xF4F1E6), EPFAlign::Center, true);
-	static const TCHAR* Say[7] = { TEXT("Take one of the 32 nations through the groups and the knockout rounds to the cup."), TEXT("Any two nations, any of the ten grounds, in sun, floodlight, rain, snow or fog."), TEXT("No flag, every flag: win francs, open packs and build one side from all the nations."),
+	static const TCHAR* Say[7] = { TEXT("Take one of the 32 nations through the groups and the knockout rounds to the cup."), TEXT("Any two nations on any of the ten grounds. With the pad, or from above with the mouse."), TEXT("No flag, every flag: win francs, open packs and build one side from all the nations."),
 		TEXT("704 players, 22 from each nation, every one with his own portrait. Collect them in eight prints."), TEXT("Change any nation, player or sticker: names, shirts, ratings, pictures. Share it as one file."), TEXT("Music, crowd, half length, twelve cameras and the game speed."), TEXT("Back to the desktop. See you soon!") };
 	CNine(C, TEXT("win"), 48, 896, 1824, 96); CTxV(C, Say[FMath::Clamp(Sel, 0, 6)], 960, 896, 96, 34, FLinearColor::White, EPFAlign::Center, false, 1740);
 	// the preview
@@ -513,7 +514,7 @@ void UPFFlow::CDrawFriendly(UCanvas* C)
 	CHead(C, V.Town, TEXT("GROUND, LIGHT AND KITS"), N[FriendlyHome].Name.ToUpper() + TEXT("  v  ") + N[FriendlyAway].Name.ToUpper(), T[2]);
 	const FPFMatchSetup S = NationMatch(N[FriendlyHome], N[FriendlyAway], FriendlySide);
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Friendly);
-	CWin(C, 48, 400, 720, 594, TEXT("MATCH")); CList(C, Items, &Sel, 76, 436, 664, 60, 6, 8);
+	CWin(C, 48, 400, 720, 594, TEXT("MATCH")); CList(C, Items, &Sel, 76, 432, 664, 54, 6, 9);
 	CWin(C, 792, 620, 420, 374, TEXT("GROUND")); DTexFit(C, FString::Printf(TEXT("GameData/UI/c98/ic/ground_%s.png"), *V.Id), 820, 654, 364, 206);
 	const TCHAR* Wi[5] = { FriendlyStage == 2 ? TEXT("wx_night") : TEXT("wx_sun"), TEXT("wx_rain"), TEXT("wind"), TEXT("wx_cloud"), TEXT("wx_cloud") };
 	if (FriendlyWx == 2) { CNine(C, TEXT("slot"), 840, 872, 92, 92); for (int32 i = 0; i < 7; ++i) DBox(C, 858 + (i * 31) % 58, 888 + (i * 23) % 60, 9, 9, FLinearColor::White); } else CIcon(C, Wi[FriendlyWx % 5], 840, 872, 92, 92);
@@ -566,7 +567,7 @@ void UPFFlow::KitSwap24(FPFMatchSetup& S, int32 Side, bool bSecond)
 
 void UPFFlow::KitToggle24()
 {
-	FPFMatch& M = MatchActor->Match; const int32 Side = M.Setup.Home.bHuman ? 0 : 1; FPFTeamSetup& T = Side ? M.Setup.Away : M.Setup.Home;
+	FPFMatch& M = MatchActor->Match; const int32 Side = M.Setup.MouseTeam >= 0 ? M.Setup.MouseTeam : M.Setup.Home.bHuman ? 0 : 1; FPFTeamSetup& T = Side ? M.Setup.Away : M.Setup.Home;
 	const bool bSecond = !T.bAwayKit; if (!KitOk24(M.Setup, Side, bSecond)) return; KitSwap24(M.Setup, Side, bSecond); M.Dress24();
 	if (PreMatchFrom != EPFScreen::Friendly && ShotsLeft <= 0) { KitOwn.Add(T.TacKey.IsEmpty() ? T.ClubSlug : T.TacKey, bSecond ? 2 : 1); SaveOptions(); }
 	UE_LOG(LogPF, Display, TEXT("PFKIT24 %s in their %s kit, %s in their %s kit"), *M.Setup.Home.Name, M.Setup.Home.bAwayKit ? TEXT("second") : TEXT("first"), *M.Setup.Away.Name, M.Setup.Away.bAwayKit ? TEXT("second") : TEXT("first"));
@@ -653,7 +654,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	CPx(C, TEXT("VS"), 960, bKickMid ? Py + 297.f - 17.f * Vs * 0.5f : 640.f, Vs, EPFAlign::Center);
 	// v0.18 (owner: "if we want to back out, allow us to back out. Right now it just says kickoff"): B or Esc goes back
 	static const bool bKickBack = PF::Ship(TEXT("kickback"));
-	if (bKickBack && ShotsLeft <= 0) { if (PreTactics() && PreKits24() && KitOk24(S, S.Home.bHuman ? 0 : 1, !(S.Home.bHuman ? S.Home : S.Away).bAwayKit)) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), (S.Home.bHuman ? S.Home : S.Away).bAwayKit ? TEXT("Y:FIRST KIT") : TEXT("Y:SECOND KIT"), TEXT("B:BACK") }); else if (PreTactics()) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), TEXT("B:BACK") }); else CHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") }); } else CHints(C, { TEXT("A:KICK OFF") });
+	if (bKickBack && ShotsLeft <= 0) { if (PreTactics() && PreKits24() && KitOk24(S, S.MouseTeam >= 0 ? S.MouseTeam : S.Home.bHuman ? 0 : 1, !(S.Home.bHuman || S.MouseTeam == 0 ? S.Home : S.Away).bAwayKit)) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), (S.Home.bHuman || S.MouseTeam == 0 ? S.Home : S.Away).bAwayKit ? TEXT("Y:FIRST KIT") : TEXT("Y:SECOND KIT"), TEXT("B:BACK") }); else if (PreTactics()) CHints(C, { TEXT("A:KICK OFF"), TEXT("X:TACTICS"), TEXT("B:BACK") }); else CHints(C, { TEXT("A:KICK OFF"), TEXT("B:BACK") }); } else CHints(C, { TEXT("A:KICK OFF") });
 }
 
 // v0.21.2: every button, with the ball and without it (options and pause)
@@ -701,17 +702,21 @@ void UPFFlow::CDrawPause(UCanvas* C)
 	const FPFMatch& M = MatchActor->Match;
 	CWin(C, 560, 136, 800, 820, TEXT("PAUSE"), true);
 	CPx(C, FString::Printf(TEXT("%s %d - %d %s"), *M.Setup.Home.Short, M.Score[0], M.Score[1], *M.Setup.Away.Short), 960, 206, 3.f, EPFAlign::Center, true, 660);
-	TArray<FPFMenuItem> Items; Items.SetNum(6);
+	TArray<FPFMenuItem> Items; Items.SetNum(8);
 	if (PauseWhy) CTxV(C, PauseWhy, 960, 274, 36, 25, PFHex(0xFFE680), EPFAlign::Center, true, 740);
 	Items[0].Label = TEXT("RESUME"); Items[0].Icon = TEXT("BACK TO THE GAME");
 	Items[1].Label = TEXT("TACTICS"); Items[1].Icon = TEXT("FORMATION, STYLE, WHAT EACH MAN IS TOLD");   // v0.19
 	Items[2].Label = TEXT("CAMERA"); Items[2].Icon = TEXT("TAB / VIEW CHANGES IT IN PLAY TOO");   // v0.15
 	Items[2].Value = [this]() { return FString(CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }; Items[2].OnChange = [](int32) {};
-	Items[3].Label = TEXT("GAME SPEED"); Items[3].Icon = TEXT("HOW FAST THE MATCH PLAYS, FELT AT ONCE");   // v0.21.5
-	Items[3].Value = [this]() { static const TCHAR* SpL[] = { TEXT("SLOW"), TEXT("NORMAL"), TEXT("FAST") }; return FString(SpL[FMath::Clamp(SpeedOpt, 0, 2)]); }; Items[3].OnChange = [](int32) {};
-	Items[4].Label = TEXT("CONTROLS"); Items[4].Icon = TEXT("WHAT EVERY BUTTON DOES");   // v0.21.2
-	Items[5].Label = bQuitAsk ? TEXT("LEAVE THE MATCH?") : TEXT("QUIT MATCH"); Items[5].Icon = bQuitAsk ? TEXT("PRESS AGAIN TO LEAVE. IN THE CUP AND MY NATION IT IS A DEFEAT") : TEXT("LEAVE THE MATCH");
-	CMenu(C, Items, PauseSel, 610, 322, 700, 88, 14);
+	Items[3].Label = TEXT("NEW VIEW"); Items[3].Icon = View28 > 0 ? PFView28::Get(View28).Say : TEXT("FIFTEEN WAYS OF SEEING IT, FELT AT ONCE");   // v0.28
+	Items[3].Value = [this]() { return ViewName(); }; Items[3].OnChange = [](int32) {};
+	Items[4].Label = TEXT("FEEL"); Items[4].Icon = PFFeelPick::Get(Feel28Opt).Say;
+	Items[4].Value = [this]() { return FString(PFFeelPick::Get(Feel28Opt).Name); }; Items[4].OnChange = [](int32) {};
+	Items[5].Label = TEXT("GAME SPEED"); Items[5].Icon = TEXT("HOW FAST THE MATCH PLAYS, FELT AT ONCE");   // v0.21.5
+	Items[5].Value = [this]() { static const TCHAR* SpL[] = { TEXT("SLOW"), TEXT("NORMAL"), TEXT("FAST") }; return FString(SpL[FMath::Clamp(SpeedOpt, 0, 2)]); }; Items[5].OnChange = [](int32) {};
+	Items[6].Label = TEXT("CONTROLS"); Items[6].Icon = TEXT("WHAT EVERY BUTTON DOES");   // v0.21.2
+	Items[7].Label = bQuitAsk ? TEXT("LEAVE THE MATCH?") : TEXT("QUIT MATCH"); Items[7].Icon = bQuitAsk ? TEXT("PRESS AGAIN TO LEAVE. IN THE CUP AND MY NATION IT IS A DEFEAT") : TEXT("LEAVE THE MATCH");
+	CMenu(C, Items, PauseSel, 610, 316, 700, 68, 9);
 	CHints(C, { TEXT("UD:MOVE"), TEXT("LR:CHANGE"), TEXT("A:SELECT"), TEXT("B:RESUME") });
 }
 

@@ -1032,6 +1032,9 @@ namespace
 		const TSharedPtr<FJsonObject>* L27 = nullptr;
 		if (PF::Board(TEXT("looks27")) && P->TryGetObjectField(TEXT("looks27"), L27))
 			for (const auto& KV : (*L27)->Values) if (const int32* Hi = D.Index.Find(KV.Value->AsString())) { if (!D.Players.Contains(FString(*KV.Key))) D.Ids.Add(FString(*KV.Key)); D.Players.Add(FString(*KV.Key), *Hi); }
+		// v0.28 looks28: and fifty more, off until the owner has said yes to their board
+		if (PF::Board(TEXT("looks28")) && P->TryGetObjectField(TEXT("looks28"), L27))
+			for (const auto& KV : (*L27)->Values) if (const int32* Hi = D.Index.Find(KV.Value->AsString())) { if (!D.Players.Contains(FString(*KV.Key))) D.Ids.Add(FString(*KV.Key)); D.Players.Add(FString(*KV.Key), *Hi); }
 		D.Ids.Sort();
 		const TArray<TSharedPtr<FJsonValue>>* BA = nullptr;
 		if (P->TryGetArrayField(TEXT("basic"), BA)) for (const TSharedPtr<FJsonValue>& V : *BA) if (const int32* Hi = D.Index.Find(V->AsString())) D.Basic.Add(*Hi);

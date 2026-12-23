@@ -122,8 +122,7 @@ void UPFCareer::PlayUserMatch(int32 Mode)
 		return;
 	}
 	FPFMatchSetup Setup = Sim.MatchSetup(Sim.S.Fixtures[Fi], Mode == 0);
-	static const float Len[] = { 90.f, 150.f, 240.f, 300.f };
-	Setup.HalfSeconds = Mode == 0 ? Len[HalfLenSetting % 4] : 240.f;
+	Setup.HalfSeconds = Mode == 0 ? PFLen28::Secs(HalfLenSetting % 4) : 240.f;
 	bManage = Mode == 1; bYouthMatch = false;
 	if (UPFFlow* Fl = F())
 	{
@@ -669,7 +668,6 @@ void UPFCareer::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	if (!Fl) return;
 	const FPFCareerState& S = Sim.S;
 	Fl->DrawBackground(C);
-	static const TCHAR* LenL[] = { TEXT("1.5 MIN"), TEXT("2.5 MIN"), TEXT("4 MIN"), TEXT("5 MIN") };
 	auto Tabs = [&](int32 Cur, float Y)
 	{
 		// the four leagues as tabs, emblem and name; the current one gold
@@ -810,7 +808,6 @@ void UPFCareer::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			TEXT("SKIP STRAIGHT TO THE FINAL SCORE."), TEXT("BACK TO THE OFFICE.") };
 		Fl->DPanel(C, TEXT("royal"), 900, 520, 984, 300, TEXT("MATCH DAY"));
 		Fl->DTextWrap(C, Why[FMath::Clamp(Sel, 0, 3)], 950, 600, 880, 0.75f, FLinearColor(0.9f, 0.94f, 1.f), EPFAlign::Left, 5, 1.6f);
-		(void)LenL;
 		Fl->DHints(C, { TEXT("UD:MOVE"), TEXT("LR:HALF LENGTH"), TEXT("A:SELECT"), TEXT("B:BACK") });
 		break;
 	}
@@ -860,7 +857,7 @@ void UPFCareer::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	case EPFCScreen::Tactics:
 	{
 		DrawHeader(C, TEXT("TACTICS"));
-		const FString Form = Sim.UserClub().Formation, Train = S.Training, Len = LenL[HalfLenSetting % 4];
+		const FString Form = Sim.UserClub().Formation, Train = S.Training, Len = PFLen28::Name(HalfLenSetting % 4);
 		TArray<FPFMenuItem> MI;
 		MI.Add({ TEXT("FORMATION"), [Form]() { return Form; }, [](int32) {} }); MI.Last().Icon = TEXT("ico_tactics");
 		MI.Add({ TEXT("TRAINING FOCUS"), [Train]() { return Train.ToUpper(); }, [](int32) {} }); MI.Last().Icon = TEXT("ico_cone2");
