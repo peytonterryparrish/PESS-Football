@@ -35,7 +35,7 @@ namespace PF
 
 	bool Board(const TCHAR* Name)
 	{
-		static const TCHAR* Approved[] = { TEXT("looks27"), TEXT("celeb27") };   // the owner said yes on 22 Dec 2026
+		static const TCHAR* Approved[] = { TEXT("looks27"), TEXT("celeb27"), TEXT("looks28") };   // the owner said yes on 22 Dec 2026
 		for (const TCHAR* A : Approved) if (FCString::Stricmp(A, Name) == 0) return Ship(Name);
 		const TCHAR* Cmd = FCommandLine::Get();
 		return !FParse::Param(Cmd, *FString::Printf(TEXT("pfno%s"), Name)) && (FParse::Param(Cmd, *FString::Printf(TEXT("pf%s"), Name)) || FParse::Param(Cmd, TEXT("pfboard")));
