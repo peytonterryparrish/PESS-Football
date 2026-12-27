@@ -435,7 +435,14 @@ public:
 		// the man sent at the ball; 0 defend, 1 as set, 2 attack; how long since the mouse said anything; the man on the ball and how long
 		bool bFree = true; int32 Grab = -1, Foe = -1, Mark[22], Hunt = -1, Mood = 1, OwnBy = -1, PassFrom = -1; FVector2D GrabAt = FVector2D::ZeroVector; bool bDrag = false; float HuntT = 0.f, IdleT = 9.f, OwnT = 0.f, PassT = 0.f; FPFTactics MoodT;
 		int32 PassTry = 0, PassOk = 0, Runs = 0; bool bRepeat[22] = {}; FMouse28() { for (int32& M : Mark) M = -1; }
+		// v0.33 mouse33 (-pfnomouse33): the man the right button leads with the ball, the way he was going, how long he carries on by himself; the right
+		// button down; the man who is to slide when he gets there; whether the shot has a spot to go for
+		int32 Drib = -1, Slide = -1; FVector2D DribDir = FVector2D::ZeroVector; float DribT = 0.f, SlideT = 0.f; bool bRHold = false, bAim = false; int32 Dribs = 0, Slides = 0, Lofts = 0;
 	} Ms28;
+	static bool Mouse33() { static const bool b = PF::Ship(TEXT("mouse33")); return b; }
+	float Pace33() const { static const float K = []{ float V = PF::Ship(TEXT("pace33")) ? 1.18f : 1.f; FParse::Value(FCommandLine::Get(), TEXT("pfpace="), V); return V; }(); return Setup.MouseTeam >= 0 ? K : 1.f; }   // v0.33 (owner: "a little bit more fast-paced"): the mouse game
+	bool Loft33(int32 From, FVector2D At, int32 Rec) const; bool Slide33(int32 I);
+	bool Keeper33(const FPFPlayer& Pl, bool bHolds, FName& Take, int32& Fr, bool& bMir, float& Lift) const; UTexture2D* Keeper33Tex(const FPFPlayer& Pl, FName Take, int32 Fr, FVector2D& Uv0, FVector2D& Uv1, FVector2D& Pivot, float& Cell, FVector2D& Hand) const;   // PFKeeper33.cpp
 	struct FScrMap { FVector2D TL = FVector2D::ZeroVector, VC = FVector2D::ZeroVector; float Zoom = 1.f, Persp = 0.f; } Scr28;   // how the last picture was drawn
 	FVector2D ScreenOf28(FVector2D G) const; FVector2D GroundOf28(FVector2D S) const; int32 MouseWho28() const;
 	void MouseInput28(float Dt, FVector2D Mouse, bool bL, bool bR, TCHAR Key, bool bSlow, bool bUp = false); bool MouseCarrier28(FPFPlayer& Pl, float Dt); bool MouseRun28(FPFPlayer& Pl, float Dt); void MouseSay28(const FString& S); float LaneRisk29(int32 From, FVector2D To, int32 Rec = -1) const; bool GoalSpot29(FVector2D G) const; int32 Nearest29(FVector2D G) const;

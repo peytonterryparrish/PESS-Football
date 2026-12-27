@@ -181,7 +181,7 @@ void UPFFlow::CHead(UCanvas* C, const FString& Title, const FString& Sub, const 
 	FCanvasTileItem It(DP(44, 10), GetTex(COUPE("cocarde"))->GetResource(), FVector2D(72, 72) * MU, FLinearColor::White);
 	It.Rotation = FRotator(0, Time * 12.f, 0); It.PivotPoint = FVector2D(0.5f, 0.5f); It.BlendMode = SE_BLEND_Translucent; C->DrawItem(It);
 	bool bAcc = false; for (TCHAR Ch : Title) bAcc |= Ch > 127;      // an accent needs room above the capitals
-	CPx(C, Title, 140, Sub.IsEmpty() ? 20 : bAcc || Title.Len() > 24 ? (PF::Ship(TEXT("fit32")) && bAcc ? 9 : PF::Ship(TEXT("text32")) ? 12 : 17) : PF::Ship(TEXT("text32")) ? (PF::Ship(TEXT("fit32")) ? 3 : 5) : 7, Title.Len() > 24 ? 2.f : bAcc ? 2.5f : 3.f, EPFAlign::Left, false, 1040);
+	CPx(C, Title, 140, Sub.IsEmpty() ? 20 : bAcc || Title.Len() > 24 ? (PF::Ship(TEXT("fit32")) && bAcc ? 9 : PF::Ship(TEXT("text32")) ? 12 : 17) : PF::Ship(TEXT("text32")) ? (PF::Ship(TEXT("fit32")) ? (PF::Ship(TEXT("head33")) ? 10 : 3) : 5) : 7, Title.Len() > 24 ? 2.f : bAcc ? 2.5f : PF::Ship(TEXT("head33")) ? 2.6f : 3.f, EPFAlign::Left, false, 1040);
 	if (!Sub.IsEmpty()) CTxV(C, Sub, 142, PF::Ship(TEXT("text32")) ? (PF::Ship(TEXT("fit32")) ? 62 : 60) : 68, PF::Ship(TEXT("text32")) ? (PF::Ship(TEXT("fit32")) ? 27 : 29) : 22, PF::Ship(TEXT("text32")) ? 26 : 21, PFHex(PF::Ship(TEXT("text32")) ? 0xC6CCE4 : 0xA9B0D0), EPFAlign::Left, false, 1000);
 	if (!Right.IsEmpty()) CTxV(C, Right, 1872, 10, 46, 38, FLinearColor::White, EPFAlign::Right, true, 660);
 	if (!Right2.IsEmpty()) CTxV(C, Right2, 1872, 57, 32, 27, PFHex(PF::Ship(TEXT("text32")) ? 0xC6CCE4 : 0xA9B0D0), EPFAlign::Right, false, 660);

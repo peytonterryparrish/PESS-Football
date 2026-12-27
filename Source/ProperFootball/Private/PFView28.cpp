@@ -27,11 +27,11 @@ const FPFView28& PFView28::Get(int32 N)
 		{ TEXT("HALFWAY LINE"),         TEXT("ONE CAMERA ON THE STAND, TURNING"),      2,  90.f, 34.f, 0.40f, 58.f, 52.f, 0.54f, 44.f, 24.f,  0.f, 0.9f, 0.f, -58.f, 23.f },
 		{ TEXT("FROM ABOVE"),           TEXT("THE WHOLE PITCH AND THE GROUND ROUND IT"), 0, 90.f, 15.0f, 0.70f, 0.f, 38.f, 0.545f, 0.f,  0.f,  0.f, 1.0f },   // v0.30 (owner: further out, men 40% smaller)
 		{ TEXT("FROM THE STAND"),       TEXT("THE WHOLE PITCH, WITH DEPTH"),           0,  90.f, 13.5f, 0.74f, 150.f, 36.f, 0.45f, 0.f, 0.f,  0.f, 1.0f },
-		{ TEXT("UP THE PITCH"),         TEXT("YOU ATTACK UP THE SCREEN"),              1,   0.f, 14.f, 0.50f, 150.f, 34.f, 0.355f, 0.f, 0.f,  0.f, 1.0f },
-		{ TEXT("FROM THE CORNER"),      TEXT("THE WHOLE PITCH AT A SLANT"),            0,  71.f, 14.0f, 0.60f, 0.f, 38.f, 0.50f, 0.f,  0.f,  0.f, 1.0f },
-		{ TEXT("STRAIGHT DOWN"),        TEXT("LIKE A COACH'S BOARD"),                  0,  90.f, 12.8f, 1.00f, 0.f, 35.f, 0.485f, 0.f,  0.f,  0.f, 1.0f },
+		{ TEXT("LOW STAND"),           TEXT("THE WHOLE PITCH, LOWER, WITH MORE DEPTH"), 0,  90.f, 13.6f, 0.60f, 125.f, 38.f, 0.445f, 0.f, 0.f,  0.f, 1.0f },   // v0.33: three cameras alike (the slanted ones and the one straight down are gone)
 	};
-	return V[FMath::Clamp(N, 1, All) - 1];
+	// v0.33 small33 (-pfnosmall33; owner: "all the players on the field need to be another 40% smaller"): the mouse game's cameras
+	static FPFView28 Sm[All]; static const bool bSm = []{ const float K = PF::Ship(TEXT("small33")) ? 0.6f : 1.f; for (int32 i = 0; i < All; ++i) { Sm[i] = V[i]; if (i + 1 >= Mouse) Sm[i].Man *= K; } return true; }(); (void)bSm;
+	return Sm[FMath::Clamp(N, 1, All) - 1];
 }
 
 int32 FPFMatch::ViewOpt = 0;

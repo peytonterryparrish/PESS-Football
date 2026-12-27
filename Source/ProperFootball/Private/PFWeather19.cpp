@@ -345,8 +345,8 @@ namespace
 			A.Sheet(Tex26(TWisps), T * 46.f, 0.f, P.Q * 3.f, 0.55f, Hx(0xB6C6DA, 1.f), 0.24f, 0.07f); A.Flush(Tex26(TWisps), SE_BLEND_Translucent);
 		}
 		else if (Weather == 2) { A.Sheet(Tex26(TWisps), -T * 110.f, 0.f, P.Q * 3.f, 0.45f, Hx(0xF2F7FF, 1.f), 0.22f, 0.12f); A.Flush(Tex26(TWisps), SE_BLEND_Translucent); }
-		else Leaves26(A, Weather == 4 ? 26 : bSunset ? 22 : 9, bNight);
-		Beams26(A, Weather, bNight, bSunset);
+		else if (!(P.V.bBoard && PF::Ship(TEXT("sharp33")))) Leaves26(A, Weather == 4 ? 26 : bSunset ? 22 : 9, bNight);
+		if (!(P.V.bBoard && PF::Ship(TEXT("sharp33")))) Beams26(A, Weather, bNight, bSunset);   // v0.33: from far up they were leaves as big as heads, and a haze over the men
 	}
 }
 

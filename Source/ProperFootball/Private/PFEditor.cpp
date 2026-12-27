@@ -231,7 +231,7 @@ void UPFEditor::Draw(UCanvas* C)
 	case EPFEdScreen::Import:
 		Fl->CHead(C, TEXT("IMPORT A MOD FILE"), TEXT("FILES IN THE SHARED FOLDER"), Chg);
 		Fl->CWin(C, 360, 200, 1200, 700, TEXT("SHARED"), true);
-		if (I.Num()) Fl->CList(C, I, &Sel, 400, 260, 1120, 70, 10, 7); else Fl->CWrap(C, TEXT("No files yet. Put a friend's coupe98_mod file in the Shared folder (EDITOR, OPEN THE FOLDER) and come back."), 420, 300, 1080, 36, Wt);
+		if (I.Num()) Fl->CList(C, I, &Sel, 400, 260, 1120, 70, 10, 7); else Fl->CWrap(C, TEXT("No files yet. Put a friend's mod file in the Shared folder (EDITOR, OPEN THE FOLDER) and come back."), 420, 300, 1080, 36, Wt);
 		Fl->CTxV(C, SureT > 0.f ? TEXT("PRESS AGAIN: IT REPLACES YOUR CHANGES (A COPY IS KEPT)") : TEXT("A mod file holds names, ratings, kits and pictures. It replaces your own changes."), 960, 830, 40, 28, SureT > 0.f ? Gold : Soft, EPFAlign::Center, false, 1120);
 		Fl->CHints(C, { TEXT("UD:MOVE"), TEXT("A:IMPORT"), TEXT("B:BACK") });
 		break;

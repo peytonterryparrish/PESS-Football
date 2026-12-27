@@ -356,7 +356,7 @@ void FPFMatch::Init(const FPFMatchSetup& InSetup)
 	if (UMaterialInterface* PM = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFPitch.M_PFPitch")))
 		PitchMid = UMaterialInstanceDynamic::Create(PM, GetTransientPackage());
 	if (UMaterialInterface* PV = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFPitch28.M_PFPitch28"))) PitchMidV = UMaterialInstanceDynamic::Create(PV, GetTransientPackage());
-	if (UMaterialInterface* PB = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PF/M_PFBoard29.M_PFBoard29"))) PitchMidB = UMaterialInstanceDynamic::Create(PB, GetTransientPackage());   // v0.29: the mouse game's ground
+	if (UMaterialInterface* PB = LoadObject<UMaterialInterface>(nullptr, PF::Ship(TEXT("sharp33")) ? TEXT("/Game/PF/M_PFBoard33.M_PFBoard33") : TEXT("/Game/PF/M_PFBoard29.M_PFBoard29"))) PitchMidB = UMaterialInstanceDynamic::Create(PB, GetTransientPackage());   // v0.29: the mouse game's ground
 	//   // v0.28: the same grass with depth (views)
 	// the crowd: the owner's supporter sprites in this stadium's own seats
 	// the home club's supporters wear its colours (Tools/pipeline/fans.py); the plain set if this ground has none
@@ -932,7 +932,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	// v0.19.3: as a keeper takes off for the top corner the match holds its breath (a third of a second at half speed), saved or not
 	TopSlowT = FMath::Max(0.f, TopSlowT - Dt); TopSlowCool = FMath::Max(0.f, TopSlowCool - Dt);
 	const float Bd28 = BoardStep28(Dt);   // v0.28 test: the board of the views
-	if (HitStop > 0.f) HitStop -= Dt; else Accum += Dt * GameSpeed * (TopSlowT > 0.f ? 0.5f : 1.f) * Bd28 * (Ms28.bSlow ? 0.25f : 1.f);
+	if (HitStop > 0.f) HitStop -= Dt; else Accum += Dt * GameSpeed * Pace33() * (TopSlowT > 0.f ? 0.5f : 1.f) * Bd28 * (Ms28.bSlow ? 0.25f : 1.f);
 	ShakeT += Dt;
 	// above 120 fps many frames run no step: a press on such a frame used to be dropped (v0.5 "passing is unresponsive")
 	PendPad.bPass |= Pad.bPass; PendPad.bLob |= Pad.bLob; PendPad.bThrough |= Pad.bThrough; PendPad.bSwitch |= Pad.bSwitch;
@@ -1444,7 +1444,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 	}
 
 	// ---- open play
-	HalfT += Dt / GameSpeed;      // halves keep their real-time length
+	HalfT += Dt / (GameSpeed * Pace33());      // halves keep their real-time length
 	MatchClock = (Half - 1) * 45.f + FMath::Min(45.f, HalfT / Setup.HalfSeconds * 45.f);
 	// v0.9.4: the whistle waits for an attack to finish (it used to go with a shot in the air whenever the ball was loose)
 	const bool bAttackOn = FMath::Abs(Ball.Pos.X) > 30.f && (Ball.Owner >= 0 || Ball.Vel.Size() > 2.f);
@@ -6105,7 +6105,7 @@ UMaterialInstanceDynamic* FPFMatch::NumMidFor(const FPFPlayer& Pl)
 // v0.29 the light in the air over the board: shafts of low sun coming over the roof, or the four floodlights' cones; none in dull weather
 void FPFMatch::Light29(UCanvas* C) const
 {
-	static const bool bOn = PF::Ship(TEXT("air29")); if (!bOn || Setup.Weather == 1 || Setup.Weather == 3 || Setup.Weather == 4) return;
+	static const bool bOn = PF::Ship(TEXT("air29")), bSharp = PF::Ship(TEXT("sharp33")); if (!bOn || bSharp ||   /* v0.33: no bars of light over the grass */ Setup.Weather == 1 || Setup.Weather == 3 || Setup.Weather == 4) return;
 	const float SW = C->ClipX, SH = C->ClipY; const bool bN = Setup.Stage.StartsWith(TEXT("Floodlit")), bS = Setup.Stage == TEXT("Sunset"); TArray<FCanvasUVTri> Tr;
 	auto Tri = [&](FVector2D A, FVector2D B, FVector2D D, FLinearColor Ca, FLinearColor Cb, FLinearColor Cd) { FCanvasUVTri T; T.V0_Pos = A; T.V1_Pos = B; T.V2_Pos = D; T.V0_Color = Ca; T.V1_Color = Cb; T.V2_Color = Cd; Tr.Add(T); };
 	const FLinearColor No(0, 0, 0, 0);
@@ -6443,7 +6443,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	if (bBd && Setup.MouseTeam >= 0 && RingTex && Phase != EPFPhase::Goal && !InReplay())
 		for (const FPFPlayer& Pl : P) if (!Pl.bSentOff && !(Pl.bKeeper && Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero()))
 		{
-			const FVector2D S = ToG(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos), Sz = FVector2D(30, 15) * SpriteScale; const bool bMine = Pl.Team == Setup.MouseTeam;
+			const FVector2D S = ToG(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos), Sz = FVector2D(30, 15) * SpriteScale * (PF::Ship(TEXT("small33")) ? 1.35f : 1.f); const bool bMine = Pl.Team == Setup.MouseTeam;
 			for (int32 k = 0; k < 2; ++k) { const FVector2D Z = Sz * (k ? 1.f : 1.14f); FCanvasTileItem T(S - Z * 0.5f, RingTex->GetResource(), Z, k ? (bMine ? FLinearColor(0.20f, 0.72f, 1.f, 0.95f) : FLinearColor(1.f, 0.16f, 0.10f, 0.85f)) : FLinearColor(0.f, 0.02f, 0.f, 0.45f)); T.BlendMode = SE_BLEND_Translucent; C->DrawItem(T); }
 		}
 	// v0.32 ring32: in the pad's views the men are smaller: the one you have stands in a gold ring you cannot lose
@@ -6807,6 +6807,33 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		{
 			const FString Ps = Pose.ToString(); static const TCHAR* Lr[][2] = { { TEXT("gks_tipl"), TEXT("gks_tipr") }, { TEXT("gks_parryl"), TEXT("gks_parryr") }, { TEXT("gks_shl"), TEXT("gks_shr") }, { TEXT("gks_shufl"), TEXT("gks_shufr") }, { TEXT("gks_shuffle_l"), TEXT("gks_shuffle_r") } };
 			for (const auto& Q : Lr) for (int32 z = 0; z < 2; ++z) if (Ps.StartsWith(Q[z])) { const FName Nw(*(FString(Q[1 - z]) + Ps.Mid(FCString::Strlen(Q[z])))); if (Set.Has(Nw)) Pose = Nw; z = 2; }
+		}
+		if (It.Kind == 0 && Pl.bKeeper && bBd && !bSil)   // v0.33 gk33: drawn for these cameras
+		{
+			FName Tk; int32 Fk = 0; bool bMk3 = false; float Lf = 0.f; const bool bHs = HeldBy == Pl.Index;
+			if (Keeper33(Pl, bHs, Tk, Fk, bMk3, Lf))
+			{
+				FVector2D U0, U1, Pv3, Hd; float Cl3 = 0.f;
+				if (UTexture2D* Kx = Keeper33Tex(Pl, Tk, Fk, U0, U1, Pv3, Cl3, Hd))
+				{
+					const float K3 = SpriteScale / 1.42f; FVector2D Ft = ToG(Pl.Act == EPFAct::Dive ? Pl.Pos : GkDrawPos(Pl)) + FVector2D(Pv.Az.X, Pv.Az.Y) * (Lf * Zoom);
+					if (Pl.Act == EPFAct::Dive && !Pl.DiveDir.IsNearlyZero() && Pl.Clip != TEXT("gk_smother") && FVector2D::Distance(Pl.DivePos0, Pl.Pos) < 7.f)
+					{
+						// his gloves go to where the ball is met: across as far as the dive was judged, half a metre out, as high as the ball; then down on to the grass
+						// there, and up from it to where the match has him
+						const float Fl3 = Pl.Clip.ToString().Contains(TEXT("high")) ? 0.45f : 0.29f, Tm = Pl.DiveMeetT > 0.12f ? FMath::Min(Pl.DiveMeetT, Fl3) : Fl3 * 0.8f, Le = Pl.ActLen - Pl.ActT; FVector2D Q0, Q1, Pp, H5; float Cc = 0.f;
+						static const FName Up3(TEXT("up")), Dn3(TEXT("down")); Keeper33Tex(Pl, Proj.DirToScreen(Pl.DiveDir).Y < 0. ? Up3 : Dn3, 5, Q0, Q1, Pp, Cc, H5); if (bMk3) H5.X = -H5.X;
+						const FVector2D To = Pl.DivePos0 + FVector2D(AttackDir(Pl.Team) * 0.5f, 0.f) + SafeN(Pl.DiveDir) * FMath::Max(0.2f, float(Pl.DiveDir.Size()) * Pl.A.KeeperReach - 0.3f), Az3(Pv.Az.X * Zoom, Pv.Az.Y * Zoom);
+						const float Z3 = Pl.ActT < Fl3 ? Pl.DiveZ : FMath::Lerp(Pl.DiveZ, 0.12f, FMath::Clamp((Pl.ActT - Fl3) / 0.14f, 0.f, 1.f)); const FVector2D Body = ToG(To) + Az3 * Z3 - H5 * K3;
+						Ft = FMath::Lerp(ToG(Pl.DivePos0), Body, double(FMath::SmoothStep(0.f, 1.f, FMath::Clamp(Pl.ActT / Tm, 0.f, 1.f)))); if (Le < 0.42f && Pl.ActLen > Fl3 + 0.6f) Ft = FMath::Lerp(Body + FVector2D(0., 14.f * K3), ToG(Pl.Pos), double(FMath::SmoothStep(0.f, 1.f, 1.f - Le / 0.42f)));
+					}
+					if (bMk3) { Swap(U0.X, U1.X); Pv3.X = Cl3 - Pv3.X; Hd.X = -Hd.X; }
+					FCanvasTileItem I(FVector2D(FMath::RoundToFloat(Ft.X - Pv3.X * K3), FMath::RoundToFloat(Ft.Y - Pv3.Y * K3)), Kx->GetResource(), FVector2D(Cl3, Cl3) * K3, U0, U1, FLinearColor::White); I.BlendMode = SE_BLEND_Translucent; Put(I);
+					if (HeadScreen.IsValidIndex(It.Idx)) HeadScreen[It.Idx] = FVector2D(Ft.X, Ft.Y - 66.f * SpriteScale);
+					if (bHs) DrawBallAt(Ft + Hd * K3, true);
+					continue;
+				}
+			}
 		}
 		const FPFFrame& F = Set.Get(DrawDir, Pose);
 		if (!F.bValid) continue;
