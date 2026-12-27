@@ -482,7 +482,7 @@ float FPFMatch::GroundPassP(const FPFPlayer& From, const FPFPlayer& To, FVector2
 {
 	const FVector2D Tl = Aim - From.Pos; const float Ln = Tl.Size();
 	const float Pas = T01(From.Setup.Stats.Passing);
-	const float V = 11.f + 0.16f * Ln;   // its average pace along the way (it skids, then rolls)
+	const float V = (11.f + 0.16f * Ln) * (Calm31For(From.Team) ? CalmK(CK_Zip) : 1.f);   // its average pace along the way (it skids, then rolls)
 	const float Tf = Ln / V;
 	float Slack = 9.f; OutRoom = 12.f;
 	for (const FPFPlayer& O : P)
@@ -525,7 +525,7 @@ bool FPFMatch::BrainCarry(FPFPlayer& Pl, float Near)
 		const float Pg = Ds < 36.f ? GroundPassP(Pl, Q, Aim, Room) : 0.f;
 		// in the air: over the men between, harder to play and to take, a fight where he is marked
 		float RoomA = 12.f; for (const FPFPlayer& O : P) if (O.Team != Tm && !O.bSentOff) RoomA = FMath::Min(RoomA, (float)FVector2D::Distance(O.Pos + O.Vel * 0.6f, Aim));
-		const float Pl0 = Ds > 18.f ? FMath::Clamp(0.22f + 0.085f * FMath::Min(RoomA, 7.f), 0.f, 0.82f) * (0.55f + 0.45f * T01(Pl.Setup.Stats.Passing)) : 0.f;
+		const float Pl0 = Ds > 18.f ? FMath::Clamp(0.22f + 0.085f * FMath::Min(RoomA, 7.f), 0.f, 0.82f) * (0.55f + 0.45f * T01(Pl.Setup.Stats.Passing)) * (Calm31For(Tm) ? CalmK(CK_Air) : 1.f) : 0.f;
 		static const float RunV = Tune(TEXT("pfbrun="), 1.5f);
 		const float V = ThreatAt(Tm, Aim) * (Q.AtkRun != AR_None && Q.AtkRun != AR_Short && Q.Vel.X * D > 3.f ? RunV : 1.f);   // a man going at them is worth more than where he is
 		const float Loss = ThreatAt(1 - Tm, Pl.Pos + (Aim - Pl.Pos) * 0.6f);
@@ -535,9 +535,9 @@ bool FPFMatch::BrainCarry(FPFPlayer& Pl, float Near)
 			if (Pr < 0.2f) continue;
 			const float Rm = k ? RoomA : Room;
 			const float Open = 0.75f + 0.25f * FMath::Clamp((Rm - 1.5f) / 5.f, 0.f, 1.f);
-			static const float Rk = Tune(TEXT("pfbrisk="), 1.05f);
+			static const float Rk0 = Tune(TEXT("pfbrisk="), -1.f); const float Rk = Rk0 >= 0.f ? Rk0 : Calm31For(Tm) ? CalmK(CK_Risk) : 1.05f;
 			float S = Pr * V * Open - (1.f - Pr) * Loss * Rk;
-			static const float Kp = Tune(TEXT("pfbkeep="), 0.011f);
+			static const float Kp0 = Tune(TEXT("pfbkeep="), -1.f); const float Kp = Kp0 >= 0.f ? Kp0 : Calm31For(Tm) ? CalmK(CK_Keep) : 0.011f;
 			S += Pr * Kp;                                                            // keeping it is worth something
 			S += 0.0011f * Dir * FMath::Clamp((float)(Aim.X - Pl.Pos.X) * D, -10.f, 25.f) * Pr;   // DIRECT looks forward, SHORT does not mind
 			if (k) S -= 0.004f * (1.f - Dir);
@@ -578,6 +578,7 @@ bool FPFMatch::BrainCarry(FPFPlayer& Pl, float Near)
 	static const float PadInK = []() { float V = 0.05f; FParse::Value(FCommandLine::Get(), TEXT("pfbpadin="), V); return V; }();
 	Carry -= PadInK * PadIn;
 	if (Near > 5.f && Ahead > 9.f) Carry += 0.006f;   // grass ahead: drive into it
+	if (Calm31For(Tm) && Near > 3.5f && CarryAge < CalmK(CK_Look)) Carry += CalmK(CK_Hold);   // v0.31: he takes a look first
 	(void)Here;
 	if (Best < 0 || BestS <= Carry) { DefDiag[22]++; return false; }
 	StartClip(Pl, bBestLob ? TEXT("lob") : TEXT("pass"), bBestLob ? EPFKick::Lob : EPFKick::Pass);

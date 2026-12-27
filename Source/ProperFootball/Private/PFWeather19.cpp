@@ -149,7 +149,7 @@ namespace
 	{
 		const PFWeather19::FView& V; float SW, SH, Q;   // Q: the weather's pixel, half a sprite pixel
 		explicit FPen(const PFWeather19::FView& In) : V(In), SW(In.C->ClipX), SH(In.C->ClipY), Q(FMath::Max(1.f, FMath::RoundToFloat(In.SpriteScale * 0.5f))) {}
-		FVector2D S(const FVector2D& G) const { return (V.Pv->GroundToAtlas(G) - V.TL) * V.Zoom; }
+		FVector2D S(const FVector2D& G) const { FVector2D A = (V.Pv->GroundToAtlas(G) - V.TL) * V.Zoom; if (V.Persp > 0.f) A = V.VC + (A - V.VC) / FMath::Max(0.06f, 1.f - V.Persp * float(A.Y - V.VC.Y)); return A; }
 		void Box(float X, float Y, float W, float H, const FLinearColor& Col) const { FCanvasTileItem T(FVector2D(X, Y), GWhiteTexture, FVector2D(W, H), Col); T.BlendMode = SE_BLEND_Translucent; V.C->DrawItem(T); }
 		// a texture over the whole view, moved by whole pixels; Dx, Dy in weather pixels
 		void Sheet(UTexture2D* T, float Dx, float Dy, float Pix, const FLinearColor& Col, float Y0 = 0.f, float Y1 = 1.f) const
@@ -163,6 +163,15 @@ namespace
 		// a piece of the ground with a texture on it: corners in metres, the texture locked to the world
 		void Ground(TArray<FCanvasUVTri>& Out, float X0, float Y0, float X1, float Y1, const FVector2D& U0, const FVector2D& U1, const FLinearColor& Col) const
 		{
+			if (const int32 Nx = V.Persp > 0.f ? FMath::CeilToInt((X1 - X0) / 5.5f) : 1, Ny = V.Persp > 0.f ? FMath::CeilToInt((Y1 - Y0) / 5.5f) : 1; Nx > 1 || Ny > 1)   // v0.31: with depth a big piece is laid in small ones, or its picture bends
+			{
+				for (int32 j = 0; j < Ny; ++j) for (int32 i = 0; i < Nx; ++i)
+				{
+					const float Xa = FMath::Lerp(X0, X1, float(i) / Nx), Xb = FMath::Lerp(X0, X1, float(i + 1) / Nx), Ya = FMath::Lerp(Y0, Y1, float(j) / Ny), Yb = FMath::Lerp(Y0, Y1, float(j + 1) / Ny);
+					Ground(Out, Xa, Ya, Xb, Yb, FVector2D(FMath::Lerp(U0.X, U1.X, double(i) / Nx), FMath::Lerp(U1.Y, U0.Y, double(j + 1) / Ny)), FVector2D(FMath::Lerp(U0.X, U1.X, double(i + 1) / Nx), FMath::Lerp(U1.Y, U0.Y, double(j) / Ny)), Col);
+				}
+				return;
+			}
 			const FVector2D A = S(FVector2D(X0, Y1)), B = S(FVector2D(X1, Y1)), Cc = S(FVector2D(X1, Y0)), D = S(FVector2D(X0, Y0));
 			if (FMath::Max3(A.X, B.X, FMath::Max(Cc.X, D.X)) < 0 || FMath::Min3(A.X, B.X, FMath::Min(Cc.X, D.X)) > SW || FMath::Max3(A.Y, B.Y, FMath::Max(Cc.Y, D.Y)) < 0 || FMath::Min3(A.Y, B.Y, FMath::Min(Cc.Y, D.Y)) > SH) return;
 			FCanvasUVTri T; T.V0_Pos = A; T.V1_Pos = B; T.V2_Pos = Cc; T.V0_UV = U0; T.V1_UV = FVector2D(U1.X, U0.Y); T.V2_UV = U1; T.V0_Color = T.V1_Color = T.V2_Color = Col; Out.Add(T);

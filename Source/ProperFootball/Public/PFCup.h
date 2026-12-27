@@ -52,6 +52,7 @@ private:
 	FGame* YourGame();
 	void PlayYours();
 	void StartPens(int32 A, int32 B); void TickPens(float Dt, const FPFPadState& Pad); void DrawPens(UCanvas* C);
+	static bool Pens31(); static float PenRun31(); void DrawPens31(UCanvas* C, bool bYours, bool bOver);   // v0.31 (PFPens31.cpp)
 	bool PensOver(int32& Wa, int32& Wb) const;
 	FString RoundName(int32 R) const;
 	FString Nm(int32 i) const;               // v0.15: a side's name (yours in the International Cup)

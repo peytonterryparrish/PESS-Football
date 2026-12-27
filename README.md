@@ -1,4 +1,4 @@
-# COUPE 98 (working title)
+# BONJOUR FOOTBALL 98
 
 Arcade football in the summer of 1998, in Unreal Engine 5.8: 32 nations, a close diagonal camera, pixel art, fast play. Single player, offline. (The project and the exe are still called ProperFootball.)
 

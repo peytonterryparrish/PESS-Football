@@ -1332,7 +1332,7 @@ void UPFNation::Draw(UCanvas* C)
 			if (bUp || (bNow && FlipT >= 0.25f)) DrawSticker(C, OpenCards[i] / 8, OpenCards[i] % 8, X, Y, W, 1.f, Sq, 2);
 			else Fl->DTex(C, COUPE("dos"), X + W * 0.5f * (1 - Sq), Y, W * Sq, W * 4 / 3);
 			if (bUp) Fl->CPx(C, OpenSpecial[i] ? (OpenNew[i] ? TEXT("NEW PROMO!") : TEXT("PROMO")) : OpenNew[i] ? TEXT("NEW!") : TEXT("DOUBLE"), X + W * 0.5f, Y - 54, 2.f, EPFAlign::Center, !OpenNew[i]);
-			if (bUp) Fl->CRibbon(C, TierNames[OpenCards[i] % 8], OpenCards[i] % 8 == 6 ? 1 : OpenCards[i] % 8 == 5 ? 2 : OpenCards[i] % 8 == 3 || OpenCards[i] % 8 == 7 ? 0 : 3, X + W * 0.5f, Y + 446, 250, 1.f, 1.5f);
+			if (bUp) Fl->CRibbon(C, TierNames[OpenCards[i] % 8], OpenCards[i] % 8 == 6 ? 1 : OpenCards[i] % 8 == 5 ? 2 : OpenCards[i] % 8 == 3 || OpenCards[i] % 8 == 7 ? 0 : 3, X + W * 0.5f, Y + 446, 216, 1.f, 1.5f);
 		}
 		OpenDrawFx(C, true); if (StoreFxOn()) OpenDrawBurst(C);
 		else Fl->Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(1, 1, 1, FMath::Clamp(1.f - (OpenT - 1.2f) * 3.f, 0.f, 1.f)));

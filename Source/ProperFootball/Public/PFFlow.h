@@ -312,6 +312,9 @@ public:
 	void SaveOptions();
 	void ApplyCamera();
 	int32 View28 = 0, ViewWas = 0, Feel28Opt = 0;   // v0.28: a view from somewhere else (1 .. 15, 0 off), the one the camera is set for now, the FEEL row
+	static bool Logo31(); bool DrawLogo31(UCanvas* C, const TCHAR* Tex, float X, float Y, float W, float A = 1.f);   // v0.31: the owner's BONJOUR FOOTBALL 98
+	int32 Voice31 = 0; FName VoiceNext31 = NAME_None; double VoiceAt31 = 0., VoiceBusy31 = 0.; bool Say31(const TCHAR* Line, int32 N, float Wait, bool bOver); void Voice31Tick(const FPFMatch& M);   // v0.31 (PFVoice31.cpp)
+	int32 Help31 = 0, HelpGiven31 = 0; bool bHelp31 = false;   // v0.31: orders given so far (kept): the instructions leave once they are known, H brings them back
 	int32 Board29 = 0; void BoardStep29(int32 D);   // v0.29: which of the mouse game's whole-pitch cameras
 	bool bMouse28 = false; void MouseTick28(const FPFPadState& Pad, float Dt, FPFMatch& M); void MouseDraw28(UCanvas* C, const FPFMatch& M);   // FROM ABOVE, WITH THE MOUSE (PFMouse28.cpp)
 	void ViewStep(int32 D); void ViewCheck(); FString ViewName() const;

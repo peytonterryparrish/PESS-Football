@@ -41,3 +41,10 @@ if __name__=='__main__':
     yy,xx=np.mgrid[0:128,0:128]; r=np.hypot(yy-63.5,xx-63.5)/63.5; g=np.clip(1-r,0,1)**2; Image.fromarray((np.dstack([g,g,g,np.ones((128,128))])*255).astype(np.uint8)).save(O+'glow.png')
     rng=np.random.default_rng(3); s=sum(N.zoom(rng.random((n+1,n+1)),256/(n+1),order=3)[:256,:256]*w for n,w in((4,.5),(9,.3),(20,.2))); s=(s-s.min())/np.ptp(s); yy,xx=np.mgrid[0:256,0:256]; r=np.hypot(yy-127.5,xx-127.5)/127.5
     Image.fromarray((np.dstack([np.ones((256,256,3)),np.clip(s*1.5-.35,0,1)*np.clip(1-r,0,1)**1.2])*255).astype(np.uint8)).save(O+'smoke.png')
+
+# v0.31: two of the crowds above were made from pictures with a real maker's stripes on jackets: our own versions in plain clothes go over them
+import os as _os
+from PIL import Image as _Im
+for _n in ('samba','despair'):
+    _f=f'ArtSource/own31/{_n}.png'
+    if _os.path.exists(_f): _Im.open(_f).convert('RGB').resize((2240,1260),_Im.LANCZOS).save(f'GameData/UI/ph29/{_n}.jpg',quality=88)

@@ -259,6 +259,7 @@ void UPFFlow::MouseTick28(const FPFPadState& Pad, float Dt, FPFMatch& M)
 	// test: -pfmouseauto works the mouse itself (passes, balls into space, men pulled, men sent, theirs closed down, S, C), so the orders can be
 	// filmed and counted. -pfmouseidle: nobody at the mouse, the side plays itself (what the orders are measured against)
 	static const bool bAuto = FParse::Param(FCommandLine::Get(), TEXT("pfmouseauto")); static float ZTest = -1.f; if (ZTest < 0.f) { ZTest = 0.f; FParse::Value(FCommandLine::Get(), TEXT("pfboardzoom="), ZTest); } if (ZTest > 1.f) M.Bd29.Want = ZTest;
+	static FVector2D LastAuto(900, 500);
 	if (bAuto && M.Phase == EPFPhase::Play)
 	{
 		static float T = 0.f; static int32 N = 0, St = 0; static FVector2D Pt(900, 500), Pe(900, 500); T += Dt; const int32 Tm = M.Setup.MouseTeam, Ad = M.AttackDir(Tm); bL = bR = bUp = false; M.Ms28.IdleT = 0.f;
@@ -276,11 +277,14 @@ void UPFFlow::MouseTick28(const FPFPadState& Pad, float Dt, FPFMatch& M)
 			else if (N % 6 == 4 && To >= 0) { Pt = Feet(To); Pe = M.ScreenOf28(FVector2D(FMath::Clamp(M.P[To].Pos.X + Ad * 12.f, -50., 50.), M.P[To].Pos.Y + 4.f)); bL = true; St = 2; }
 			else if (To >= 0) { Pt = Feet(To); bL = true; St = 1; }
 		}
-		Mp = Pt; MouseU = FVector2D((Mp.X - OX) / MU, (Mp.Y - OY) / MU);
+		LastAuto = Pt;
 	}
+	if (bAuto) { Mp = LastAuto; MouseU = FVector2D((Mp.X - OX) / MU, (Mp.Y - OY) / MU); }
 	static float Lg = 0.f; Lg += Dt; if (Lg > 10.f) { Lg = 0.f; UE_LOG(LogPF, Display, TEXT("PF28 mouse: %d orders, %d carried out, %d ran out; passes %d, arrived %d; men sent %d; %.0f' %d-%d"), M.Ms28.Given, M.Ms28.Done, M.Ms28.Lost, M.Ms28.PassTry, M.Ms28.PassOk, M.Ms28.Runs, M.MatchClock, M.Score[0], M.Score[1]); }
 	if (!bAuto && !Pad.bLMB && !bL && M.Ms28.Grab >= 0) bUp = true;   // let go while the window was looking elsewhere
+	for (TCHAR T : Pad.Typed) if (FChar::ToLower(T) == TEXT('h')) { bHelp31 = !bHelp31; PlaySfx(TEXT("ui_move"), 0.5f); }
 	M.MouseInput28(Dt, Mp, bL, bR, K, bSlow, bUp);
+	if (M.Ms28.Given != HelpGiven31) { const int32 Was = Help31; if (M.Ms28.Given > HelpGiven31) Help31 += M.Ms28.Given - HelpGiven31; HelpGiven31 = M.Ms28.Given; if (Was < 25 && Help31 >= 25) SaveOptions(); }
 }
 
 void UPFFlow::MouseDraw28(UCanvas* C, const FPFMatch& M)
@@ -304,10 +308,12 @@ void UPFFlow::MouseDraw28(UCanvas* C, const FPFMatch& M)
 			}
 		};
 		// his name and number, small, under his feet
+		TArray<FVector4f, TInlineAllocator<6>> Tags;   // v0.31: two name plates never lie on each other: the later one goes under the first
 		auto Tag = [&](int32 I, FLinearColor Col)
 		{
-			const FPFPlayer& Q = M.P[I]; const FVector2D S = M.ScreenOf28(Q.Pos); const float Bx = (S.X - OX) / MU, By = (S.Y - OY) / MU + 13.f; const FString Tx = FString::Printf(TEXT("%s  %d"), *Q.Setup.Name.ToUpper(), Q.Setup.Stats.Overall(Q.bKeeper));
-			const float Wt = FMath::Min(210.f, 26.f + 11.5f * Tx.Len()); DBox(C, Bx - Wt * 0.5f, By, Wt, 25, PFHex(0x050A1E, 0.80f)); CTxV(C, Tx, Bx, By, 25, 20, Col, EPFAlign::Center, false, Wt - 8.f);
+			const FPFPlayer& Q = M.P[I]; const FVector2D S = M.ScreenOf28(Q.Pos); const float Bx = (S.X - OX) / MU; float By = (S.Y - OY) / MU + 13.f; const FString Tx = FString::Printf(TEXT("%s  %d"), *Q.Setup.Name.ToUpper(), Q.Setup.Stats.Overall(Q.bKeeper));
+			const float Wt = FMath::Min(210.f, 26.f + 11.5f * Tx.Len()); for (int32 k = 0; k < Tags.Num(); ++k) for (const FVector4f& R : Tags) if (FMath::Abs(Bx - R.X) < (Wt + R.Z) * 0.5f + 2.f && FMath::Abs(By - R.Y) < 26.f) By = R.Y + 27.f; Tags.Add(FVector4f(Bx, By, Wt, 0.f));
+			DBox(C, Bx - Wt * 0.5f, By, Wt, 25, PFHex(0x050A1E, 0.80f)); CTxV(C, Tx, Bx, By, 25, 20, Col, EPFAlign::Center, false, Wt - 8.f);
 		};
 		const int32 Who = M.MouseWho28(); const FVector2D Mg = M.GroundOf28(DP(MouseU.X, MouseU.Y)); const bool bBusy = O.IdleT < 5.f, bOurs = M.Ball.Owner >= 0 && M.P[M.Ball.Owner].Team == M.Setup.MouseTeam; const FLinearColor Red = PFHex(0xFF6A4A), Grn = PFHex(0x7CF07C);
 		auto RiskCol = [&](float R) { FLinearColor X = R < 0.5f ? FMath::Lerp(Grn, Gold, R * 2.f) : FMath::Lerp(Gold, Red, R * 2.f - 1.f); X.A = 0.9f; return X; };
@@ -337,7 +343,8 @@ void UPFFlow::MouseDraw28(UCanvas* C, const FPFMatch& M)
 		{   // the ball, found at a glance
 			const FVector2D Bs = M.bBallDrawn30 ? M.BallDrawn30 : M.BallScreen29(); const float R = 13.f * Pr;
 			// v0.30 trail30: a ball struck hard leaves a streak, so it is not lost from up here
-			static const bool bTr = PF::Ship(TEXT("trail30")); static FVector2D Tr[14]; static double Tt[14]; static int32 Tn = 0; const double Nw = FPlatformTime::Seconds(); const bool bHard = M.Ball.Owner < 0 && M.Ball.Vel.Size() > 15.f;
+			static const bool bTr = PF::Ship(TEXT("trail30")); static FVector2D Tr[14]; static double Tt[14]; static int32 Tn = 0; const double Nw = FPlatformTime::Seconds(); bool bHard = M.Ball.Owner < 0 && M.Ball.Vel.Size() > 15.f;
+			for (const FPFPlayer& Kp : M.P) if (Kp.bKeeper && FVector2D::Distance(Kp.Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) < 5.f) bHard = false;   // v0.31: a hard white bar over the diving keeper
 			if (bTr && bHard) { if (!Tn || FVector2D::Distance(Tr[(Tn - 1) % 14], Bs) > 5.f * Pr) { if (Tn && FVector2D::Distance(Tr[(Tn - 1) % 14], Bs) > 160.f * Pr) Tn = 0; Tr[Tn % 14] = Bs; Tt[Tn % 14] = Nw; ++Tn; } } else if (!bHard) Tn = 0;
 			for (int32 k = FMath::Max(1, Tn - 13); k < Tn; ++k) { const float A = FMath::Clamp(1.f - float(Nw - Tt[k % 14]) / 0.3f, 0.f, 1.f) * float(k - (Tn - 14)) / 14.f; if (A <= 0.f) continue; FCanvasLineItem I(Tr[(k - 1) % 14], Tr[k % 14]); I.SetColor(FLinearColor(1.f, 1.f, 0.9f, 0.55f * A)); I.LineThickness = (1.5f + 4.f * A) * Pr; I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I); }
 			for (int32 k = 0; k < 2; ++k) { const FLinearColor Cc = k ? Wht : FLinearColor(0, 0, 0, 0.6f); FVector2D L = FVector2D::ZeroVector; for (int32 i = 0; i <= 16; ++i) { const float A = i * PI / 8.f; const FVector2D S = Bs + FVector2D(FMath::Cos(A) * R, FMath::Sin(A) * R); if (i) { FCanvasLineItem I(L, S); I.SetColor(Cc); I.LineThickness = (k ? 2.f : 4.f) * Pr; C->DrawItem(I); } L = S; } }
@@ -351,7 +358,16 @@ void UPFFlow::MouseDraw28(UCanvas* C, const FPFMatch& M)
 	}
 	// what the last order was, and the keys
 	if (O.NoteT > 0.f) { const float A = FMath::Clamp(O.NoteT / 0.4f, 0.f, 1.f); DBox(C, 660, 20, 600, 52, PFHex(0x050A1E, 0.88f * A)); CNine(C, TEXT("slot"), 660, 20, 600, 52, A); CTxV(C, O.Note, 960, 20, 52, 28, PFHex(0xFFE680, A), EPFAlign::Center, true, 560); }
+	if (M.OpeningNow()) return;   // v0.31: nothing to click yet
 	if (M.Phase == EPFPhase::Goal) return;   // v0.30: nothing to click while they celebrate
+	// v0.31: 25 orders in, he knows them: one small line is left (H: all of it again). A man picked, or pulled, still says what to do next
+	static const bool bSm31 = PF::Ship(TEXT("help31"));
+	if (bSm31 && Help31 >= 25 && !bHelp31 && !O.bSlow && !(O.Sel >= 0 && O.Sel != M.Ball.Owner))
+	{
+		static const TCHAR* Ms[3] = { TEXT("1 DEFEND"), TEXT("2 NORMAL"), TEXT("3 ATTACK") }; DBox(C, 730, 1034, 460, 32, PFHex(0x050A1E, 0.62f));
+		for (int32 i = 0; i < 3; ++i) CTxV(C, Ms[i], 800 + i * 116, 1034, 32, 20, i == FMath::Clamp(O.Mood, 0, 2) ? Gold : PFHex(0x8F9CC8), EPFAlign::Center, i == O.Mood);
+		CTxV(C, TEXT("H HELP"), 1144, 1034, 32, 20, PFHex(0xB9C6EE), EPFAlign::Center); return;
+	}
 	DBox(C, 336, 990, 1248, 78, PFHex(0x050A1E, 0.82f));   // between the two name plates
 	if (O.bSlow) { CTxV(C, O.bDrag ? TEXT("LET GO WHERE HE IS TO RUN") : TEXT("SLOW MOTION"), 960, 990, 78, 40, Gold, EPFAlign::Center, true); return; }
 	const bool bHave = M.Ball.Owner >= 0 && M.P[M.Ball.Owner].Team == M.Setup.MouseTeam; static const TCHAR* Mn[3] = { TEXT("DEFEND"), TEXT("NORMAL"), TEXT("ATTACK") };

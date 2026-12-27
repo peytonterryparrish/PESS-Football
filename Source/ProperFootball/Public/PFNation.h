@@ -177,6 +177,7 @@ private:
 	FString TalkLine;
 	TSharedPtr<FPFSpriteSet> Walker; FString WalkerKit;
 	// v0.21.2 (switch shopman22): he is drawn big, in proportion to the shopkeeper (PFStore22.cpp)
+	bool Me31(UCanvas* C, float X, float Y, int32 Dir, bool bWalking, float Walk, float Up);   // v0.31 (PFStore29.cpp)
 	int32 ManReach = 0; bool ShopMan() const; bool ShopManReach(float Up, float& HandX, float& Jump); bool ShopManDraw(UCanvas* C, float Fx, float Fy, int32 Dir, bool bWalking, float Walk, float Tap);
 	// v0.16 (owner: "when you go to click a pack, make him jump up, and with his arm up and his finger, tap the pack"):
 	// after a buy at a shelf, the promo stand or the wall he jumps (celebrate_04 seen from behind: one arm up, finger out)

@@ -25,6 +25,11 @@ namespace PF
 			static const FString Alt = [] { FString V; FParse::Value(FCommandLine::Get(), TEXT("pfw98a="), V); return V; }();
 			if (!Alt.IsEmpty() && Rel.StartsWith(TEXT("GameData/Sprites/W98A/"))) { const FString F = Alt / FPaths::GetCleanFilename(Rel); if (FPaths::FileExists(F)) return F; }
 		}
+		// v0.31 eyes31: the portraits with eyes (Tools/wc98/ui/portraits_eyes31.py); the old files stay for -pfnoeyes31
+		if (Rel.StartsWith(TEXT("GameData/Portraits/")) && FCommandLine::IsInitialized())
+		{
+			static const bool bEyes = Ship(TEXT("eyes31")); if (bEyes) { const FString F = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / (TEXT("GameData/Portraits31/") + Rel.Mid(19))); if (FPaths::FileExists(F)) return F; }
+		}
 		return FPaths::IsRelative(Rel) ? FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Rel) : Rel;
 	}
 

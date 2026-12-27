@@ -15,6 +15,8 @@
 #include "CanvasItem.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 #define COUPE(N) TEXT("GameData/UI/coupe/" N ".png")
 
@@ -341,17 +343,28 @@ void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float
 }
 
 // ------------------------------------------------------------------------------------------------ screens
+// v0.31 logo31 (-pfnologo31): the game's name is BONJOUR FOOTBALL 98, on the owner's own logo (Tools/coupe/logo31.py)
+bool UPFFlow::Logo31() { static const bool b = PF::Ship(TEXT("logo31")) && FPaths::FileExists(PF::DataPath(TEXT("GameData/UI/c98/logo/bf98_t.png"))); return b; }
+bool UPFFlow::DrawLogo31(UCanvas* C, const TCHAR* Tex, float X, float Y, float W, float A)
+{
+	UTexture2D* T = GetTex(FString(TEXT("GameData/UI/c98/logo/")) + Tex + TEXT(".png")); if (!T || !T->GetResource()) return false;
+	const FVector2D P0 = DP(X, Y), P1 = DP(X + W, Y + W * T->GetSizeY() / T->GetSizeX()); FCanvasTileItem I(P0, T->GetResource(), P1 - P0, FLinearColor(1, 1, 1, A)); I.BlendMode = SE_BLEND_Translucent; C->DrawItem(I); return true;
+}
+
 void UPFFlow::CDrawTitle(UCanvas* C)
 {
 	MenuBack27(C, true, 0.f); FilmDraw(C, TEXT("title"), 0.18f); MenuAir27(C, true);
 	for (int32 i = 0; i < 10; ++i) Box(C, 0, C->ClipY * (0.62f + i * 0.038f), C->ClipX, C->ClipY * 0.038f + 1, PFHex(0x050A1E, i * 0.07f));
 	// the logo on a tricolour banner
 	const float In0 = MenuIn27(0), Bob = 4.f * FMath::Sin(Time * 1.6f) - 520.f * (1.f - In0);   // v0.27: the banner comes down as the title opens
+	const bool b31 = Logo31(); if (b31) DrawLogo31(C, TEXT("bf98_t"), 960 - 470, 36 + Bob * 1.35f, 940);
+	if (!b31) {
 	CPart(C, TEXT("swoosh"), 960 - 144 * 4.5f, 118 + Bob, 9.f);
 	FCanvasTileItem K(DP(960 - 95, 70 + Bob), GetTex(COUPE("cocarde"))->GetResource(), FVector2D(190, 190) * MU, FLinearColor::White);
 	K.Rotation = FRotator(0, Time * 10.f, 0); K.PivotPoint = FVector2D(0.5f, 0.5f); K.BlendMode = SE_BLEND_Translucent; C->DrawItem(K);
 	CPx(C, TEXT("COUPE 98"), 960, 282 + Bob, 6.f, EPFAlign::Center);
-	CRibbon(C, TEXT("32 NATIONS - ONE SUMMER"), 2, 960 - 1700.f * (1.f - MenuIn27(3)), 560, 900, 1.f, 2.f);
+	}
+	CRibbon(C, TEXT("32 NATIONS - ONE SUMMER"), 2, 960 - 1700.f * (1.f - MenuIn27(3)), b31 ? 634 : 560, 900, 1.f, 2.f);
 	// the parade of flags
 	const TArray<FPFClub>& N = PFWorld::Nations();
 	DBox(C, -400, 876, 2720, 104, PFHex(0x050A1E, 0.75f));
@@ -400,6 +413,7 @@ TArray<FPFMenuItem> UPFFlow::CItems(EPFScreen S)
 		Add(TEXT("GAME SPEED"), TEXT(""), [this]() { return FString(SpL[FMath::Clamp(SpeedOpt, 0, 2)]); }, [this](int32 D) { SpeedOpt = (SpeedOpt + D + 3) % 3; SaveOptions(); }, nullptr);
 		static const TCHAR* NmL[] = { TEXT("EVERY PLAYER"), TEXT("NEAR THE BALL"), TEXT("OFF") };
 		Add(TEXT("RATINGS IN PLAY"), TEXT(""), [this]() { return FString(NmL[FMath::Clamp(RateOpt, 0, 2)]); }, [this](int32 D) { RateOpt = (RateOpt + D + 3) % 3; SaveOptions(); }, nullptr);   // v0.19.4
+		Add(TEXT("COMMENTARY"), TEXT(""), [this]() { return FString(Voice31 ? TEXT("ON") : TEXT("OFF")); }, [this](int32) { Voice31 = 1 - Voice31; SaveOptions(); if (Voice31) { VoiceBusy31 = 0.; if (USoundBase* S = FindSound(TEXT("c31_start_0"))) UGameplayStatics::PlaySound2D(WorldRef.Get(), S, 1.15f * SfxVol / 10.f); } }, nullptr);   // v0.31
 		Add(TEXT("MENU MOVEMENT"), TEXT(""), [this]() { return FString(MenuLife ? TEXT("ON") : TEXT("OFF")); }, [this](int32) { MenuLife = 1 - MenuLife; SaveOptions(); }, nullptr);   // v0.21.2: the living pictures and the films
 		Add(TEXT("CONTROLS"), TEXT(""), nullptr, nullptr, [this]() { bCtl = true; });
 		Add(TEXT("BACK"), TEXT(""), nullptr, nullptr, [this]() { Go(EPFScreen::Main); Sel = 5; });
@@ -427,7 +441,8 @@ void UPFFlow::CTickMain(const FPFPadState& Pad)
 void UPFFlow::CDrawMain(UCanvas* C)
 {
 	MenuBack27(C, false, UI2() ? 0.30f : 0.42f); FilmDraw(C, TEXT("main"), 0.45f); MenuAir27(C, false);
-	CHead(C, TEXT("COUPE 98"), TEXT("MAIN MENU"), TEXT("32 NATIONS"), PFVersion());
+	if (Logo31()) { CHead(C, FString(), FString(), TEXT("32 NATIONS"), PFVersion()); Box(C, 0, OY, OX + 330 * MU, 91 * MU, PFHex(0x050A1E)); DrawLogo31(C, TEXT("bf98_s"), 36, 2, 262); CPx(C, TEXT("MAIN MENU"), 322, 20, 3.f, EPFAlign::Left, false, 900); }
+	else CHead(C, TEXT("COUPE 98"), TEXT("MAIN MENU"), TEXT("32 NATIONS"), PFVersion());
 	TArray<FPFMenuItem> Items = CItems(EPFScreen::Main);
 	const TArray<FPFClub>& N = PFWorld::Nations(); UPFNation* Na = UPFNation::Get(this);
 	static const TCHAR* Pic[6] = { TEXT("tile_cup"), TEXT("tile_play"), TEXT("tile_nation"), TEXT("tile_blank"), TEXT("tile_editor"), TEXT("tile_blank") };

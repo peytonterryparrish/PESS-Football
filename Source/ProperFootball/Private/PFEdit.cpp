@@ -41,7 +41,7 @@ namespace PFEdit
 		TSharedPtr<FJsonObject> O;
 		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(S), O) || !O.IsValid()) { Why = TEXT("it isn't valid JSON"); return nullptr; }
 		FString F;
-		if (!O->TryGetStringField(TEXT("format"), F) || F != TEXT("coupe98-mod")) { Why = TEXT("it isn't a COUPE 98 mod file"); return nullptr; }
+		if (!O->TryGetStringField(TEXT("format"), F) || F != TEXT("coupe98-mod")) { Why = TEXT("it isn't a Bonjour Football 98 mod file"); return nullptr; }
 		return O;
 	}
 

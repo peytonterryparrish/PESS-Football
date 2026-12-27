@@ -84,7 +84,7 @@ void FPFMatch::BoardTick29(float Dt)
 	const int32 Sc = bIn && !bRep && !Bd29.bSeen && Phase == EPFPhase::Goal && PhaseT > 0.8f && PhaseT < GoalFade0 && P.IsValidIndex(GoalScorer) ? (P.IsValidIndex(CelebLead) ? CelebLead : GoalScorer) : -1;
 	Bd29.Slow = Sc >= 0 ? 1.f : FMath::Max(0.f, Bd29.Slow - Dt * 0.7f); const float Wz = Sc >= 0 || bRep ? FMath::Max(Bd29.Want, bRep ? 1.7f : 1.9f) : Bd29.Want;
 	Bd29.Z += (Wz - Bd29.Z) * (bCut ? 1.f : 1.f - FMath::Exp(-Dt * (Bd29.Slow > 0.f ? 2.6f : 9.f))); if (FMath::Abs(Wz - Bd29.Z) < 0.002f) Bd29.Z = Wz;
-	const float Rm = 1.f - 1.f / FMath::Max(1.f, Bd29.Z); const float Lk = Sc >= 0 || bRep || Bd29.Slow > 0.f ? 1.45f : 1.f; const FVector2D L(56.f * Rm * Lk, 38.f * Rm * Lk);
+	const float Rm = 1.f - 1.f / FMath::Max(1.f, Bd29.Z); const float Lk = Sc >= 0 || bRep || Bd29.Slow > 0.f ? 1.45f : 1.f; static const bool bCam31 = PF::Ship(TEXT("goalcam31")); const FVector2D L(56.f * Rm * Lk, 38.f * Rm * (bCam31 ? FMath::Min(Lk, 1.1f) : Lk));   // v0.31: never down on to the bare concrete
 	const FVector2D Tq = bRep ? FVector2D(Replay[ReplayIdx].Ball.Pos.X, Replay[ReplayIdx].Ball.Pos.Y) : Sc >= 0 ? P[Sc].Pos : FVector2D(Ball.Pos.X, Ball.Pos.Y), T(FMath::Clamp(Tq.X, -L.X, L.X), FMath::Clamp(Tq.Y, -L.Y, L.Y));
 	Bd29.At += (T - Bd29.At) * (bCut ? 1.f : 1.f - FMath::Exp(-Dt * (bRep ? 5.f : 2.4f))); Bd29.At.X = FMath::Clamp(Bd29.At.X, -L.X, L.X); Bd29.At.Y = FMath::Clamp(Bd29.At.Y, -L.Y, L.Y);
 }

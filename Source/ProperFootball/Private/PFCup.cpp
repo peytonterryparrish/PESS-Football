@@ -258,16 +258,18 @@ void UPFCup::TickPens(float Dt, const FPFPadState& Pad)
 		int32& Sd = bYours ? Aim : Dive;
 		if (Pad.pLeft && Sd > 0) { Sd--; Fl->PlaySfx(TEXT("ui_move"), 0.5f); }
 		if (Pad.pRight && Sd < 2) { Sd++; Fl->PlaySfx(TEXT("ui_move"), 0.5f); }
-		if (Pad.pA && PenT > 0.35f)
+		static const bool bFilm31 = FParse::Param(FCommandLine::Get(), TEXT("pfpensfilm")); if (bFilm31) Sd = (Kick[0].Num() + 2 * Kick[1].Num()) % 3;
+		if ((Pad.pA && PenT > 0.35f) || (bFilm31 && PenT > 0.7f))
 		{
 			const TArray<FPFClub>& N = PFWorld::Nations(); const int32 Me = Turn == 0 ? PA : PB, Op = Turn == 0 ? PB : PA;
 			const float D = (N[Me].Rating - N[Op].Rating) * 0.006f, R = FMath::FRand();
 			if (bYours) { const float Off = FMath::Abs(Bar - 0.5f) * 2.f; KeeperSide = FMath::RandRange(0, 2); ShotSide = Aim; bScored = Off < 0.28f ? (KeeperSide != ShotSide || R < 0.45f + D) : Off < 0.6f ? (KeeperSide != ShotSide ? R < 0.92f : R < 0.15f) : R < 0.18f; }
 			else { ShotSide = FMath::RandRange(0, 2); KeeperSide = Dive; bScored = KeeperSide == ShotSide ? R < 0.30f + D : R < 0.93f; }
-			PenState = 1; PenT = 0.f; Fl->PlaySfx(TEXT("kick_shot"), 0.8f);
+			if (bFilm31) { const int32 K31 = Kick[0].Num() + Kick[1].Num(); KeeperSide = K31 & 1 ? 2 : 0; ShotSide = K31 & 1 ? 2 : 0; bScored = (K31 & 2) != 0; }
+			PenState = 1; PenT = 0.f; if (!Pens31()) Fl->PlaySfx(TEXT("kick_shot"), 0.8f);
 		}
 	}
-	else if (PenState == 1) { if (PenT > 0.55f) { PenState = 2; PenT = 0.f; Kick[Turn].Add(bScored ? 1 : 0); if (bPens26) Save(); Fl->PlaySfx(bScored ? TEXT("crowd_goal") : TEXT("crowd_ooh"), 0.8f); } }
+	else if (PenState == 1) { if (Pens31() && PenT >= PenRun31() && PenT - Dt < PenRun31()) Fl->PlaySfx(TEXT("kick_shot"), 0.8f); if (PenT > 0.55f + PenRun31()) { PenState = 2; PenT = 0.f; Kick[Turn].Add(bScored ? 1 : 0); if (bPens26) Save(); Fl->PlaySfx(bScored ? TEXT("crowd_goal") : TEXT("crowd_ooh"), 0.8f); } }
 	else if (PenT > 1.3f)
 	{
 		if (PensOver(Wa, Wb))
@@ -284,41 +286,43 @@ void UPFCup::DrawPens(UCanvas* C)
 {
 	UPFFlow* Fl = F(); const TArray<FPFClub>& N = PFWorld::Nations(); if (PA < 0) return;
 	Fl->CBg(C, Fl->U2(TEXT("2008"), TEXT("ui2/02_floodlight_night")), 0.25f); Fl->CHead(C, TEXT("PENALTIES"), TEXT("THE SHOOT-OUT"), RoundName(Round), FString::Printf(TEXT("%s %d - %d %s"), *Sh(PA), PenScore[0], PenScore[1], *Sh(PB)));
-	const bool bYours = (Turn == 0) == bYouA; int32 Wa, Wb; const bool bOver = PensOver(Wa, Wb);
+	const bool bYours = (Turn == 0) == bYouA; int32 Wa, Wb; const bool bOver = PensOver(Wa, Wb); const bool b31 = Pens31(); if (b31) { DrawPens31(C, bYours, bOver); Fl->CHead(C, TEXT("PENALTIES"), TEXT("THE SHOOT-OUT"), RoundName(Round), FString::Printf(TEXT("%s %d - %d %s"), *Sh(PA), PenScore[0], PenScore[1], *Sh(PB))); }
 	for (int32 t = 0; t < 2; ++t)
 	{
-		const float X = t ? 1152 : 168; const FPFClub& Nt = N[t ? PB : PA]; const int32 Ni = t ? PB : PA;
+		const float X = b31 ? (t ? 1280 : 40) : t ? 1152 : 168; const FPFClub& Nt = N[t ? PB : PA]; const int32 Ni = t ? PB : PA;
 		Fl->CWin(C, X, 140, 600, 180, FString(), Turn == t && !bOver); Fl->CFlag(C, Nt.Id, X + 34, 162, 108, 72, false); Fl->CPx(C, Nm(Ni), X + 166, 180, 2.f, EPFAlign::Left, true, 320); Fl->CPx(C, FString::FromInt(t ? Wb : Wa), X + 560, 164, 4.f, EPFAlign::Right);
 		const int32 Nk = FMath::Max(5, Kick[t].Num()), F0 = FMath::Max(0, Nk - 8);
 		for (int32 i = F0; i < Nk; ++i) { const float Dx = X + 34 + (i - F0) * 60; Fl->CNine(C, TEXT("slot"), Dx, 246, 42, 42); if (Kick[t].IsValidIndex(i)) { Fl->DBox(C, Dx + 9, 255, 24, 24, PFHex(Kick[t][i] ? 0x37D050 : 0xE0262E)); Fl->DBox(C, Dx + 9, 255, 24, 8, FLinearColor(1, 1, 1, 0.3f)); } }
 	}
-	// the goal
 	const float Gx = 560, Gy = 400, Gw = 800, Gh = 330; const FLinearColor Post = PFHex(0xF4F1E6);
+	if (!b31) {
 	for (int32 i = 0; i < 6; ++i) Fl->Box(C, 0, Fl->OY + (Gy + Gh + i * 50) * Fl->MU, C->ClipX, 51 * Fl->MU, PFHex(i % 2 ? 0x1F7A3C : 0x25893F)); Fl->Box(C, 0, Fl->OY + (Gy + Gh) * Fl->MU, C->ClipX, 6 * Fl->MU, PFHex(0xF4F1E6)); Fl->DBox(C, 300, Gy + Gh + 150, 1320, 5, PFHex(0xF4F1E6, 0.85f)); Fl->DBox(C, 953, Gy + Gh + 112, 14, 8, PFHex(0xF4F1E6)); Fl->DBox(C, Gx, Gy, Gw, Gh, PFHex(0x050A1E, 0.45f));
 	for (int32 i = 1; i < 20; ++i) Fl->DBox(C, Gx + i * 40, Gy, 2, Gh, PFHex(0xFFFFFF, 0.28f));
 	for (int32 i = 1; i < 9; ++i) Fl->DBox(C, Gx, Gy + i * 37, Gw, 2, PFHex(0xFFFFFF, 0.28f));
 	Fl->DBox(C, Gx - 14, Gy - 14, Gw + 28, 14, Post); Fl->DBox(C, Gx - 14, Gy - 14, 14, Gh + 14, Post); Fl->DBox(C, Gx + Gw, Gy - 14, 14, Gh + 14, Post);
+	}
 	const float Fly = PenState == 0 ? 0.f : PenState == 1 ? FMath::Clamp(PenT / 0.5f, 0.f, 1.f) : 1.f;
 	auto Side = [&](int32 s) { return Gx + Gw * (0.17f + 0.33f * s); };
 	// the keeper: the nation's own keeper figure, sliding to his side
 	const FPFClub& Kn = N[Turn == 0 ? PB : PA]; const float Kx = FMath::Lerp(Gx + Gw * 0.5f, Side(KeeperSide), PenState ? FMath::SmoothStep(0.f, 1.f, Fly) : 0.f);
-	Fl->DTex(C, FString::Printf(TEXT("GameData/Nations/figures/%s_keeper.png"), *Kn.Id), Kx - 162, Gy + 34, 324, 300);
+	if (!b31) Fl->DTex(C, FString::Printf(TEXT("GameData/Nations/figures/%s_keeper.png"), *Kn.Id), Kx - 162, Gy + 34, 324, 300);
 	const bool bMiss = PenState && !bScored && KeeperSide != ShotSide;
 	const float Tx = Side(ShotSide), Ty = bMiss ? Gy - 70 : Gy + 110, Bx = FMath::Lerp(960.f, Tx, Fly), By = FMath::Lerp(Gy + Gh + 100, Ty, Fly), Bs = FMath::Lerp(78.f, 44.f, Fly);
-	if (Fl->UI2()) Fl->CBall2(C, false, Bx - Bs * 0.5f, By - Bs * 0.5f, Bs); else Fl->DTex(C, TEXT("GameData/UI/c98/px/ball.png"), Bx - Bs * 0.5f, By - Bs * 0.5f, Bs, Bs);
+	if (b31) {} else if (Fl->UI2()) Fl->CBall2(C, false, Bx - Bs * 0.5f, By - Bs * 0.5f, Bs); else Fl->DTex(C, TEXT("GameData/UI/c98/px/ball.png"), Bx - Bs * 0.5f, By - Bs * 0.5f, Bs, Bs);
 	if (PenState == 0)
 	{
-		const int32 Sd = bYours ? Aim : Dive; for (int32 s = 0; s < 3; ++s) { if (s == Sd) Fl->CNine(C, TEXT("sel"), Side(s) - 110, Gy + 14, 220, Gh - 28, 0.7f + 0.3f * FMath::Sin(Fl->Time * 8.f)); }
-		Fl->Hot(Side(0) - 120, Gy, 240, Gh, &(bYours ? Aim : Dive), 0); Fl->Hot(Side(1) - 120, Gy, 240, Gh, &(bYours ? Aim : Dive), 1); Fl->Hot(Side(2) - 120, Gy, 240, Gh, &(bYours ? Aim : Dive), 2);
-		Fl->CPx(C, bYours ? TEXT("YOUR KICK") : TEXT("YOUR KEEPER"), 960, 340, 2.f, EPFAlign::Center, !bYours);
+		const int32 Sd = bYours ? Aim : Dive; if (!b31) { for (int32 s = 0; s < 3; ++s) { if (s == Sd) Fl->CNine(C, TEXT("sel"), Side(s) - 110, Gy + 14, 220, Gh - 28, 0.7f + 0.3f * FMath::Sin(Fl->Time * 8.f)); }
+		Fl->Hot(Side(0) - 120, Gy, 240, Gh, &(bYours ? Aim : Dive), 0); Fl->Hot(Side(1) - 120, Gy, 240, Gh, &(bYours ? Aim : Dive), 1); Fl->Hot(Side(2) - 120, Gy, 240, Gh, &(bYours ? Aim : Dive), 2); }
+		Fl->CPx(C, bYours ? TEXT("YOUR KICK") : TEXT("YOUR KEEPER"), 960, b31 ? 214 : 340, 2.f, EPFAlign::Center, !bYours);
 		if (bYours)
 		{
-			Fl->CNine(C, TEXT("track"), 610, 918, 700, 54); Fl->DBox(C, 616, 924, 688, 42, PFHex(0x8A1420)); Fl->DBox(C, 616 + 688 * 0.2f, 924, 688 * 0.6f, 42, PFHex(0x2C5AC8)); Fl->DBox(C, 616 + 688 * 0.36f, 924, 688 * 0.28f, 42, PFHex(0xF6B91C));
-			Fl->DBox(C, 616 + 682 * Bar - 5, 908, 12, 74, FLinearColor::White);
+			const float Xb = b31 ? 520.f : 0.f;
+			Fl->CNine(C, TEXT("track"), 610 + Xb, 918, 700, 54); Fl->DBox(C, 616 + Xb, 924, 688, 42, PFHex(0x8A1420)); Fl->DBox(C, 616 + Xb + 688 * 0.2f, 924, 688 * 0.6f, 42, PFHex(0x2C5AC8)); Fl->DBox(C, 616 + Xb + 688 * 0.36f, 924, 688 * 0.28f, 42, PFHex(0xF6B91C));
+			Fl->DBox(C, 616 + Xb + 682 * Bar - 5, 908, 12, 74, FLinearColor::White);
 		}
-		else Fl->CTxV(C, TEXT("Choose a side, then dive."), 960, 918, 54, 34, FLinearColor::White, EPFAlign::Center, false, 0, 2);
+		else Fl->CTxV(C, TEXT("Choose a side, then dive."), b31 ? 1400 : 960, 918, 54, 34, FLinearColor::White, EPFAlign::Center, false, 0, 2);
 	}
-	else if (PenState == 2) Fl->CRibbon(C, bOver ? FString::Printf(TEXT("%s WIN %d - %d"), *Nm(Wa > Wb ? PA : PB).ToUpper(), FMath::Max(Wa, Wb), FMath::Min(Wa, Wb)) : FString(bScored ? TEXT("GOAL!") : bMiss ? TEXT("OVER THE BAR!") : TEXT("SAVED!")), bOver ? 0 : bScored ? 0 : 1, 960, 800, 620);
+	else if (PenState == 2) Fl->CRibbon(C, bOver ? FString::Printf(TEXT("%s WIN %d - %d"), *Nm(Wa > Wb ? PA : PB).ToUpper(), FMath::Max(Wa, Wb), FMath::Min(Wa, Wb)) : FString(bScored ? TEXT("GOAL!") : bMiss ? TEXT("OVER THE BAR!") : TEXT("SAVED!")), bOver ? 0 : bScored ? 0 : 1, 960, b31 ? 196 : 800, b31 ? 560 : 620);
 	Fl->CHints(C, { TEXT("LR:SIDE"), bYours ? TEXT("A:SHOOT") : TEXT("A:DIVE") });
 }
 

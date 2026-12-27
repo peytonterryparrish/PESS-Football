@@ -31,7 +31,7 @@ The shipped files to copy from:
 
 Don't edit the shipped files themselves: copy what you need into `Mods`.
 
-## COUPE 98: the editor (the easy way, v0.13)
+## BONJOUR FOOTBALL 98: the editor (the easy way, v0.13)
 
 **EDITOR** in the main menu changes any of the 32 nations, 704 players and 704 stickers while you look at them:
 

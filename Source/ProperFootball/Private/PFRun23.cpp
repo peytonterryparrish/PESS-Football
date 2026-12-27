@@ -56,13 +56,13 @@ float FPFMatch::CutReact(int32 Team) const
 {
 	static const float K = []() { float V = 0.25f; FParse::Value(FCommandLine::Get(), TEXT("pficeptreact="), V); return V; }();
 	if (VsPad(Team) && FeelOn(F_Sure)) return 0.7f - 0.2f * Setup.Level;   // v0.28 SURE PASSES: he has to see it leave the boot first
-	return PFRun23::Icept() && VsPad(Team) ? FMath::Max(0.05f, K - 0.08f * Setup.Level) : 0.4f;
+	return PFRun23::Icept() && VsPad(Team) ? FMath::Max(0.05f, K - 0.08f * Setup.Level) : Calm31() ? CalmK(CK_React) : 0.4f;
 }
 float FPFMatch::CutReach(const FPFPlayer& Pl) const
 {
 	static const float K = []() { float V = 0.62f; FParse::Value(FCommandLine::Get(), TEXT("pficeptreach="), V); return V; }();
 	if (VsPad(Pl.Team) && FeelOn(F_Sure)) return 0.42f + 0.08f * Setup.Level;
-	return PFRun23::Icept() && VsPad(Pl.Team) ? K + 0.08f * Setup.Level : 0.5f;
+	return PFRun23::Icept() && VsPad(Pl.Team) ? K + 0.08f * Setup.Level : Calm31() ? CalmK(CK_Reach) : 0.5f;
 }
 
 // the defender the keeper can roll it to: near enough to roll, nobody within 7 m of him and nobody near the ball's way there

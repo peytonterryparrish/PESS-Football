@@ -799,7 +799,7 @@ void FPFMatch::GoalStart(int32 ScoringTeam, bool bOwnGoal)
 	{ FString L, R; if (GoalScorer >= 0 && Sur.Split(TEXT(" "), &L, &R, ESearchCase::IgnoreCase, ESearchDir::FromEnd)) Sur = R; }
 	GoalWho = FString::Printf(TEXT("%s  %s"), *MinuteLabel(), *Sur.ToUpper());   // v0.10.3 (E10): the HUD's minute tag reads the same
 	// v0.10.3 (fable_iss_advice_v3 P1.5, ISS "Gomez 1 GOAL"): his surname and his tally under the letters
-	if (GoalScorer >= 0) { const int32 G = ++P[GoalScorer].Goals; GoalTally = FString::Printf(TEXT("%s  %d GOAL%s"), *Sur.ToUpper(), G, G == 1 ? TEXT("") : TEXT("S")); }
+	if (GoalScorer >= 0) { const int32 G = ++P[GoalScorer].Goals; GoalTally = G == 1 ? Sur.ToUpper() + TEXT(" SCORES!") : FString::Printf(TEXT("%s  %d GOALS"), *Sur.ToUpper(), G); }
 	else GoalTally = TEXT("OWN GOAL");
 	GoalCeleb = int32(Score[0] * 7 + Score[1] * 13 + GoalMinute * 3);
 	HitStop = FMath::Max(HitStop, 0.12f);   // real seconds: the net bulges, everything holds a beat
@@ -823,8 +823,14 @@ void FPFMatch::GoalStart(int32 ScoringTeam, bool bOwnGoal)
 		const FVector2D Flag(FMath::Sign(S.Pos.X + 0.01f) * (PHalfLen - 2.5f), Sy * (PHalfWid - 2.5f));
 		FVector2D To = Flag;
 		if (FVector2D::Distance(Flag, S.Pos) > 28.f) To = FVector2D(S.Pos.X * 0.8f, -(PHalfWid - 2.f));   // far from the flag: to the crowd on the near touchline
-		const FVector2D Dir = PSafeN(To - S.Pos, FVector2D(0, -1));
-		GoalRunTo = S.Pos + Dir * FMath::Min(30.f, (float)FVector2D::Distance(To, S.Pos));
+		FVector2D Dir = PSafeN(To - S.Pos, FVector2D(0, -1));
+		if (PF::Ship(TEXT("mob31")))   // v0.31: a long way from everybody he wheels round toward the two nearest of his, not away from them
+		{
+			float D1 = 1e9f, D2 = 1e9f; FVector2D M1 = S.Pos, M2 = S.Pos; for (const FPFPlayer& Q : P) if (Q.Team == ScoringTeam && Q.Index != CelebLead && !Q.bKeeper && !Q.bSentOff) { const float Dq = FVector2D::Distance(Q.Pos, S.Pos); if (Dq < D1) { D2 = D1; M2 = M1; D1 = Dq; M1 = Q.Pos; } else if (Dq < D2) { D2 = Dq; M2 = Q.Pos; } }
+			if (D1 < 1e8f && D1 > 9.f) Dir = PSafeN(Dir * 0.5f + PSafeN((M1 + M2) * 0.5f - S.Pos, Dir), Dir);
+		}
+		static const bool bMob31 = PF::Ship(TEXT("mob31"));   // v0.31: a shorter run, and more of them after him: he was still alone when the replay came
+		GoalRunTo = S.Pos + Dir * FMath::Min(bMob31 ? 15.f : 30.f, (float)FVector2D::Distance(To, S.Pos));
 		GoalRunTo.X = FMath::Clamp(GoalRunTo.X, -PHalfLen + 1.5f, PHalfLen - 1.5f); GoalRunTo.Y = FMath::Clamp(GoalRunTo.Y, -PHalfWid + 1.5f, PHalfWid - 1.5f);
 		S.Act = EPFAct::Celebrate; S.Clip = TEXT("celeb_run"); S.ActT = 0.f; S.ActLen = 99.f; S.PendingKick = EPFKick::None; S.bCharging = false;
 		// v0.16: he sees it hit the net first (the camera holds on it, GoalNetHold), then wheels away
@@ -837,7 +843,7 @@ void FPFMatch::GoalStart(int32 ScoringTeam, bool bOwnGoal)
 		{
 			FPFPlayer& Q = P[Mates[k]];
 			Q.Act = EPFAct::Celebrate; Q.ActLen = 99.f; Q.PendingKick = EPFKick::None; Q.bCharging = false;
-			if (k < 3) { Q.Clip = TEXT("celeb_wait"); Q.ActT = -(0.25f + 0.2f * k) - (FParse::Param(FCommandLine::Get(), TEXT("pfoldgoalcut")) ? 0.f : 0.9f); }
+			if (k < (bMob31 ? 5 : 3)) { Q.Clip = TEXT("celeb_wait"); Q.ActT = -((bMob31 ? 0.05f + 0.08f * k : 0.25f + 0.2f * k)) - (FParse::Param(FCommandLine::Get(), TEXT("pfoldgoalcut")) ? 0.f : 0.9f); }
 			else { Q.Clip = TEXT("celeb_jog"); Q.ActT = -(0.4f + 0.15f * (k % 4)); Q.bRestAdded = FVector2D::Distance(Q.Pos, S.Pos) < 30.f; }   // bRestAdded here: joins the group (else heads back)
 		}
 	}
@@ -919,7 +925,7 @@ void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
 				To = ScorerPos + Ahead + FVector2D(FMath::Cos(Ang), FMath::Sin(Ang) * 0.6f) * 0.9f;
 			}
 			const FVector2D D = To - Pl.Pos; const float Dist = D.Size();
-			const float Want = (bLead ? 7.6f : 8.4f) * FMath::Clamp(Dist / 2.f, 0.25f, 1.f);
+			static const bool bMob31 = PF::Ship(TEXT("mob31")); const float Want = (bLead ? (bMob31 ? 6.4f : 7.6f) : bMob31 ? FMath::Clamp(8.4f + (Dist - 12.f) * 0.12f, 8.4f, 10.2f) : 8.4f) * FMath::Clamp(Dist / 2.f, 0.25f, 1.f);
 			const bool bLeadDone = !P.IsValidIndex(CelebLead) || P[CelebLead].Clip == TEXT("celebrate") || ((P[CelebLead].Clip == TEXT("celeb_slide") || P[CelebLead].Clip == TEXT("celeb_dive")) && P[CelebLead].ActT > 0.9f);   // (v0.27: or he has come to rest on the grass)
 			// v0.27: he comes in at a run and goes down on the grass (Celeb27: a slide or a dive), the others round him
 			if (bLead && Pl.Vel.Size() > 4.f && (Dist < 3.2f || Pl.ActT > 3.6f) && Sets.IsValidIndex(Pl.SpriteSet) && Sets[Pl.SpriteSet].Anims.Contains(TEXT("tk23_slideup_R")))
@@ -1092,6 +1098,13 @@ void PFPresent::PixelText(UCanvas* C, const FString& S, float CX, float Y, float
 	}
 }
 
+float PFPresent::GoalSide31(const FPFMatch& M)
+{
+	static const bool b = PF::Ship(TEXT("goalword31")); if (!b || !M.OnBoard29() || !(M.GoalTeam == 0 || M.GoalTeam == 1)) return 0.f;
+	const FVector2D A = M.ScreenOf28(FVector2D(-30, 0)), B = M.ScreenOf28(FVector2D(30, 0)); if (FMath::Abs(A.X - B.X) < FMath::Abs(A.Y - B.Y)) return 0.f;   // (up the pitch: the goals are above and below)
+	return M.AttackSign(M.GoalTeam) * (B.X > A.X ? 1.f : -1.f) > 0.f ? -0.19f : 0.19f;
+}
+
 bool PFPresent::DrawGoalOverlay(UCanvas* C, const FPFMatch& M, float U, float& OutNameY)
 {
 	if (!C) return false;
@@ -1123,7 +1136,7 @@ bool PFPresent::DrawGoalOverlay(UCanvas* C, const FPFMatch& M, float U, float& O
 				float Sc = A < 1.f ? 3.f - 2.f * FMath::Sin(A * HALF_PI) : 1.f;
 				float Sx = Sc, Sy = Sc;
 				if (A >= 1.f && A < 1.35f) { Sx = 1.15f; Sy = 0.85f; }   // squash on landing
-				const float Cx = W * 0.5f - Total * 0.5f + i * Step + 2.5f * Px + Fly * (1.f + 0.25f * i);
+				const float Cx = W * (0.5f + GoalSide31(M)) - Total * 0.5f + i * Step + 2.5f * Px + Fly * (1.f + 0.25f * i);
 				const float Cy = Y0 + 3.5f * Px;
 				FLinearColor Face = bFlash ? White : Gold;
 				// v0.10.3 (fable_iss_advice_v3 P1.5, ISS cycles the hue): the faces cycle gold - white - orange at 6 Hz

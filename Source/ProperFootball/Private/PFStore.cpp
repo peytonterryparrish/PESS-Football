@@ -439,6 +439,7 @@ void UPFNation::StoreDraw(UCanvas* C)
 			const float Up = !bTap ? -1.f : TapT < 0.30f ? FMath::SmoothStep(0.f, 0.30f, TapT) : TapT < 0.60f ? 1.f : 1.f - FMath::SmoothStep(0.60f, 0.92f, TapT);
 			if (b29) Shop29Shadow(C, Ft.X, Ft.Y - 4.f, 210.f * Sh, 0.62f * Sh);
 			else for (int32 i = 0; i < 4; ++i) { const float W = (150 - i * 26) * Sh; Fl->DBox(C, FMath::RoundToFloat(Ft.X - W * 0.5f), Ft.Y - 8 + i * 4 - (i > 1 ? 0 : 4), W, 4, PFHex(0x000000, 0.3f * Sh)); }
+			if (b29 && Me31(C, Ft.X, Ft.Y - FMath::RoundToFloat(Lift * 0.35f) * S, D == EPFDir::N ? 2 : D == EPFDir::E ? 1 : D == EPFDir::W ? 3 : 0, bWalking, StoreWalk, Up)) bDrawn = true; else
 			bDrawn = ShopManDraw(C, Ft.X, Ft.Y - FMath::RoundToFloat(Lift) * S, D == EPFDir::N ? 2 : D == EPFDir::E ? 1 : D == EPFDir::W ? 3 : 0, bWalking, StoreWalk, Up);
 		}
 		if (!bDrawn && Fr.bValid && Fr.bRect)

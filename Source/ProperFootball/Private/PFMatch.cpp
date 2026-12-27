@@ -486,7 +486,7 @@ void FPFMatch::AddReferencedObjects(FReferenceCollector& Collector)
 	Collector.AddReferencedObject(Stadium);
 	Collector.AddReferencedObject(BallTex);
 	Collector.AddReferencedObject(ShadowTex);
-	Collector.AddReferencedObject(RingTex);
+	Collector.AddReferencedObject(RingTex); Collector.AddReferencedObject(Props31);
 	Collector.AddReferencedObject(CursorTex);
 	Collector.AddReferencedObject(PitchMid); Collector.AddReferencedObject(PitchMidV); Collector.AddReferencedObject(PitchMidB); if (StadiumV) StadiumV->AddReferencedObjects(Collector); for (auto& R : Slice30.Rt) Collector.AddReferencedObject(R); for (auto& KV : StadiumVs) if (KV.Value) KV.Value->AddReferencedObjects(Collector);
 	Collector.AddReferencedObject(FanTex);
@@ -3113,6 +3113,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 					static const bool bOldRead = FParse::Param(FCommandLine::Get(), TEXT("pfoldread"));
 					if (!bOldRead) Win *= FMath::Clamp(1.f - ReadTackleK * ClassGap(O.Setup.Stats, Pl.Setup.Stats) * DuelK(O), 0.4f, 1.4f);
 					if (bVsPad && FeelOn(F_Hold)) Win *= 0.7f;   // v0.28
+					if (Fresh31()) Win *= CalmK(CK_FreshK);   // v0.31: he has only just taken it
 					if (Rng.Unit() < Win)
 					{
 						Ball.Owner = Pl.Index; Ball.Vel = FVector::ZeroVector; O.NoTouch = 0.45f; Ball.LastTouch = Pl.Index; Ball.LastTeam = Team; Ball.LastKind = 0; Diag[4]++;
@@ -3285,7 +3286,7 @@ void FPFMatch::CarrierAI(FPFPlayer& Pl, float Dt)
 	// v0.21.2: against a player the computer got three shots a match to his thirteen: it goes for goal sooner against him, and runs at him with fewer men up
 	const bool bVsPad = Bal22() && !Setup.bWatchOnly && (Pl.Team == 0 ? Setup.Away.bHuman : Setup.Home.bHuman);
 	static const float VsK = []() { float V = 1.5f; FParse::Value(FCommandLine::Get(), TEXT("pfbvspad="), V); return V; }();
-	const float ShM = (BrainOn() ? ShK : 1.f) * (bVsPad ? VsK : 1.f);
+	const float ShM = (BrainOn() ? ShK : 1.f) * (bVsPad ? VsK * (Calm31() ? CalmK(CK_VsPad) : 1.f) : Calm31() && Setup.bWatchOnly ? CalmK(CK_Shot) : 1.f);
 	const float ShootWill = DG < 7.f ? 1.f : DG < 11.f ? FMath::Min(1.f, 0.6f * ShM) : DG < 18.f ? FMath::Min(0.95f, ShM * Mid * (0.6f + T01(Pl.Setup.Stats.Shooting))) : DG < 26.f ? ShM * ShM * Far * (0.4f + T01(Pl.Setup.Stats.Shooting)) : 0.f;
 	// a body in the shooting lane puts most players off (they look for a pass or keep going)
 	int32 InLane = 0;
@@ -4347,7 +4348,7 @@ float FPFMatch::PassArrive(float D, bool bPad) const
 	// crisp to the feet, as the owner's ISS passes were: 10 m/s over 5 m .. 14 at 40 m (launched ~16 m/s over 10 m, ~22 over
 	// 25 m), the pad's bar up to 30% more; v0.14's first 7.5 .. 12 let pressers cut out 4 in 10 short passes in the playtest
 	const float A = FMath::Clamp(9.5f + 0.12f * D, 10.f, 14.f);
-	const float Z28 = bPad && FeelOn(F_Zip) ? 1.18f : 1.f;   // v0.28
+	const float Z28 = (bPad && FeelOn(F_Zip) ? 1.18f : 1.f) * (Calm31() && !(P.IsValidIndex(Ball.Owner) ? VsPad(P[Ball.Owner].Team) : P.IsValidIndex(Ball.LastTouch) && VsPad(P[Ball.LastTouch].Team)) ? CalmK(CK_Zip) : 1.f);   // v0.28
 	return (bPad && PendPassCharge >= 0.f ? A * (0.9f + 0.4f * PendPassCharge) : A) * Z28;
 }
 
@@ -5176,7 +5177,7 @@ void FPFMatch::BallPhysics(float Dt)
 			static const float NickK = []() { float V = 1.2f; FParse::Value(FCommandLine::Get(), TEXT("pfbnick="), V); return V; }();   // v0.19.2
 			static const float MateNickK = []() { float V = 0.4f; FParse::Value(FCommandLine::Get(), TEXT("pfbmatenick="), V); return Bal22() ? V : 1.f; }();   // v0.21.5: the player's team-mates taking it off the computer's man by themselves
 			const bool bMates = Bal22() && !Setup.bWatchOnly && P.IsValidIndex(Human) && P[Human].Team != O.Team;
-			const float NickP = 1.f - FMath::Exp(-Dt * (bPadCarrier && FeelOn(F_Hold) ? 0.55f : 1.f) * (bPadCarrier ? 0.7f + 2.5f * O.A.FirstTouchErr : AttackOn() ? NickK + 3.f * O.A.FirstTouchErr : 6.f));   // v0.11.3 (owner: "I'm getting stopped everywhere I go"): was 1.2 + 2 x, any defender
+			const float NickP = 1.f - FMath::Exp(-Dt * (bPadCarrier && FeelOn(F_Hold) ? 0.55f : 1.f) * (Fresh31() ? CalmK(CK_FreshK) : 1.f) * (bPadCarrier ? 0.7f + 2.5f * O.A.FirstTouchErr : AttackOn() ? NickK + 3.f * O.A.FirstTouchErr : 6.f));   // v0.11.3 (owner: "I'm getting stopped everywhere I go"): was 1.2 + 2 x, any defender
 			if (Ahead > (bPadCarrier ? 0.26f : 0.30f) * BodyK)
 				for (FPFPlayer& D : P)
 					if (D.Team != O.Team && !D.bSentOff && !D.bKeeper && D.NoTouch <= 0 && D.Act == EPFAct::None && FVector2D::Distance(D.Pos + D.Facing * 0.3f, NP) < (bPadCarrier ? 0.45f : 0.6f)
@@ -5184,6 +5185,7 @@ void FPFMatch::BallPhysics(float Dt)
 					{
 						Ball.Owner = -1; { const FVector2D Lt(-O.DribbleDir.Y, O.DribbleDir.X); const float Sg = FVector2D::DotProduct(D.Pos - O.Pos, Lt) > 0 ? -1.f : 1.f; Ball.Vel = FVector(SafeN(Lt * Sg - O.DribbleDir * 0.3f) * 3.5f, 0.f); Ball.LastKind = 16; } Ball.LastTouch = D.Index; Ball.LastTeam = D.Team;
 						O.NoTouch = 0.4f; Diag[4]++; if (bPadCarrier) ++PT_PadNicked;
+						if (Calm31For(D.Team) && !(D.Index == Human && !Setup.bWatchOnly) && Rng.Unit() < CalmK(CK_Take)) { Ball.Owner = D.Index; Ball.Vel = FVector::ZeroVector; Ball.LastKind = 0; O.NoTouch = 0.6f; }   // v0.31: he comes away with it (the player's own man never does it by himself)
 						break;
 					}
 			O.TouchPhase = U;
@@ -6122,7 +6124,7 @@ void FPFMatch::Light29(UCanvas* C) const
 	else
 		for (int32 k = 0; k < 6; ++k)
 		{
-			const float T = float(AtmosTime) * 0.05f + k * 1.7f, X = SW * (-0.05f + 0.19f * k + 0.02f * FMath::Sin(T)), Wd = SW * (0.045f + 0.025f * FMath::Sin(k * 2.3f)), Br = (bS ? 0.034f : 0.017f) * (0.65f + 0.35f * FMath::Sin(T * 2.1f + k));
+			const float T = float(AtmosTime) * 0.05f + k * 1.7f, X = SW * (-0.05f + 0.19f * k + 0.02f * FMath::Sin(T)), Wd = SW * (0.045f + 0.025f * FMath::Sin(k * 2.3f)), Br = (bS ? (PF::Ship(TEXT("sun31")) ? 0.019f : 0.034f) : 0.017f) * (0.65f + 0.35f * FMath::Sin(T * 2.1f + k));
 			const FLinearColor Hi = bS ? FLinearColor(Br, Br * 0.62f, Br * 0.28f, 1.f) : FLinearColor(Br, Br * 0.96f, Br * 0.78f, 1.f); const FVector2D D(SW * 0.30f, SH * (bS ? 0.95f : 0.78f)), A(X, 0), M(X + Wd * 0.5f, 0), B(X + Wd, 0);
 			Tri(A, M, M + D * 1.f, No, Hi, No); Tri(A, M + D, A + D - FVector2D(Wd * 0.4f, 0), No, No, No); Tri(M, B, B + D + FVector2D(Wd * 0.4f, 0), Hi, No, No); Tri(M, B + D + FVector2D(Wd * 0.4f, 0), M + D, Hi, No, No);
 		}
@@ -6296,7 +6298,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		Wx19 = { C, &Pv, TL, Zoom, SpriteScale, Setup.Weather, Setup.Stage, AtmosTime, {}, Ball.Pos };
 		for (const FPFPlayer& Pl : P) Wx19.Feet.Add(Pl.bSentOff ? FVector2D(999, 999) : Pl.Pos);
 		for (const FPFPlayer& Pl : Officials) Wx19.Feet.Add(Pl.Pos);
-		Wx19.bBoard = bBd; if (VPersp <= 0.f) PFWeather19::Under(Wx19);
+		Wx19.bBoard = bBd; static const bool bLies31 = PF::Ship(TEXT("lies31")); Wx19.Persp = VPersp; Wx19.VC = VC; if (VPersp <= 0.f || bLies31) PFWeather19::Under(Wx19);   // v0.31: snow and puddles in the cameras with depth too
 	}
 	// v0.9.8: the 3D stands (far side and both ends) over the grass's edge, behind everyone on the pitch
 	FPFCrowdView CrowdV;
@@ -7155,6 +7157,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	// v0.10 set pieces: the orange arrow at the ball / the throw-in's dotted line and rings, over the taker (PFSetPiece.cpp)
 	DrawSetPiece(C, [&](float X, float Y, float Z) { return W2S(X, Y, Z); }, SpriteScale);
 	SpriteScale = SS0; if (bStadium3D && bV) ViewStands(C, Pv, TL, Zoom, SS0, 2, CrowdV); else if (bStadium3D) Stadium3D.DrawNear(C, TL, Zoom, SpriteScale, CrowdV);
+	if (bBd) DrawProps31(C);   // v0.31
 	if (PFWeather19::On()) PFWeather19::Over(Wx19);   // v0.19
 	if (bBd) Light29(C);
 	// turf and dust (slides, keeper landings): chunky sprite-pixel flecks, grass green and earth brown, fading out

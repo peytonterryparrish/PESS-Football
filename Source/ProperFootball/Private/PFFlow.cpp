@@ -1120,6 +1120,8 @@ void UPFFlow::LoadOptions()
 			if (K == TEXT("numbers")) RateOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);   // v0.19.4
 			if (K == TEXT("menulife")) MenuLife = FCString::Atoi(*V) ? 1 : 0;   // v0.21.2
 			if (K.StartsWith(TEXT("kit24_")) && FCString::Atoi(*V) == 2) KitOwn.Add(K.Mid(6), 2);   // v0.23.2
+			if (K == TEXT("voice31")) Voice31 = FCString::Atoi(*V) ? 1 : 0;   // v0.31
+			if (K == TEXT("help31")) Help31 = FMath::Max(0, FCString::Atoi(*V));   // v0.31
 			if (K == TEXT("board29")) Board29 = FMath::Clamp(FCString::Atoi(*V), 0, PFView28::Boards - 1);   // v0.29
 			if (K == TEXT("view28")) View28 = FMath::Clamp(FCString::Atoi(*V), 0, PFView28::Num - 1);   // v0.28
 			if (K == TEXT("feel28")) { Feel28Opt = FMath::Clamp(FCString::Atoi(*V), 0, PFFeelPick::Num - 1); }
@@ -1172,7 +1174,7 @@ void UPFFlow::SaveOptions()
 {
 	ApplyCamera();
 	FString Kits24; for (const auto& K : KitOwn) if (K.Value == 2) Kits24 += FString::Printf(TEXT("kit24_%s=2\n"), *K.Key);
-	FFileHelper::SaveStringToFile(Kits24 + FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\nview28=%d\nfeel28=%d\nboard29=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife, View28, Feel28Opt, Board29), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
+	FFileHelper::SaveStringToFile(Kits24 + FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\nview28=%d\nfeel28=%d\nboard29=%d\nhelp31=%d\nvoice31=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife, View28, Feel28Opt, Board29, Help31, Voice31), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
 	if (Music) Music->SetVolumeMultiplier((MusicName == TEXT("crowd_loop") ? 0.55f * SfxVol : 0.45f * MusicVol) / 10.f);
 }
 
@@ -1390,6 +1392,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 	const FString Nm = Names[MenuShot];
 	{ static FString Only; static bool bRead = false; if (!bRead) { bRead = true; FParse::Value(FCommandLine::Get(), TEXT("pfmenuonly="), Only, false); }   // v0.14: -pfmenuonly=a,b shoots only those
 	  if (MenuShot > 0 && !Only.IsEmpty() && !(TEXT(",") + Only + TEXT(",")).Contains(TEXT(",") + Nm + TEXT(","))) { MenuShot++; MenuShotT = 0.f; return; } }
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfpensfilm")) && Nm == TEXT("cup_pens") && MenuShotT > 0.f) return;   // v0.31, test: PFPens31.cpp films it and ends the run
 	UPFCareer* Car = UPFCareer::Get(this);
 	if (MenuShotT == 0.f)
 	{
@@ -1636,7 +1639,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 			if (Sub > 1 && !N.ToString().StartsWith(TEXT("whistle")) && N != FName(TEXT("crowd_goal")) && N != FName(TEXT("net"))) continue;
 			if (Audio26()) MatchSfx26(N, M); else PlaySfx(N, N.ToString().StartsWith(TEXT("crowd")) ? 0.8f : 0.7f);
 		}
-		M.Sfx.Reset(); if (Sub == 1) Touches26(M);
+		M.Sfx.Reset(); if (Sub == 1) { Touches26(M); Voice31Tick(M); }
 		if (M.bFinished)
 		{
 			auto Done = MatchDone; MatchDone = nullptr;
@@ -2129,7 +2132,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 			const float Px = FMath::RoundToFloat(H * 0.22f / 7.f);
 			const float TY = H * 0.25f + 3.5f * Px + 18 * U;
 			const float A = FMath::Clamp((M.GoalT - FPFMatch::GoalLetters0 - 0.6f) / 0.15f, 0.f, 1.f);
-			CRibbon(C, M.GoalTally, 0, 960, (TY - OY) / MU, 700, A, 2.f);
+			CRibbon(C, M.GoalTally, 0, 960 + PFPresent::GoalSide31(M) * W / MU, (TY - OY) / MU, 700, A, 2.f);
 		}
 	}
 }
@@ -2249,7 +2252,7 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		{
 			// v0.13: the gallery goes wild when the player has won, is calm otherwise
 			const FPFMatch& Mt = MatchActor->Match; const int32 Hm = Mt.Setup.Home.bHuman ? 0 : Mt.Setup.Away.bHuman ? 1 : -1;
-			{ const bool bWon = Hm >= 0 && Mt.Score[Hm] > Mt.Score[1 - Hm]; CBg(C, bWon ? U2(TEXT("2069"), TEXT("ui2/26_tricolor_grandstand")) : U2(TEXT("2041"), TEXT("ui2/29_training_ground")), 0.35f); } CHead(C, TEXT("FULL TIME"), TEXT("THE FINAL WHISTLE"), FString(), PlaceLine(Mt.Setup));
+			{ const bool bWon = Hm >= 0 && Mt.Score[Hm] > Mt.Score[1 - Hm]; CBg(C, bWon ? U2(TEXT("2069"), TEXT("ui2/26_tricolor_grandstand")) : (Photo29() && Mt.Setup.Weather != 1 ? FString(Hm >= 0 && Mt.Score[Hm] < Mt.Score[1 - Hm] ? TEXT("ph/despair") : Mt.Setup.Stage.StartsWith(TEXT("Floodlit")) ? TEXT("ph/night") : TEXT("ph/cheer")) : U2(TEXT("2041"), TEXT("ui2/29_training_ground"))), 0.35f); } CHead(C, TEXT("FULL TIME"), TEXT("THE FINAL WHISTLE"), FString(), PlaceLine(Mt.Setup));
 			DrawMatchStats(C, MatchActor->Match, TEXT("RESULT"), 1.f);
 			CHints(C, { TEXT("A:CONTINUE") });
 		}

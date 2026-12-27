@@ -55,7 +55,7 @@ namespace PFFrame25
 
 	static FString Table()
 	{
-		FString O = TEXT("COUPE 98: how even the last session's pictures were (this file stays on this PC)\r\n\r\n");
+		FString O = TEXT("BONJOUR FOOTBALL 98: how even the last session's pictures were (this file stays on this PC)\r\n\r\n");
 		auto Cv = [](const TCHAR* N) { const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(N); return V ? V->GetFloat() : -1.f; };
 		O += FString::Printf(TEXT("screen %d Hz, limit %d pictures a second (t.MaxFPS %.0f), vsync %.0f, each shown for %.0f of the screen's, smooth25 %d, cores %d\r\n"), ScreenHz, LimitHz, Cv(TEXT("t.MaxFPS")), Cv(TEXT("r.VSync")), Cv(TEXT("rhi.SyncInterval")), On() ? 1 : 0, FPlatformMisc::NumberOfCoresIncludingHyperthreads());
 		for (int32 b = 0; b < 2; ++b)

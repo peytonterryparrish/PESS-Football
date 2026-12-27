@@ -89,7 +89,7 @@ using FPaint = FPFPaint;   // v0.19: PFStadiumKit.h
 
 const TCHAR* FPFStadium3D::BoardWord(int32 I)
 {
-	static const TCHAR* Words[] = { TEXT("PIX COLA"), TEXT("COUPE 98"), TEXT("TELE BUT"), TEXT("LIMONADE"), TEXT("ALLEZ"), TEXT("TURBO"),
+	static const TCHAR* Words[] = { TEXT("PIX COLA"), TEXT("BONJOUR 98"), TEXT("TELE BUT"), TEXT("LIMONADE"), TEXT("ALLEZ"), TEXT("TURBO"),
 		TEXT("GRANDE FETE"), TEXT("CRAMPONS"), TEXT("FOOTBALL"), TEXT("ETE 98"), TEXT("RADIO BALLON"), TEXT("CAFE NORD") };
 	return Words[((I % 12) + 12) % 12];
 }

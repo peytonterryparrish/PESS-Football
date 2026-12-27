@@ -418,6 +418,10 @@ public:
 	// v0.28 (PFFeel28.cpp): how the pad's man handles, in parts that can each be tried (the pause menu's FEEL row, -pffeel28=quick,snap)
 	enum : uint32 { F_Quick = 1, F_Flow = 2, F_Snap = 4, F_Zip = 8, F_Room = 16, F_Hold = 32, F_Sure = 64 };
 	static uint32 Feel28; static bool FeelOn(uint32 B) { return (Feel28 & B) != 0; }
+	TObjectPtr<UTexture2D> Props31 = nullptr; int32 PropsN31 = 0; FVector2D PropsO31 = FVector2D::ZeroVector; void DrawProps31(UCanvas* C);   // v0.31: what stands on the bare ground round the pitch (PFCalm31.cpp)
+	// v0.31 calm31 (PFCalm31.cpp): a calmer match, the ball kept for longer
+	enum ECalm : uint8 { CK_React, CK_Reach, CK_Keep, CK_Risk, CK_Fresh, CK_FreshK, CK_Take, CK_Hold, CK_Zip, CK_Look, CK_Shot, CK_Air, CK_VsPad, CK_N }; static bool Calm31(); static float CalmK(ECalm K); bool VsPad(int32 Team) const; bool Calm31For(int32 Team) const { return Calm31() && !VsPad(Team); }   // (against a player on the pad the computer keeps its old ways: the gain is his)
+	bool Fresh31() const { return P.IsValidIndex(Ball.Owner) && Calm31For(P[Ball.Owner].Team) && BP_Clock - BP_OwnT < CalmK(CK_Fresh); }
 	static uint32 FeelBits(const FString& Names); static void FeelTest28(const FString& Which); struct FLife28; void Life28(FLife28& L); static void LifeReport28(const FLife28& L, int32 N);
 	bool PadMan(const FPFPlayer& Pl) const { return Pl.Index == Human && !Setup.bWatchOnly; }
 	// v0.28 the mouse game (PFMouse28.cpp)
@@ -835,7 +839,7 @@ public:
 	bool BallFilm(float& Dt, FPFPadInput& Pad); void KickoffKick(FPFPlayer& T, int32 R);             // -pfballfilm=<scene>: the owner's proof films (test only; fixed steps, scripted pad)
 	static int32 StuckProbe();   // v0.23 test only, -pfstuckprobe (PFStuck23.cpp)
 	// ---- v0.23 the play test of v0.22.0 (PFRun23.cpp)
-	bool VsPad(int32 Team) const; float LevelOf(int32 Team) const; void LevelTeams(); float CutReact(int32 Team) const; float CutReach(const FPFPlayer& Pl) const;
+	float LevelOf(int32 Team) const; void LevelTeams(); float CutReact(int32 Team) const; float CutReach(const FPFPlayer& Pl) const;
 	int32 OpenDefender(const FPFPlayer& K) const; bool KeeperOut(FPFPlayer& K, bool bHands); static void Report23(int32 N);
 	// ---- v0.23.1 (run 3): keepers come off their line and judge crosses (PFKeeper24.cpp), shots go where the stick points (PFAim24.cpp), one man
 	// per loose ball (PFLoose24.cpp); the measurements (PFTest24.cpp, -pf24test=)
