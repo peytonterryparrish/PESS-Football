@@ -98,6 +98,7 @@ public:
 	int32 OpenCards[5] = {}; bool OpenNew[5] = {}, OpenSpecial[5] = {};
 	int32 Shown = 0; float OpenT = 0.f, FlipT = 0.f; void OpenSounds26(float Was, float Now); void CardSound26(int32 i);
 
+	friend class UPFCup;    // v0.32: who takes the penalties, the champions' pictures
 	friend class UPFFlow;   // v0.15: the menu captures stand him in the card store
 private:
 	struct FPerson { int32 Nation = 0, Idx = 0, Ovr = 50; FPFSquadPlayer P; FString Portrait; PFEdit::FSticker St; };
@@ -156,7 +157,7 @@ private:
 	int32 ChemShown = -1;                                             // the team chemistry last shown (the crowd cheers when it rises)
 	float ChemUpT = -10.f;
 	void PlayMatch();
-	void DrawStats(UCanvas* C, int32 Key, float X, float Y, float W);
+	void DrawStats(UCanvas* C, int32 Key, float X, float Y, float W, float Step = 38.f);
 	// v0.15 the CARD STORE (PFStore.cpp): a side-scrolling pixel shop; your man walks to a shelf and buys
 	void OpenTactics(EPFNScreen From); EPFNScreen TacFrom = EPFNScreen::Hub;   // v0.19
 	void StoreEnter(); void StoreTick(float Dt, const FPFPadState& Pad); void StoreDraw(UCanvas* C); void StoreLoad();

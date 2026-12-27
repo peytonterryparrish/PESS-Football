@@ -117,7 +117,14 @@ namespace
 		{
 			const float Nx = FMath::Abs(x * 2.f / W - 1.f), Ny = FMath::Abs(y * 2.f / H - 1.f), Ex = FMath::Max(0.f, (Nx - 0.62f) / 0.38f), Ey = FMath::Max(0.f, (Ny - 0.42f) / 0.58f);
 			const float V = 0.52f * Value(x * 0.5f, y, 92, W, H, 2151) + 0.33f * Value(x * 0.5f, y, 46, W, H, 2152) + 0.12f * Value(x * 0.7f, y, 14, W, H, 2153) + 0.03f * Value(x, y, 4, W, H, 2154) + 0.34f * FMath::Min(1.f, Ey * Ey + Ex * Ex * 0.8f);
-			const float D = V - 0.70f; if (D < -0.012f) continue;
+			const float D = V - 0.70f;
+			static const bool bSoft = FParse::Param(FCommandLine::Get(), TEXT("pfsnow32"));   // v0.32: it thins out into the grass over a metre or two (a hard edge read as spilled paint), and is never so white that a shirt goes in it
+			if (bSoft)
+			{
+				const float E = D + 0.035f + 0.085f * (Value(x, y, 5, W, H, 2155) - 0.5f) + 0.05f * (N(x, y, 2156) - 0.5f); if (E <= 0.f) continue; const float U = FMath::Min(1.f, 0.35f + E / 0.10f)   /* flecks of it in the grass, then a cover: not a cloud */, Al = U * U * (3.f - 2.f * U);
+				P[y * W + x] = FColor(uint8(FMath::Lerp(196.f, 236.f, Al)), uint8(FMath::Lerp(212.f, 243.f, Al)), uint8(FMath::Lerp(222.f, 250.f, Al)), uint8(12.f + 208.f * Al)); continue;
+			}
+			if (D < -0.012f) continue;
 			// the edge: a hand's breadth of thin, bluish snow the grass comes through, then white and solid
 			if (D < 0.012f) { if (Bayer(x, y) > 0.5f + D * 40.f) continue; FColor C = S[0]; C.A = 170; P[y * W + x] = C; continue; }
 			const float L = 0.9f + (D - 0.012f) * 22.f; P[y * W + x] = S[FMath::Clamp(int32(L + Bayer(x, y)), 0, 3)];
@@ -392,13 +399,15 @@ namespace PFWeather19
 			// deep round the pitch, thin on it
 			for (const FVector4f& R : { FVector4f(-60.f, 34.5f, 60.f, 37.f), FVector4f(-60.f, -39.f, 60.f, -34.5f), FVector4f(-60.f, -34.5f, -53.f, 34.5f), FVector4f(53.f, -34.5f, 60.f, 34.5f) }) P.Lay(Tr, R.X, R.Y, R.Z, R.W, 32.f, 16.f, A);
 			P.Flush(Tr, LieTex(1));
+			if (FParse::Param(FCommandLine::Get(), TEXT("pfsnow32")))   // v0.32: a second fall of another size over it, so the same patch does not come round every 32 m
+			{ for (const FVector4f& R : { FVector4f(-60.f, 34.5f, 60.f, 37.f), FVector4f(-60.f, -39.f, 60.f, -34.5f), FVector4f(-60.f, -34.5f, -53.f, 34.5f), FVector4f(53.f, -34.5f, 60.f, 34.5f) }) P.Lay(Tr, R.X, R.Y, R.Z, R.W, 53.f, 23.f, FLinearColor(1, 1, 1, A.A * 0.6f)); P.Flush(Tr, LieTex(1)); }
 			static const bool bDrift = PF::Ship(TEXT("drift20"));
 			if (bDrift) { P.Ground(Tr, -53.f, -34.5f, 53.f, 34.5f, FVector2D(0, 0), FVector2D(1, 1), FLinearColor(1, 1, 1, bNight ? 0.82f : 0.94f)); P.Flush(Tr, DriftTex()); }
 			else { P.Lay(Tr, -53.f, -34.5f, 53.f, 34.5f, 32.f, 16.f, Ap); P.Flush(Tr, LieTex(0)); }
 			// v0.19.5: the ground staff have swept the lines (they were lost under the drifts): a strip of grass, the line on it
 			for (int32 Ps = 0; Ps < 2; ++Ps)
 			{
-				const float Hw = Ps ? 0.07f : 0.34f; const FLinearColor Lc = Ps ? Hx(0xF2F6FA, bNight ? 0.75f : 0.92f) : Hx(0x2E6B24, bNight ? 0.5f : 0.62f);
+				const float Hw = Ps ? 0.07f : FParse::Param(FCommandLine::Get(), TEXT("pfsnow32")) ? 0.20f : 0.34f; const FLinearColor Lc = Ps ? Hx(0xF2F6FA, bNight ? 0.75f : 0.92f) : Hx(0x2E6B24, bNight ? 0.5f : 0.62f);
 				auto Ln = [&](float X0, float Y0, float X1, float Y1) { P.Ground(Tr, FMath::Min(X0, X1) - Hw, FMath::Min(Y0, Y1) - Hw, FMath::Max(X0, X1) + Hw, FMath::Max(Y0, Y1) + Hw, FVector2D(0.5, 0.5), FVector2D(0.5, 0.5), Lc); };
 				// (in pieces of 5 m: a piece off the screen is left out)
 				auto Run = [&](float X0, float Y0, float X1, float Y1) { const int32 N = FMath::Max(1, FMath::CeilToInt(FMath::Max(FMath::Abs(X1 - X0), FMath::Abs(Y1 - Y0)) / 5.f)); for (int32 k = 0; k < N; ++k) { const float A0 = float(k) / N, A1 = float(k + 1) / N; const bool bX = FMath::Abs(X1 - X0) > FMath::Abs(Y1 - Y0); const float T0 = k ? Hw : 0.f; Ln(FMath::Lerp(X0, X1, A0) + (bX ? 2 * T0 : 0.f), FMath::Lerp(Y0, Y1, A0) + (bX ? 0.f : 2 * T0), FMath::Lerp(X0, X1, A1), FMath::Lerp(Y0, Y1, A1)); } };

@@ -78,11 +78,19 @@ FVector2D FPFMatch::BallScreen29(const FVector& W) const
 // v0.29: the wheel comes nearer (up to twice), following the ball, as far as there is pitch to show
 void FPFMatch::BoardTick29(float Dt)
 {
-	if (V28.N < PFView28::Mouse) { Bd29.Z = 1.f; Bd29.At = FVector2D::ZeroVector; return; }
+	if (V28.N < PFView28::Mouse)
+	{
+		// v0.32 goalcam32: the pad's views come in on the man who scored too, and are back for the replay (WHOLE PITCH and BLIMP stay where they are)
+		static const bool bPad32 = PF::Ship(TEXT("goalcam32")); Bd29.At = FVector2D::ZeroVector;
+		const bool bIn32 = bPad32 && V28.N > 0 && V28.N != 13 && V28.N != 14 && Phase == EPFPhase::Goal && !InReplay() && GoalT > GoalNetHold && GoalT < GoalReplay0;
+		if (!bPad32 || !V28.N || InReplay() || Phase != EPFPhase::Goal) Bd29.Z = 1.f; else Bd29.Z += ((bIn32 ? 1.9f : 1.f) - Bd29.Z) * (1.f - FMath::Exp(-Dt * 2.4f));
+		return;
+	}
 	// v0.30: a goal: in on the man who scored it, the replay from near by as well, and out again for the kick-off
 	static const bool bIn = PF::Ship(TEXT("goalin30")); const bool bRep = bIn && InReplay() && Replay.IsValidIndex(ReplayIdx), bCut = bRep != Bd29.bRep || (Bd29.bGoal && Phase != EPFPhase::Goal); Bd29.bGoal = Phase == EPFPhase::Goal; Bd29.bRep = bRep; if (Phase != EPFPhase::Goal) Bd29.bSeen = false; else if (bRep) Bd29.bSeen = true;
 	const int32 Sc = bIn && !bRep && !Bd29.bSeen && Phase == EPFPhase::Goal && PhaseT > 0.8f && PhaseT < GoalFade0 && P.IsValidIndex(GoalScorer) ? (P.IsValidIndex(CelebLead) ? CelebLead : GoalScorer) : -1;
-	Bd29.Slow = Sc >= 0 ? 1.f : FMath::Max(0.f, Bd29.Slow - Dt * 0.7f); const float Wz = Sc >= 0 || bRep ? FMath::Max(Bd29.Want, bRep ? 1.7f : 1.9f) : Bd29.Want;
+	static const bool bGoal32 = PF::Ship(TEXT("goalcam32"));   // v0.32: near enough to see him
+	Bd29.Slow = Sc >= 0 ? 1.f : FMath::Max(0.f, Bd29.Slow - Dt * 0.7f); const float Wz = Sc >= 0 || bRep ? FMath::Max(Bd29.Want, bRep ? 1.7f : bGoal32 ? 2.7f : 1.9f) : Bd29.Want;
 	Bd29.Z += (Wz - Bd29.Z) * (bCut ? 1.f : 1.f - FMath::Exp(-Dt * (Bd29.Slow > 0.f ? 2.6f : 9.f))); if (FMath::Abs(Wz - Bd29.Z) < 0.002f) Bd29.Z = Wz;
 	const float Rm = 1.f - 1.f / FMath::Max(1.f, Bd29.Z); const float Lk = Sc >= 0 || bRep || Bd29.Slow > 0.f ? 1.45f : 1.f; static const bool bCam31 = PF::Ship(TEXT("goalcam31")); const FVector2D L(56.f * Rm * Lk, 38.f * Rm * (bCam31 ? FMath::Min(Lk, 1.1f) : Lk));   // v0.31: never down on to the bare concrete
 	const FVector2D Tq = bRep ? FVector2D(Replay[ReplayIdx].Ball.Pos.X, Replay[ReplayIdx].Ball.Pos.Y) : Sc >= 0 ? P[Sc].Pos : FVector2D(Ball.Pos.X, Ball.Pos.Y), T(FMath::Clamp(Tq.X, -L.X, L.X), FMath::Clamp(Tq.Y, -L.Y, L.Y));
@@ -201,6 +209,9 @@ void FPFMatch::ViewStands(UCanvas* C, const FPFProjection& Pv, const FVector2D& 
 	// frame, some fifteen whole crowds a second; what is finished is shown (the wheel turned: straight to the screen again)
 	static const bool bSlice = PF::Ship(TEXT("crowd30"));
 	if (Part == 1 && bSlice && V28.N >= PFView28::Mouse && Bd29.Z <= 1.f && !InReplay() && StadiumV->DrawSliced(C, Slice30, D, ManScale, Cv)) return;
+	// v0.32 pan33 (-pfnopan33): a camera that follows the play: half the crowd a frame, and what is shown is moved with the camera, each row as far as it should
+	static const bool bPan = PF::Ship(TEXT("pan33"));
+	if (Part == 1 && bPan && V28.N < PFView28::Mouse && V.Aim < 2 && Bd29.Z <= 1.001f && !InReplay() && StadiumV->DrawMoving33(C, Slice30, D, ManScale, Cv)) return;
 	StadiumV->DrawView(C, Part, D, ManScale, Cv);
 }
 

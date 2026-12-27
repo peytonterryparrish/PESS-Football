@@ -102,7 +102,7 @@ struct FPFFeelPick { const TCHAR* Name; uint32 Bits; const TCHAR* Say; };
 namespace PFFeelPick { constexpr int32 Num = 10; const FPFFeelPick& Get(int32 i); }
 
 UENUM()
-enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Options, PreMatch, Nation, Cup, Editor };
+enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Options, PreMatch, Nation, Cup, Editor, Room };
 
 // v0.13: a host town and its painted scenes (GameData/UI/c98/venues.json)
 struct FPFVenue { FString Id, Town; TArray<FString> Scene[4]; };   // day, evening, floodlights, overcast
@@ -315,6 +315,8 @@ public:
 	static bool Logo31(); bool DrawLogo31(UCanvas* C, const TCHAR* Tex, float X, float Y, float W, float A = 1.f);   // v0.31: the owner's BONJOUR FOOTBALL 98
 	int32 Voice31 = 0; FName VoiceNext31 = NAME_None; double VoiceAt31 = 0., VoiceBusy31 = 0.; bool Say31(const TCHAR* Line, int32 N, float Wait, bool bOver); void Voice31Tick(const FPFMatch& M);   // v0.31 (PFVoice31.cpp)
 	int32 Help31 = 0, HelpGiven31 = 0; bool bHelp31 = false;   // v0.31: orders given so far (kept): the instructions leave once they are known, H brings them back
+	// v0.33 THE TROPHY ROOM (PFTrophy33.cpp)
+	int32 RoomShelf = 0; float RoomT = 0.f; static bool Room33(); void RoomGive33(const TCHAR* Id); void RoomMatch33(const FPFMatch& M); void RoomNews33(UCanvas* C); void RoomOpen33(); int32 RoomGot33(); void RoomTick33(const FPFPadState& Pad); void RoomDraw33(UCanvas* C); void RoomPeek33(UCanvas* C, float X, float Y, float W); void RoomTest33(int32 What);
 	int32 Board29 = 0; void BoardStep29(int32 D);   // v0.29: which of the mouse game's whole-pitch cameras
 	bool bMouse28 = false; void MouseTick28(const FPFPadState& Pad, float Dt, FPFMatch& M); void MouseDraw28(UCanvas* C, const FPFMatch& M);   // FROM ABOVE, WITH THE MOUSE (PFMouse28.cpp)
 	void ViewStep(int32 D); void ViewCheck(); FString ViewName() const;

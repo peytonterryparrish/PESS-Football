@@ -30,6 +30,8 @@
 #include "Engine/Texture2D.h"
 #include "CanvasItem.h"
 #include "CanvasTypes.h"
+#include "BatchedElements.h"
+#include "Async/ParallelFor.h"
 #include "Misc/FileHelper.h"
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
@@ -1148,10 +1150,31 @@ bool FPFStadium3D::TourCam(FVector2D& Cam, const FPFProjection& Proj)
 }
 
 // ------------------------------------------------------------------------------------------------ drawing
-void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float ZoomIn, float FanScaleIn, const FPFCrowdView& Crowd) const
+// v0.32 fast32 (-pfnofast32): the stands of a view are up to sixty thousand pieces a frame. They are worked out on many cores, each its own run of them
+// (they go back to front, so the runs are handed over in order), and four corners to a piece instead of six
+bool FPFStadium3D::DrawFast32(UCanvas* C, int32 Layer, float FanScale, const FPFCrowdView& Crowd) const
 {
+	static const bool bOn = PF::Ship(TEXT("fast32"));
+	const int32 I0 = Vw.I0, N = FMath::Min(Vw.I1, Ops[Layer].Num()) - I0; if (!bOn || !Vw.Key || N < 1500 || !C || !C->Canvas || !Sheet || !Sheet->GetResource()) return false;
+	const int32 Runs = FMath::Clamp(N / 2500, 2, 12);
+	FBatchedElements Be[12]; const FTexture* Tx = Sheet->GetResource();
+	ParallelFor(Runs, [&](int32 k) { FRun32 R{ I0 + int32(int64(N) * k / Runs), I0 + int32(int64(N) * (k + 1) / Runs), &Be[k], Tx }; DrawLayer(C, Layer, FVector2D::ZeroVector, 1.f, FanScale, Crowd, &R); });
+	for (int32 k = 0; k < Runs; ++k)
+	{
+		if (!Be[k].HasPrimsToDraw()) continue;
+		// (Append does not move the corners' numbers along, so each run needs a list with nothing in it: asking for another picture's list first starts a new one)
+		C->Canvas->GetBatchedElements(FCanvas::ET_Triangle, nullptr, GWhiteTexture, SE_BLEND_Additive);
+		C->Canvas->GetBatchedElements(FCanvas::ET_Triangle, nullptr, Tx, SE_BLEND_Masked)->Append(Be[k]);
+	}
+	C->Canvas->GetBatchedElements(FCanvas::ET_Triangle, nullptr, GWhiteTexture, SE_BLEND_Additive);
+	return true;
+}
+
+void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float ZoomIn, float FanScaleIn, const FPFCrowdView& Crowd, const FRun32* Run) const
+{
+	if (!Run && DrawFast32(C, Layer, FanScaleIn, Crowd)) return;
 	const float Zoom = ZoomIn;
-	if (!C || !Sheet || !Sheet->GetResource()) return;
+	if (!C || !Sheet || !(Run ? Run->Tx : Sheet->GetResource())) return;   // (GetResource gives a worker thread nothing)
 	const double Tm0 = FPlatformTime::Seconds();
 	const float SW = C->ClipX, SH = C->ClipY;
 	const FVector2f Lo(TL.X, TL.Y), Hi(TL.X + SW / Zoom, TL.Y + SH / Zoom);
@@ -1183,6 +1206,20 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 	auto Flush = [&]()
 	{
 		if (!Tris.Num()) return;
+		if (Run)
+		{
+			const FTexture* Tx = Run->Tx; FBatchedElements& B = *Run->Be; const FHitProxyId No; B.AddReserveVertices(Tris.Num() * 2 + 8);
+			auto Vx = [&](const FVector2D& P, const FVector2D& U, const FLinearColor& L) { return B.AddVertexf(FVector4f(P.X, P.Y, 0.f, 1.f), FVector2f(U), L, No); };
+			for (int32 i = 0; i < Tris.Num(); ++i)
+			{
+				const FCanvasUVTri& A = Tris[i]; const int32 V0 = Vx(A.V0_Pos, A.V0_UV, A.V0_Color), V1 = Vx(A.V1_Pos, A.V1_UV, A.V1_Color), V2 = Vx(A.V2_Pos, A.V2_UV, A.V2_Color);
+				B.AddTriangle(V0, V1, V2, Tx, SE_BLEND_Masked);
+				if (i + 1 >= Tris.Num()) break;
+				const FCanvasUVTri& Q = Tris[i + 1];
+				if (Q.V0_Pos == A.V0_Pos && Q.V1_Pos == A.V2_Pos && Q.V0_UV == A.V0_UV && Q.V1_UV == A.V2_UV && Q.V0_Color == A.V0_Color) { B.AddTriangle(V0, V2, Vx(Q.V2_Pos, Q.V2_UV, Q.V2_Color), Tx, SE_BLEND_Masked); ++i; }
+			}
+			NTris += Tris.Num(); Tris.Reset(); return;
+		}
 		FCanvasTriangleItem TI(Tris, Sheet->GetResource());
 		TI.BlendMode = SE_BLEND_Masked;
 		C->DrawItem(TI);
@@ -1195,7 +1232,8 @@ void FPFStadium3D::DrawLayer(UCanvas* C, int32 Layer, const FVector2D& TL, float
 	const TArray<FChunk>& Ch = Chunks[Layer];
 	const bool bVw = Vw.Key != 0; const FViewDraw& Dv = Vw.D; const float FanScale0 = FanScaleIn;
 	auto MapV = [&](const FVector3f& W, float& Q) { const float X = W.X - Dv.At.X, Y = W.Y - Dv.At.Y; const float U = X * Dv.Ax.X + Y * Dv.Ay.X, G = X * Dv.Ax.Y + Y * Dv.Ay.Y; Q = 1.f - Dv.Persp * G; return FVector2D(Dv.C.X + U / Q, Dv.C.Y + (G + W.Z * Dv.Az) / Q); };
-	for (int32 Oi = bVw ? Vw.I0 : 0; Oi < (bVw ? FMath::Min(Vw.I1, LayerOps.Num()) : LayerOps.Num()); ++Oi)
+	const int32 OpEnd = Run ? Run->I1 : bVw ? FMath::Min(Vw.I1, LayerOps.Num()) : LayerOps.Num();
+	for (int32 Oi = Run ? Run->I0 : bVw ? Vw.I0 : 0; Oi < OpEnd; ++Oi)
 	{
 		FVector2D Sv[4]; float Qv[4] = { 1.f, 1.f, 1.f, 1.f };
 		if (bVw)
@@ -1488,6 +1526,26 @@ void FPFStadium3D::BuildView(int32 Key, const FVector2D& ModelH, bool bPersp, co
 		Out[LGround] = MoveTemp(G);
 	}
 	for (int32 L = 0; L < LNum; ++L) { Ops[L] = MoveTemp(Out[L]); Chunks[L].Reset(); }
+	// v0.32 pan33: the slope of the stand opposite, from the pieces themselves (a mean every metre and a half up; it never comes nearer as it goes up)
+	{
+		TArray<FVector2D> Bin; Bin.SetNumZeroed(24); const FVector2f Rt(H.Y, -H.X); float First = 1e9f;
+		for (const FOp& Op : Ops[LStands])
+		{
+			if (Op.Kind != KFan && Op.Kind != KFace) continue;
+			const FW4& W = WV[Op.Wi]; const int32 Nw = Op.Kind == KFan ? 1 : 4; FVector3f M(0, 0, 0); for (int32 i = 0; i < Nw; ++i) M += W.P[i] / float(Nw);
+			const float D = M.X * H.X + M.Y * H.Y; if (FMath::Abs(M.X * Rt.X + M.Y * Rt.Y) > 32.f || D < 20.f || D > 95.f || M.Z < 0.f) continue;
+			First = FMath::Min(First, D); const int32 B = FMath::FloorToInt(M.Z / 1.5f); if (Bin.IsValidIndex(B)) { Bin[B].X += D; Bin[B].Y += 1.; }
+		}
+		Vw.Prof.Reset();
+		if (First < 1e8f)
+		{
+			// under it the ends of the ground, which run toward the camera: as if at five metres up, half way up what is seen of them
+			for (float D = -60.f; D < First - 14.f; D += 8.f) Vw.Prof.Add(FVector2f(D, 5.f));
+			Vw.Prof.Add(FVector2f(First, 0.f)); float Dl = First;
+			for (int32 B = 0; B < Bin.Num(); ++B) if (Bin[B].Y > 0.) { Dl = FMath::Max(Dl, float(Bin[B].X / Bin[B].Y)); Vw.Prof.Add(FVector2f(Dl, B * 1.5f + 0.75f)); }
+			Vw.Prof.Add(FVector2f(Dl, Vw.Prof.Last().Y + 40.f));
+		}
+	}
 	UE_LOG(LogPF, Display, TEXT("PF view %d stands: %d / %d / %d pieces in %.1f ms"), Key, Ops[LGround].Num(), Ops[LStands].Num(), Ops[LNear].Num(), (FPlatformTime::Seconds() - T0) * 1000.0);
 }
 
@@ -1495,6 +1553,82 @@ void FPFStadium3D::DrawView(UCanvas* C, int32 Part, const FViewDraw& D, float Fa
 {
 	Vw.D = D;
 	DrawLayer(C, Part == 0 ? LGround : Part == 1 ? LStands : LNear, FVector2D::ZeroVector, 1.f, FanScale, Part == 0 ? Crowd : Live19(Crowd));
+}
+
+// v0.32 pan33: a camera that follows the play. Two pictures a little larger than the screen: one is shown, the other is drawn over two frames. What is shown
+// was seen from where the camera stood a moment ago, so it is moved: a row of it shows the stand opposite at some height, and that is so far off; how far
+// it goes across, up or down follows from that. (Standing still it goes nowhere: the picture is as it was drawn)
+bool FPFStadium3D::DrawMoving33(UCanvas* C, FSlice& Sl, const FViewDraw& D, float FanScale, const FPFCrowdView& Crowd)
+{
+	UWorld* W = GWorld; const int32 SW = FMath::RoundToInt(C->ClipX), SH = FMath::RoundToInt(C->ClipY); if (!W || SW < 16 || SH < 16 || Vw.Prof.Num() < 3) return false;
+	static const int32 Parts = []{ int32 N = 2; FParse::Value(FCommandLine::Get(), TEXT("pfpan33="), N); return FMath::Clamp(N, 1, 6); }();
+	const int32 M = FMath::CeilToInt(SH * 0.05f), RW = SW + 2 * M, RH = SH + 2 * M;
+	auto Same = [&](const FViewDraw& A) { return A.Ax.Equals(D.Ax, 1e-4) && A.Ay.Equals(D.Ay, 1e-4) && FMath::IsNearlyEqual(A.Az, D.Az, 1e-4f) && FMath::IsNearlyEqual(A.Persp, D.Persp, 1e-7f) && A.C.Equals(D.C, 0.01); };
+	const double Now = FPlatformTime::Seconds(); const bool bStale = Now - Sl.Last > 0.5; Sl.Last = Now;
+	auto Px = [&](const FVector2D& G) { return (D.Ax * G.X + D.Ay * G.Y).Size(); };
+	const bool bSteady = Sl.bPrev && !bStale && Same(Sl.Prev) && Px(Sl.Prev.At - D.At) < M; Sl.Prev = D; Sl.bPrev = true;   // a camera that turns, zooms or cuts: straight to the screen
+	if (!bSteady || Sl.Key != Vw.Key) { Sl.Key = Vw.Key; Sl.bShow = false; Sl.At = 0; if (!bSteady) return false; }
+	if (Sl.Rt[0] && Sl.Rt[1] && (Sl.W != RW || Sl.H != RH)) { for (auto& R : Sl.Rt) R->ResizeTarget(RW, RH); Sl.W = RW; Sl.H = RH; Sl.bShow = false; Sl.At = 0; }
+	if (!Sl.Rt[0] || !Sl.Rt[1])
+	{
+		for (auto& R : Sl.Rt) { R = NewObject<UTextureRenderTarget2D>(GetTransientPackage()); R->RenderTargetFormat = RTF_RGBA8_SRGB; R->TargetGamma = 1.f; R->ClearColor = FLinearColor(0, 0, 0, 0); R->Filter = TF_Nearest; R->bAutoGenerateMips = false; R->InitAutoFormat(RW, RH); R->UpdateResourceImmediate(true); }
+		Sl.W = RW; Sl.H = RH; Sl.bShow = false; Sl.At = 0;
+	}
+	const int32 N = Ops[LStands].Num(); UTextureRenderTarget2D* R = Sl.Rt[Sl.Back];
+	if (!Sl.At) { Sl.D[Sl.Back] = D; UKismetRenderingLibrary::ClearRenderTarget2D(W, R, FLinearColor(0, 0, 0, 0)); }
+	{
+		UCanvas* Rc = nullptr; FVector2D Sz; FDrawToRenderTargetContext Cx; UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(W, R, Rc, Sz, Cx);
+		if (!Rc) return false;
+		FViewDraw Dm = Sl.D[Sl.Back]; Dm.C += FVector2D(M, M);
+		auto Cut = [&](int32 k) { return k >= Parts ? N : int32(int64(N) * k / Parts); };
+		Vw.I0 = Cut(Sl.At); Vw.I1 = Cut(Sl.At + 1); DrawView(Rc, 1, Dm, FanScale, Crowd); Vw.I0 = 0; Vw.I1 = MAX_int32; ++Sl.At; Vw.D = D;
+		UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(W, Cx);
+		if (Sl.At >= Parts) { Sl.At = 0; Sl.Back = 1 - Sl.Back; Sl.bShow = true; }
+	}
+	if (!Sl.bShow) return false;
+	const FViewDraw& A = Sl.D[1 - Sl.Back]; if (Px(A.At - D.At) > M * 0.9) { Sl.bShow = false; return false; }
+	// each point of the slope: its row in the picture, its row on the screen, and where the picture's two edges come to on that row
+	struct FRow { double Yo, Yn, X0, X1; }; TArray<FRow, TInlineAllocator<48>> Rows;
+	const FVector2D Hd(Vw.H);
+	for (const FVector2f& Pf : Vw.Prof)
+	{
+		const FVector2D W0 = Hd * Pf.X;   // a point straight ahead of the pitch's middle, that far off
+		auto See = [&](const FViewDraw& E, double& X, double& Y, double& Q) { const FVector2D V = W0 - E.At; const FVector2D S = E.Ax * V.X + E.Ay * V.Y; Q = 1. - E.Persp * S.Y; X = E.C.X + S.X / FMath::Max(Q, 0.05); Y = E.C.Y + (S.Y + Pf.Y * E.Az) / FMath::Max(Q, 0.05); };
+		double Xo, Yo, Qo, Xn, Yn, Qn; See(A, Xo, Yo, Qo); See(D, Xn, Yn, Qn); if (Qo < 0.14 || Qn < 0.14) continue;
+		const double K = Qo / Qn; FRow Rw; Rw.Yo = Yo + M; Rw.Yn = Yn; Rw.X0 = Xn + (0. - M - Xo) * K; Rw.X1 = Xn + (double(SW) + M - Xo) * K;
+		if (Rows.Num() && Rw.Yo > Rows.Last().Yo - 0.5) continue;   // up the picture, always
+		Rows.Add(Rw);
+	}
+	if (Rows.Num() < 2) return false;
+	// to the picture's own top and bottom
+	auto On = [](const FRow& P, const FRow& Q, double Y) { const double T = (Y - P.Yo) / (Q.Yo - P.Yo); FRow O; O.Yo = Y; O.Yn = P.Yn + (Q.Yn - P.Yn) * T; O.X0 = P.X0 + (Q.X0 - P.X0) * T; O.X1 = P.X1 + (Q.X1 - P.X1) * T; return O; };
+	if (Rows[0].Yo < RH) Rows.Insert(FRow{ double(RH), Rows[0].Yn + (RH - Rows[0].Yo), Rows[0].X0, Rows[0].X1 }, 0);
+	if (Rows.Last().Yo > 0.) { const FRow L = Rows.Last(); Rows.Add(FRow{ 0., L.Yn - L.Yo, L.X0, L.X1 }); }
+	TArray<FCanvasUVTri> Tr;
+	for (int32 i = 0; i + 1 < Rows.Num(); ++i)
+	{
+		FRow P = Rows[i], Q = Rows[i + 1]; if (Q.Yo >= RH || P.Yo <= 0.) continue;
+		if (P.Yo > RH) P = On(Rows[i], Rows[i + 1], RH); if (Q.Yo < 0.) Q = On(Rows[i], Rows[i + 1], 0.);
+		FCanvasUVTri T; T.V0_Color = T.V1_Color = T.V2_Color = FLinearColor::White; const double Vp = P.Yo / RH, Vq = Q.Yo / RH;
+		T.V0_Pos = FVector2D(Q.X0, Q.Yn); T.V0_UV = FVector2D(0, Vq); T.V1_Pos = FVector2D(Q.X1, Q.Yn); T.V1_UV = FVector2D(1, Vq); T.V2_Pos = FVector2D(P.X1, P.Yn); T.V2_UV = FVector2D(1, Vp); Tr.Add(T);
+		T.V1_Pos = T.V2_Pos; T.V1_UV = T.V2_UV; T.V2_Pos = FVector2D(P.X0, P.Yn); T.V2_UV = FVector2D(0, Vp); Tr.Add(T);
+	}
+	FCanvasTriangleItem TI(Tr, Sl.Rt[1 - Sl.Back]->GetResource()); TI.BlendMode = SE_BLEND_Masked; C->DrawItem(TI);
+	// test: -pfpancheck: the same frame both ways, one frame in ninety while the camera moves (Saved/pan_<n>_<whole or moved>.png; the number is how far it moved, in pixels)
+	static const bool bCheck = FParse::Param(FCommandLine::Get(), TEXT("pfpancheck")); static int32 Fc = 0, Fs = 0;
+	if (bCheck && ++Fc >= 90 && Px(A.At - D.At) > 1.5 && Fs < 60)
+	{
+		Fc = 0; UTextureRenderTarget2D* X = NewObject<UTextureRenderTarget2D>(GetTransientPackage()); X->RenderTargetFormat = RTF_RGBA8_SRGB; X->TargetGamma = 1.f; X->ClearColor = FLinearColor(0, 0, 0, 0); X->InitAutoFormat(SW, SH); X->UpdateResourceImmediate(true);
+		for (int32 k = 0; k < 2; ++k)
+		{
+			UCanvas* Rc = nullptr; FVector2D Sz; FDrawToRenderTargetContext Cx; UKismetRenderingLibrary::ClearRenderTarget2D(W, X, FLinearColor(0, 0, 0, 0)); UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(W, X, Rc, Sz, Cx); if (!Rc) break;
+			if (k) { FCanvasTriangleItem T2(Tr, Sl.Rt[1 - Sl.Back]->GetResource()); T2.BlendMode = SE_BLEND_Masked; Rc->DrawItem(T2); } else DrawView(Rc, 1, D, FanScale, Crowd);
+			UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(W, Cx);
+			UKismetRenderingLibrary::ExportRenderTarget(W, X, FPaths::ProjectSavedDir(), FString::Printf(TEXT("pan_%02d_%s_%d.png"), Fs, k ? TEXT("moved") : TEXT("whole"), FMath::RoundToInt(Px(A.At - D.At))));
+		}
+		++Fs;
+	}
+	return true;
 }
 
 // two pictures: one is shown, the other is being drawn, an eighth of the pieces at a time (they go back to front, so the parts lie right). Nothing is

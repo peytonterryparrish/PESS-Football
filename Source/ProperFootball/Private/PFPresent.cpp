@@ -1100,7 +1100,7 @@ void PFPresent::PixelText(UCanvas* C, const FString& S, float CX, float Y, float
 
 float PFPresent::GoalSide31(const FPFMatch& M)
 {
-	static const bool b = PF::Ship(TEXT("goalword31")); if (!b || !M.OnBoard29() || !(M.GoalTeam == 0 || M.GoalTeam == 1)) return 0.f;
+	static const bool b = PF::Ship(TEXT("goalword31")); static const bool b32 = PF::Ship(TEXT("goalword32")); if (!b || (!M.OnBoard29() && !(b32 && M.V28.N)) || !(M.GoalTeam == 0 || M.GoalTeam == 1)) return 0.f;
 	const FVector2D A = M.ScreenOf28(FVector2D(-30, 0)), B = M.ScreenOf28(FVector2D(30, 0)); if (FMath::Abs(A.X - B.X) < FMath::Abs(A.Y - B.Y)) return 0.f;   // (up the pitch: the goals are above and below)
 	return M.AttackSign(M.GoalTeam) * (B.X > A.X ? 1.f : -1.f) > 0.f ? -0.19f : 0.19f;
 }

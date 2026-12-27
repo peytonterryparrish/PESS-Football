@@ -151,6 +151,7 @@ void UPFFlow::Begin(UWorld* World)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfkittest24"))) { KitTest24(); QuitAt = Time + 0.5f; return; }   // v0.23.2
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfchemtest"))) { if (UPFNation* Nt = UPFNation::Get(this)) Nt->ChemTest(); QuitAt = Time + 0.5f; return; }   // v0.16: chemistry and the living crowd, headless
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfedittest"))) { PFEdit::SelfTest(); QuitAt = Time + 0.5f; return; }   // v0.13
+	if (FParse::Param(FCommandLine::Get(), TEXT("pfroomtest"))) { RoomTest33(9); QuitAt = Time + 0.5f; return; }   // v0.33
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfcuptest"))) { if (UPFCup* Cu = UPFCup::Get(this)) Cu->SelfTest(); QuitAt = Time + 0.5f; return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("pffeeltest"))) { RunFeelTest(); return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfattacktest"))) { PFAttackTests(); QuitAt = Time + 0.5f; return; }   // v0.10: attacking runs and the cross bar
@@ -1104,7 +1105,7 @@ void UPFFlow::RunCareerTest(int32 Seasons)
 
 void UPFFlow::LoadOptions()
 {
-	FString S;
+	FString S; bool bCam32 = false;
 	if (FFileHelper::LoadFileToString(S, *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt"))))
 	{
 		TArray<FString> L; S.ParseIntoArrayLines(L);
@@ -1120,6 +1121,7 @@ void UPFFlow::LoadOptions()
 			if (K == TEXT("numbers")) RateOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);   // v0.19.4
 			if (K == TEXT("menulife")) MenuLife = FCString::Atoi(*V) ? 1 : 0;   // v0.21.2
 			if (K.StartsWith(TEXT("kit24_")) && FCString::Atoi(*V) == 2) KitOwn.Add(K.Mid(6), 2);   // v0.23.2
+			if (K == TEXT("cam32")) bCam32 = true;   // v0.32
 			if (K == TEXT("voice31")) Voice31 = FCString::Atoi(*V) ? 1 : 0;   // v0.31
 			if (K == TEXT("help31")) Help31 = FMath::Max(0, FCString::Atoi(*V));   // v0.31
 			if (K == TEXT("board29")) Board29 = FMath::Clamp(FCString::Atoi(*V), 0, PFView28::Boards - 1);   // v0.29
@@ -1128,6 +1130,9 @@ void UPFFlow::LoadOptions()
 			if (K == TEXT("speed")) SpeedOpt = FMath::Clamp(FCString::Atoi(*V), 0, 2);
 		}
 	}
+	// v0.32 cam32 (-pfnocam32): the TV gantry, with the stands in the picture, is the pad's first camera (the old one showed grass and nothing else).
+	// Once for everybody who still had the old one; a view picked after that is theirs
+	if (!bCam32 && View28 == 0 && PF::Ship(TEXT("cam32"))) View28 = 10;
 	ApplyCamera();
 }
 
@@ -1174,7 +1179,7 @@ void UPFFlow::SaveOptions()
 {
 	ApplyCamera();
 	FString Kits24; for (const auto& K : KitOwn) if (K.Value == 2) Kits24 += FString::Printf(TEXT("kit24_%s=2\n"), *K.Key);
-	FFileHelper::SaveStringToFile(Kits24 + FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\nview28=%d\nfeel28=%d\nboard29=%d\nhelp31=%d\nvoice31=%d\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife, View28, Feel28Opt, Board29, Help31, Voice31), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
+	FFileHelper::SaveStringToFile(Kits24 + FString::Printf(TEXT("music=%d\nsfx=%d\nhalflen=%d\ncam12b=%d\nsize=%d\nspeed=%d\nnumbers=%d\nmenulife=%d\nview28=%d\nfeel28=%d\nboard29=%d\nhelp31=%d\nvoice31=%d\ncam32=1\n"), MusicVol, SfxVol, FriendlyLen, CameraOpt, SizeOpt, SpeedOpt, RateOpt, MenuLife, View28, Feel28Opt, Board29, Help31, Voice31), *(FPaths::ProjectSavedDir() / TEXT("pf_options.txt")));
 	if (Music) Music->SetVolumeMultiplier((MusicName == TEXT("crowd_loop") ? 0.55f * SfxVol : 0.45f * MusicVol) / 10.f);
 }
 
@@ -1382,7 +1387,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 	static const TCHAR* Names[] = { TEXT("title"), TEXT("nation_store_street"), TEXT("nation_store_street2"), TEXT("nation_store_tap"), TEXT("nation_store_tap_wall"), TEXT("nation_club_type"), TEXT("main"), TEXT("main_play"), TEXT("main_nation"), TEXT("main_album"), TEXT("main_editor"), TEXT("friendly"), TEXT("friendly_away"), TEXT("friendly_rows"), TEXT("friendly_rain"), TEXT("friendly_snow"), TEXT("friendly_night"), TEXT("options"), TEXT("options_controls"),
 		TEXT("cup_pick"), TEXT("cup_groups"), TEXT("cup_bracket"), TEXT("cup_pens"), TEXT("cup_trophy"), TEXT("nation_hub"), TEXT("nation_opponent"),
 		TEXT("nation_team"), TEXT("nation_pick"), TEXT("nation_packs"), TEXT("nation_open"), TEXT("nation_open_done"), TEXT("nation_album"), TEXT("nation_page"), TEXT("nation_zoom"), TEXT("nation_zoom_rubis"), TEXT("nation_club"), TEXT("nation_message"), TEXT("nation_store"), TEXT("nation_store_wall"), TEXT("nation_store_counter"), TEXT("nation_store_promo"), TEXT("nation_open_promo"), TEXT("intcup_start"), TEXT("intcup_groups"),
-		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("prematch_second"), TEXT("pause"), TEXT("pause_tactics"), TEXT("result"), TEXT("nation_zoom_grey"), TEXT("nation_tactics"), TEXT("nation_tactics_men"), TEXT("nation_tactics_men2") };   // v0.18: a man's prints not found yet, in grey
+		TEXT("edit_home"), TEXT("edit_nations"), TEXT("edit_nation"), TEXT("edit_squad"), TEXT("edit_player"), TEXT("edit_sticker"), TEXT("edit_import"), TEXT("typing"), TEXT("prematch"), TEXT("prematch_ground"), TEXT("prematch_second"), TEXT("pause"), TEXT("pause_tactics"), TEXT("result"), TEXT("nation_zoom_grey"), TEXT("nation_tactics"), TEXT("nation_tactics_men"), TEXT("nation_tactics_men2"), TEXT("main_room"), TEXT("room_trophies"), TEXT("room_grounds"), TEXT("room_souvenirs"), TEXT("room_locked") };   // v0.18: a man's prints not found yet, in grey
 	const int32 N = UE_ARRAY_COUNT(Names);
 	// v0.19 -pfstickers=0,1,..: the shots again for each sticker layout (file names end _s<layout>), one run for the board
 	static TArray<int32> Sty; static int32 StyAt = 0; static bool bSty = false;
@@ -1424,7 +1429,7 @@ void UPFFlow::MenuShotsTick(float Dt)
 			if (Nm == TEXT("nation_team")) Na->Sel = 9;
 			if (Nm == TEXT("nation_pick")) { Na->Sel = 6; Na->Tick(0.f, Pd); }
 			if (Nm == TEXT("nation_open")) { Na->Sel = 2; Na->Tick(0.f, Pd); Na->OpenT = 1.5f; Na->Shown = 2; }
-			if (Nm == TEXT("nation_open_done")) { Na->OpenCards[0] = 5 * 8 + 2; Na->OpenCards[1] = 190 * 8 + 4; Na->OpenCards[2] = 400 * 8 + 5; Na->OpenCards[3] = 251 * 8 + 6; Na->OpenCards[4] = 185 * 8 + 7; Na->OpenT = 5.f; Na->Shown = 5; Na->FlipT = -1.f; Na->OpenSum26(); }
+			if (Nm == TEXT("nation_open_done")) { Na->OpenCards[0] = 5 * 8 + 2; Na->OpenCards[1] = 190 * 8 + 4; Na->OpenCards[2] = 400 * 8 + 5; Na->OpenCards[3] = 251 * 8 + 6; Na->OpenCards[4] = 185 * 8 + 7; Na->OpenT = 5.f; Na->PickSlot = 4; Na->Shown = 5; Na->FlipT = -1.f; Na->OpenSum26(); }
 			if (Nm == TEXT("nation_open_promo")) { Na->BuyPack(UPFNation::PackPromoIdx, true); Na->Screen = EPFNScreen::Open; Na->OpenT = 5.f; Na->Shown = 5; Na->FlipT = -1.f; Na->OpenSum26(); }   // v0.15.1 (TestFill: never saved)
 			if (Nm == TEXT("nation_page")) Na->PageNation = 8;
 			// v0.16: the street through the window (two places, traffic well under way), the tap on a shelf and on a high
@@ -1477,6 +1482,8 @@ void UPFFlow::MenuShotsTick(float Dt)
 		else if (Nm == TEXT("friendly_snow")) { Go(EPFScreen::Friendly); PNStage = 2; Sel = 4; FriendlyWx = 2; FriendlyVenue = 4; }
 		else if (Nm == TEXT("friendly_night")) { Go(EPFScreen::Friendly); PNStage = 2; Sel = 3; FriendlyWx = 0; FriendlyVenue = 9; FriendlyStage = 2; }
 		else if (Nm == TEXT("main_nation")) { Go(EPFScreen::Main); Sel = 2; }
+		else if (Nm == TEXT("main_room")) { RoomTest33(0); Go(EPFScreen::Main); Sel = 7; }   // v0.33
+		else if (Nm.StartsWith(TEXT("room_"))) { const int32 k = Nm == TEXT("room_grounds") ? 1 : Nm == TEXT("room_souvenirs") ? 2 : 0; RoomTest33(k); Go(EPFScreen::Room); RoomT = 0.f; Sel = Nm == TEXT("room_locked") ? 6 : k == 2 ? 3 : 0; }
 		else if (Nm == TEXT("main_album")) { Go(EPFScreen::Main); Sel = 3; }
 		else if (Nm == TEXT("friendly_away")) { Go(EPFScreen::Friendly); PNStage = 1; Sel = FriendlyAway; }
 		else if (Nm == TEXT("main")) Go(EPFScreen::Main);
@@ -1488,7 +1495,16 @@ void UPFFlow::MenuShotsTick(float Dt)
 		else if (Nm == TEXT("prematch_second")) { StartFriendly(); if (PreKits24()) KitToggle24(); PreMatchT = 4.f; }
 		else if (Nm == TEXT("pause")) { Go(EPFScreen::Match); bPause = true; PauseSel = 0; }
 		else if (Nm == TEXT("pause_tactics")) { bTacNoSave = true; Go(EPFScreen::Match); bPause = true; PauseSel = 1; TacOpenMatch(); }
-		else if (Nm == TEXT("result")) { Screen = EPFScreen::Result; ScreenT = 0; bPause = false; }
+		else if (Nm == TEXT("result"))
+		{ RoomTest33(3);   // v0.33: with two pieces just won
+			Screen = EPFScreen::Result; ScreenT = 0; bPause = false;
+			if (MatchActor && !MatchActor->Match.Events.Num() && MatchActor->Match.P.Num() > 20)   // (the pictures only: a match that has been played, not one stopped at the kick-off)
+			{
+				FPFMatch& Mt = MatchActor->Match; Mt.Score[0] = 2; Mt.Score[1] = 1; Mt.P[9].Goals = 2; Mt.P[20].Goals = 1; Mt.Shots[0] = 9; Mt.Shots[1] = 7; Mt.Corners[0] = 5; Mt.Corners[1] = 3; Mt.Fouls[0] = 8; Mt.Fouls[1] = 11; Mt.Yellows[1] = 2; Mt.PossT[0] = 54.f; Mt.PossT[1] = 46.f;
+				auto Sur = [&](int32 i) { FString L, R, S = Mt.P[i].Setup.Name; if (S.Split(TEXT(". "), &L, &R)) S = R; return S.ToUpper(); };
+				Mt.Events = { { 23.f, 0, TEXT("23' ") + Sur(9) }, { 51.f, 1, TEXT("51' ") + Sur(20) }, { 78.f, 0, TEXT("78' ") + Sur(9) } };
+			}
+		}
 		else if (Nm == TEXT("career_entry")) { Go(EPFScreen::Career); if (Car) Car->Enter(); }
 		else if (Car)
 		{
@@ -1583,6 +1599,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		CTickMain(Pad);
 		break;
 	}
+	case EPFScreen::Room: RoomTick33(Pad); break;
 	case EPFScreen::Friendly:
 		CTickFriendly(Pad);
 		break;
@@ -1642,6 +1659,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		M.Sfx.Reset(); if (Sub == 1) { Touches26(M); Voice31Tick(M); }
 		if (M.bFinished)
 		{
+			RoomMatch33(M);   // v0.33
 			auto Done = MatchDone; MatchDone = nullptr;
 			if (Done) Done(M); else Go(EPFScreen::Result);
 		}
@@ -2217,6 +2235,7 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	{
 	case EPFScreen::Title: CDrawTitle(C); break;
 	case EPFScreen::Main: CDrawMain(C); break;
+	case EPFScreen::Room: RoomDraw33(C); break;
 	case EPFScreen::Friendly: CDrawFriendly(C); break;
 	case EPFScreen::Nation: if (UPFNation* Na = UPFNation::Get(this)) Na->Draw(C); break;
 	case EPFScreen::Cup: if (UPFCup* Cu = UPFCup::Get(this)) Cu->Draw(C); break;
@@ -2253,7 +2272,7 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			// v0.13: the gallery goes wild when the player has won, is calm otherwise
 			const FPFMatch& Mt = MatchActor->Match; const int32 Hm = Mt.Setup.Home.bHuman ? 0 : Mt.Setup.Away.bHuman ? 1 : -1;
 			{ const bool bWon = Hm >= 0 && Mt.Score[Hm] > Mt.Score[1 - Hm]; CBg(C, bWon ? U2(TEXT("2069"), TEXT("ui2/26_tricolor_grandstand")) : (Photo29() && Mt.Setup.Weather != 1 ? FString(Hm >= 0 && Mt.Score[Hm] < Mt.Score[1 - Hm] ? TEXT("ph/despair") : Mt.Setup.Stage.StartsWith(TEXT("Floodlit")) ? TEXT("ph/night") : TEXT("ph/cheer")) : U2(TEXT("2041"), TEXT("ui2/29_training_ground"))), 0.35f); } CHead(C, TEXT("FULL TIME"), TEXT("THE FINAL WHISTLE"), FString(), PlaceLine(Mt.Setup));
-			DrawMatchStats(C, MatchActor->Match, TEXT("RESULT"), 1.f);
+			DrawMatchStats(C, MatchActor->Match, TEXT("RESULT"), 1.f); RoomNews33(C);
 			CHints(C, { TEXT("A:CONTINUE") });
 		}
 		break;
@@ -2265,5 +2284,6 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	default: break;
 	}
 	if (bTyping) DrawTyping(C);
-	if (MouseShow > 0.f && (Screen != EPFScreen::Match || bPause || (MatchActor && MatchActor->Match.Setup.MouseTeam >= 0))) CPart(C, TEXT("arrow"), MouseU.X, MouseU.Y, Screen == EPFScreen::Match && !bPause ? 1.25f : 2.f);
+	static const bool bPtr32 = PF::Ship(TEXT("ptr32"));   // v0.32: no pointer over a goal and its replay
+	if (MouseShow > 0.f && !(bPtr32 && Screen == EPFScreen::Match && !bPause && MatchActor && (MatchActor->Match.Phase == EPFPhase::Goal || MatchActor->Match.InReplay())) && (Screen != EPFScreen::Match || bPause || (MatchActor && MatchActor->Match.Setup.MouseTeam >= 0))) CPart(C, TEXT("arrow"), MouseU.X, MouseU.Y, Screen == EPFScreen::Match && !bPause ? 1.25f : 2.f);
 }

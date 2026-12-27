@@ -371,6 +371,8 @@ bool UPFNation::BuyPack(int32 Pack, bool bFree)
 			if (i == 0) { TArray<int32> Men; for (int32 n : PromoNations()) for (int32 j = 0; j < 22; ++j) if (IsPromoMan(n * 22 + j)) Men.Add(n * 22 + j); if (Men.Num()) K = Men[Rng.Int(Men.Num())] * 8 + K % 8; }
 			bSp = IsPromoMan(K / 8) && (i == 0 || Rng.Unit() < 0.5f);
 		}
+		// v0.32 pack32: five different men (the same one twice in a pack looked like a fault)
+		if (PF::Ship(TEXT("pack32")) && i > 0) for (int32 Try = 0; Try < 12 && Got.ContainsByPredicate([K](int32 G) { return G / 8 == K / 8; }); ++Try) { K = RollCard(Pack, 0); bSp = Pack == PackPromoIdx && IsPromoMan(K / 8) && Rng.Unit() < 0.5f; }
 		Got.Add(K); Spec.Add(bSp);
 	}
 	TArray<int32> Ord = { 0, 1, 2, 3, 4 };
@@ -990,7 +992,7 @@ void UPFNation::DrawSlot(UCanvas* C, int32 Person, float X, float Y, float W)
 	Fl->CTxV(C, PFWorld::ShirtName(P.P.Name, FString()), X + W * 0.5f, Y + 320 * K, 46 * K, 34 * K, PFHex(0x2A3C80, 0.9f), EPFAlign::Center, false, W * 0.88f);
 }
 
-void UPFNation::DrawStats(UCanvas* C, int32 Key, float X, float Y, float W)
+void UPFNation::DrawStats(UCanvas* C, int32 Key, float X, float Y, float W, float Step)
 {
 	UPFFlow* Fl = F();
 	if (Key < 0) return;
@@ -998,7 +1000,7 @@ void UPFNation::DrawStats(UCanvas* C, int32 Key, float X, float Y, float W)
 	const TPair<const TCHAR*, int32> R[] = { { TEXT("PACE"), S.Pace }, { TEXT("CONTROL"), S.Control }, { TEXT("PASSING"), S.Passing }, { TEXT("SHOOTING"), S.Shooting }, { TEXT("HEADING"), S.Heading }, { TEXT("TACKLING"), S.Tackling }, { bGK ? TEXT("KEEPING") : TEXT("STAMINA"), bGK ? S.Keeping : S.Stamina } };
 	for (int32 i = 0; i < 7; ++i)
 	{
-		const float Yy = Y + i * 38; const int32 V = R[i].Value;
+		const float Yy = Y + i * Step; const int32 V = R[i].Value;
 		Fl->CTxV(C, R[i].Key, X, Yy, 32, 27, PFHex(0xA9B0D0));
 		Fl->CMeter(C, X + 140, Yy + 5, W - 210, 22, V / 99.f, 0xF6B91C);
 		Fl->CTxV(C, FString::FromInt(V), X + W, Yy, 32, 32, FLinearColor::White, EPFAlign::Right, true);
@@ -1264,7 +1266,7 @@ void UPFNation::Draw(UCanvas* C)
 			}
 			if (LastYear(Pn)) Fl->CTxV(C, TEXT("LAST YEAR - RETIRES AT 35"), 200, 324, 28, 20, PFHex(0xFF5A5A), EPFAlign::Left, false, 330);
 			Fl->CTxV(C, FString::Printf(TEXT("%s  -  OVERALL %d"), TierNames[Show % 8], Ovr(Show)), 200, 350, 32, 24, Gold, EPFAlign::Left, false, 330);
-			DrawStats(C, Show, 36, 392, 486);
+			if (PF::Ship(TEXT("fit32"))) DrawStats(C, Show, 40, 388, 472, 35.f); else DrawStats(C, Show, 36, 392, 486);
 		}
 		Fl->CWin(C, 14, 690, 530, 304, TEXT("SWAP IN"), true); RackBox.Reset();
 		if (!Rack.Num()) Fl->CTxV(C, TEXT("NO OTHER STICKERS FOR THIS PLACE"), 279, 830, 40, 22, PFHex(0xA9B0D0), EPFAlign::Center, false, 480);
@@ -1332,7 +1334,7 @@ void UPFNation::Draw(UCanvas* C)
 			if (bUp || (bNow && FlipT >= 0.25f)) DrawSticker(C, OpenCards[i] / 8, OpenCards[i] % 8, X, Y, W, 1.f, Sq, 2);
 			else Fl->DTex(C, COUPE("dos"), X + W * 0.5f * (1 - Sq), Y, W * Sq, W * 4 / 3);
 			if (bUp) Fl->CPx(C, OpenSpecial[i] ? (OpenNew[i] ? TEXT("NEW PROMO!") : TEXT("PROMO")) : OpenNew[i] ? TEXT("NEW!") : TEXT("DOUBLE"), X + W * 0.5f, Y - 54, 2.f, EPFAlign::Center, !OpenNew[i]);
-			if (bUp) Fl->CRibbon(C, TierNames[OpenCards[i] % 8], OpenCards[i] % 8 == 6 ? 1 : OpenCards[i] % 8 == 5 ? 2 : OpenCards[i] % 8 == 3 || OpenCards[i] % 8 == 7 ? 0 : 3, X + W * 0.5f, Y + 446, 216, 1.f, 1.5f);
+			if (bUp) Fl->CRibbon(C, TierNames[OpenCards[i] % 8], OpenCards[i] % 8 == 6 ? 1 : OpenCards[i] % 8 == 5 ? 2 : OpenCards[i] % 8 == 3 || OpenCards[i] % 8 == 7 ? 0 : 3, X + W * 0.5f, Y + 446, 216, 1.f, PF::Ship(TEXT("name32")) ? 1.22f : 1.5f);
 		}
 		OpenDrawFx(C, true); if (StoreFxOn()) OpenDrawBurst(C);
 		else Fl->Box(C, 0, 0, C->ClipX, C->ClipY, FLinearColor(1, 1, 1, FMath::Clamp(1.f - (OpenT - 1.2f) * 3.f, 0.f, 1.f)));
@@ -1372,6 +1374,7 @@ void UPFNation::Draw(UCanvas* C)
 			if (i == Sel) Fl->DBox(C, X - 8, Y - 8, W + 16, W * 4 / 3 + 16, PFHex(0x1F3FB8));
 			DrawSlot(C, PageNation * 22 + i, X, Y, W);
 		}
+		if (PF::Ship(TEXT("fit32"))) { Fl->DBox(C, 1424, 716, 400, 284, PFHex(0x0E1B4A)); Fl->DBox(C, 1430, 722, 388, 272, PFHex(0x24418F)); }   // v0.32: a white band on a white page is no band: the flag flies on blue
 		Fl->CFlag(C, Nt.Id, 1444, 740, 360, 236, true);
 		Fl->CHints(C, { TEXT("UD:MOVE"), TEXT("A:LOOK CLOSER"), TEXT("LB:PREVIOUS"), TEXT("RB:NEXT NATION"), TEXT("B:BACK") });
 		break;

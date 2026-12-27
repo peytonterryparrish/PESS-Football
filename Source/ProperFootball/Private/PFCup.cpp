@@ -78,6 +78,7 @@ void UPFCup::FinishRound()
 	}
 	else if (Round >= 3 && Round < 6) for (int32 i = 0; i + 1 < G[Round].Num(); i += 2) { FGame M; M.A = G[Round][i].Win(); M.B = G[Round][i + 1].Win(); G[Round + 1].Add(M); }
 	Round++; ShowT = 0.f;
+	if (Round == 7 && Champion() == You && !bNoSave) if (UPFFlow* Fr = F()) Fr->RoomGive33(bIntl ? TEXT("cup2") : TEXT("cup"));   // v0.33
 	if (bIntl && !bNoSave && !bYouOut && Round >= 3)
 	{
 		// through to the next round (or the cup won): the prize for getting this far
@@ -275,7 +276,7 @@ void UPFCup::TickPens(float Dt, const FPFPadState& Pad)
 		if (PensOver(Wa, Wb))
 		{
 			if (PenT < 2.6f || !(Pad.pA || PenT > 6.f)) return;
-			FGame* Y = YourGame(); if (Y) { Y->Ga = PenScore[0]; Y->Gb = PenScore[1]; Y->Pa = Wa; Y->Pb = Wb; UE_LOG(LogPF, Display, TEXT("PFCUP penalties %d-%d"), Wa, Wb); FinishRound(); }
+			FGame* Y = YourGame(); if (Y) { Y->Ga = PenScore[0]; Y->Gb = PenScore[1]; Y->Pa = Wa; Y->Pb = Wb; UE_LOG(LogPF, Display, TEXT("PFCUP penalties %d-%d"), Wa, Wb); if ((Wa > Wb) == bYouA && !bNoSave) Fl->RoomGive33(TEXT("t_star")); FinishRound(); }
 			Screen = Champion() == You ? EPFCupScreen::Trophy : EPFCupScreen::Bracket; ShowT = 0.f; return;
 		}
 		Turn = 1 - Turn; PenState = 0; PenT = 0.f; Aim = Dive = 1;
@@ -289,10 +290,10 @@ void UPFCup::DrawPens(UCanvas* C)
 	const bool bYours = (Turn == 0) == bYouA; int32 Wa, Wb; const bool bOver = PensOver(Wa, Wb); const bool b31 = Pens31(); if (b31) { DrawPens31(C, bYours, bOver); Fl->CHead(C, TEXT("PENALTIES"), TEXT("THE SHOOT-OUT"), RoundName(Round), FString::Printf(TEXT("%s %d - %d %s"), *Sh(PA), PenScore[0], PenScore[1], *Sh(PB))); }
 	for (int32 t = 0; t < 2; ++t)
 	{
-		const float X = b31 ? (t ? 1280 : 40) : t ? 1152 : 168; const FPFClub& Nt = N[t ? PB : PA]; const int32 Ni = t ? PB : PA;
-		Fl->CWin(C, X, 140, 600, 180, FString(), Turn == t && !bOver); Fl->CFlag(C, Nt.Id, X + 34, 162, 108, 72, false); Fl->CPx(C, Nm(Ni), X + 166, 180, 2.f, EPFAlign::Left, true, 320); Fl->CPx(C, FString::FromInt(t ? Wb : Wa), X + 560, 164, 4.f, EPFAlign::Right);
+		const float X = b31 ? (t ? 1396 : 24) : t ? 1152 : 168; const FPFClub& Nt = N[t ? PB : PA]; const int32 Ni = t ? PB : PA;
+		const float Wx = b31 ? 500.f : 600.f; Fl->CWin(C, X, 140, Wx, 180, FString(), Turn == t && !bOver); Fl->CFlag(C, Nt.Id, X + 34, 162, 108, 72, false); Fl->CPx(C, Nm(Ni), X + 166, 180, 2.f, EPFAlign::Left, true, b31 ? 226 : 320); Fl->CPx(C, FString::FromInt(t ? Wb : Wa), X + Wx - 40, 164, 4.f, EPFAlign::Right);
 		const int32 Nk = FMath::Max(5, Kick[t].Num()), F0 = FMath::Max(0, Nk - 8);
-		for (int32 i = F0; i < Nk; ++i) { const float Dx = X + 34 + (i - F0) * 60; Fl->CNine(C, TEXT("slot"), Dx, 246, 42, 42); if (Kick[t].IsValidIndex(i)) { Fl->DBox(C, Dx + 9, 255, 24, 24, PFHex(Kick[t][i] ? 0x37D050 : 0xE0262E)); Fl->DBox(C, Dx + 9, 255, 24, 8, FLinearColor(1, 1, 1, 0.3f)); } }
+		for (int32 i = F0; i < Nk; ++i) { const float Dx = X + 34 + (i - F0) * (b31 ? 55 : 60); Fl->CNine(C, TEXT("slot"), Dx, 246, 42, 42); if (Kick[t].IsValidIndex(i)) { Fl->DBox(C, Dx + 9, 255, 24, 24, PFHex(Kick[t][i] ? 0x37D050 : 0xE0262E)); Fl->DBox(C, Dx + 9, 255, 24, 8, FLinearColor(1, 1, 1, 0.3f)); } }
 	}
 	const float Gx = 560, Gy = 400, Gw = 800, Gh = 330; const FLinearColor Post = PFHex(0xF4F1E6);
 	if (!b31) {
@@ -431,7 +432,19 @@ void UPFCup::Draw(UCanvas* C)
 		const float Up = FMath::SmoothStep(0.f, 1.2f, ShowT);
 		Fl->CPart(C, TEXT("cup"), 960 - 240, 330 + (1 - Up) * 700, 4.f);
 		Fl->CPart(C, TEXT("arc"), 960 - 144 * 3, 20, 6.f); Fl->CPx(C, TEXT("CHAMPION"), 960, 112, 3.f, EPFAlign::Center, true);
-		Fl->CFlag(C, N[Ch].Id, 380, 500, 270, 180, true); Fl->CFlag(C, N[Ch].Id, 1270, 500, 270, 180, true);
+		if (UPFNation* Na = PF::Ship(TEXT("champ32")) ? UPFNation::Get(Fl) : nullptr)   // v0.32 (-pfnochamp32): the men who won it, three on each side of the cup, who come up one after another
+		{
+			static const int32 No[6] = { 1, 5, 6, 7, 10, 9 };
+			for (int32 i = 0; i < 6; ++i)
+			{
+				int32 Pl = No[i] - 1; if (Na->NumPeople() >= (Ch + 1) * 22) for (int32 k = 0; k < 22; ++k) if (Na->People[Ch * 22 + k].P.Number == No[i]) Pl = k;
+				const float U = FMath::SmoothStep(0.f, 0.5f, ShowT - 0.5f - 0.14f * i), Fx = (i < 3 ? 116.f : 1220.f) + (i % 3) * 196.f, Fy = 590.f + (1.f - U) * 60.f - 10.f * FMath::Abs(FMath::Sin(ShowT * 3.1f + i * 1.3f)) * U; if (U <= 0.f) continue;
+				Fl->DBox(C, Fx - 5, Fy - 5, 188, 220, PFHex(0xF6B91C, U)); Fl->DBox(C, Fx, Fy, 178, 210, PFHex(0x050A1E, U)); Na->DrawFace(C, FString::Printf(TEXT("%s_%d"), *N[Ch].Id, Pl + 1), Fx + 3, Fy + 3, 172, 168, U);
+				if (Na->NumPeople() >= (Ch + 1) * 22) { FString L, R, Nme = Na->People[Ch * 22 + Pl].P.Name; if (Nme.Split(TEXT(". "), &L, &R)) Nme = R; Fl->CTxV(C, Nme.ToUpper(), Fx + 89, Fy + 172, 36, 27, FLinearColor(1, 1, 1, U), EPFAlign::Center, true, 166); }
+			}
+			Fl->CFlag(C, N[Ch].Id, 292, 372, 236, 158, true); Fl->CFlag(C, N[Ch].Id, 1392, 372, 236, 158, true);
+		}
+		else { Fl->CFlag(C, N[Ch].Id, 380, 500, 270, 180, true); Fl->CFlag(C, N[Ch].Id, 1270, 500, 270, 180, true); }
 		Fl->CRibbon(C, Nm(Ch).ToUpper(), 0, 960, 900, 900, 1.f, 3.f);
 		if (bIntl) Fl->CTxV(C, FString::Printf(TEXT("PRIZE MONEY %lld F"), Earned), 960, 1000, 40, 30, Gold, EPFAlign::Center);
 		Fl->CHints(C, { bIntl ? TEXT("A:MY NATION") : TEXT("A:MAIN MENU") });   // v0.18: the International Cup goes back to My Nation

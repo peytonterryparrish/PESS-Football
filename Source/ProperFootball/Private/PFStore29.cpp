@@ -141,11 +141,11 @@ void UPFNation::Shop29Front(UCanvas* C)
 bool UPFNation::Me31(UCanvas* C, float X, float Y, int32 Dir, bool bWalking, float Walk, float Up)
 {
 	static const bool bOn = PF::Ship(TEXT("me31")) && FPaths::FileExists(PF::DataPath(Pic29(TEXT("me31_walk")))); if (!bOn || !Shop29()) return false;
-	UPFFlow* Fl = F(); FLinearColor Sh(0.05f, 0.12f, 0.45f); for (const FPFClub& N : PFWorld::Nations()) if (N.Id == KitNation) Sh = N.Kits.Home.Shirt;
+	UPFFlow* Fl = F(); FLinearColor Sh(0.05f, 0.12f, 0.45f); float Lu = 0.2f; for (const FPFClub& N : PFWorld::Nations()) if (N.Id == KitNation) { Sh = PFKitCol(N.Kits.Home.Shirt); Lu = N.Kits.Home.Shirt.GetLuminance(); }
 	const bool bL = Dir == 3; auto Two = [&](const TCHAR* N, int32 Fr, int32 Num, float Gr, bool bFl) { Put29(Fl, C, Pic29(*(FString(TEXT("me31_")) + N)), X, Y, FLinearColor::White, Gr, Fr, Num, bFl); Put29(Fl, C, Pic29(*(FString(TEXT("me31k_")) + N)), X, Y, Sh, Gr, Fr, Num, bFl); };
 	if (bWalking) { Two(TEXT("walk"), int32(FMath::Frac(Walk) * 7.f) % 7, 7, 1.f, bL); return true; }
 	const float Br = 1.f + .0035f * FMath::Sin(StoreT * 1.7f);
 	if (Dir == 2 && Up > 0.35f) Two(TEXT("2"), 0, 1, 1.f, false); else Two(Dir == 2 ? TEXT("1") : Dir == 0 ? TEXT("0") : TEXT("4"), 0, 1, Br, bL);
-	if (Dir == 2) { const float Ty = Y - (Up > 0.35f ? 262.f : 254.f) * Br; Fl->CTxV(C, TEXT("10"), X - (Up > 0.35f ? 4.f : 2.f), Ty, 62, 58, Sh.GetLuminance() > 0.35f ? PFHex(0x101830, 0.88f) : PFHex(0xF6F4EA, 0.88f), EPFAlign::Center, true); }
+	if (Dir == 2) { const float Ty = Y - (Up > 0.35f ? 262.f : 254.f) * Br; Fl->CTxV(C, TEXT("10"), X - (Up > 0.35f ? 4.f : 2.f), Ty + 4.f, 50, 46, Lu > 0.35f ? PFHex(0x101830, 0.80f) : PFHex(0xE4E2DA, 0.80f), EPFAlign::Center, true); }
 	return true;
 }

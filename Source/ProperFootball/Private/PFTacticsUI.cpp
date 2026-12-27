@@ -175,8 +175,9 @@ void UPFFlow::TacDraw(UCanvas* C)
 		}
 	}
 	const FString Help = Tac.bMen ? FString(TEXT("Pick a man on the pitch, then what he does with the ball and without it.")) : Tac.Row == 0 ? (bNat ? PFTactics::NationNote(Tac.Nation) : bOwn ? FString(TEXT("Dials of your own. Left and right take a ready-made style again.")) : FString(St[Tac.T.Style].Note)) : Tac.Row == 1 ? FString(TEXT("LB and RB change it from anywhere on this screen.")) : FString(PFTactics::DialHelp(Tac.Row - 2));
-	DBox(C, Lx + 26, 928, Lw - 52, 48, PFHex(0x050A1E, 0.55f));
-	CTxV(C, Help, Lx + Lw * 0.5f, 928, 48, 25, Soft, EPFAlign::Center, false, Lw - 84);
+	static const float Hy = PF::Ship(TEXT("fit32")) ? 918.f : 928.f;   // v0.32: clear of the frame
+	DBox(C, Lx + 26, Hy, Lw - 52, 48, PFHex(0x050A1E, 0.55f));
+	CTxV(C, Help, Lx + Lw * 0.5f, Hy, 48, 25, Soft, EPFAlign::Center, false, Lw - 84);
 	// ---- right: the eleven and what each is told
 	CWin(C, 980, 146, 900, 848, TEXT("THE MEN"), Tac.bMen);
 	for (int32 b = 0; b < 10; ++b) DBox(C, Px, Py + Ph * b / 10.f, Pw, Ph / 10.f + 1, b % 2 ? PFHex(0x2E8B22) : PFHex(0x35992A));

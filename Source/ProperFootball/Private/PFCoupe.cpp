@@ -181,10 +181,10 @@ void UPFFlow::CHead(UCanvas* C, const FString& Title, const FString& Sub, const 
 	FCanvasTileItem It(DP(44, 10), GetTex(COUPE("cocarde"))->GetResource(), FVector2D(72, 72) * MU, FLinearColor::White);
 	It.Rotation = FRotator(0, Time * 12.f, 0); It.PivotPoint = FVector2D(0.5f, 0.5f); It.BlendMode = SE_BLEND_Translucent; C->DrawItem(It);
 	bool bAcc = false; for (TCHAR Ch : Title) bAcc |= Ch > 127;      // an accent needs room above the capitals
-	CPx(C, Title, 140, Sub.IsEmpty() ? 20 : bAcc || Title.Len() > 24 ? 17 : 7, Title.Len() > 24 ? 2.f : bAcc ? 2.5f : 3.f, EPFAlign::Left, false, 1040);
-	if (!Sub.IsEmpty()) CTxV(C, Sub, 142, 68, 22, 21, PFHex(0xA9B0D0), EPFAlign::Left, false, 1000);
+	CPx(C, Title, 140, Sub.IsEmpty() ? 20 : bAcc || Title.Len() > 24 ? (PF::Ship(TEXT("fit32")) && bAcc ? 9 : PF::Ship(TEXT("text32")) ? 12 : 17) : PF::Ship(TEXT("text32")) ? (PF::Ship(TEXT("fit32")) ? 3 : 5) : 7, Title.Len() > 24 ? 2.f : bAcc ? 2.5f : 3.f, EPFAlign::Left, false, 1040);
+	if (!Sub.IsEmpty()) CTxV(C, Sub, 142, PF::Ship(TEXT("text32")) ? (PF::Ship(TEXT("fit32")) ? 62 : 60) : 68, PF::Ship(TEXT("text32")) ? (PF::Ship(TEXT("fit32")) ? 27 : 29) : 22, PF::Ship(TEXT("text32")) ? 26 : 21, PFHex(PF::Ship(TEXT("text32")) ? 0xC6CCE4 : 0xA9B0D0), EPFAlign::Left, false, 1000);
 	if (!Right.IsEmpty()) CTxV(C, Right, 1872, 10, 46, 38, FLinearColor::White, EPFAlign::Right, true, 660);
-	if (!Right2.IsEmpty()) CTxV(C, Right2, 1872, 59, 28, 24, PFHex(0xA9B0D0), EPFAlign::Right, false, 660);
+	if (!Right2.IsEmpty()) CTxV(C, Right2, 1872, 57, 32, 27, PFHex(PF::Ship(TEXT("text32")) ? 0xC6CCE4 : 0xA9B0D0), EPFAlign::Right, false, 660);
 }
 
 // the bar at the foot: what each button does, with the pad's glyphs or the keyboard's, whichever was used last; a click presses it
@@ -335,8 +335,8 @@ void UPFFlow::CTeamCard(UCanvas* C, const FPFClub& N, const FString& Side, float
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const float Yy = By + i * 36;
-		CTag(C, i, X + 24, Yy, 28); CTxV(C, FString::FromInt(L[i]), X + W - 24, Yy, 28, 28, FLinearColor::White, EPFAlign::Right);
-		CMeter(C, X + 78, Yy + 3, W - 148, 22, FMath::Clamp((L[i] - 40) / 55.f, 0.05f, 1.f), 0xF6B91C);
+		CTag(C, i, X + 24, Yy, 28); CTxV(C, FString::FromInt(L[i]), X + W - (PF::Ship(TEXT("fit32")) ? 34.f : 24.f), Yy, 28, 28, FLinearColor::White, EPFAlign::Right);
+		CMeter(C, X + 78, Yy + 3, W - (PF::Ship(TEXT("fit32")) ? 158.f : 148.f), 22, FMath::Clamp((L[i] - 40) / 55.f, 0.05f, 1.f), 0xF6B91C);
 	}
 	const float Fy = By + 156, Fh = Y + H - Fy - 20;
 	if (Fh > 80) { const float Iw = FMath::Min(W - 40, Fh * 264 / 314.f); CKitArt(C, N.Id, bAway ? N.Kits.Away : N.Kits.Home, X + (W - Iw) * 0.5f, Fy + (Fh - Iw * 314 / 264.f) * 0.5f, Iw * 314 / 264.f, 1.f, bActive ? 2 : 1); }
@@ -388,6 +388,7 @@ TArray<FPFMenuItem> UPFFlow::CItems(EPFScreen S)
 		Add(TEXT("EDITOR"), TEXT("THE WORKSHOP"), nullptr, nullptr, [this]() { Go(EPFScreen::Editor); if (UPFEditor* N = UPFEditor::Get(this)) N->Enter(); });
 		Add(TEXT("OPTIONS"), TEXT("SETTINGS"), nullptr, nullptr, [this]() { Go(EPFScreen::Options); });
 		Add(TEXT("QUIT"), TEXT(""), nullptr, nullptr, [this]() { if (WorldRef.IsValid()) UKismetSystemLibrary::QuitGame(WorldRef.Get(), nullptr, EQuitPreference::Quit, false); });
+		if (Room33()) Add(TEXT("TROPHY ROOM"), TEXT(""), nullptr, nullptr, [this]() { RoomOpen33(); });   // v0.33
 	}
 	else if (S == EPFScreen::Friendly)
 	{
@@ -424,15 +425,16 @@ TArray<FPFMenuItem> UPFFlow::CItems(EPFScreen S)
 void UPFFlow::CTickMain(const FPFPadState& Pad)
 {
 	TArray<FPFMenuItem> I = CItems(EPFScreen::Main);
-	const int32 Was = Sel; Sel = FMath::Clamp(Sel, 0, 6);
+	const int32 Was = Sel; Sel = FMath::Clamp(Sel, 0, I.Num() - 1);
 	if (Sel < 6)
 	{
 		if (Pad.pRight) Sel = Sel % 3 < 2 ? Sel + 1 : Sel - 2;
 		if (Pad.pLeft) Sel = Sel % 3 > 0 ? Sel - 1 : Sel + 2;
-		if (Pad.pDown) Sel = Sel < 3 ? Sel + 3 : 6;
-		if (Pad.pUp) Sel = Sel < 3 ? 6 : Sel - 3;
+		const int32 Low = Room33() && Sel % 3 == 0 ? 7 : 6;   // the row under the tiles: the trophy room, QUIT
+		if (Pad.pDown) Sel = Sel < 3 ? Sel + 3 : Low;
+		if (Pad.pUp) Sel = Sel < 3 ? Low : Sel - 3;
 	}
-	else if (Pad.pUp) Sel = 4; else if (Pad.pDown) Sel = 1;
+	else if (Pad.pUp) Sel = Sel == 7 ? 3 : 4; else if (Pad.pDown) Sel = Sel == 7 ? 0 : 1; else if (Room33() && (Pad.pLeft || Pad.pRight)) Sel = 13 - Sel;
 	if (Sel != Was) PlaySfx(TEXT("ui_move"), 0.5f);
 	if (Pad.pA && I[Sel].OnSelect) { PlaySfx(TEXT("ui_select"), 0.6f); I[Sel].OnSelect(); return; }
 	if (Pad.pB) Go(EPFScreen::Title);
@@ -459,12 +461,13 @@ void UPFFlow::CDrawMain(UCanvas* C)
 		if (bS) CNine(C, TEXT("sel"), X - 6, Y - 6, 396, 294, 0.55f + 0.45f * FMath::Sin(Time * 7.f));
 	}
 	CNine(C, Sel == 6 ? TEXT("btn_sel") : TEXT("btn"), 456, 788, 384, 70); Hot(456, 788, 384, 70, &Sel, 6); CTxV(C, TEXT("QUIT"), 648, 788, 70, 40, Sel == 6 ? FLinearColor::White : PFHex(0xF4F1E6), EPFAlign::Center, true);
-	static const TCHAR* Say[7] = { TEXT("Take one of the 32 nations through the groups and the knockout rounds to the cup."), TEXT("Any two nations on any of the ten grounds. With the pad, or from above with the mouse."), TEXT("No flag, every flag: win francs, open packs and build one side from all the nations."),
-		TEXT("704 players, 22 from each nation, every one with his own portrait. Collect them in eight prints."), TEXT("Change any nation, player or sticker: names, shirts, ratings, pictures. Share it as one file."), TEXT("Music, crowd, half length, twelve cameras and the game speed."), TEXT("Back to the desktop. See you soon!") };
-	CNine(C, TEXT("win"), 48, 896, 1824, 96); CTxV(C, Say[FMath::Clamp(Sel, 0, 6)], 960, 896, 96, 34, FLinearColor::White, EPFAlign::Center, false, 1740);
+	if (Room33()) { CNine(C, Sel == 7 ? TEXT("btn_sel") : TEXT("btn"), 48, 788, 384, 70); Hot(48, 788, 384, 70, &Sel, 7); CTxV(C, TEXT("TROPHY ROOM"), 240, 788, 70, 36, Sel == 7 ? FLinearColor::White : PFHex(0xF4F1E6), EPFAlign::Center, true, 340); }   // v0.33
+	static const TCHAR* Say[8] = { TEXT("Take one of the 32 nations through the groups and the knockout rounds to the cup."), TEXT("Any two nations on any of the ten grounds. With the pad, or from above with the mouse."), TEXT("No flag, every flag: win francs, open packs and build one side from all the nations."),
+		TEXT("704 players, 22 from each nation, every one with his own portrait. Collect them in eight prints."), TEXT("Change any nation, player or sticker: names, shirts, ratings, pictures. Share it as one file."), TEXT("Music, crowd, half length, twelve cameras and the game speed."), TEXT("Back to the desktop. See you soon!"), TEXT("Beat a nation and its souvenir is yours. Fifty pieces: trophies, grounds, souvenirs.") };
+	CNine(C, TEXT("win"), 48, 896, 1824, 96); CTxV(C, Say[FMath::Clamp(Sel, 0, 7)], 960, 896, 96, 34, FLinearColor::White, EPFAlign::Center, false, 1740);
 	// the preview
 	const float Px = 1296, Pw = 576;
-	CWin(C, Px, 156, Pw, 702, Items[FMath::Clamp(Sel, 0, 6)].Label, true);
+	CWin(C, Px, 156, Pw, 702, Items[FMath::Clamp(Sel, 0, Items.Num() - 1)].Label, true);
 	if (N.Num() < 32) return;
 	if (Sel == 0) { CPart(C, TEXT("cup"), Px + Pw * 0.5f - 180, 210, 3.f); for (int32 i = 0; i < 4; ++i) CFlag(C, N[(Rot * 4 + i * 9) % 32].Id, Px + 60 + i * 120, 752, 96, 64, false); }
 	else if (Sel == 1)
@@ -481,6 +484,7 @@ void UPFFlow::CDrawMain(UCanvas* C)
 		const float Pr = Na->AlbumShare(); CPx(C, FString::Printf(TEXT("ALBUM %d%%"), FMath::FloorToInt(Pr * 100)), Px + Pw * 0.5f, 738, 2.f, EPFAlign::Center); CMeter(C, Px + 60, 790, Pw - 120, 26, Pr, 0xF6B91C);
 	}
 	else if (Sel == 4 && Na) { const int32 P = (Rot * 53 + 180) % Na->NumPeople(); Na->DrawSticker(C, P, 0, Px + 40, 230, 250); const FPFClub& Cl = N[P / 22]; FPFSquadFile Sq; if (PFWorld::LoadNationSquad(Cl.Id, Sq) && Sq.Players.IsValidIndex(P % 22)) CShirtBack(C, Cl.Kits.Home, PFWorld::ShirtName(Sq.Players[P % 22].Name, Sq.Players[P % 22].Shirt), Sq.Players[P % 22].Number, Px + 300, 270, 250); CTxV(C, FString::Printf(TEXT("%d CHANGES OF YOURS"), PFEdit::Count()), Px + Pw * 0.5f, 650, 50, 34, PFHex(0xFFD23C), EPFAlign::Center); }
+	else if (Sel == 7) RoomPeek33(C, Px, 156, Pw);
 	else { FCanvasTileItem It(DP(Px + Pw * 0.5f - 180, 300), GetTex(COUPE("cocarde"))->GetResource(), FVector2D(360, 360) * MU, FLinearColor::White); It.Rotation = FRotator(0, Time * 14.f, 0); It.PivotPoint = FVector2D(0.5f, 0.5f); It.BlendMode = SE_BLEND_Translucent; C->DrawItem(It); }
 	CHints(C, { TEXT("UD:CHOOSE"), TEXT("A:SELECT"), TEXT("B:TITLE") });
 }
@@ -626,11 +630,13 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	// v0.27 matchgap27 (owner: "The versus symbol and then those boxes on the left and right of it need to be a little smaller so that there's
 	// better spacing"): the boxes 756 wide instead of 840 (312 between them, it was 144) and the VS a size smaller
 	static const bool bGap = PF::Ship(TEXT("matchgap27"));
+	static const bool bFit = PF::Ship(TEXT("fit32"));   // v0.32: the eleventh man and the socks stood on the frame: a little more panel, everything in it a little higher
+	const float Up = bFit ? 9.f : 0.f;
 	for (int32 t = 0; t < 2; ++t)
 	{
 		const FPFTeamSetup& T = t ? S.Away : S.Home; const float W = bGap ? 756.f : 840.f, X = t ? 1920.f - 48.f - W : 48.f;
 		const float Lx = X + (bGap ? 366.f : 408.f), Sw = bGap ? 152.f : 168.f;   // the list of men; a sticker's width
-		CWin(C, X, Py, W, 594, t ? TEXT("AWAY") : TEXT("HOME"), T.bHuman);
+		CWin(C, X, Py - Up, W, 594 + Up * 2.f, t ? TEXT("AWAY") : TEXT("HOME"), T.bHuman);
 		const FString Fig = T.Figure.IsEmpty() ? FString(TEXT("france")) : T.Figure;
 		const bool bNat = !T.BadgePath.Contains(TEXT("cocarde"));
 		if (bNat) CFlag(C, Fig, X + 30, 466 + Dy, 150, 100, true); else DTex(C, COUPE("cocarde"), X + 44, 456 + Dy, 120, 120);
@@ -647,7 +653,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 			Bst.Sort([&T](int32 a, int32 b) { return T.XI[a].Stats.Overall(false) > T.XI[b].Stats.Overall(false); });
 			for (int32 k = 0; k < FMath::Min(2, Bst.Num()); ++k) { const int32 Pn = Na->FindPerson(T.XI[Bst[k]].Portrait); if (Pn >= 0) Na->DrawSticker(C, Pn, 0, X + 28 + k * (Sw + 12.f), 596 + Dy + (bGap ? 6.f : 0.f), Sw, 1.f, 1.f, 4); }
 		}
-		if (UI2()) { CCrest(C, T.Figure, X + W - 126, 448 + Dy, 104); CKitArt(C, T.Figure, T.Kit, X + 150, 832 + Dy, 150); } else CKitPic(C, T.Kit, X + 140, 836 + Dy, 140);
+		if (UI2()) { CCrest(C, T.Figure, X + W - 126, 448 + Dy, 104); CKitArt(C, T.Figure, T.Kit, X + 150, 832 + Dy - Up, bFit ? 144 : 150); } else CKitPic(C, T.Kit, X + 140, 836 + Dy, 140);
 		if (PreKits24())
 		{
 			CTxV(C, T.bAwayKit ? TEXT("SECOND") : TEXT("FIRST"), X + 84, 878 + Dy, 30, 26, PFHex(0xFFD23C), EPFAlign::Center, false, 120); CTxV(C, TEXT("KIT"), X + 84, 908 + Dy, 30, 26, PFHex(0xFFD23C), EPFAlign::Center, false, 120);
@@ -659,9 +665,9 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		}
 		for (int32 i = 0; i < T.XI.Num(); ++i)
 		{
-			const FPFPlayerSetup& P = T.XI[i]; const float Y = 584 + Dy + i * 36;
+			const FPFPlayerSetup& P = T.XI[i]; const float Y = 584 + Dy - Up * 0.6f + i * 36;
 			CTag(C, int32(P.Role), Lx, Y + 3, 28); CTxV(C, FString::FromInt(P.Number), Lx + 88, Y, 34, 28, PFHex(0xA9B0D0), EPFAlign::Right); CTxV(C, P.Name, Lx + 106, Y, 34, 29, FLinearColor::White, EPFAlign::Left, false, bGap ? 216.f : 236.f);
-			CTxV(C, FString::FromInt(P.Stats.Overall(P.Role == EPFRole::GK)), X + W - 30, Y, 34, 29, PFHex(0xFFD23C), EPFAlign::Right);
+			CTxV(C, FString::FromInt(P.Stats.Overall(P.Role == EPFRole::GK)), X + W - (bFit ? 38 : 30), Y, 34, 29, PFHex(0xFFD23C), EPFAlign::Right);
 		}
 	}
 	// the VS: with kickmid its letters' middle on the panels' middle (Py + 297); the pixel font's capitals are 17 units a
@@ -753,7 +759,25 @@ void UPFFlow::DrawMatchStats(UCanvas* C, const FPFMatch& M, const FString& Title
 		const int32 N = Ev[Tm].Num(), First = N > 4 ? (int32(Time / 1.5f) % (N - 3)) : 0;   // scrolls a line every 1.5 s
 		for (int32 k = 0; k < 4 && First + k < N; ++k) CTxV(C, Ev[Tm][First + k]->Text, Tm == 0 ? 475 : 1445, 464 + k * 36, 34, 28, PFHex(0xDCE6FF, A), EPFAlign::Center, false, 420);   // v0.19.3: each side's under its own flag (they met in the middle, under neither)
 	}
-	if (!M.Events.Num()) CTxV(C, TEXT("NO GOALS, NO CARDS"), 960, 520, 40, 30, PFHex(0xA9B0D0, A), EPFAlign::Center);
+	// v0.32 motm32 (-pfnomotm32): the man of the match, his picture in the middle: who scored most for the side that won, or the keeper who let nothing in
+	int32 Best = -1;
+	if (Title == TEXT("RESULT") && PF::Ship(TEXT("motm32")) && M.P.Num())
+	{
+		float Bv = 0.f; for (const FPFPlayer& Q : M.P)
+		{
+			const int32 Op = 1 - Q.Team; const float Won = M.Score[Q.Team] > M.Score[Op] ? 1.5f : M.Score[Q.Team] == M.Score[Op] ? 0.5f : 0.f;
+			const float V = Q.bKeeper ? (M.Score[Op] == 0 ? 1.f + 0.12f * M.Shots[Op] + Won : 0.f) : Q.Goals > 0 ? 2.f * Q.Goals + Won : 0.f; if (V > Bv) { Bv = V; Best = Q.Index; }
+		}
+		UPFNation* Na = UPFNation::Get(this); if (Best >= 0 && Na && Na->FindPerson(M.P[Best].Setup.Portrait) >= 0)
+		{
+			const FPFPlayer& Q = M.P[Best]; FString L, R, Nm = Q.Setup.Name; if (Nm.Split(TEXT(". "), &L, &R)) Nm = R; const FString Why = Q.bKeeper ? FString(TEXT("NOTHING PAST HIM")) : Q.Goals == 1 ? FString(TEXT("1 GOAL")) : FString::Printf(TEXT("%d GOALS"), Q.Goals);
+			CTxV(C, TEXT("MAN OF THE MATCH"), 960, 366, 34, 28, PFHex(0xFFD23C, A), EPFAlign::Center, true, 420);
+			DBox(C, 884, 406, 152, 144, PFHex(0xF6B91C, A)); DBox(C, 888, 410, 144, 136, PFHex(0x050A1E, A)); Na->DrawFace(C, Q.Setup.Portrait, 890, 412, 140, 132, A);
+			CTxV(C, Nm.ToUpper(), 960, 554, 42, 34, Wt, EPFAlign::Center, true, 420); CTxV(C, Why, 960, 592, 32, 26, PFHex(0xDCE6FF, A), EPFAlign::Center, false, 420);
+		}
+		else Best = -1;
+	}
+	if (!M.Events.Num() && Best < 0) CTxV(C, TEXT("NO GOALS, NO CARDS"), 960, 520, 40, 30, PFHex(0xA9B0D0, A), EPFAlign::Center);
 	const float PT = M.PossT[0] + M.PossT[1];
 	const int32 PossH = PT < 1.f ? 50 : FMath::RoundToInt(100.f * M.PossT[0] / PT);
 	const int32 Vals[][2] = { { PossH, 100 - PossH }, { M.Shots[0], M.Shots[1] }, { M.Corners[0], M.Corners[1] }, { M.Fouls[0], M.Fouls[1] }, { M.Yellows[0], M.Yellows[1] }, { M.Reds[0], M.Reds[1] } };

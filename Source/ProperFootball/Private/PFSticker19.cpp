@@ -371,7 +371,7 @@ void UPFNation::DrawSticker19(UCanvas* C, int32 Person, int32 Tier, float X, flo
 			const float Hl = (L.Nat.Y1 - L.Name.Y0) * 0.5f, Lw = FMath::Max(Fl->CMeasure(Ca, 23.f), Fl->CMeasure(Cb, 23.f)) * 0.72f, Lp = 23.f * FMath::Min(1.f, L.Name.W() / FMath::Max(1.f, Lw));   // both lines at one height
 			Tx(FR(L.Name.X0, L.Name.Y0, L.Name.X1, L.Name.Y0 + Hl), Ca, Lp, NameCol, EPFAlign::Left, false); Tx(FR(L.Name.X0, L.Name.Y0 + Hl, L.Name.X1, L.Nat.Y1), Cb, Lp, NameCol, EPFAlign::Left, false);
 		}
-		else Tx(L.Name, bTwo && bSmall ? PFWorld::FitName(Cap, 14) : Cap, L.NamePx > 0.f ? L.NamePx : bOne ? FMath::Min(40.f, L.Name.H() * 0.8f) : 32.f, NameCol, EPFAlign::Left, false, 0.f);
+		else Tx(PF::Ship(TEXT("name32")) && !bOne && L.NamePx <= 0.f ? FR(L.Name.X0, L.Name.Y0 + 1.5f, L.Name.X1, L.Name.Y1 + 0.5f) : L.Name, bTwo && bSmall ? PFWorld::FitName(Cap, 14) : Cap, L.NamePx > 0.f ? L.NamePx : bOne ? FMath::Min(40.f, L.Name.H() * 0.8f) : PF::Ship(TEXT("name32")) ? 28.f : 32.f, NameCol, EPFAlign::Left, false, 0.f);
 		const FLinearColor Soft(CapInk.R, CapInk.G, CapInk.B, A * 0.75f);
 		const FLinearColor DarkRowSoft = PFHex(0xA9B0D0, A);
 		const bool bNatOnDark = L.Cap2.Ok() && L.Nat.Y0 >= L.Cap2.Y0;

@@ -6124,7 +6124,7 @@ void FPFMatch::Light29(UCanvas* C) const
 	else
 		for (int32 k = 0; k < 6; ++k)
 		{
-			const float T = float(AtmosTime) * 0.05f + k * 1.7f, X = SW * (-0.05f + 0.19f * k + 0.02f * FMath::Sin(T)), Wd = SW * (0.045f + 0.025f * FMath::Sin(k * 2.3f)), Br = (bS ? (PF::Ship(TEXT("sun31")) ? 0.019f : 0.034f) : 0.017f) * (0.65f + 0.35f * FMath::Sin(T * 2.1f + k));
+			const float T = float(AtmosTime) * 0.05f + k * 1.7f, X = SW * (-0.05f + 0.19f * k + 0.02f * FMath::Sin(T)), Wd = SW * (0.045f + 0.025f * FMath::Sin(k * 2.3f)), Br = (bS ? (PF::Ship(TEXT("sun31")) ? (PF::Ship(TEXT("sun32")) ? 0.011f : 0.019f) : 0.034f) : 0.017f) * (0.65f + 0.35f * FMath::Sin(T * 2.1f + k));
 			const FLinearColor Hi = bS ? FLinearColor(Br, Br * 0.62f, Br * 0.28f, 1.f) : FLinearColor(Br, Br * 0.96f, Br * 0.78f, 1.f); const FVector2D D(SW * 0.30f, SH * (bS ? 0.95f : 0.78f)), A(X, 0), M(X + Wd * 0.5f, 0), B(X + Wd, 0);
 			Tri(A, M, M + D * 1.f, No, Hi, No); Tri(A, M + D, A + D - FVector2D(Wd * 0.4f, 0), No, No, No); Tri(M, B, B + D + FVector2D(Wd * 0.4f, 0), Hi, No, No); Tri(M, B + D + FVector2D(Wd * 0.4f, 0), M + D, Hi, No, No);
 		}
@@ -6143,7 +6143,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	// kickoff reference framing). Sprites are drawn at true size: the 64 px figure is PlayerHeightM tall in the
 	// stadium's own projection (Az = atlas pixels per metre of height), so players and pitch share one scale.
 	float Zoom = FPFStadium3D::TourZoom(V28.N > 0 ? FMath::Min(SW / 1920.f, SH / 1080.f) * CamZoom : FMath::Max(1.f, SH / 1080.f * CamZoom), SH);   // (a view was made for 1920 x 1080: all of that is seen on any screen)   // -pfstadzoom / -pfstadzooms test hooks
-	const bool bBd = OnBoard29(); if (V28.N >= PFView28::Mouse) Zoom *= Bd29.Z;   // v0.29
+	const bool bBd = OnBoard29(); if (V28.N > 0) Zoom *= Bd29.Z;   // v0.29
 	if (!InReplay()) Zoom *= SpZoom;
 	FVector2D OpenCam = FVector2D::ZeroVector; const bool bOpening = OpeningCam(OpenCam, Zoom, SH);   // v0.19.4
 	HeadScreen.Init(FVector2D(-1e9f, 0), P.Num());
@@ -6269,9 +6269,9 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			C->DrawItem(T);
 		}
 	}
-	if (UMaterialInstanceDynamic* Grass = bBd && PitchMidB ? PitchMidB : bV && PitchMidV ? PitchMidV : PitchMid)
+	if (UMaterialInstanceDynamic* Grass = (bBd || (bV && PF::Ship(TEXT("grass32")))) && PitchMidB ? PitchMidB : bV && PitchMidV ? PitchMidV : PitchMid)
 	{
-		if (bBd) Grass->SetVectorParameterValue(TEXT("Fx"), FLinearColor(AtmosTime, Setup.Weather == 0 ? 0.8f : Setup.Weather == 4 ? 1.f : 0.45f, 0, 0));   // v0.29: the clouds' shade
+		if (Grass == PitchMidB) Grass->SetVectorParameterValue(TEXT("Fx"), FLinearColor(AtmosTime, Setup.Weather == 0 ? 0.8f : Setup.Weather == 4 ? 1.f : 0.45f, 0, 0));   // v0.29: the clouds' shade
 		if (bV) Grass->SetVectorParameterValue(TEXT("Per"), FLinearColor(VC.X, VC.Y, VPersp, 0));
 		const FVector2D G0 = Proj.AtlasToGround(TL);
 		const FVector2D GA = Proj.AtlasToGround(TL + FVector2D(1.f / Zoom, 0)) - G0, GB = Proj.AtlasToGround(TL + FVector2D(0, 1.f / Zoom)) - G0;
@@ -6446,6 +6446,10 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			const FVector2D S = ToG(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos), Sz = FVector2D(30, 15) * SpriteScale; const bool bMine = Pl.Team == Setup.MouseTeam;
 			for (int32 k = 0; k < 2; ++k) { const FVector2D Z = Sz * (k ? 1.f : 1.14f); FCanvasTileItem T(S - Z * 0.5f, RingTex->GetResource(), Z, k ? (bMine ? FLinearColor(0.20f, 0.72f, 1.f, 0.95f) : FLinearColor(1.f, 0.16f, 0.10f, 0.85f)) : FLinearColor(0.f, 0.02f, 0.f, 0.45f)); T.BlendMode = SE_BLEND_Translucent; C->DrawItem(T); }
 		}
+	// v0.32 ring32: in the pad's views the men are smaller: the one you have stands in a gold ring you cannot lose
+	static const bool bRing32 = PF::Ship(TEXT("ring32"));
+	if (bRing32 && bV && !bBd && RingTex && P.IsValidIndex(Human) && !Setup.bWatchOnly && !P[Human].bSentOff && Phase != EPFPhase::Goal && !InReplay())
+		for (int32 k = 0; k < 2; ++k) { const FVector2D Z = FVector2D(38, 19) * SpriteScale * (k ? 1.f : 1.16f); FCanvasTileItem T(ToG(P[Human].Pos) - Z * 0.5f, RingTex->GetResource(), Z, k ? FLinearColor(1.f, 0.72f, 0.05f) : FLinearColor(0.f, 0.02f, 0.f, 0.55f)); T.BlendMode = SE_BLEND_Translucent; C->DrawItem(T); }
 	for (const FPFPlayer& Of : Officials) DrawShadow(Of.Pos, 1.f);
 	for (const FPFPlayer& Mg : Managers) DrawShadow(Mg.Pos, 1.f);
 	// sideline crew (static, behind the far touchline)
@@ -6655,7 +6659,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 		BallDrawn30 = S; bBallDrawn30 = true;
 		if (Tw.b) { const FVector2D R = S - Tw.P; BallDrawn30 = Tw.P + Tw.Go + FVector2D(R.X * Tw.Kx, R.Y).GetRotated(Tw.Ang); }
 		const int32 Frame = int32(Ball.Roll / 0.35f) % 5;
-		const float Px = FMath::Max(5.f, FMath::RoundToFloat(16.f * SpriteScale * BallDrawK * (OnBoard29() ? 1.75f : 1.f) - (bHeld ? SpriteScale : 0.f)));
+		const float Px = FMath::Max(5.f, FMath::RoundToFloat(16.f * SpriteScale * BallDrawK * (OnBoard29() ? 1.75f : V28.N && PF::Ship(TEXT("ball32")) ? 1.5f : 1.f) - (bHeld ? SpriteScale : 0.f)));
 		FCanvasTileItem T(FVector2D(FMath::RoundToFloat(S.X - Px * 0.5f), FMath::RoundToFloat(S.Y - Px * 0.5f)), BallTex->GetResource(), FVector2D(Px, Px),
 			FVector2D(Frame / 5.f, 0), FVector2D((Frame + 1) / 5.f, 1), Setup.Weather == 2 && PFWeather19::On() ? FLinearColor(1.f, 0.36f, 0.05f) : FLinearColor::White);   // v0.19.4: the orange ball for snow
 		T.BlendMode = SE_BLEND_Masked;
