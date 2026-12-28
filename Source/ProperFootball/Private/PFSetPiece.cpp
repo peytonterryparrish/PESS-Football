@@ -637,10 +637,10 @@ void FPFMatch::SetPieceDemo(float Dt, FPFPadInput& In)
 			FParse::Value(FCommandLine::Get(), TEXT("pfspshots="), Want);
 		}
 	}
-	if (Kind < 0 || Setup.bWatchOnly) return;
+	if (Kind < 0 || (Setup.bWatchOnly && !Drawn34())) return;
 	{ static float LogT = 0.f; LogT += Dt; if (LogT > 5.f) { LogT = 0.f; UE_LOG(LogPF, Display, TEXT("PFSETPIECE demo tick: phase %d phaseT %.1f demoT %.1f taker %d pad %d"), int32(Phase), PhaseT, SPDemoT, RestartTaker, Human); GLog->Flush(); } }
 	if (SPShotsTaken >= Want) { static float QuitT = 0.f; QuitT += Dt; if (QuitT > 1.5f) FPlatformMisc::RequestExit(false); }
-	const int32 Team = Setup.Home.bHuman ? 0 : 1;
+	const int32 Team = Drawn34() ? Setup.MouseTeam : Setup.Home.bHuman ? 0 : 1;
 	SPDemoT += Dt;
 	if (Phase == EPFPhase::Play && SPDemoT > 3.5f)
 	{
@@ -651,6 +651,7 @@ void FPFMatch::SetPieceDemo(float Dt, FPFPadInput& In)
 		++SPDemoN;
 		return;
 	}
+	if (Drawn34()) { if (Phase == EPFPhase::Restart) SPDemoT = 0.f; return; }   // v0.34: the lines are drawn by -pfmouseauto
 	if (Phase != EPFPhase::Restart || RestartTaker != Human) return;
 	SPDemoT = 0.f;
 	In = FPFPadInput();

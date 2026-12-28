@@ -395,7 +395,7 @@ TArray<FPFMenuItem> UPFFlow::CItems(EPFScreen S)
 		static const TCHAR* Kt[3] = { TEXT("AUTOMATIC"), TEXT("FIRST"), TEXT("SECOND") }; static const TCHAR* Wn[5] = { TEXT("DRY"), TEXT("RAIN"), TEXT("SNOW"), TEXT("FOG"), TEXT("OVERCAST") };
 		Add(TEXT("KICK OFF"), TEXT(""), nullptr, nullptr, [this]() { StartFriendly(); });
 		Add(TEXT("YOU PLAY"), TEXT(""), [this]() { return FString(FriendlySide == 0 ? TEXT("HOME") : FriendlySide == 1 ? TEXT("AWAY") : TEXT("WATCH")); }, [this](int32 D) { FriendlySide = (FriendlySide + D + 3) % 3; }, nullptr);
-		Add(TEXT("HOW YOU PLAY"), TEXT(""), [this]() { return FString(bMouse28 ? TEXT("FROM ABOVE, MOUSE") : TEXT("ON THE PITCH, PAD")); }, [this](int32) { bMouse28 = !bMouse28; }, nullptr);   // v0.28
+		Add(TEXT("HOW YOU PLAY"), TEXT(""), [this]() { return FString(bMouse28 ? FPFMatch::Draw34() ? TEXT("MOUSE: DRAW THE BALL") : TEXT("FROM ABOVE, MOUSE") : TEXT("ON THE PITCH, PAD")); }, [this](int32) { bMouse28 = !bMouse28; }, nullptr);   // v0.28
 		Add(TEXT("GROUND"), TEXT(""), [this]() { return Venues()[FriendlyVenue % Venues().Num()].Town; }, [this](int32 D) { FriendlyVenue = (FriendlyVenue + D + Venues().Num()) % Venues().Num(); }, nullptr);
 		Add(TEXT("LIGHT"), TEXT(""), [this]() { return FString(FriendlyStage == 0 ? TEXT("AFTERNOON") : FriendlyStage == 1 ? TEXT("EVENING") : TEXT("FLOODLIGHTS")); }, [this](int32 D) { FriendlyStage = (FriendlyStage + D + 3) % 3; }, nullptr);
 		Add(TEXT("WEATHER"), TEXT(""), [this]() { return FString(Wn[FriendlyWx % 5]); }, [this](int32 D) { FriendlyWx = (FriendlyWx + D + 5) % 5; }, nullptr);
@@ -619,7 +619,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	CBg(C, bGround ? MatchScene(S) : U2(TEXT("2040"), TEXT("ui2/05_tunnel_glow")), 0.f); if (bGround) CWeather(C, S.Weather);
 	for (int32 i = 0; i < 8; ++i) Box(C, 0, C->ClipY * (0.45f + i * 0.07f), C->ClipX, C->ClipY * 0.07f + 1, PFHex(0x050A1E, 0.08f + i * 0.05f));
 	const int32 Vi = Venues().IndexOfByPredicate([&S](const FPFVenue& V) { return V.Id == S.Venue; });
-	CHead(C, Vi >= 0 ? Venues()[Vi].Town : FString(TEXT("MATCH DAY")), PlaceLine(S), S.bWatchOnly ? TEXT("CPU V CPU") : TEXT("KICK-OFF"), TEXT("MATCH DAY"));
+	CHead(C, Vi >= 0 ? Venues()[Vi].Town : FString(TEXT("MATCH DAY")), PlaceLine(S), S.bWatchOnly && S.MouseTeam < 0 ? TEXT("CPU V CPU") : TEXT("KICK-OFF"), TEXT("MATCH DAY"));
 	UPFNation* Na = UPFNation::Get(this);
 	// v0.18.4 kickmid (owner: "the home and away brackets are too low on the screen. They need to be centered perfectly"):
 	// the two panels, tab to foot (Y - 18 .. Y + 594, 612 tall), centred in the room between the top bar (its stripes end at
@@ -636,7 +636,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 	{
 		const FPFTeamSetup& T = t ? S.Away : S.Home; const float W = bGap ? 756.f : 840.f, X = t ? 1920.f - 48.f - W : 48.f;
 		const float Lx = X + (bGap ? 366.f : 408.f), Sw = bGap ? 152.f : 168.f;   // the list of men; a sticker's width
-		CWin(C, X, Py - Up, W, 594 + Up * 2.f, t ? TEXT("AWAY") : TEXT("HOME"), T.bHuman);
+		CWin(C, X, Py - Up, W, 594 + Up * 2.f, t ? TEXT("AWAY") : TEXT("HOME"), T.bHuman || S.MouseTeam == t);
 		const FString Fig = T.Figure.IsEmpty() ? FString(TEXT("france")) : T.Figure;
 		const bool bNat = !T.BadgePath.Contains(TEXT("cocarde"));
 		if (bNat) CFlag(C, Fig, X + 30, 466 + Dy, 150, 100, true); else DTex(C, COUPE("cocarde"), X + 44, 456 + Dy, 120, 120);
@@ -644,7 +644,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		{
 			// v0.19.4: and the style
 			const TArray<PFTactics::FStyle>& Ss = PFTactics::Styles(); const FString Sn = T.Tac.Style == 254 ? FString(TEXT("AS IN 1998")) : T.Tac.Style < Ss.Num() ? FString(Ss[T.Tac.Style].Name) : FString(TEXT("OWN MIX"));
-			CTxV(C, FString::Printf(TEXT("%s    OVERALL %d    %s"), T.bHuman ? TEXT("1 PLAYER") : TEXT("CPU"), M.TeamOverall(t), *(S.bTraining ? FString() : T.Formation + TEXT("    ") + Sn)), X + 206, 538 + Dy, 34, 30, PFHex(0xFFD23C), EPFAlign::Left, false, W - 350);
+			CTxV(C, FString::Printf(TEXT("%s    OVERALL %d    %s"), T.bHuman || S.MouseTeam == t ? TEXT("1 PLAYER") : TEXT("CPU"), M.TeamOverall(t), *(S.bTraining ? FString() : T.Formation + TEXT("    ") + Sn)), X + 206, 538 + Dy, 34, 30, PFHex(0xFFD23C), EPFAlign::Left, false, W - 350);
 		}   // v0.19.3: and how they line up
 		// his two best outfield men as stickers, and the kit
 		if (Na)
@@ -657,7 +657,7 @@ void UPFFlow::CDrawPreMatch(UCanvas* C)
 		if (PreKits24())
 		{
 			CTxV(C, T.bAwayKit ? TEXT("SECOND") : TEXT("FIRST"), X + 84, 878 + Dy, 30, 26, PFHex(0xFFD23C), EPFAlign::Center, false, 120); CTxV(C, TEXT("KIT"), X + 84, 908 + Dy, 30, 26, PFHex(0xFFD23C), EPFAlign::Center, false, 120);
-			if (T.bHuman && ShotsLeft <= 0 && KitOk24(S, t, !T.bAwayKit)) 
+			if ((T.bHuman || S.MouseTeam == t) && ShotsLeft <= 0 && KitOk24(S, t, !T.bAwayKit)) 
 			{
 				if (bPadLast) CIcon(C, TEXT("pad_y"), X + 62, 832 + Dy, 44, 44);
 				else { const float Kx = X + 63, Ky = 832 + Dy; DBox(C, Kx, Ky, 42, 42, PFHex(0x4A5378)); DBox(C, Kx + 2, Ky + 2, 38, 34, PFHex(0xD6DCF0)); DBox(C, Kx + 4, Ky + 4, 34, 28, PFHex(0xA9B0D0)); CTxV(C, TEXT("I"), Kx + 21, Ky + 3, 30, 22, PFHex(0x050A1E), EPFAlign::Center); }   // (the key, as in the bar below)
@@ -729,7 +729,7 @@ void UPFFlow::CDrawPause(UCanvas* C)
 	Items[0].Label = TEXT("RESUME"); Items[0].Icon = TEXT("BACK TO THE GAME");
 	Items[1].Label = TEXT("TACTICS"); Items[1].Icon = TEXT("FORMATION, STYLE, WHAT EACH MAN IS TOLD");   // v0.19
 	Items[2].Label = TEXT("CAMERA"); Items[2].Icon = TEXT("TAB / VIEW CHANGES IT IN PLAY TOO");   // v0.15
-	Items[2].Value = [this, &M]() { return FString(M.Setup.MouseTeam >= 0 ? PFView28::Get(PFView28::Mouse + Board29).Name : CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }; Items[2].OnChange = [](int32) {};
+	Items[2].Value = [this, &M]() { return FString(M.Setup.MouseTeam >= 0 ? M.Drawn34() ? (Board29 == 1 ? TEXT("CLOSER") : Board29 == 2 ? TEXT("A STEP BACK") : TEXT("CLOSE")) : PFView28::Get(PFView28::Mouse + Board29).Name : CamPresets()[FMath::Clamp(CameraOpt, 0, NumCameras - 1)].Name); }; Items[2].OnChange = [](int32) {};
 	Items[3].Label = TEXT("NEW VIEW"); Items[3].Icon = View28 > 0 ? PFView28::Get(View28).Say : TEXT("FIFTEEN WAYS OF SEEING IT, FELT AT ONCE");   // v0.28
 	Items[3].Value = [this]() { return ViewName(); }; Items[3].OnChange = [](int32) {};
 	Items[4].Label = TEXT("FEEL"); Items[4].Icon = PFFeelPick::Get(Feel28Opt).Say;

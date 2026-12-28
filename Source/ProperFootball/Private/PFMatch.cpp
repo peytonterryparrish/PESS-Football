@@ -932,7 +932,7 @@ void FPFMatch::Tick(float Dt, const FPFPadInput& PadIn)
 	// v0.19.3: as a keeper takes off for the top corner the match holds its breath (a third of a second at half speed), saved or not
 	TopSlowT = FMath::Max(0.f, TopSlowT - Dt); TopSlowCool = FMath::Max(0.f, TopSlowCool - Dt);
 	const float Bd28 = BoardStep28(Dt);   // v0.28 test: the board of the views
-	if (HitStop > 0.f) HitStop -= Dt; else Accum += Dt * GameSpeed * Pace33() * (TopSlowT > 0.f ? 0.5f : 1.f) * Bd28 * (Ms28.bSlow ? 0.25f : 1.f);
+	if (HitStop > 0.f) HitStop -= Dt; else Accum += Dt * GameSpeed * Pace33() * (TopSlowT > 0.f ? 0.5f : 1.f) * Bd28 * (Ms28.bSlow ? 0.25f : 1.f) * (Drawn34() ? Dr34.K : 1.f);
 	ShakeT += Dt;
 	// above 120 fps many frames run no step: a press on such a frame used to be dropped (v0.5 "passing is unresponsive")
 	PendPad.bPass |= Pad.bPass; PendPad.bLob |= Pad.bLob; PendPad.bThrough |= Pad.bThrough; PendPad.bSwitch |= Pad.bSwitch;
@@ -1311,7 +1311,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 				const FVector2D BackPos = KickPos + BackDir * 3.f;
 				constexpr float TStand = 0.4f, TBack = 1.12f, TSettle = 0.25f, TRun = 0.55f;
 				if (bPadGK && Pad.Move.SizeSquared() > 0.04f) GKAim = SafeN(Proj.ScreenDirToWorld(Pad.Move));
-				if (!bPadGK) bGKQueued = true;   // v0.10: the pad's run-up starts when its bar is let go (SetPieceHuman)
+				const bool bDraw34 = Drawn34() && T.Team == Setup.MouseTeam && !Dr34.bAuto; if (!bPadGK && (!bDraw34 || Ms28.Kind)) bGKQueued = true;   // v0.10: the pad's run-up starts when its bar is let go (SetPieceHuman)
 				T.Gait = GaitWas;
 				if (GKT < TStand) { T.Pos = KickPos; T.Vel = FVector2D::ZeroVector; }
 				else if (GKT < TStand + TBack) { T.Pos = KickPos + BackDir * 3.f * ((GKT - TStand) / TBack); T.Vel = BackDir * 1.9f; T.Gait -= 1.8f * Dt; }
@@ -1353,7 +1353,8 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 					ThrowPick = ThrowCands.Num() ? FMath::Clamp(ThrowPick, 0, ThrowCands.Num() - 1) : 0;
 					if (ThrowCands.IsValidIndex(ThrowPick)) T.Facing = SafeN(P[ThrowCands[ThrowPick]].Pos - T.Pos, T.Facing);
 				}
-			const bool bGo = GKT >= 0.f ? (bGKGo || (bHumanTaker && Pad.bPass)) : bHumanTaker ? (Pad.bPass || Pad.bLob || Pad.bThrough || Pad.bShootReleased || Pad.bShootPressed || (PhaseT > 6.f && !HandsOff(P[RestartTaker]))) : PhaseT > 1.4f;
+			const bool bDraw34 = Drawn34() && T.Team == Setup.MouseTeam && !Dr34.bAuto;   // v0.34: a dead ball of yours waits for your line
+			const bool bGo = bDraw34 ? Ms28.Kind && (GKT < 0.f || bGKGo) : GKT >= 0.f ? (bGKGo || (bHumanTaker && Pad.bPass)) : bHumanTaker ? (Pad.bPass || Pad.bLob || Pad.bThrough || Pad.bShootReleased || Pad.bShootPressed || (PhaseT > 6.f && !HandsOff(P[RestartTaker]))) : PhaseT > 1.4f;
 			const FVector2D PadDir = bHumanTaker && Pad.Move.SizeSquared() > 0.04f ? SafeN(Proj.ScreenDirToWorld(Pad.Move)) : FVector2D::ZeroVector;
 			if (bGo)
 			{
@@ -1365,6 +1366,7 @@ void FPFMatch::Step(float Dt, const FPFPadInput& Pad)
 				if (Restart == EPFRestart::FreeKick && bIndirectFK) { bIndirectLive = true; IndirectTaker = T.Index; }
 				Ball.Owner = RestartTaker; Ball.LastTouch = RestartTaker; Ball.LastTeam = T.Team;
 				const int32 D = AttackDir(T.Team);
+				if (bDraw34 && DrawRestart34(T, bGKRoutine)) return;
 				if (Restart == EPFRestart::ThrowIn)
 				{
 						int32 R = BestPassTarget(T, bHumanTaker && Pad.Move.SizeSquared() > 0.04f ? T.Facing : FVector2D(D, -FMath::Sign(RestartSpot.Y) * 0.5f), false);
@@ -3114,6 +3116,7 @@ void FPFMatch::TeamAI(int32 Team, float Dt)
 					if (!bOldRead) Win *= FMath::Clamp(1.f - ReadTackleK * ClassGap(O.Setup.Stats, Pl.Setup.Stats) * DuelK(O), 0.4f, 1.4f);
 					if (bVsPad && FeelOn(F_Hold)) Win *= 0.7f;   // v0.28
 					if (Fresh31()) Win *= CalmK(CK_FreshK);   // v0.31: he has only just taken it
+					if (Drawn34()) Win = Team == Setup.MouseTeam ? FMath::Min(0.8f, Win * 2.2f) : Win * 0.5f;   // v0.34
 					if (Rng.Unit() < Win)
 					{
 						Ball.Owner = Pl.Index; Ball.Vel = FVector::ZeroVector; O.NoTouch = 0.45f; Ball.LastTouch = Pl.Index; Ball.LastTeam = Team; Ball.LastKind = 0; Diag[4]++;
@@ -4331,6 +4334,7 @@ void FPFMatch::FireKick(FPFPlayer& Pl)
 	else if (Pl.PendingKick == EPFKick::Through && bPadThroughFixed) PendThroughT = PadThroughT;
 	if (Pl.CrossPeak >= 0.f && Pl.PendingKick == EPFKick::Lob) Aim = Pl.KickAim;   // v0.10: a cross goes where it was aimed (the man's run is led already)
 	Kick(Pl, Pl.PendingKick, Aim, Pl.KickPower, Pl.KickTarget);
+	if (Drawn34()) Bend34(Pl);   // v0.34
 	if (Pl.PendingKick == EPFKick::Shot) BlockReact(Pl, Aim);
 	if (Setup.MouseTeam >= 0) bPadThroughFixed = false;   // v0.28: that ball is on its way
 	if (bSPLaunch) SetPieceLaunch(Pl);   // v0.10: the pad's set piece flies as its arrow, height and bar asked
@@ -5177,7 +5181,7 @@ void FPFMatch::BallPhysics(float Dt)
 			static const float NickK = []() { float V = 1.2f; FParse::Value(FCommandLine::Get(), TEXT("pfbnick="), V); return V; }();   // v0.19.2
 			static const float MateNickK = []() { float V = 0.4f; FParse::Value(FCommandLine::Get(), TEXT("pfbmatenick="), V); return Bal22() ? V : 1.f; }();   // v0.21.5: the player's team-mates taking it off the computer's man by themselves
 			const bool bMates = Bal22() && !Setup.bWatchOnly && P.IsValidIndex(Human) && P[Human].Team != O.Team;
-			const float NickP = 1.f - FMath::Exp(-Dt * (bPadCarrier && FeelOn(F_Hold) ? 0.55f : 1.f) * (Fresh31() ? CalmK(CK_FreshK) : 1.f) * (bPadCarrier ? 0.7f + 2.5f * O.A.FirstTouchErr : AttackOn() ? NickK + 3.f * O.A.FirstTouchErr : 6.f));   // v0.11.3 (owner: "I'm getting stopped everywhere I go"): was 1.2 + 2 x, any defender
+			const float NickP = 1.f - FMath::Exp(-Dt * (bPadCarrier && FeelOn(F_Hold) ? 0.55f : 1.f) * (Drawn34() ? (O.Team == Setup.MouseTeam ? 0.35f : 2.6f) : Fresh31() ? CalmK(CK_FreshK) : 1.f) * (bPadCarrier ? 0.7f + 2.5f * O.A.FirstTouchErr : AttackOn() ? NickK + 3.f * O.A.FirstTouchErr : 6.f));   // v0.11.3 (owner: "I'm getting stopped everywhere I go"): was 1.2 + 2 x, any defender
 			if (Ahead > (bPadCarrier ? 0.26f : 0.30f) * BodyK)
 				for (FPFPlayer& D : P)
 					if (D.Team != O.Team && !D.bSentOff && !D.bKeeper && D.NoTouch <= 0 && D.Act == EPFAct::None && FVector2D::Distance(D.Pos + D.Facing * 0.3f, NP) < (bPadCarrier ? 0.45f : 0.6f)
@@ -6151,11 +6155,13 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	Pv.Az *= HeightScale;
 	float SpriteScale = Zoom * Pv.Az.Size() * PlayerHeightM / 64.f;
 	if (FMath::Abs(SpriteScale - FMath::RoundToFloat(SpriteScale)) < 0.03f) SpriteScale = FMath::RoundToFloat(SpriteScale);   // crisp 1:1 / 2:1 when close
+	if (Drawn34() && SpriteScale > 1.4f) SpriteScale = FMath::RoundToFloat(SpriteScale * 2.f) * 0.5f;   // v0.34: big men stay sharp
 	DrawSpriteScale = SpriteScale;
 	// v0.28 a view: what stands at a spot is drawn at 1 / q of the size it has at the focus (V28 off: q is 1, nothing changes)
 	const bool bV = V28.N > 0; const float VPersp = V28.Persp / FMath::Max(0.01f, Zoom), SS0 = SpriteScale;
 	const FVector2D View(SW / Zoom, SH / Zoom);
 	FVector2D Cam = V28.N >= PFView28::Mouse ? CamCenter + Proj.GroundToAtlas(Bd29.At) - Proj.GroundToAtlas(FVector2D::ZeroVector) : CamCenter;
+	if (Drawn34() && !InReplay()) Cam += Dr34.Pan;   // v0.34: where the pointer looks
 	// test hook (v0.9.8): -pfstadtour=S tours the stadium for -pfshots captures (PFStadium3D.cpp)
 	const bool bStadOverview = FPFStadium3D::TourCam(Cam, Proj) || bOpening; if (bOpening) Cam = OpenCam;
 	if (!bStadOverview && !bV) Cam.X = FMath::Clamp(Cam.X, View.X * 0.5f, Proj.AtlasSize.X - View.X * 0.5f);
@@ -6165,7 +6171,7 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	// v0.9.8: the 3D ground has a near-side paddock, so the view may go down to the back of it
 	{
 		const FVector2D Gc = Proj.AtlasToGround(Cam);
-		const float MaxBottom = Proj.ToAtlas(FVector(FMath::Clamp(Gc.X, -60.f, 60.f), bStadium3D ? FPFStadium3D::NearViewLimitY : -40.5f, 0.f)).Y;
+		const float MaxBottom = Proj.ToAtlas(FVector(FMath::Clamp(Gc.X, -60.f, 60.f), Drawn34() ? -42.f : bStadium3D ? FPFStadium3D::NearViewLimitY : -40.5f, 0.f)).Y;   // (v0.34: so near, the near stand hid half the picture)
 		if (!bStadOverview && !bV && Cam.Y + View.Y * 0.5f > MaxBottom) Cam.Y = FMath::Max(View.Y * 0.5f, MaxBottom - View.Y * 0.5f);
 	}
 	FVector2D TL = Cam - FVector2D(View.X * 0.5f, View.Y * (bV ? V28.Cy : 0.5f));
@@ -6446,6 +6452,13 @@ void FPFMatch::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			const FVector2D S = ToG(Pl.bKeeper ? GkShadowPos(Pl) : Pl.Pos), Sz = FVector2D(30, 15) * SpriteScale * (PF::Ship(TEXT("small33")) ? 1.35f : 1.f); const bool bMine = Pl.Team == Setup.MouseTeam;
 			for (int32 k = 0; k < 2; ++k) { const FVector2D Z = Sz * (k ? 1.f : 1.14f); FCanvasTileItem T(S - Z * 0.5f, RingTex->GetResource(), Z, k ? (bMine ? FLinearColor(0.20f, 0.72f, 1.f, 0.95f) : FLinearColor(1.f, 0.16f, 0.10f, 0.85f)) : FLinearColor(0.f, 0.02f, 0.f, 0.45f)); T.BlendMode = SE_BLEND_Translucent; C->DrawItem(T); }
 		}
+	// v0.34: whose turn it is: a ring under the man on the ball (or the one it is going to) and under the nearest of theirs
+	if (Drawn34() && RingTex && (Phase == EPFPhase::Play || Phase == EPFPhase::Restart) && !InReplay())
+	{
+		int32 Rw[2] = { Phase == EPFPhase::Restart ? RestartTaker : Ball.Owner >= 0 ? Ball.Owner : P.IsValidIndex(Ball.LastTouch) ? P[Ball.LastTouch].KickTarget : -1, -1 }; float Bd = 1e9f; const FVector2D Bg(Ball.Pos.X, Ball.Pos.Y); const int32 Rt = P.IsValidIndex(Rw[0]) ? 1 - P[Rw[0]].Team : 1 - Setup.MouseTeam;
+		for (const FPFPlayer& Q : P) if (Q.Team == Rt && !Q.bSentOff && !Q.bKeeper) { const float Dd = FVector2D::DistSquared(Q.Pos, Bg); if (Dd < Bd) { Bd = Dd; Rw[1] = Q.Index; } }
+		for (const int32 I : Rw) if (P.IsValidIndex(I)) for (int32 k = 0; k < 2; ++k) { const bool bMine = P[I].Team == Setup.MouseTeam; const FVector2D Z = FVector2D(40, 17) * SpriteScale * (k ? 1.f : 1.1f); FCanvasTileItem T(ToG(P[I].Pos) - Z * 0.5f, RingTex->GetResource(), Z, k ? (bMine ? FLinearColor(0.16f, 0.42f, 1.f) : FLinearColor(1.f, 0.10f, 0.06f)) : FLinearColor(0.f, 0.f, 0.f, 0.5f)); T.BlendMode = SE_BLEND_Translucent; C->DrawItem(T); }
+	}
 	// v0.32 ring32: in the pad's views the men are smaller: the one you have stands in a gold ring you cannot lose
 	static const bool bRing32 = PF::Ship(TEXT("ring32"));
 	if (bRing32 && bV && !bBd && RingTex && P.IsValidIndex(Human) && !Setup.bWatchOnly && !P[Human].bSentOff && Phase != EPFPhase::Goal && !InReplay())

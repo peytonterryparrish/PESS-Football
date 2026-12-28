@@ -319,6 +319,7 @@ public:
 	int32 RoomShelf = 0; float RoomT = 0.f; static bool Room33(); void RoomGive33(const TCHAR* Id); void RoomMatch33(const FPFMatch& M); void RoomNews33(UCanvas* C); void RoomOpen33(); int32 RoomGot33(); void RoomTick33(const FPFPadState& Pad); void RoomDraw33(UCanvas* C); void RoomPeek33(UCanvas* C, float X, float Y, float W); void RoomTest33(int32 What);
 	int32 Board29 = 0; void BoardStep29(int32 D);   // v0.29: which of the mouse game's whole-pitch cameras
 	bool bMouse28 = false; void MouseTick28(const FPFPadState& Pad, float Dt, FPFMatch& M); void MouseDraw28(UCanvas* C, const FPFMatch& M);   // FROM ABOVE, WITH THE MOUSE (PFMouse28.cpp)
+	void DrawTick34(const FPFPadState& Pad, float Dt, FPFMatch& M); void DrawLines34(UCanvas* C, const FPFMatch& M); void HudRetro34(UCanvas* C, const FPFMatch& M, const FString& Clock, const FString& Plus); void PlateRetro34(UCanvas* C, const FPFMatch& M, int32 Idx, bool bLeft); float Wheel34 = 1.f; bool bWas34 = false;   // v0.34 (PFDraw34.cpp)
 	void ViewStep(int32 D); void ViewCheck(); FString ViewName() const;
 	int32 ShotsLeft = 0, ShotIndex = 0;
 	float ShotGap = 3.f, NextShot = 4.f, QuitAt = -1.f;

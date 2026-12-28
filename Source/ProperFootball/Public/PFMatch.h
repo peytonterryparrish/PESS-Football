@@ -439,8 +439,13 @@ public:
 		// button down; the man who is to slide when he gets there; whether the shot has a spot to go for
 		int32 Drib = -1, Slide = -1; FVector2D DribDir = FVector2D::ZeroVector; float DribT = 0.f, SlideT = 0.f; bool bRHold = false, bAim = false; int32 Dribs = 0, Slides = 0, Lofts = 0;
 	} Ms28;
+	// v0.34 draw34 (PFDraw34.cpp, -pfnodraw34): the mouse game is played with lines drawn on the pitch, in the game's own close picture
+	struct FPlan34 { int32 Kind = 0, To = -1; FVector2D At = FVector2D::ZeroVector; float Bend = 0.f; bool bLoft = false, bCross = false; };   // 1 to a man, 2 into space, 3 a shot, 5 he runs there with it
+	struct FDraw34 { TArray<FVector2D> Pts; bool bOn = false, bFromMan = true, bAuto = false, bThink = false; int32 By = -1, Hover = -1, BendBy = -1, Turns = 0, Bent = 0; float K = 1.f, IdleT = 0.f, Bend = 0.f, LastT = 99.f, SlowT = 0.f, FastT = 0.f; FVector2D Pan = FVector2D::ZeroVector, LastFrom = FVector2D::ZeroVector; FPlan34 Last; } Dr34;
+	static bool Draw34() { static const bool b = PF::Ship(TEXT("draw34")); return b; } bool Drawn34() const { return Setup.MouseTeam >= 0 && Draw34(); }
+	int32 DrawWho34() const; FPlan34 Plan34(int32 Who) const; void DrawInput34(float Dt, FVector2D Mouse, bool bL, bool bDown, bool bUp, bool bR, bool bRDown); bool DrawHold34(FPFPlayer& Pl); bool DrawRestart34(FPFPlayer& T, bool bFromRun); void Bend34(const FPFPlayer& Pl);
 	static bool Mouse33() { static const bool b = PF::Ship(TEXT("mouse33")); return b; }
-	float Pace33() const { static const float K = []{ float V = PF::Ship(TEXT("pace33")) ? 1.18f : 1.f; FParse::Value(FCommandLine::Get(), TEXT("pfpace="), V); return V; }(); return Setup.MouseTeam >= 0 ? K : 1.f; }   // v0.33 (owner: "a little bit more fast-paced"): the mouse game
+	float Pace33() const { static const float K = []{ float V = PF::Ship(TEXT("pace33")) ? 1.18f : 1.f; FParse::Value(FCommandLine::Get(), TEXT("pfpace="), V); return V; }(); return Setup.MouseTeam >= 0 && !Draw34() ? K : 1.f; }   // v0.33 (owner: "a little bit more fast-paced"): the mouse game
 	bool Loft33(int32 From, FVector2D At, int32 Rec) const; bool Slide33(int32 I);
 	bool Keeper33(const FPFPlayer& Pl, bool bHolds, FName& Take, int32& Fr, bool& bMir, float& Lift) const; UTexture2D* Keeper33Tex(const FPFPlayer& Pl, FName Take, int32 Fr, FVector2D& Uv0, FVector2D& Uv1, FVector2D& Pivot, float& Cell, FVector2D& Hand) const;   // PFKeeper33.cpp
 	struct FScrMap { FVector2D TL = FVector2D::ZeroVector, VC = FVector2D::ZeroVector; float Zoom = 1.f, Persp = 0.f; } Scr28;   // how the last picture was drawn

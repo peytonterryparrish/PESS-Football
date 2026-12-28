@@ -262,7 +262,7 @@ bool FPFMatch::MouseCarrier28(FPFPlayer& Pl, float Dt)
 			if (D > 12.f && Al > 2.f && Al < D - 2.f && FMath::Abs(FVector2D::CrossProduct(L, R)) < 1.1f) bOver = true;
 		}
 		// v0.29: he plays it and goes: a midfielder or forward who has given it runs on past his man for the ball back
-		if (K == 1 && !Pl.bKeeper && Pl.Setup.Role != EPFRole::DEF && Pl.Pos.X * Ad < 40.f)
+		if (K == 1 && Phase == EPFPhase::Play && !Pl.bKeeper && Pl.Setup.Role != EPFRole::DEF && Pl.Pos.X * Ad < 40.f)
 		{
 			const float Ln = FMath::Max(FMath::Max(SecondLastX(1 - Pl.Team, Ad), float(Ball.Pos.X) * Ad), 0.f) - 0.8f, X = FMath::Min(float(Pl.Pos.X) * Ad + 13.f, FMath::Min(Ln, 46.f));
 			if (X > Pl.Pos.X * Ad + 3.f) { O.RunAt[Pl.Index] = FVector2D(X * Ad, FMath::Clamp(Pl.Pos.Y + (At.Y > Pl.Pos.Y ? -2.f : 2.f), -32.f, 32.f)); O.RunT[Pl.Index] = 3.2f; O.Mark[Pl.Index] = -1; }
@@ -279,7 +279,7 @@ bool FPFMatch::MouseCarrier28(FPFPlayer& Pl, float Dt)
 		{
 			// v0.33: led with the ball, at full speed; there, he carries on the same way for a moment, so the next click finds him still going
 			if (D.Size() > 1.f) { O.DribDir = N28(D); Pl.Wish = O.DribDir; Pl.bSprint = D.Size() > 2.f; return true; }
-			O.RunT[Pl.Index] = 0.f; O.DribT = 0.9f;
+			O.RunT[Pl.Index] = 0.f; O.DribT = Drawn34() ? 0.f : 0.9f;
 		}
 		if (D.Size() < 1.2f) { O.RunT[Pl.Index] = 0.f; if (!(O.DribT > 0.f && O.Drib == Pl.Index)) return false; }
 		else { Pl.Wish = N28(D); Pl.bSprint = D.Size() > 8.f; return true; }   // sent somewhere with the ball at his feet
@@ -288,6 +288,8 @@ bool FPFMatch::MouseCarrier28(FPFPlayer& Pl, float Dt)
 	{
 		O.DribT -= Rd; const FVector2D N = Pl.Pos + O.DribDir * 2.5f; if (FMath::Abs(N.X) < 51.f && FMath::Abs(N.Y) < 33.f) { Pl.Wish = O.DribDir; Pl.bSprint = false; return true; } O.DribT = 0.f;
 	}
+	if (DrawHold34(Pl)) return true;   // v0.34: he waits for your line
+	if (Drawn34()) return false;
 	// picked and waiting for the word; and (v0.29) while the mouse is busy anybody who gets it with room round him carries it a moment before he makes
 	// up his own mind, so there is time to say something. Pressed, near their goal, or with nobody at the mouse, he plays as he would
 	float Nd = 99.f; for (const FPFPlayer& E : P) if (E.Team != Pl.Team && !E.bSentOff) Nd = FMath::Min(Nd, float(FVector2D::Distance(E.Pos, Pl.Pos)));
@@ -327,6 +329,7 @@ void UPFFlow::BoardStep29(int32 D)
 
 void UPFFlow::MouseTick28(const FPFPadState& Pad, float Dt, FPFMatch& M)
 {
+	if (M.Drawn34()) { DrawTick34(Pad, Dt, M); return; }   // v0.34
 	TCHAR K = 0; bool bCam = Pad.pBack; for (TCHAR T0 : Pad.Typed) { const TCHAR T = FChar::ToLower(T0); if (T == TEXT('s') || T == TEXT('c') || T == TEXT('x') || (FPFMatch::Mouse33() && (T == TEXT('a') || T == TEXT('d'))) || (T >= TEXT('1') && T <= TEXT('3'))) K = T; if (T == TEXT('v')) bCam = true; }
 	if (bCam && !M.OpeningNow()) { BoardStep29(1); PlaySfx(TEXT("ui_move"), 0.5f); }
 	if (Pad.Wheel) M.Bd29.Want = FMath::Clamp(M.Bd29.Want * (Pad.Wheel > 0 ? 1.18f : 1.f / 1.18f), 1.f, 2.2f); if (M.Bd29.Want < 1.03f) M.Bd29.Want = 1.f;
@@ -369,6 +372,7 @@ void UPFFlow::MouseTick28(const FPFPadState& Pad, float Dt, FPFMatch& M)
 
 void UPFFlow::MouseDraw28(UCanvas* C, const FPFMatch& M)
 {
+	if (M.Drawn34()) { DrawLines34(C, M); return; }   // v0.34
 	const FPFMatch::FMouse28& O = M.Ms28; const FLinearColor Gold = PFHex(0xFFD23C), Blue = PFHex(0x7FC4FF), Wht = FLinearColor::White; const float Pr = C->ClipY / 1080.f;
 	if (M.Phase == EPFPhase::Play && !M.OpeningNow())
 	{
