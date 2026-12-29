@@ -27,6 +27,8 @@ namespace PFView28
 	static constexpr int32 Num = 16;      // the fifteen, and the board of the mouse game (the last)
 	static constexpr int32 Mouse = 16;    // v0.29: from here on the boards of the mouse game, all of them the whole pitch
 	static constexpr int32 Boards = 3, All = Mouse + Boards - 1;
+	static constexpr int32 Arcade = All + 1, Pro = All + 2, Tactic = All + 3, Draw = All + 4, Max = All + 4;   // v0.35: the game modes' own
+	inline bool Board(int32 N) { return N >= Mouse && N <= All; }
 	const FPFView28& Get(int32 N);        // 1 .. All
 }
 

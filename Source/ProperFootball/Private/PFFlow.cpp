@@ -8,6 +8,7 @@
 #include "PFWorld.h"
 #include "PFNation.h"
 #include "PFCup.h"
+#include "PFModes.h"
 #include "PFEdit.h"
 #include "PFEditor.h"
 #include "PFCareer.h"
@@ -191,6 +192,7 @@ void UPFFlow::Begin(UWorld* World)
 			FPFPadState Pd; Pd.pA = true; Nt->Tick(0.f, Pd);
 			return;
 		}
+	{ FString Mt; if (FParse::Value(FCommandLine::Get(), TEXT("pfmodetest="), Mt)) if (UPFModes* Mo = UPFModes::Get(this)) { Mo->Test(Mt); return; } }   // v0.35
 	if (FParse::Param(FCommandLine::Get(), TEXT("pfmatch"))) StartFriendly();
 	else Go(EPFScreen::Title);
 }
@@ -1149,7 +1151,7 @@ void UPFFlow::ApplyCamera()
 	// the pitch, ours 0.6x): a PLAYER SIZE option, MEDIUM the default. -pfscale=X overrides it (captures, A/B).
 	// v0.9.6 (owner: LARGE made the players "way too big for the field"; "revert back to the same size ... and zoom in a
 	// touch more"): the v0.9.1-v0.9.4 size again, no PLAYER SIZE option, and every camera 15% closer.
-	const bool b34 = MatchActor && MatchActor->Match.Drawn34(); float Hs = b34 ? 1.2f : 0.6f;   // v0.34 (owner: "the players have to be a lot bigger"): the mouse game, a man about a sixth of the screen
+	const bool b34 = MatchActor && (MatchActor->Match.Drawn34() || MatchActor->Match.Setup.Mode35 == FPFMatch::MD_Tsu); float Hs = b34 ? 1.2f : 0.6f;   // v0.34 (owner: "the players have to be a lot bigger"): the mouse game, a man about a sixth of the screen
 	FParse::Value(FCommandLine::Get(), TEXT("pfscale="), Hs); Hs = FMath::Clamp(Hs, 0.25f, 2.f);
 	FPFMatch::HeightScale = Hs;
 	// v0.9 (owner: "5 different camera angles, 2 even closer and 3 even further away"): six zooms, the v0.9 default
@@ -1174,8 +1176,8 @@ void UPFFlow::ViewCheck()
 	static int32 Cv = -1; static const bool bCv = FParse::Value(FCommandLine::Get(), TEXT("pfview="), Cv); if (bCv && Cv >= 0) View28 = FMath::Clamp(Cv, 0, PFView28::Num - 1);
 	static int32 Cb = -1; static const bool bCb = FParse::Value(FCommandLine::Get(), TEXT("pfboardcam="), Cb); if (bCb && Cb >= 0) Board29 = FMath::Clamp(Cb, 0, PFView28::Boards - 1);
 	if (FPFMatch::BoardView >= 0) View28 = FPFMatch::BoardView;
-	const int32 V = !MatchActor || MatchActor->Match.OpeningNow() || bManageView || MatchActor->Match.Drawn34() ? 0 : MatchActor->Match.Setup.MouseTeam >= 0 ? PFView28::Mouse + Board29 : View28;
-	const bool b34 = MatchActor && MatchActor->Match.Drawn34(); if (b34 != bWas34) { bWas34 = b34; ApplyCamera(); }   // v0.34
+	const int32 V = MatchActor && MatchActor->Match.Setup.Mode35 ? MatchActor->Match.ModeView35() : !MatchActor || MatchActor->Match.OpeningNow() || bManageView || MatchActor->Match.Drawn34() ? 0 : MatchActor->Match.Setup.MouseTeam >= 0 ? PFView28::Mouse + Board29 : View28;
+	const bool b34 = MatchActor && (MatchActor->Match.Drawn34() || MatchActor->Match.Setup.Mode35 == FPFMatch::MD_Tsu); if (b34 != bWas34) { bWas34 = b34; ApplyCamera(); }   // v0.34
 	if (V != ViewWas) { ViewWas = V; ApplyCamera(); }
 }
 
@@ -1338,7 +1340,7 @@ void UPFFlow::StartMatch(const FPFMatchSetup& S, TFunction<void(const FPFMatch&)
 	BgUse.Reset();
 	{ static const bool bTac = PF::Ship(TEXT("tactics19")); FPFMatchSetup S2 = S; if (bTac) TacApply(S2); Tac.bOpen = false;
 		// v0.34: with the mouse picked, the cup and your own team are played with it too (they knew only the pad)
-		if (bMouse28 && FPFMatch::Draw34() && S2.MouseTeam < 0 && !S2.bTraining && !S2.bWatchOnly && S2.Home.bHuman != S2.Away.bHuman) { S2.MouseTeam = S2.Home.bHuman ? 0 : 1; S2.Home.bHuman = S2.Away.bHuman = false; S2.bWatchOnly = true; }
+		if (!S2.Mode35 && bMouse28 && FPFMatch::Draw34() && S2.MouseTeam < 0 && !S2.bTraining && !S2.bWatchOnly && S2.Home.bHuman != S2.Away.bHuman) { S2.MouseTeam = S2.Home.bHuman ? 0 : 1; S2.Home.bHuman = S2.Away.bHuman = false; S2.bWatchOnly = true; }
 		if (Screen != EPFScreen::Friendly && Screen != EPFScreen::PreMatch && PF::Ship(TEXT("kitpick24"))) for (int32 t = 0; t < 2; ++t) { const FPFTeamSetup& T = t ? S2.Away : S2.Home; if ((T.bHuman || (FPFMatch::Draw34() && S2.MouseTeam == t)) && !S2.bTraining && KitOwn.FindRef(T.TacKey.IsEmpty() ? T.ClubSlug : T.TacKey) == 2 && KitOk24(S2, t, true)) KitSwap24(S2, t, true); }   // v0.23.2: the kit you chose for this side last time
 		MatchActor->StartMatch(S2); }   // v0.19: the player's side as he last set it
 	Warm25();
@@ -1606,6 +1608,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		break;
 	}
 	case EPFScreen::Room: RoomTick33(Pad); break;
+	case EPFScreen::Modes: if (UPFModes* Mo = UPFModes::Get(this)) Mo->Tick(Dt, Pad); break;   // v0.35
 	case EPFScreen::Friendly:
 		CTickFriendly(Pad);
 		break;
@@ -1621,7 +1624,10 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		if (Pad.Push != 0 && !bPause && !M.bFinished && (M.Setup.Home.bHuman || M.Setup.Away.bHuman) && !M.Setup.bWatchOnly) { M.Push(M.Setup.Home.bHuman ? 0 : 1, Pad.Push); PlaySfx(TEXT("ui_move"), 0.5f); }
 		// v0.11.1: Back (Tab / View) cycles the camera presets during play, with a toast naming the new one
 		ViewCheck();   // v0.28
-		if (M.Setup.MouseTeam >= 0) { if (!bPause) MouseTick28(Pad, Dt, M); }
+		UPFModes* Mo35 = M.Setup.Mode35 ? UPFModes::Get(this) : nullptr;   // v0.35
+		if (Mo35 && !bPause && Mo35->MatchTick(Pad, Dt, M)) {}
+		else if (Mo35 && M.Setup.MouseTeam < 0) {}
+		else if (M.Setup.MouseTeam >= 0) { if (!bPause) MouseTick28(Pad, Dt, M); }
 		else if (Pad.pBack && !bPause && !bManageView && View28 > 0) { ViewStep(1); if (!View28) ViewStep(1); CamToastT = 2.5f; PlaySfx(TEXT("ui_move"), 0.5f); }
 		else if (Pad.pBack && !bPause && !bManageView) { CameraOpt = (CameraOpt + 1) % NumCameras; SaveOptions(); CamToastT = 2.5f; PlaySfx(TEXT("ui_move"), 0.5f); }
 		if (!MatchActor || !MatchActor->Match.OpeningNow()) CamToastT = FMath::Max(0.f, CamToastT - Dt);
@@ -1650,7 +1656,7 @@ void UPFFlow::Tick(float Dt, const FPFPadState& PadIn)
 		In.bPassHeld = Pad.bA; In.bThroughHeld = Pad.bY; In.bLobHeld = Pad.bX;   // v0.10: hold X to fill the cross bar   // v0.9.8: hold A / Y to fill the pass power bar
 		In.bShootHeld = Pad.bB; In.bShootPressed = Pad.pB; In.bShootReleased = Pad.rB; In.bChipMod = Pad.bLB;
 		In.bFinesseMod = Pad.bRB;   // v0.16: RB + B, the finesse shot
-		In.bFeintL = Pad.pFlickL; In.bFeintR = Pad.pFlickR; In.Look = Pad.Look;   // v0.10: right stick up / down = set-piece height
+		In.bFeintL = Pad.pFlickL; In.bFeintR = Pad.pFlickR; In.Look = Pad.Look; if (Mo35) Mo35->MatchPad(Pad, Dt, M, In);   // v0.10: right stick up / down = set-piece height
 		const int32 Sub = (bManageView && M.Highlight <= 0.f) ? 8 : 1;
 		for (int32 k = 0; k < Sub && !M.bFinished; ++k) M.Tick(Dt, k == 0 ? In : FPFPadInput());
 		// sounds (muted while a managed match runs at speed, except the big moments)
@@ -1970,7 +1976,7 @@ void UPFFlow::DrawMatchHUD(UCanvas* C, const FPFMatch& M)
 		if (Dy > (b19 ? 982 : 962) - Vo && (L < (b19 ? 326 : 468) + Ho || Rr < (b19 ? 326 : 468) + Ho)) return true;
 		return Dy > (b19 ? 955 : 928) - Vo && FMath::Abs(Dx - 960.f) < (b19 ? 200 : 280) + Ho;
 	};
-	auto ShowRating = [&](int32 i) { if ((M.OnBoard29() && M.Setup.MouseTeam >= 0) || M.Drawn34()) return false;   /* v0.29: twenty-two numbers hid the men; a name and number shows for the man on the ball and the one pointed at */ if (InBoxes(i) || (bKey20 && M.P[i].bKeeper && M.P[i].Act == EPFAct::Dive)) return false; if (bNew && (M.HoldsIt24(i) || (M.Ball.Pos.Z > 1.35f && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) < 1.8f))) return false;   /* v0.23.2: not over the ball in his hands or at his head */ if (bNew && (RateOpt == 2 || (bSaveTag && i == M.SaveTagBy) || (RateOpt == 1 && i != M.Ball.Owner && !(bPadMan && i == M.Human) && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) > 12.f))) return false; return bRatingsNow || (!bNew && M.GoalT < 0.f && ((bPadMan && i == M.Human) || i == M.Ball.Owner || (M.bPassCharging && i == M.PassPick))); };   // v0.10.3: off in matches (screenshot fix 1)
+	auto ShowRating = [&](int32 i) { if ((M.OnBoard29() && M.Setup.MouseTeam >= 0) || M.Drawn34() || M.Quick35()) return false;   /* v0.29: twenty-two numbers hid the men; a name and number shows for the man on the ball and the one pointed at */ if (InBoxes(i) || (bKey20 && M.P[i].bKeeper && M.P[i].Act == EPFAct::Dive)) return false; if (bNew && (M.HoldsIt24(i) || (M.Ball.Pos.Z > 1.35f && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) < 1.8f))) return false;   /* v0.23.2: not over the ball in his hands or at his head */ if (bNew && (RateOpt == 2 || (bSaveTag && i == M.SaveTagBy) || (RateOpt == 1 && i != M.Ball.Owner && !(bPadMan && i == M.Human) && FVector2D::Distance(M.P[i].Pos, FVector2D(M.Ball.Pos.X, M.Ball.Pos.Y)) > 12.f))) return false; return bRatingsNow || (!bNew && M.GoalT < 0.f && ((bPadMan && i == M.Human) || i == M.Ball.Owner || (M.bPassCharging && i == M.PassPick))); };   // v0.10.3: off in matches (screenshot fix 1)
 	// v0.19.3: in a crowd the numbers stacked up and none could be read: the pad's man's and the man on the ball's first, then
 	// by how near the ball; one that would sit on another is left out
 	TArray<int32, TInlineAllocator<32>> Ro; for (int32 i = 0; i < M.P.Num() && i < M.HeadScreen.Num() && !bDotsNow; ++i) Ro.Add(i);   // v0.9.4: not over the manage view's dots
@@ -2244,6 +2250,7 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 	case EPFScreen::Title: CDrawTitle(C); break;
 	case EPFScreen::Main: CDrawMain(C); break;
 	case EPFScreen::Room: RoomDraw33(C); break;
+	case EPFScreen::Modes: if (UPFModes* Mo = UPFModes::Get(this)) Mo->Draw(C); break;
 	case EPFScreen::Friendly: CDrawFriendly(C); break;
 	case EPFScreen::Nation: if (UPFNation* Na = UPFNation::Get(this)) Na->Draw(C); break;
 	case EPFScreen::Cup: if (UPFCup* Cu = UPFCup::Get(this)) Cu->Draw(C); break;
@@ -2256,7 +2263,8 @@ void UPFFlow::Draw(UCanvas* C, UMaterialInterface* SpriteMat)
 			else { const PFFrame25::FPart Part(PFFrame25::Men); MatchActor->Match.Draw(C, SpriteMat); if (!PFWeather19::On()) CWeather(C, MatchActor->Match.Setup.Weather); }
 			if (FilmShoot(MatchActor->Match)) break;   // v0.21.4: the menu films are recorded with nothing over the pitch
 			const PFFrame25::FPart PartH(PFFrame25::Hud);
-			DrawMatchHUD(C, MatchActor->Match); if (MatchActor->Match.Setup.MouseTeam >= 0 && !bPause) MouseDraw28(C, MatchActor->Match);
+			DrawMatchHUD(C, MatchActor->Match); if (MatchActor->Match.Setup.MouseTeam >= 0 && !bPause && MatchActor->Match.Setup.Mode35 != FPFMatch::MD_Tac) MouseDraw28(C, MatchActor->Match);
+			if (MatchActor->Match.Setup.Mode35 && !bPause) if (UPFModes* Mo = UPFModes::Get(this)) Mo->MatchDraw(C, MatchActor->Match);
 			if (const FPFMatch& Mh = MatchActor->Match; Mh.MoodToast > 0.f && !bPause)
 			{
 				// v0.19: what the bench has just told the side, a small tag under the score

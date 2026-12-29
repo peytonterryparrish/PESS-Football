@@ -866,6 +866,7 @@ void FPFMatch::GoalScene(float Dt, const FPFPadInput& Pad)
 	if (PhaseT > (FParse::Param(FCommandLine::Get(), TEXT("pfoldgoalcut")) ? 1.5f : GoalNetHold)) bGoalSkippable = true;   // v0.16: never before the ball in the net has been seen
 	// any button skips to the kick-off (after 1.5 s, so the press that scored can't)
 	if (bGoalSkippable && PhaseT < GoalFade0 && (Pad.bPass || Pad.bShootPressed || Pad.bLob || Pad.bThrough || Pad.bSwitch)) { PhaseT = GoalFade0; GoalT = PhaseT; ReplayIdx = -1; }
+	if (Quick35() && PhaseT > 3.f && PhaseT < GoalFade0) { PhaseT = GoalFade0; GoalT = PhaseT; ReplayIdx = -1; }   // v0.35: straight on
 	// each letter lands with a little screen shake
 	for (int32 i = 0; i < 4; ++i) { const float L = GoalLetters0 + 0.12f * i + 0.15f; if (T0 < L && GoalT >= L) { ShakeT = 0.f; ShakeAmp = 4.f; } }
 	if (T0 < GoalScore0 + 0.3f && GoalT >= GoalScore0 + 0.3f) Sfx.Add(TEXT("crowd_goal"));   // the roar swells as the score ticks up

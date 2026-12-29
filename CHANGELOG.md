@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.35.0: seven game modes
+
+GAME MODES in the main menu: Arcade, Be a Pro, Manager, Score Match, Top Goal, Tactician and Super Strikers, with the ordinary friendly as the eighth card.
+- **Code:** the match's side is `PFMode35.cpp` (`FPFMatchSetup::Mode35`; 0 is an ordinary match). The screens are `PFModes.cpp`, `PFModePlay.cpp`, `PFModePro.cpp` and `PFModeMgr.cpp`.
+- **Saves:** `pf_modes.txt` and `pf_manager.txt`.
+- **Tests:** `-pfmodetest=<1..7>` plays a mode by itself, `-pfmodetest=stat<mode> -pfmoden=<matches>` measures whole matches without drawing, `-pfmodetest=save` checks the saves.
+
 ## v0.15.0: the International Cup, the Card Store, a kit picker, a real stadium, and players who grow old
 
 **International Cup.** It replaces PLAY MATCH in My Nation. It is a whole offline tournament for your own sticker eleven: eight groups of four, the last sixteen, quarter-finals, semi-finals and a final, with penalties in the knockouts. Your side takes the place of the nation whose kit you wear.

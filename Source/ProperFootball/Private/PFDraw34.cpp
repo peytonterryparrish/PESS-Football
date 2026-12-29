@@ -79,7 +79,7 @@ void FPFMatch::DrawInput34(float Dt, FVector2D Mouse, bool bL, bool bDown, bool 
 	if (Who >= 0 && !O.Kind)
 	{
 		const bool bHands = P[Who].bKeeper && bKeeperHands;
-		D.IdleT = bL || bDown || bR || bRDown ? 0.f : D.IdleT + Dt; if (D.IdleT > ThinkFor) D.bAuto = true; if (bL) D.bAuto = false;
+		D.IdleT = bL || bDown || bR || bRDown ? 0.f : D.IdleT + Dt; if (D.IdleT > (Is35(MD_Score) ? 5.f : ThinkFor)) D.bAuto = true; if (bL) D.bAuto = false;
 		if (bL)
 		{
 			D.bOn = true; D.Pts.Reset(); const FVector2D F = ScreenOf28(P[Who].Pos); D.bFromMan = FMath::Abs(Mouse.X - F.X) < Tall * 0.75f && Mouse.Y > F.Y - Tall * 1.2f && Mouse.Y < F.Y + Tall * 0.6f;
@@ -109,7 +109,7 @@ void FPFMatch::DrawInput34(float Dt, FVector2D Mouse, bool bL, bool bDown, bool 
 	D.LastT += Dt; static float Ps[2] = {}; if (Phase == EPFPhase::Play && Ball.Owner >= 0) Ps[P[Ball.Owner].Team == Tm ? 0 : 1] += Dt * D.K; static float Pl = 0.f; if ((Pl += Dt) > 10.f) { Pl = 0.f; UE_LOG(LogPF, Display, TEXT("PF34 the ball: yours %.0f s, theirs %.0f s of the match's own time"), Ps[0], Ps[1]); }
 	// time: next to nothing while it is yours to say, everything the moment you have said it
 	const bool bRun = Who >= 0 && O.Drib == Who && O.RunT[Who] > 0.f, bThink = Who >= 0 && !bDead && !O.Kind && !D.bAuto && !bRun;
-	const float Want = bThink || D.bOn ? SlowTo : 1.f; D.K += (Want - D.K) * (1.f - FMath::Exp(-Dt / (Want < D.K ? 0.11f : 0.05f))); if (FMath::Abs(D.K - Want) < 0.01f) D.K = Want; D.bThink = (bThink || (bDead && Who >= 0 && !D.bAuto)) && !O.Kind; if (bDead && !D.bOn) D.K = 1.f;
+	const float Want = bThink || D.bOn ? (Is35(MD_Score) ? 0.10f : SlowTo) : 1.f; D.K += (Want - D.K) * (1.f - FMath::Exp(-Dt / (Want < D.K ? 0.11f : 0.05f))); if (FMath::Abs(D.K - Want) < 0.01f) D.K = Want; D.bThink = (bThink || (bDead && Who >= 0 && !D.bAuto)) && !O.Kind; if (bDead && !D.bOn) D.K = 1.f;
 	if (D.bThink && !bDead) D.SlowT += Dt; else if (Phase == EPFPhase::Play) D.FastT += Dt;
 	// the picture looks where the pointer looks, near the edges of the screen, and comes back when the ball is on its way
 	const float Zm = FMath::Max(0.01f, Scr28.Zoom); const FVector2D S(Scr28.VC.X * 2., Scr28.VC.Y * 2.);
@@ -165,6 +165,7 @@ void UPFFlow::DrawTick34(const FPFPadState& Pad, float Dt, FPFMatch& M)
 	if (Pad.Wheel) Wheel34 = FMath::Clamp(Wheel34 * (Pad.Wheel > 0 ? 1.1f : 1.f / 1.1f), 0.7f, 1.4f);
 	static float Zn = 0.f; const float Zw = Cz[FMath::Clamp(Board29, 0, 2)] * Wheel34; Zn = Zn <= 0.f ? Zw : Zn + (Zw - Zn) * (1.f - FMath::Exp(-Dt * 9.f)); if (FMath::Abs(Zn - Zw) < 0.01f) Zn = Zw;
 	FPFMatch::CamZoom = Zn; FPFMatch::CamLead = 5.f; FPFMatch::CamBiasY = -0.12f; FPFMatch::CamSpeed = 1.15f; FPFMatch::bCamLock = false; FPFMatch::CamDead = 0.05f;
+	if (M.ModeView35()) { const FPFView28& Vm = PFView28::Get(M.ModeView35()); static float Zs = 1.f; const float Zt = (Board29 == 1 ? 1.22f : Board29 == 2 ? 0.8f : 1.f) * Wheel34; Zs += (Zt - Zs) * (1.f - FMath::Exp(-Dt * 9.f)); FPFMatch::CamZoom = Zs; FPFMatch::CamLead = Vm.Lead; FPFMatch::CamBiasY = 0.f; FPFMatch::CamSpeed = Vm.Speed; }   // v0.35
 	APlayerController* Pc = WorldRef.IsValid() ? WorldRef->GetFirstPlayerController() : nullptr;
 	FVector2D Mp = Pad.Mouse; bool bL = Pad.pClick, bDown = Pad.bLMB, bUp = Pad.rClick, bR = Pad.pRClick, bRDown = Pc && Pc->IsInputKeyDown(EKeys::RightMouseButton);
 	// test: -pfmouseauto draws the lines itself: to feet, into space, over the top, bent, short ones, at the goal. -pfmouseidle: nobody draws

@@ -102,7 +102,7 @@ struct FPFFeelPick { const TCHAR* Name; uint32 Bits; const TCHAR* Say; };
 namespace PFFeelPick { constexpr int32 Num = 10; const FPFFeelPick& Get(int32 i); }
 
 UENUM()
-enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Options, PreMatch, Nation, Cup, Editor, Room };
+enum class EPFScreen : uint8 { Title, Main, Friendly, Match, Result, Career, Options, PreMatch, Nation, Cup, Editor, Room, Modes };
 
 // v0.13: a host town and its painted scenes (GameData/UI/c98/venues.json)
 struct FPFVenue { FString Id, Town; TArray<FString> Scene[4]; };   // day, evening, floodlights, overcast

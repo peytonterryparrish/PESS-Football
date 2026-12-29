@@ -97,6 +97,7 @@ struct FPFMatchSetup
 	int32 Weather = 0;                 // v0.13: 0 dry, 1 rain, 2 snow, 3 fog, 4 overcast (drawn; v0.14: rain makes the pitch slick, snow heavy - PFBallPhys)
 	int32 MouseTeam = -1;              // v0.28 FROM ABOVE (PFMouse28.cpp): the side the mouse gives orders to; it plays itself otherwise (bWatchOnly is on)
 	bool bTraining = false;            // v0.1 sandbox: one player, an empty pitch and two keepers
+	int32 Mode35 = 0, ProMan = -1;     // v0.35 the seven game modes (FPFMatch::EMode35; 0: an ordinary match); BE A PRO: your man's place in the home eleven
 	float Level = 0.f;                 // v0.23 cup23: how well the computer reads the game and how fast it plays, by the round of the cup (PFRun23.cpp); 0 = as always
 };
 
@@ -442,7 +443,29 @@ public:
 	// v0.34 draw34 (PFDraw34.cpp, -pfnodraw34): the mouse game is played with lines drawn on the pitch, in the game's own close picture
 	struct FPlan34 { int32 Kind = 0, To = -1; FVector2D At = FVector2D::ZeroVector; float Bend = 0.f; bool bLoft = false, bCross = false; };   // 1 to a man, 2 into space, 3 a shot, 5 he runs there with it
 	struct FDraw34 { TArray<FVector2D> Pts; bool bOn = false, bFromMan = true, bAuto = false, bThink = false; int32 By = -1, Hover = -1, BendBy = -1, Turns = 0, Bent = 0; float K = 1.f, IdleT = 0.f, Bend = 0.f, LastT = 99.f, SlowT = 0.f, FastT = 0.f; FVector2D Pan = FVector2D::ZeroVector, LastFrom = FVector2D::ZeroVector; FPlan34 Last; } Dr34;
-	static bool Draw34() { static const bool b = PF::Ship(TEXT("draw34")); return b; } bool Drawn34() const { return Setup.MouseTeam >= 0 && Draw34(); }
+	static bool Draw34() { static const bool b = PF::Ship(TEXT("draw34")); return b; } bool Drawn34() const { return Setup.MouseTeam >= 0 && Setup.Mode35 != MD_Tac && (Setup.Mode35 != 0 || Draw34()); }
+	// ---- v0.35 THE SEVEN GAME MODES (PFMode35.cpp; the screens are UPFModes). Nothing here runs with Setup.Mode35 at 0
+	enum EMode35 : int32 { MD_None, MD_Arcade, MD_Pro, MD_Mgr, MD_Score, MD_Top, MD_Tac, MD_Tsu };
+	struct FStep35 { int32 Kind = 0, From = -1, To = -1; FVector2D At = FVector2D::ZeroVector; float P = 1.f, Z = 0.8f; };   // 1 pass, 2 into space, 3 shot, 5 dribble
+	struct FOrb35 { FVector2D At = FVector2D::ZeroVector; int32 Kind = 0; float T = 0.f; };
+	struct FCut35 { int32 Kind = 0, By = -1, Kp = -1, Move = 0, Save = 0, Mash = 0; float T = 0.f, Pow = 0.f, G0 = 0.f, G1 = 0.f; bool bGoal = false, bDone = false, bMine = false; };   // 1 a special shot
+	struct FMode35
+	{
+		float Real = 0.f, SwT = 0.f, CallT = 0.f; bool bGolden = false, bOver = false;
+		int32 Fire = -1, Run = 0, RunBy = -1; float FireT = 0.f;                                                    // arcade: on fire
+		int32 Seq = -1, Atk = 0, Res = 0, Kind = 0; float SeqT = 0.f, ResT = 0.f, LostT = 0.f; TArray<int32> Order, Mark;   // top goal: the ten chances. Res 1 goal 2 saved 3 off target 4 lost
+		bool bAim = false, bShotSet = false; float ShotY = 0.f, ShotZ = 0.8f, ShotP = 0.f; int32 ShotBy = -1;         // where the shot goes
+		bool bGuess = false, bGuessed = false; int32 Guess = -1, Zone = 1; float GuessT = 0.f;                        // your keeper: left, middle, right (as you see it)
+		TArray<FStep35> Plan; bool bPlan = false; float ExT = 0.f, StepT = 0.f; int32 Turn = 0, PassRoll = 0, NStep = 0; bool bIssued = false; // tactical. PassRoll 1 it gets there, 2 it is cut out
+		float Spirit[2] = { 40.f, 30.f }, Guts[2] = { 100.f, 100.f }, Haste[2] = { 0.f, 0.f }, Power[2] = { 0.f, 0.f }, Ice[2] = { 0.f, 0.f }, OrbT = 4.f, SupT = 0.f; TArray<FOrb35> Orbs; FCut35 Cut; int32 Got = -1, GotBy = -1; float GotT = 0.f;
+		int32 LastOwn = -1, PrevOwn = -1, AssistBy = -1; float Rating = 6.f; int32 MyGoals = 0, MyAssists = 0, MyPass = 0, MyWon = 0, MyLost = 0; FString Say; float SayT = 0.f;   // be a pro
+	} M35;
+	bool Is35(int32 K) const { return Setup.Mode35 == K; } bool Quick35() const { return Setup.Mode35 == MD_Arcade || Setup.Mode35 >= MD_Score; } bool OneHalf35() const { return Quick35(); }
+	int32 ProIdx35() const { return Is35(MD_Pro) && P.IsValidIndex(Setup.ProMan) ? Setup.ProMan : -1; } int32 Mine35() const { return Setup.MouseTeam >= 0 ? Setup.MouseTeam : 0; }
+	float Tune35(int32 What, int32 Team) const;   // 0 how much quicker the man on the ball gets away, 1 how soon he shoots
+	void ModeInit35(); void ModeFrame35(float Dt); void ModeStep35(float Dt); float ModeK35() const; int32 ModeView35() const; void ModeCam35(FVector2D& Target) const; bool ModeEnd35();
+	float ShotOdds35(int32 Who, float Y, float Z) const; float PassOdds35(int32 From, FVector2D At, int32 To) const; void Shot35(FPFPlayer& Pl); void Pass35(FPFPlayer& Pl);
+	void Stage35(int32 Atk, int32 Kind); void TopFrame35(float Dt); void TopNext35(); void TacFrame35(float Dt); void TacGo35(); bool TacHold35(FPFPlayer& Pl); int32 TacFrom35() const; void TsuFrame35(float Dt); bool TsuShot35(int32 Who); bool TsuDribble35(int32 Who); bool TsuTackle35(int32 Who); void TsuCut35(float Dt); bool ProCall35(); void ProStep35(); FString Man35(int32 I) const; void Say35(const FString& S, float T = 1.6f) { M35.Say = S; M35.SayT = T; }
 	int32 DrawWho34() const; FPlan34 Plan34(int32 Who) const; void DrawInput34(float Dt, FVector2D Mouse, bool bL, bool bDown, bool bUp, bool bR, bool bRDown); bool DrawHold34(FPFPlayer& Pl); bool DrawRestart34(FPFPlayer& T, bool bFromRun); void Bend34(const FPFPlayer& Pl);
 	static bool Mouse33() { static const bool b = PF::Ship(TEXT("mouse33")); return b; }
 	float Pace33() const { static const float K = []{ float V = PF::Ship(TEXT("pace33")) ? 1.18f : 1.f; FParse::Value(FCommandLine::Get(), TEXT("pfpace="), V); return V; }(); return Setup.MouseTeam >= 0 && !Draw34() ? K : 1.f; }   // v0.33 (owner: "a little bit more fast-paced"): the mouse game
@@ -453,7 +476,7 @@ public:
 	void MouseInput28(float Dt, FVector2D Mouse, bool bL, bool bR, TCHAR Key, bool bSlow, bool bUp = false); bool MouseCarrier28(FPFPlayer& Pl, float Dt); bool MouseRun28(FPFPlayer& Pl, float Dt); void MouseSay28(const FString& S); float LaneRisk29(int32 From, FVector2D To, int32 Rec = -1) const; bool GoalSpot29(FVector2D G) const; int32 Nearest29(FVector2D G) const;
 	// v0.29 the boards of the mouse game: how near (the wheel) and where; whether they are drawn the new way (-pfnoboard29)
 	struct FBoard29 { float Z = 1.f, Want = 1.f, Slow = 0.f; bool bRep = false, bSeen = false, bGoal = false; FVector2D At = FVector2D::ZeroVector; } Bd29; void BoardTick29(float Dt);
-	bool OnBoard29() const { static const bool b = PF::Ship(TEXT("board29")); return b && V28.N >= PFView28::Mouse; }
+	bool OnBoard29() const { static const bool b = PF::Ship(TEXT("board29")); return b && PFView28::Board(V28.N); }
 	void Light29(UCanvas* C) const; FVector2D BallScreen29() const { return BallScreen29(Ball.Pos); } FVector2D BallScreen29(const FVector& W) const;
 	FVector2D BallDrawn30 = FVector2D::ZeroVector; bool bBallDrawn30 = false;   // v0.30: where the ball was put on the screen this frame (in a keeper's hands too)
 	bool Dive30() const { static const bool b = PF::Ship(TEXT("dive30")); return b && OnBoard29(); }   // v0.30: the dives of the mouse game
@@ -691,7 +714,7 @@ private:
 	void DrawSetPiece(UCanvas* C, TFunctionRef<FVector2D(float, float, float)> W2S, float SpriteScale);
 
 private:
-	friend class UPFFlow;   // v0.26: the sounds are placed by where the ball is on the screen (PFAudio26.cpp)
+	friend class UPFModes; friend class UPFFlow;   // v0.26: the sounds are placed by where the ball is on the screen (PFAudio26.cpp)
 	FPFProjection Proj;
 	PF::FRng Rng;
 	TArray<FPFSpriteSet> Sets;

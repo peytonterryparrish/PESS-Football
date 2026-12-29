@@ -19,6 +19,7 @@
 bool FPFMatch::HandsOff(const FPFPlayer& Pl) const
 {
 	static const bool bOn = PF::Ship(TEXT("fullcontrol21"));
+	if (Is35(MD_Pro)) return Pl.Index == Human;   // v0.35: the others play for themselves
 	return bOn && !Setup.bWatchOnly && (Pl.Team == 0 ? Setup.Home.bHuman : Setup.Away.bHuman);
 }
 

@@ -289,6 +289,7 @@ bool FPFMatch::MouseCarrier28(FPFPlayer& Pl, float Dt)
 		O.DribT -= Rd; const FVector2D N = Pl.Pos + O.DribDir * 2.5f; if (FMath::Abs(N.X) < 51.f && FMath::Abs(N.Y) < 33.f) { Pl.Wish = O.DribDir; Pl.bSprint = false; return true; } O.DribT = 0.f;
 	}
 	if (DrawHold34(Pl)) return true;   // v0.34: he waits for your line
+	if (Is35(MD_Tac)) return TacHold35(Pl);   // v0.35
 	if (Drawn34()) return false;
 	// picked and waiting for the word; and (v0.29) while the mouse is busy anybody who gets it with room round him carries it a moment before he makes
 	// up his own mind, so there is time to say something. Pressed, near their goal, or with nobody at the mouse, he plays as he would

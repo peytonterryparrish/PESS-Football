@@ -55,6 +55,7 @@ void FPFMatch::LevelTeams()
 float FPFMatch::CutReact(int32 Team) const
 {
 	static const float K = []() { float V = 0.25f; FParse::Value(FCommandLine::Get(), TEXT("pficeptreact="), V); return V; }();
+	if (Is35(MD_Score)) return Team == Setup.MouseTeam ? 0.7f : 0.9f;   // v0.35: both sides have their go
 	if (Drawn34() && Team == Setup.MouseTeam) return 0.12f;   // v0.34: your side wins the ball back by itself, so you are soon drawing again
 	if (VsPad(Team) && FeelOn(F_Sure)) return 0.7f - 0.2f * Setup.Level;   // v0.28 SURE PASSES: he has to see it leave the boot first
 	return PFRun23::Icept() && VsPad(Team) ? FMath::Max(0.05f, K - 0.08f * Setup.Level) : Calm31() ? CalmK(CK_React) : 0.4f;
@@ -62,6 +63,7 @@ float FPFMatch::CutReact(int32 Team) const
 float FPFMatch::CutReach(const FPFPlayer& Pl) const
 {
 	static const float K = []() { float V = 0.62f; FParse::Value(FCommandLine::Get(), TEXT("pficeptreach="), V); return V; }();
+	if (Is35(MD_Score)) return Pl.Team == Setup.MouseTeam ? 0.6f : 0.5f;
 	if (Drawn34() && Pl.Team == Setup.MouseTeam) return 0.85f;
 	if (VsPad(Pl.Team) && FeelOn(F_Sure)) return 0.42f + 0.08f * Setup.Level;
 	return PFRun23::Icept() && VsPad(Pl.Team) ? K + 0.08f * Setup.Level : Calm31() ? CalmK(CK_Reach) : 0.5f;

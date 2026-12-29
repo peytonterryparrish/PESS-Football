@@ -8,6 +8,7 @@
 #include "PFWorld.h"
 #include "PFNation.h"
 #include "PFCup.h"
+#include "PFModes.h"
 #include "PFEdit.h"
 #include "PFEditor.h"
 #include "Engine/Canvas.h"
@@ -382,7 +383,7 @@ TArray<FPFMenuItem> UPFFlow::CItems(EPFScreen S)
 	if (S == EPFScreen::Main)
 	{
 		Add(TEXT("COUPE"), TEXT("THE TOURNAMENT"), nullptr, nullptr, [this]() { Go(EPFScreen::Cup); if (UPFCup* N = UPFCup::Get(this)) N->Enter(); });
-		Add(TEXT("PLAY NOW"), TEXT("FRIENDLY MATCH"), nullptr, nullptr, [this]() { Go(EPFScreen::Friendly); PNStage = 0; Sel = FriendlyHome; });
+		Add(TEXT("GAME MODES"), TEXT("SEVEN WAYS TO PLAY"), nullptr, nullptr, [this]() { Go(EPFScreen::Modes); if (UPFModes* N = UPFModes::Get(this)) N->Enter(); });   // v0.35 (the friendly is the eighth card there)
 		Add(TEXT("MY NATION"), TEXT("YOUR OWN SQUAD"), nullptr, nullptr, [this]() { Go(EPFScreen::Nation); if (UPFNation* N = UPFNation::Get(this)) N->Enter(false); });
 		Add(TEXT("STICKERS"), TEXT("THE STICKER ALBUM"), nullptr, nullptr, [this]() { Go(EPFScreen::Nation); if (UPFNation* N = UPFNation::Get(this)) N->Enter(true); });
 		Add(TEXT("EDITOR"), TEXT("THE WORKSHOP"), nullptr, nullptr, [this]() { Go(EPFScreen::Editor); if (UPFEditor* N = UPFEditor::Get(this)) N->Enter(); });
@@ -462,7 +463,7 @@ void UPFFlow::CDrawMain(UCanvas* C)
 	}
 	CNine(C, Sel == 6 ? TEXT("btn_sel") : TEXT("btn"), 456, 788, 384, 70); Hot(456, 788, 384, 70, &Sel, 6); CTxV(C, TEXT("QUIT"), 648, 788, 70, 40, Sel == 6 ? FLinearColor::White : PFHex(0xF4F1E6), EPFAlign::Center, true);
 	if (Room33()) { CNine(C, Sel == 7 ? TEXT("btn_sel") : TEXT("btn"), 48, 788, 384, 70); Hot(48, 788, 384, 70, &Sel, 7); CTxV(C, TEXT("TROPHY ROOM"), 240, 788, 70, 36, Sel == 7 ? FLinearColor::White : PFHex(0xF4F1E6), EPFAlign::Center, true, 340); }   // v0.33
-	static const TCHAR* Say[8] = { TEXT("Take one of the 32 nations through the groups and the knockout rounds to the cup."), TEXT("Any two nations on any of the ten grounds. With the pad, or from above with the mouse."), TEXT("No flag, every flag: win francs, open packs and build one side from all the nations."),
+	static const TCHAR* Say[8] = { TEXT("Take one of the 32 nations through the groups and the knockout rounds to the cup."), TEXT("Arcade, Be a Pro, Manager, Score Match, Top Goal, Tactician, Super Strikers. And a friendly."), TEXT("No flag, every flag: win francs, open packs and build one side from all the nations."),
 		TEXT("704 players, 22 from each nation, every one with his own portrait. Collect them in eight prints."), TEXT("Change any nation, player or sticker: names, shirts, ratings, pictures. Share it as one file."), TEXT("Music, crowd, half length, twelve cameras and the game speed."), TEXT("Back to the desktop. See you soon!"), TEXT("Beat a nation and its souvenir is yours. Fifty pieces: trophies, grounds, souvenirs.") };
 	CNine(C, TEXT("win"), 48, 896, 1824, 96); CTxV(C, Say[FMath::Clamp(Sel, 0, 7)], 960, 896, 96, 34, FLinearColor::White, EPFAlign::Center, false, 1740);
 	// the preview
